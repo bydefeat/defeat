@@ -2,7 +2,6 @@ import { Fragment } from 'react';
 import { ArrowRightIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { BlackHole } from '../components/BlackHole';
 import { Header } from '../components/Header';
-import { HeroStats } from '../components/HeroStats';
 import { Scramble } from '../components/Scramble';
 import { PRODUCTS, SERVICES, SITE, TEXT, defeatUrl, formatVnd, useLang } from '../i18n';
 
@@ -52,34 +51,9 @@ export default function Home() {
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-(--bg) to-transparent" />
 
           {/* Nội dung hero theo defeat.vn. Một chuỗi xuất hiện duy nhất lúc tải trang:
-              badge → tiêu đề trồi lên từng chữ → dòng nhấn giải mã kiểu pixel → mô tả → nút → cam kết → số liệu */}
+              tiêu đề trồi lên từng chữ → dòng nhấn giải mã kiểu pixel → mô tả → nút → cam kết */}
           <div key={lang} className="relative mx-auto w-full max-w-7xl px-6 pt-36 pb-12">
-            {/* Badge: trạng thái nhận dự án (bấm để liên hệ) + 3 lĩnh vực; mobile chỉ giữ trạng thái */}
-            <a
-              href={defeatUrl(lang, '/contact')}
-              className={`group inline-flex animate-fade-up items-center gap-3 rounded-full bg-(--bg)/70 p-1 pr-1 text-[13px] shadow-[inset_0_0_0_1px_var(--edge)] transition-shadow hover:shadow-[inset_0_0_0_1px_rgb(231_32_35/0.5)] motion-reduce:animate-none sm:pr-4 ${FOCUS}`}
-              style={{ animationDelay: '60ms' }}
-            >
-              <span className="inline-flex items-center gap-2 rounded-full bg-[#e72023]/12 py-1.5 pr-3 pl-2.5 font-semibold text-(--fg)">
-                <span aria-hidden="true" className="relative flex size-2">
-                  <span className="absolute inset-0 animate-ping rounded-full bg-[#e72023] opacity-70 motion-reduce:animate-none" />
-                  <span className="relative size-2 rounded-full bg-[#e72023]" />
-                </span>
-                {t.hero.status}
-                <ArrowRightIcon weight="bold" aria-hidden className="-ml-0.5 size-3.5 transition-transform group-hover:translate-x-0.5 sm:hidden" />
-              </span>
-              <span className="hidden items-center gap-2.5 font-medium text-(--fg)/60 sm:flex">
-                {t.hero.tags.map((tag, i) => (
-                  <span key={tag} className="flex items-center gap-2.5">
-                    {i > 0 && <span aria-hidden="true" className="size-1 rotate-45 bg-[#e72023]/70" />}
-                    {tag}
-                  </span>
-                ))}
-                <ArrowRightIcon weight="bold" aria-hidden className="size-3.5 text-(--fg)/40 transition group-hover:translate-x-0.5 group-hover:text-[#e72023]" />
-              </span>
-            </a>
-
-            <h1 className="mt-7 max-w-6xl text-[2.6rem] text-balance leading-[0.98] font-semibold tracking-[-0.035em] font-stretch-125% sm:text-6xl lg:text-[5rem]">
+            <h1 className="max-w-6xl text-[2.6rem] text-balance leading-[0.98] font-semibold tracking-[-0.035em] font-stretch-125% sm:text-6xl lg:text-[5rem]">
               <span className="sr-only">{t.hero.title}</span>
               {/* Từng chữ trồi lên qua mặt nạ; chừa đệm trên để không cắt dấu tiếng Việt */}
               <span aria-hidden="true">
@@ -131,7 +105,6 @@ export default function Home() {
               ))}
             </ul>
 
-            <HeroStats stats={t.stats} />
           </div>
         </section>
 

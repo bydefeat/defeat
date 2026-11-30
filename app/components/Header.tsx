@@ -7,9 +7,27 @@ const RED = 'text-[#e72023]';
 const MENUS = ['services', 'products'] as const;
 type Menu = (typeof MENUS)[number];
 
-function toggleTheme() {
-  const dark = document.documentElement.classList.toggle('dark');
-  localStorage.setItem('theme', dark ? 'dark' : 'light');
+// Đổi sáng/tối bằng View Transitions: trình duyệt chụp trang cũ & mới, giao diện mới lộ ra
+// qua một vòng tròn lan từ chỗ bấm (GPU làm, ~0,55s). Không hỗ trợ / giảm chuyển động → đổi ngay.
+function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
+  const apply = () => {
+    const dark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('theme', dark ? 'dark' : 'light');
+  };
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
+
+  // Bấm bằng bàn phím thì clientX/Y = 0 → lấy tâm nút
+  const b = e.currentTarget.getBoundingClientRect();
+  const x = e.clientX || b.left + b.width / 2;
+  const y = e.clientY || b.top + b.height / 2;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)); // đủ phủ góc xa nhất
+
+  document.startViewTransition(apply).ready.then(() => {
+    document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 550, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' },
+    );
+  });
 }
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
