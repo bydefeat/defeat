@@ -113,8 +113,8 @@ function Folder({ f, i }: { f: (typeof FOLDERS)[number]; i: number }) {
             </div>
           </div>
           <div className={`absolute inset-x-0 top-7 bottom-0 rounded-xl bg-linear-to-b ${f.c} p-2.5 shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_14px_24px_-12px_rgb(0_0_0/0.45)]`}>
-            <p className="mt-6 text-[10px] font-semibold text-white">{f.label}</p>
-            <p className="text-[7px] text-white/75">{f.sub}</p>
+            <p className="mt-5 text-[12px] font-semibold tracking-tight text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.15)]">{f.label}</p>
+            <p className="text-[8px] text-white/80">{f.sub}</p>
           </div>
         </div>
       </div>
@@ -125,23 +125,21 @@ function Folder({ f, i }: { f: (typeof FOLDERS)[number]; i: number }) {
 function Design() {
   return (
     <Stage w={W} h={H} T={T} tracks={DESIGN}>
-      <span className="absolute rounded-full border border-(--fg)/[0.07]" style={at(-60, 150, 600, 600)} />
-      <span className="absolute rounded-full border border-(--fg)/[0.05] bg-(--fg)/[0.015]" style={at(0, 200, 480, 480)} />
       {FOLDERS.map((f, i) => (
         <Folder key={f.label} f={f} i={i} />
       ))}
       <div data-a="ws" className="tile absolute flex items-center gap-3 rounded-2xl p-2.5" style={at(100, 178, 280, 92)}>
-        <span className="grid size-[72px] shrink-0 place-items-center rounded-xl bg-(--fg)/[0.05]">
+        <span className="grid size-[72px] shrink-0 place-items-center rounded-xl bg-[#e72023]/[0.07]">
           <img src="/tech/figma.svg" alt="" width={28} height={28} className="size-8" />
         </span>
         <span className="flex-1">
           <span className="block text-[12px] font-semibold">Design Workspace</span>
-          <span className="block text-[10px] text-(--fg)/50">Figma</span>
+          <span className="block text-[10px] text-(--fg)/55">Build and documented in Figma</span>
           <span className="relative mt-2.5 flex gap-1.5">
-            <span data-a="sel" className="absolute top-0 left-0 size-4 rounded-[5px] bg-[#e72023]/15 ring-1 ring-[#e72023]/50" />
+            <span data-a="sel" className="absolute top-0 left-0 z-10 size-4 rounded-[5px] ring-[1.5px] ring-[#e72023]" />
             {TOOLS.map((I, i) => (
-              <span key={i} className="relative grid size-4 place-items-center">
-                <I weight="bold" className="size-2.5 text-(--fg)/60" />
+              <span key={i} className="relative grid size-4 place-items-center rounded-[5px] bg-(--tile-a) shadow-[0_0_0_1px_var(--tile-ring),0_1px_2px_rgb(0_0_0/0.08)]">
+                <I weight="fill" className="size-2.5 text-[#e72023]" />
               </span>
             ))}
           </span>
@@ -387,16 +385,17 @@ export function ProcessSection({ lang }: { lang: Lang }) {
             <li key={s.title} className="relative grid grid-cols-1 items-center gap-8 py-10 pl-14 lg:grid-cols-2 lg:gap-28 lg:py-14 lg:pl-0">
               <span
                 data-node
-                className="group/node absolute top-10 left-0 z-10 grid size-[38px] place-items-center rounded-full bg-(--island) p-[4px] shadow-[0_0_0_1px_var(--edge),0_6px_16px_-6px_rgb(0_0_0/0.25)] transition-transform duration-500 ease-(--ease-spring) data-on:scale-110 lg:top-1/2 lg:left-1/2 lg:-translate-1/2"
+                className="group/node absolute top-10 left-0 z-10 grid size-[38px] place-items-center rounded-full transition-transform duration-500 ease-(--ease-spring) data-on:scale-110 lg:top-1/2 lg:left-1/2 lg:-translate-1/2"
               >
-                <span className="gloss grid size-full place-items-center rounded-full text-[13px] font-bold text-white [text-shadow:0_1px_1px_rgb(120_5_15/0.5)] saturate-0 transition-[filter,box-shadow] duration-500 group-data-on/node:saturate-100 group-data-on/node:[box-shadow:inset_0_1px_1px_rgb(255_255_255/0.65),inset_0_-2px_3px_rgb(120_5_15/0.45),0_0_0_1px_rgb(168_20_26/0.35),0_0_22px_4px_rgb(231_32_35/0.55)]">
+                <span className="absolute -inset-[5px] rounded-full bg-(--fg)/[0.06] transition-colors duration-500 group-data-on/node:bg-[#e72023]/20 group-data-on/node:shadow-[0_0_24px_4px_rgb(231_32_35/0.35)]" />
+                <span className="gloss relative grid size-full place-items-center rounded-full text-[15px] text-white ring-2 ring-white/70 saturate-0 transition-[filter] duration-500 group-data-on/node:saturate-100 dark:ring-white/20">
                   {i + 1}
                 </span>
               </span>
 
               <div className={`reveal-x min-w-0 ${flip ? 'lg:order-2' : ''}`} style={{ '--rx': flip ? '48px' : '-48px' } as CSSProperties}>
                 <h3 className="text-2xl font-semibold tracking-tight font-stretch-125% sm:text-3xl">
-                  <span className="text-[#e72023]">{String(i + 1).padStart(2, '0')}</span> {s.title}
+                  <span className="font-normal text-[#e72023]">{String(i + 1).padStart(2, '0')}</span> {s.title}
                 </h3>
                 <p className="mt-3 max-w-md leading-relaxed text-(--fg)/60">{s.desc}</p>
                 <p className="mt-6 text-sm text-(--fg)/45">{t.includes}</p>
@@ -407,8 +406,8 @@ export function ProcessSection({ lang }: { lang: Lang }) {
                       className="reveal-x flex items-center gap-2.5 text-[15px]"
                       style={{ '--rx': flip ? '24px' : '-24px', animationRange: `entry ${20 + j * 8}% cover ${38 + j * 4}%` } as CSSProperties}
                     >
-                      <span className="gloss grid size-[18px] shrink-0 place-items-center rounded-full">
-                        <CheckIcon weight="bold" className="size-2.5 text-white drop-shadow-[0_1px_0_rgb(120_5_15/0.5)]" />
+                      <span className="gloss grid size-5 shrink-0 place-items-center rounded-full">
+                        <CheckIcon weight="bold" className="size-[11px] text-white" />
                       </span>
                       {it}
                     </li>
@@ -417,8 +416,8 @@ export function ProcessSection({ lang }: { lang: Lang }) {
               </div>
 
               <div className={`reveal-x min-w-0 ${flip ? 'lg:order-1' : ''}`} style={{ '--rx': flip ? '-64px' : '64px' } as CSSProperties}>
-                <div className="rounded-[26px] bg-(--island) p-1.5 [box-shadow:var(--card-shadow)]">
-                  <div aria-hidden className="panel-tint relative flex h-72 items-center justify-center overflow-hidden rounded-[20px] text-(--fg)">
+                <div className="rounded-[28px] bg-(--island) p-[6px] [box-shadow:var(--card-shadow)]">
+                  <div aria-hidden className="panel-tint relative flex h-72 items-center justify-center overflow-hidden rounded-[22px] text-(--fg)">
                     <Art />
                   </div>
                 </div>
