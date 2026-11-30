@@ -8,6 +8,7 @@ import { GhostFibers } from './GhostFibers';
 const RED = 'text-[#e72023]';
 const MENUS = ['services', 'products'] as const;
 type Menu = (typeof MENUS)[number];
+const NAV_MENUS: Menu[] = ['services' /* , 'products' */];
 
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle('dark');
@@ -193,7 +194,7 @@ export function Header({ lang }: { lang: Lang }) {
               style={{ left: pill.x, width: pill.w, opacity: pill.on ? 1 : 0 }}
             />
 
-            {MENUS.map((k) => (
+            {NAV_MENUS.map((k) => (
               <a
                 key={k}
                 href={k === 'services' ? '/services' : defeatUrl(lang, `/${k}`)}
@@ -393,7 +394,7 @@ export function Header({ lang }: { lang: Lang }) {
               ))}
             </ul>
 
-            <p {...stagger(7)} className={`${stagger(7).className} px-1 pt-4 pb-2 text-xs font-medium text-(--fg)/45`}>
+            {/* <p {...stagger(7)} className={`${stagger(7).className} px-1 pt-4 pb-2 text-xs font-medium text-(--fg)/45`}>
               {t.nav.products}
             </p>
             <a
@@ -410,7 +411,7 @@ export function Header({ lang }: { lang: Lang }) {
                 </span>
               </span>
               <ArrowRightIcon weight="bold" aria-hidden className="mr-1 size-4 text-(--fg)/40" />
-            </a>
+            </a> */}
 
             <div {...stagger(9)} className={`${stagger(9).className} mt-4 grid grid-cols-2 gap-1.5`}>
               <a href={'/contact'} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>

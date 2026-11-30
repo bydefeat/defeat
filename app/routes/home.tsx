@@ -5,7 +5,7 @@ import { Scramble } from '../components/Scramble';
 import { CtaFooter } from '../components/CtaFooter';
 import { CommitSection } from '../components/CommitSection';
 import { ProcessSection } from '../components/ProcessSection';
-import { ProductsSection } from '../components/ProductsSection';
+// import { ProductsSection } from '../components/ProductsSection';
 import { ServicesSection } from '../components/ServicesSection';
 import { TechSection } from '../components/TechSection';
 import { ACCENT } from '../ui';
@@ -114,7 +114,7 @@ export default function Home() {
 
         <CommitSection lang={lang} />
 
-        <ProductsSection lang={lang} />
+        {/* <ProductsSection lang={lang} /> */}
       </main>
 
       <CtaFooter lang={lang} />
