@@ -342,12 +342,15 @@ export function ProcessSection({ lang }: { lang: Lang }) {
     let raf = 0;
     const update = () => {
       raf = 0;
+      const fill = fillRef.current;
+      const head = headRef.current;
+      if (!fill || !head || !list.isConnected) return;
       const r = list.getBoundingClientRect();
       const mid = innerHeight * 0.55;
       const p = Math.min(1, Math.max(0, (mid - r.top) / r.height));
-      fillRef.current!.style.transform = `scaleY(${p})`;
-      headRef.current!.style.transform = `translateY(${p * r.height}px)`;
-      headRef.current!.style.opacity = String(Math.max(0, Math.min(1, p * 12, (1 - p) * 12)));
+      fill.style.transform = `scaleY(${p})`;
+      head.style.transform = `translateY(${p * r.height}px)`;
+      head.style.opacity = String(Math.max(0, Math.min(1, p * 12, (1 - p) * 12)));
       for (const n of nodes) {
         const b = n.getBoundingClientRect();
         n.toggleAttribute('data-on', b.top + b.height / 2 < mid);

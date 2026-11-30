@@ -1,13 +1,6 @@
-import { ArrowRightIcon, ArrowUpIcon, ChatCircleDotsIcon, FacebookLogoIcon, GithubLogoIcon, TelegramLogoIcon } from '@phosphor-icons/react';
+import { ArrowRightIcon, ArrowUpIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CONTACT, PRODUCTS, SERVICES, TEXT, defeatUrl, type Lang } from '../i18n';
-
-const SOCIALS = [
-  { href: CONTACT.zalo, label: 'Zalo', icon: ChatCircleDotsIcon },
-  { href: CONTACT.telegram, label: 'Telegram', icon: TelegramLogoIcon },
-  { href: CONTACT.facebook, label: 'Facebook', icon: FacebookLogoIcon },
-  { href: CONTACT.github, label: 'GitHub', icon: GithubLogoIcon },
-];
 import { ACCENT } from '../ui';
 import { GhostFibers } from './GhostFibers';
 
@@ -48,13 +41,13 @@ function Cta({ lang }: { lang: Lang }) {
   );
 }
 
-const MARK = 'url(/defeat-text.png) center top / 100% auto no-repeat';
+const MARK = 'url(/defeat-text.png) 50% / contain no-repeat';
 
 function Wordmark() {
   const m = { mask: MARK, WebkitMask: MARK };
   return (
-    <div aria-hidden className="relative mt-10 aspect-[1354/150] w-full overflow-hidden">
-      <div className="reveal-rise absolute inset-x-0 top-[6%] aspect-[1354/279]">
+    <div aria-hidden className="pointer-events-none mt-10 mb-[-4%] px-6 select-none sm:px-10">
+      <div className="reveal-rise relative aspect-[1354/279] w-full [mask-image:linear-gradient(to_bottom,#000_35%,transparent_92%)]">
         <div className="absolute inset-0 translate-y-2 bg-[#e72023] opacity-50 blur-xl" style={m} />
         <div className="absolute inset-0 bg-linear-to-b from-[#ff7175] via-[#ee262c] to-[#a80f19]" style={m} />
         <div className="absolute inset-0 bg-linear-to-b from-white/50 via-transparent via-30% to-transparent" style={m} />
@@ -83,25 +76,11 @@ export function CtaFooter({ lang, cta = true }: { lang: Lang; cta?: boolean }) {
     <div className="mx-auto max-w-7xl overflow-x-clip px-4 pt-16 pb-4 sm:px-6 [&>footer:first-child]:mt-0">
       {cta && <Cta lang={lang} />}
 
-      <footer className="panel relative mt-4 overflow-hidden rounded-[28px] [box-shadow:var(--card-shadow)]">
+      <footer className="relative mt-4 overflow-hidden rounded-[28px] bg-(--island) [box-shadow:var(--card-shadow)]">
         <div className="grid gap-10 px-6 pt-9 sm:px-10 lg:grid-cols-[1.1fr_2.2fr_auto] lg:gap-8">
           <div className="reveal-x" style={{ '--rx': '-32px' } as CSSProperties}>
             <img src="/defeat-text.png" alt="DEFEAT" width={1354} height={279} className="h-6 w-auto" />
             <p className="mt-4 max-w-64 text-sm leading-relaxed text-(--fg)/55">{t.footer.about}</p>
-            <div className="mt-6 flex gap-2">
-              {SOCIALS.map(({ href, label, icon: I }) => (
-                <a
-                  key={href}
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={label}
-                  className={`grid size-10 place-items-center rounded-full bg-(--fg) text-(--bg) transition hover:-translate-y-0.5 hover:bg-[#e72023] hover:text-white ${FOCUS}`}
-                >
-                  <I weight="fill" className="size-[18px]" />
-                </a>
-              ))}
-            </div>
           </div>
 
           <div className="grid gap-10 sm:grid-cols-3">
