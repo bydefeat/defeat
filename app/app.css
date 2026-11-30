@@ -236,66 +236,67 @@ html[data-scene] [data-bh] canvas {
   inherits: false;
   initial-value: 5px;
 }
-@keyframes px-out {
-  from {
-    --px: 4.3px;
+@keyframes crt-out {
+  0% {
+    transform: none;
+    filter: none;
   }
-  15% {
-    --px: 2.6px;
-  }
-  70% {
+  45% {
+    transform: scale(1.015, 0.05);
+    filter: brightness(2.2) drop-shadow(4px 0 rgb(231 32 35 / 0.9)) drop-shadow(-4px 0 rgb(34 211 238 / 0.7));
     opacity: 1;
   }
-  to {
-    --px: 0px;
+  75% {
+    transform: scale(0.35, 0.02);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0, 0.02);
     opacity: 0;
-    transform: translateY(-20px) scale(0.985);
   }
 }
 @keyframes px-in {
   from {
-    --px: 0px;
-    opacity: 0;
-    transform: translateY(22px) scale(0.985);
-  }
-  25% {
-    opacity: 1;
-  }
-  85% {
-    --px: 2.8px;
+    --px: 0.6px;
+    opacity: 0.2;
   }
   to {
     --px: 4.3px;
+    opacity: 1;
   }
 }
-:root.tx-out [data-page] main > *,
-:root.tx-out [data-page] > :not(main),
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateX(-6px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
 :root.tx-in [data-page] main > *,
 :root.tx-in [data-page] > :not(main) {
   -webkit-mask: radial-gradient(circle, #000 var(--px), transparent calc(var(--px) + 0.6px)) 0 0 / 6px 6px;
   mask: radial-gradient(circle, #000 var(--px), transparent calc(var(--px) + 0.6px)) 0 0 / 6px 6px;
+  animation:
+    px-in 0.5s cubic-bezier(0.3, 0.6, 0.3, 1) both,
+    wipe-in 0.42s steps(9, end) both;
 }
 :root.tx-out [data-page] main > *,
 :root.tx-out [data-page] > :not(main) {
-  animation: px-out 0.5s linear both;
-}
-:root.tx-in [data-page] main > *,
-:root.tx-in [data-page] > :not(main) {
-  animation: px-in 0.8s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+  transform-origin: 50% 40vh;
+  animation: crt-out 0.34s cubic-bezier(0.6, 0, 0.8, 0.4) both;
 }
 :root.tx-out [data-page] main > :nth-child(2),
 :root.tx-in [data-page] main > :nth-child(2) {
-  animation-delay: 0.06s;
+  animation-delay: 0.04s;
 }
-:root.tx-out [data-page] main > :nth-child(3),
-:root.tx-in [data-page] main > :nth-child(3) {
-  animation-delay: 0.12s;
-}
-:root.tx-out [data-page] main > :nth-child(n + 4),
-:root.tx-in [data-page] main > :nth-child(n + 4),
+:root.tx-out [data-page] main > :nth-child(n + 3),
+:root.tx-in [data-page] main > :nth-child(n + 3),
 :root.tx-in [data-page] > :not(main) {
-  animation-delay: 0.18s;
-}
-:root.tx-out [data-page] [data-bh] canvas {
-  transition: none;
+  animation-delay: 0.08s;
 }

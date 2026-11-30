@@ -35,6 +35,46 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+const GLYPHS = '#%&*+=<>/\[]{}?!01ABCDEF';
+let stopDecode = () => {};
+
+function decode() {
+  stopDecode();
+  const nodes: { n: Text; text: string }[] = [];
+  document.querySelectorAll<HTMLElement>('[data-page] h1, [data-page] h2, [data-page] h3').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) return;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      const n = w.currentNode as Text;
+      if (n.nodeValue?.trim() && !n.parentElement?.closest('[aria-hidden="true"], .sr-only, [data-scramble]')) nodes.push({ n, text: n.nodeValue });
+    }
+  });
+  if (!nodes.length) return;
+  const start = performance.now();
+  const DUR = 520;
+  let raf = 0;
+  const frame = (now: number) => {
+    const k = Math.min(1, (now - start) / DUR);
+    for (const { n, text } of nodes) {
+      let out = '';
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        out += c === ' ' || i / text.length < k * 1.15 - 0.1 ? c : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      }
+      n.nodeValue = out;
+    }
+    if (k < 1) raf = requestAnimationFrame(frame);
+    else stopDecode = () => {};
+  };
+  stopDecode = () => {
+    cancelAnimationFrame(raf);
+    for (const { n, text } of nodes) n.nodeValue = text;
+    stopDecode = () => {};
+  };
+  raf = requestAnimationFrame(frame);
+}
+
 export default function App() {
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
@@ -61,17 +101,16 @@ export default function App() {
       const root = document.documentElement;
       if (url.pathname === location.pathname || matchMedia('(prefers-reduced-motion: reduce)').matches) return navigate(to);
       if (root.classList.contains('tx-out') || busy.current) return;
-      const leave = () => {
-        busy.current = false;
-        root.classList.remove('tx-in');
-        root.classList.add('tx-out');
-        setTimeout(() => navigate(to), 560);
-      };
       const l = lenis.current;
-      if (l && scrollY > 4) {
-        busy.current = true;
-        l.scrollTo(0, { duration: Math.min(1.1, 0.45 + scrollY / 5000), easing: (k: number) => 1 - (1 - k) ** 3, lock: true, force: true, onComplete: leave });
-      } else leave();
+      const dur = scrollY > 4 && l ? Math.min(0.45, 0.2 + scrollY / 12000) : 0;
+      busy.current = true;
+      root.classList.remove('tx-in');
+      root.classList.add('tx-out');
+      if (dur) l!.scrollTo(0, { duration: dur, easing: (k: number) => 1 - (1 - k) ** 3, lock: true, force: true });
+      setTimeout(() => {
+        busy.current = false;
+        navigate(to);
+      }, Math.max(340, dur * 1000));
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
@@ -83,7 +122,8 @@ export default function App() {
       root.classList.remove('tx-out');
       root.classList.add('tx-in');
       clearTimeout(txTimer.current);
-      txTimer.current = window.setTimeout(() => root.classList.remove('tx-in'), 1150);
+      txTimer.current = window.setTimeout(() => root.classList.remove('tx-in'), 700);
+      requestAnimationFrame(() => decode());
     }
     first.current = false;
     const l = lenis.current;

@@ -66,7 +66,7 @@ export default function Home() {
                   </Fragment>
                 ))}
               </span>
-              <span className="block animate-fade-up text-(--fg)/45 motion-reduce:animate-none" style={{ animationDelay: '480ms' }}>
+              <span data-scramble className="block animate-fade-up text-(--fg)/45 motion-reduce:animate-none" style={{ animationDelay: '480ms' }}>
                 <Scramble text={t.hero.highlight} delay={480} duration={1100} />
               </span>
             </h1>
