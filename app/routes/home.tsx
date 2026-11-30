@@ -9,6 +9,14 @@ import { ACCENT } from '../ui';
 import { PRODUCTS, SITE, TEXT, defeatUrl, formatVnd, useLang } from '../i18n';
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
+const BRANDS: { slug: string; name: string; w?: number; h?: number }[] = [
+  { slug: 'apple', name: 'Apple' },
+  { slug: 'samsung', name: 'Samsung', w: 104, h: 22 },
+  { slug: 'microsoft', name: 'Microsoft', h: 19 },
+  { slug: 'google', name: 'Google' },
+  { slug: 'openai', name: 'OpenAI' },
+  { slug: 'anthropic', name: 'Anthropic', h: 18 },
+];
 const title = 'DEFEAT — BUILD. IMPROVE. NEVER SURRENDER.';
 const description =
   'DEFEAT là cộng đồng Discord của Vani Studio cho những người làm thật: build sản phẩm, cải thiện mỗi ngày và không bao giờ bỏ cuộc.';
@@ -102,6 +110,22 @@ export default function Home() {
               ))}
             </ul>
           </div>
+        </section>
+
+        <section aria-label={t.hero.trusted} className="mx-auto max-w-7xl px-6 pt-10 pb-6">
+          <p className="text-center text-sm text-(--fg)/50">{t.hero.trusted}</p>
+          <ul className="mt-7 flex flex-wrap items-center justify-center gap-x-12 gap-y-6 text-(--fg)/55">
+            {BRANDS.map((b) => (
+              <li key={b.slug} className="flex items-center gap-2 transition-colors duration-300 hover:text-(--fg)">
+                <span
+                  aria-hidden
+                  className="block bg-current"
+                  style={{ width: b.w ?? 22, height: b.h ?? 22, mask: `url(/brands/${b.slug}.svg) center/contain no-repeat` }}
+                />
+                {b.w ? <span className="sr-only">{b.name}</span> : <span className="text-[17px] font-semibold tracking-tight">{b.name}</span>}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <TechSection lang={lang} />
