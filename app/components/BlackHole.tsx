@@ -186,7 +186,7 @@ export function BlackHole() {
 
   const dot = `linear-gradient(90deg, #000 ${CELL - 1}px, transparent 0), linear-gradient(#000 ${CELL - 1}px, transparent 0)`;
   return (
-    <div ref={boxRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+    <div ref={boxRef} data-bh aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       <canvas
         ref={canvasRef}
         className="block opacity-100 transition-opacity duration-1000 starting:opacity-0"

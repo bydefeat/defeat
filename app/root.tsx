@@ -5,6 +5,7 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNaviga
 import '@fontsource-variable/archivo/wdth.css';
 import './app.css';
 import { Header } from './components/Header';
+import { Scene } from './components/Scene';
 import { useLang } from './i18n';
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -38,6 +39,8 @@ export default function App() {
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const lenis = useRef<Lenis | null>(null);
+  const first = useRef(true);
+  const txTimer = useRef(0);
   const lang = useLang();
 
   useEffect(() => {
@@ -53,13 +56,27 @@ export default function App() {
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin || (url.pathname === location.pathname && url.hash)) return;
       e.preventDefault();
-      navigate(url.pathname + url.search + url.hash);
+      const to = url.pathname + url.search + url.hash;
+      const root = document.documentElement;
+      if (url.pathname === location.pathname || matchMedia('(prefers-reduced-motion: reduce)').matches) return navigate(to);
+      if (root.classList.contains('tx-out')) return;
+      root.classList.remove('tx-in');
+      root.classList.add('tx-out');
+      setTimeout(() => navigate(to), 560);
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);
   }, [navigate]);
 
   useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (root.classList.contains('tx-out') || !first.current) {
+      root.classList.remove('tx-out');
+      root.classList.add('tx-in');
+      clearTimeout(txTimer.current);
+      txTimer.current = window.setTimeout(() => root.classList.remove('tx-in'), 1150);
+    }
+    first.current = false;
     const l = lenis.current;
     if (!l) return;
     l.resize();
@@ -73,8 +90,11 @@ export default function App() {
 
   return (
     <>
+      <Scene />
       <Header lang={lang} />
-      <Outlet />
+      <div data-page>
+        <Outlet />
+      </div>
     </>
   );
 }

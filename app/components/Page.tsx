@@ -12,11 +12,6 @@ export function Page({ lang, title, desc, cta = true, children }: { lang: Lang; 
   return (
     <>
       <main className="relative overflow-x-clip">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[34rem] [background:radial-gradient(50%_70%_at_50%_0%,rgb(231_32_35/0.14),transparent_70%)] [mask-image:linear-gradient(#000,transparent)]"
-        />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[30rem] [background:radial-gradient(circle,color-mix(in_srgb,var(--fg)_14%,transparent)_1px,transparent_1.5px)_0_0/22px_22px] [mask-image:radial-gradient(60%_70%_at_50%_0%,#000,transparent)]" />
         <header key={lang} className="relative mx-auto max-w-7xl px-6 pt-40 pb-14 text-center">
           <h1 className="mx-auto max-w-4xl animate-fade-up text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.035em] text-balance font-stretch-125% motion-reduce:animate-none sm:text-6xl">
             {title}

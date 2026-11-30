@@ -225,3 +225,77 @@ body {
     transform: translateY(-8px);
   }
 }
+
+html[data-scene] [data-bh] canvas {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
+@property --px {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 5px;
+}
+@keyframes px-out {
+  from {
+    --px: 4.3px;
+  }
+  15% {
+    --px: 2.6px;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    --px: 0px;
+    opacity: 0;
+    transform: translateY(-20px) scale(0.985);
+  }
+}
+@keyframes px-in {
+  from {
+    --px: 0px;
+    opacity: 0;
+    transform: translateY(22px) scale(0.985);
+  }
+  25% {
+    opacity: 1;
+  }
+  85% {
+    --px: 2.8px;
+  }
+  to {
+    --px: 4.3px;
+  }
+}
+:root.tx-out [data-page] main > *,
+:root.tx-out [data-page] > :not(main),
+:root.tx-in [data-page] main > *,
+:root.tx-in [data-page] > :not(main) {
+  -webkit-mask: radial-gradient(circle, #000 var(--px), transparent calc(var(--px) + 0.6px)) 0 0 / 6px 6px;
+  mask: radial-gradient(circle, #000 var(--px), transparent calc(var(--px) + 0.6px)) 0 0 / 6px 6px;
+}
+:root.tx-out [data-page] main > *,
+:root.tx-out [data-page] > :not(main) {
+  animation: px-out 0.5s linear both;
+}
+:root.tx-in [data-page] main > *,
+:root.tx-in [data-page] > :not(main) {
+  animation: px-in 0.8s cubic-bezier(0.3, 0.6, 0.3, 1) both;
+}
+:root.tx-out [data-page] main > :nth-child(2),
+:root.tx-in [data-page] main > :nth-child(2) {
+  animation-delay: 0.06s;
+}
+:root.tx-out [data-page] main > :nth-child(3),
+:root.tx-in [data-page] main > :nth-child(3) {
+  animation-delay: 0.12s;
+}
+:root.tx-out [data-page] main > :nth-child(n + 4),
+:root.tx-in [data-page] main > :nth-child(n + 4),
+:root.tx-in [data-page] > :not(main) {
+  animation-delay: 0.18s;
+}
+:root.tx-out [data-page] [data-bh] canvas {
+  transition: none;
+}
