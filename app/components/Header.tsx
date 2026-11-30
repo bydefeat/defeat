@@ -190,7 +190,7 @@ export function Header({ lang }: { lang: Lang }) {
             {MENUS.map((k) => (
               <a
                 key={k}
-                href={defeatUrl(lang, `/${k}`)}
+                href={k === 'services' ? '/services' : defeatUrl(lang, `/${k}`)}
                 aria-expanded={menu === k}
                 aria-controls="mega-panel"
                 onPointerEnter={(e) => {
@@ -250,7 +250,7 @@ export function Header({ lang }: { lang: Lang }) {
                       <ul className="grid grid-cols-2 gap-0.5">
                         {SERVICES.map((s) => (
                           <li key={s.slug}>
-                            <a href={defeatUrl(lang, `/services/${s.slug}`)} className={PANEL_ITEM}>
+                            <a href={`/services/${s.slug}`} className={PANEL_ITEM}>
                               <span className={ICON_TILE}>
                                 <s.icon weight="duotone" aria-hidden className="size-[17px]" />
                               </span>
@@ -277,7 +277,7 @@ export function Header({ lang }: { lang: Lang }) {
                         <a href={'/contact'} className={BTN_RED}>
                           {h.quote} <ArrowRightIcon weight="bold" aria-hidden className="size-4" />
                         </a>
-                        <a href={defeatUrl(lang, '/services')} className={BTN_GHOST}>
+                        <a href="/services" className={BTN_GHOST}>
                           {h.allServices}
                         </a>
                       </div>
@@ -377,7 +377,7 @@ export function Header({ lang }: { lang: Lang }) {
             <ul className="grid grid-cols-2 gap-1.5">
               {SERVICES.map((s, i) => (
                 <li key={s.slug} {...stagger(i + 1)}>
-                  <a href={defeatUrl(lang, `/services/${s.slug}`)} onClick={closeMobile} className={`group/item flex h-full flex-col gap-2.5 rounded-2xl bg-(--fg)/[0.04] p-3 transition-colors active:bg-(--fg)/[0.08] ${FOCUS}`}>
+                  <a href={`/services/${s.slug}`} onClick={closeMobile} className={`group/item flex h-full flex-col gap-2.5 rounded-2xl bg-(--fg)/[0.04] p-3 transition-colors active:bg-(--fg)/[0.08] ${FOCUS}`}>
                     <span className={ICON_TILE}>
                       <s.icon weight="duotone" aria-hidden className="size-4" />
                     </span>

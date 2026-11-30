@@ -713,6 +713,15 @@ function Files() {
   );
 }
 
+export const SERVICE_ART: Record<Slug, () => ReactNode> = {
+  'custom-software': System,
+  'web-development': Browser,
+  'mobile-apps': Phone,
+  'dedicated-team': Board,
+  'source-code-solutions': Files,
+  'cloud-devops': Pipeline,
+};
+
 const CARDS: { slug: Slug; span: string; art: () => ReactNode }[] = [
   { slug: 'custom-software', span: 'lg:col-span-4', art: System },
   { slug: 'web-development', span: 'lg:col-span-2', art: Browser },
@@ -732,7 +741,7 @@ export function ServicesSection({ lang }: { lang: Lang }) {
         {CARDS.map(({ slug, span, art: Art }, i) => (
           <li key={slug} className={`reveal-x min-w-0 ${span}`} style={{ '--rx': i % 2 ? '64px' : '-64px', animationRange: `entry ${(i % 2) * 8}% cover ${35 + (i % 2) * 6}%` } as CSSProperties}>
             <a
-              href={defeatUrl(lang, `/services/${slug}`)}
+              href={`/services/${slug}`}
               onPointerMove={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
                 e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);

@@ -60,7 +60,7 @@ export function CtaFooter({ lang, cta = true }: { lang: Lang; cta?: boolean }) {
   const t = TEXT[lang];
   const LINK = `rounded text-[14px] text-(--fg)/75 transition-colors hover:text-[#e72023] ${FOCUS}`;
   const cols = [
-    { label: t.nav.services, links: SERVICES.map((s) => ({ label: t.services[s.slug].title, href: defeatUrl(lang, `/services/${s.slug}`) })) },
+    { label: t.nav.services, links: SERVICES.map((s) => ({ label: t.services[s.slug].title, href: `/services/${s.slug}` })) },
     { label: t.nav.products, links: PRODUCTS.map((p) => ({ label: p.title, href: defeatUrl(lang, `/products/${p.slug}`) })) },
     {
       label: t.footer.company,

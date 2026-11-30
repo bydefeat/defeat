@@ -68,7 +68,20 @@ const floor: Form = (i, t, w, h, o) => {
   o[2] = (0.1 + 0.38 / d + crest * 0.8) * Math.min(1, (1.2 - Math.abs(x) / 1.2) * 2);
 };
 
-const FORMS: Record<string, Form> = { '/contact': droplets, '/payment': floor };
+const STRANDS = 3;
+const HJ = Float32Array.from({ length: M }, () => (rnd() + rnd() - 1) * 0.5);
+const helix: Form = (i, t, w, h, o) => {
+  const s = i % STRANDS;
+  const u = Math.floor(i / STRANDS) / (M / STRANDS);
+  const ph = u * Math.PI * 5 + t * 0.7 + (s * Math.PI * 2) / STRANDS;
+  const z = Math.cos(ph);
+  o[0] = -w * 0.08 + u * w * 1.16;
+  o[1] = h * 0.4 + Math.sin(ph) * h * (0.14 + 0.05 * Math.sin(u * 3 + t * 0.4)) + HJ[i] * (1.5 + z);
+  o[2] = (0.12 + 0.95 * ((z + 1) / 2) ** 2.2) * (0.6 + 0.4 * Math.sin(u * 22 - t * 2.2 + s) ** 2);
+};
+
+const FORMS: Record<string, Form> = { '/contact': droplets, '/payment': floor, '/services': helix };
+const formFor = (path: string) => FORMS[path] ?? (path.startsWith('/services/') ? helix : undefined);
 
 export function Scene() {
   const { pathname } = useLocation();
@@ -264,7 +277,7 @@ export function Scene() {
     };
 
     const go = (path: string) => {
-      const next = FORMS[path];
+      const next = formFor(path);
       const leavingHome = !form && !target;
       clearInterval(sampleTimer);
       if (next) {
