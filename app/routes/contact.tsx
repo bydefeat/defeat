@@ -10,8 +10,10 @@ import {
   TelegramLogoIcon,
   UsersThreeIcon,
 } from '@phosphor-icons/react';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { CARD, FIELD, FOCUS, Page, Reveal, Steps } from '../components/Page';
+import { Select } from '../components/Select';
+import { toast } from '../components/Toast';
 import { CONTACT, SERVICES, SITE, TEXT, useLang } from '../i18n';
 import { ACCENT } from '../ui';
 
@@ -70,14 +72,23 @@ function Brief() {
   const t = TEXT[lang].contact.form;
   const services = TEXT[lang].services;
   const [sent, setSent] = useState(false);
+  const [bad, setBad] = useState(false);
+  const svc = useRef<{ focus: () => void }>(null);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const v = (k: string) => String(f.get(k) ?? '').trim();
+    if (!v('service')) {
+      setBad(true);
+      svc.current?.focus();
+      toast(t.servicePick, { kind: 'error' });
+      return;
+    }
     const body = [`${t.name}: ${v('name')}`, `${t.reach}: ${v('reach')}`, `${t.service}: ${v('service')}`, `${t.budget}: ${v('budget')}`, '', v('message')].join('\n');
     location.href = `mailto:${CONTACT.email}?subject=${encodeURIComponent(`${t.subject} – ${v('name')}`)}&body=${encodeURIComponent(body)}`;
     setSent(true);
+    toast(t.sent, { desc: CONTACT.email, kind: 'info' });
   };
 
   const L = 'mb-1.5 block text-sm font-medium';
@@ -95,25 +106,13 @@ function Brief() {
             <span className={L}>{t.reach}</span>
             <input name="reach" required autoComplete="email" className={FIELD} />
           </label>
-          <label>
+          <label onClick={(e) => e.preventDefault()}>
             <span className={L}>{t.service}</span>
-            <select name="service" required defaultValue="" className={`${FIELD} appearance-none`}>
-              <option value="" disabled>
-                {t.servicePick}
-              </option>
-              {SERVICES.map((s) => (
-                <option key={s.slug}>{services[s.slug].title}</option>
-              ))}
-              <option>{t.other}</option>
-            </select>
+            <Select ref={svc} name="service" placeholder={t.servicePick} invalid={bad} onChange={() => setBad(false)} options={[...SERVICES.map((s) => services[s.slug].title), t.other]} className={FIELD} />
           </label>
-          <label>
+          <label onClick={(e) => e.preventDefault()}>
             <span className={L}>{t.budget}</span>
-            <select name="budget" defaultValue={t.budgets[t.budgets.length - 1]} className={`${FIELD} appearance-none`}>
-              {t.budgets.map((b) => (
-                <option key={b}>{b}</option>
-              ))}
-            </select>
+            <Select name="budget" defaultValue={t.budgets[t.budgets.length - 1]} options={t.budgets} className={FIELD} />
           </label>
           <label className="sm:col-span-2">
             <span className={L}>{t.message}</span>

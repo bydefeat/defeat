@@ -1,7 +1,9 @@
 import { CheckIcon, EnvelopeSimpleIcon, LockKeyIcon, ShieldCheckIcon, TelegramLogoIcon, WarningIcon } from '@phosphor-icons/react';
-import { useDeferredValue, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { CARD, CopyButton, FIELD, FOCUS, Page, Reveal, Steps } from '../components/Page';
 import { BANK, CONTACT, SITE, TEXT, formatVnd, useLang } from '../i18n';
+import { vietQrSvg } from '../lib/qr-svg';
+import { vietQrPayload } from '../lib/vietqr';
 
 const vi = TEXT.vi.payment;
 const url = `${SITE}/payment`;
@@ -37,11 +39,7 @@ function Account() {
   const [amount, setAmount] = useState('');
   const note = `DEFEAT ${code || 'XXXX'}`;
   const q = useDeferredValue({ note, amount });
-  const qr = `https://img.vietqr.io/image/${BANK.bin}-${BANK.number}-qr_only.png?${new URLSearchParams({
-    accountName: BANK.holder,
-    addInfo: q.note,
-    ...(q.amount ? { amount: q.amount } : {}),
-  })}`;
+  const qr = useMemo(() => vietQrSvg(vietQrPayload({ bin: BANK.bin, number: BANK.number, amount: Number(q.amount) || undefined, note: q.note }), BANK.bin), [q.note, q.amount]);
   const copy = { label: t.copy, done: t.copied };
 
   return (
@@ -82,7 +80,7 @@ function Account() {
 
       <div className="panel-tint flex flex-col items-center justify-center rounded-[22px] p-8">
         <div className="rounded-3xl bg-white p-4 shadow-[0_24px_48px_-20px_rgb(231_32_35/0.45),0_0_0_1px_rgb(0_0_0/0.05)]">
-          <img key={qr} src={qr} alt={t.qr} width={232} height={232} className="size-56 animate-fade-up motion-reduce:animate-none sm:size-58" />
+          <div role="img" aria-label={`VietQR ${BANK.name} ${BANK.number}`} className="size-56 sm:size-58 [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: qr }} />
         </div>
         <p className="mt-6 max-w-60 text-center text-sm font-medium">{t.qr}</p>
         <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-(--island)/80 px-3 py-1.5 text-xs text-(--fg)/65 shadow-[0_0_0_1px_var(--edge)]">

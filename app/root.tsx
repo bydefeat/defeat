@@ -6,6 +6,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import './app.css';
 import { Header } from './components/Header';
 import { Scene } from './components/Scene';
+import { Toaster } from './components/Toast';
 import { useLang } from './i18n';
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -144,6 +145,7 @@ export default function App() {
       <div data-page>
         <Outlet />
       </div>
+      <Toaster />
     </>
   );
 }

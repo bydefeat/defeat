@@ -2,6 +2,7 @@ import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Lang } from '../i18n';
 import { CtaFooter } from './CtaFooter';
+import { toast } from './Toast';
 
 export const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
 export const FIELD =
@@ -42,6 +43,7 @@ export function CopyButton({ value, label, done }: { value: string; label: strin
       type="button"
       onClick={() => {
         navigator.clipboard?.writeText(value);
+        toast(done, { desc: value });
         setOk(true);
         setTimeout(() => setOk(false), 1600);
       }}

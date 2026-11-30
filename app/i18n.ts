@@ -123,4 +123,4 @@ export const CONTACT = {
   github: 'https://github.com/bydefeat',
 };
 
-export const BANK = { name: 'MB Bank', bin: 'MB', number: '100000001', holder: 'NGUYEN DINH BAO' };
+export const BANK = { name: 'MB Bank', bin: '970422', number: '100000001', holder: 'NGUYEN DINH BAO' };
