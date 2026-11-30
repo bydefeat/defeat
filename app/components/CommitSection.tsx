@@ -170,7 +170,7 @@ function Source({ m }: { m: Mock }) {
     <Stage w={620} h={SH} T={8000} tracks={SOURCE}>
       <SideCard
         a="l"
-        x={60}
+        x={36}
         rot={-8}
         head="bg-linear-to-br from-[#2a1015] to-[#0d0b0c]"
         title={m.code}
@@ -188,7 +188,7 @@ function Source({ m }: { m: Mock }) {
       </SideCard>
       <SideCard
         a="r"
-        x={396}
+        x={420}
         rot={8}
         head="bg-linear-to-br from-[#ffd9da] to-[#ff8a8d] dark:from-[#4a1a20] dark:to-[#2a0f13]"
         title={m.docs}
