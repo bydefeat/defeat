@@ -1,24 +1,24 @@
 import {
   ArrowRightIcon,
   CalendarCheckIcon,
+  ChartBarIcon,
   ChatCircleDotsIcon,
   ChatCircleTextIcon,
   CheckIcon,
   ClockIcon,
   CodeIcon,
-  DatabaseIcon,
   FileTextIcon,
   FolderIcon,
+  GearSixIcon,
   GitBranchIcon,
-  HardDrivesIcon,
+  HouseSimpleIcon,
   KanbanIcon,
   KeyIcon,
-  LockKeyIcon,
   LockSimpleIcon,
-  NavigationArrowIcon,
   PresentationChartIcon,
   ShieldCheckIcon,
   UserIcon,
+  UsersIcon,
 } from "@phosphor-icons/react";
 import type { CSSProperties, ReactNode } from "react";
 import { TEXT, type Lang } from "../i18n";
@@ -516,163 +516,183 @@ function Agile({ m }: { m: Mock }) {
   );
 }
 
-const SVC = [
-  { icon: HardDrivesIcon, label: "Server" },
-  { icon: LockKeyIcon, label: "SSL" },
-  { icon: DatabaseIcon, label: "Database" },
+const RING = [
+  { x: 36, y: 98, w: 40, h: 26 },
+  { x: 198, y: 74, w: 108, h: 54 },
+  { x: 90, y: 132, w: 216, h: 66 },
 ];
+const TIPS = [
+  { x: 84, y: 100 },
+  { x: 150, y: 134 },
+  { x: 112, y: 206 },
+];
+const box = (r: (typeof RING)[number]) => ({
+  left: `${r.x}px`,
+  top: `${r.y}px`,
+  width: `${r.w}px`,
+  height: `${r.h}px`,
+});
 const SETUP: Tracks = {
   win: bob(3, 1),
+  ring: tl(
+    { ...box(RING[0]), opacity: 0 },
+    [0.04, 0.04, { opacity: 1 }],
+    [0.32, 0.06, box(RING[1]), E.io],
+    [0.62, 0.06, box(RING[2]), E.io],
+    [0.9, 0.04, { opacity: 0 }],
+    [0.96, 0.01, box(RING[0])],
+  ),
   ...Object.fromEntries(
-    SVC.flatMap((_, i) => {
-      const t = 0.1 + i * 0.18;
-      return [
+    TIPS.map((_, i) => [
+      `tip${i}`,
+      tl(
+        { opacity: 0, transform: "translateY(6px)" },
         [
-          `g${i}`,
-          tl(
-            { opacity: 0 },
-            [t, 0.04, { opacity: 1 }],
-            [0.9, 0.05, { opacity: 0 }],
-          ),
+          0.08 + i * 0.3,
+          0.05,
+          { opacity: 1, transform: "translateY(0px)" },
+          E.out,
         ],
-        [`t${i}`, bump(t, 1.06)],
-        [`k${i}`, pop(t + 0.05)],
-      ];
-    }),
+        [0.3 + i * 0.3, 0.04, { opacity: 0, transform: "translateY(6px)" }],
+      ),
+    ]),
   ),
-  prog: tl(
-    { transform: "scaleX(0)" },
-    [0.1, 0.56, { transform: "scaleX(1)" }, "cubic-bezier(0.4,0,0.2,1)"],
-    [0.92, 0.04, { transform: "scaleX(0)" }],
+  nav: tl(
+    { transform: "translateY(0px)" },
+    [0.14, 0.05, { transform: "translateY(24px)" }, E.out],
+    [0.92, 0.05, { transform: "translateY(0px)" }],
   ),
-  knob: tl(
-    { left: "0%" },
-    [0.1, 0.56, { left: "100%" }, "cubic-bezier(0.4,0,0.2,1)"],
-    [0.92, 0.04, { left: "0%" }],
+  line: tl(
+    { strokeDashoffset: "1" },
+    [0.66, 0.2, { strokeDashoffset: "0" }, E.out],
+    [0.92, 0.04, { strokeDashoffset: "1" }],
   ),
-  tag0: tl(
-    { opacity: 0, transform: "translate(-6px,6px)" },
-    [0.28, 0.05, { opacity: 1, transform: "translate(0px,0px)" }, E.out],
-    [0.6, 0.05, { opacity: 0 }],
+  k0: tl(
+    { transform: "scaleX(0.35)" },
+    [0.4, 0.12, { transform: "scaleX(1)" }, E.out],
+    [0.92, 0.04, { transform: "scaleX(0.35)" }],
   ),
-  tag1: tl(
-    { opacity: 0, transform: "translate(-6px,6px)" },
-    [0.68, 0.05, { opacity: 1, transform: "translate(0px,0px)" }, E.out],
-    [0.92, 0.04, { opacity: 0 }],
-  ),
-  pct: tl(
-    { opacity: 1 },
-    [0.66, 0.03, { opacity: 0 }],
-    [0.93, 0.03, { opacity: 1 }],
-  ),
-  live: tl(
-    { opacity: 0 },
-    [0.67, 0.03, { opacity: 1 }],
-    [0.92, 0.03, { opacity: 0 }],
-  ),
+  done: pop(0.9, 0.99),
 };
+
+const NAV = [HouseSimpleIcon, ChartBarIcon, UsersIcon, GearSixIcon];
 
 function Setup({ m }: { m: Mock }) {
   return (
-    <Stage w={340} h={SH} T={8000} tracks={SETUP}>
-      <div
-        data-a="win"
-        className="tile absolute rounded-2xl"
-        style={at(30, 26, 280, 236)}
-      >
-        <div className="flex h-9 items-center gap-1 border-b border-(--tile-ring) px-3.5">
-          <span className="size-1.5 rounded-full bg-(--fg)/15" />
-          <span className="size-1.5 rounded-full bg-(--fg)/15" />
-          <span className="size-1.5 rounded-full bg-(--fg)/15" />
-          <span className="ml-2 text-[11px] font-semibold">{m.deploy}</span>
-          <span className="relative ml-auto h-4 w-20 text-[10px] font-semibold">
-            <span
-              data-a="pct"
-              className="absolute inset-0 text-right text-(--fg)/45"
-            >
-              production
-            </span>
-            <span
-              data-a="live"
-              className="absolute inset-0 flex items-center justify-end gap-1 text-[#16a34a] dark:text-[#4ade80]"
-              style={{ opacity: 0 }}
-            >
-              <span className="size-1.5 rounded-full bg-current" />
-              live
-            </span>
-          </span>
-        </div>
-        <div className="px-5 pt-4">
-          <div className="flex items-center justify-between text-[10px]">
-            <span className="font-medium">Progress</span>
-            <span className="text-(--fg)/45">your-domain.com</span>
-          </div>
-          <div className="relative mt-3 h-1.5 rounded-full bg-(--fg)/[0.07]">
-            <span
-              data-a="prog"
-              className="absolute inset-0 origin-left rounded-full bg-linear-to-r from-[#ff7175] to-[#e72023]"
-              style={{ transform: "scaleX(0)" }}
-            />
-            <span
-              data-a="knob"
-              className="tile absolute top-1/2 size-4 -translate-1/2 rounded-full"
-              style={{ left: "0%" }}
-            />
-          </div>
-        </div>
-        <div className="mt-6 flex justify-between px-5">
-          {SVC.map((s, i) => (
-            <span
-              key={s.label}
-              data-a={`t${i}`}
-              className="tile relative grid size-[72px] place-items-center rounded-[20px]"
-            >
-              <span
-                data-a={`g${i}`}
-                className={`${glossTile} absolute! inset-1.5 rounded-[15px]`}
-                style={{ opacity: 0 }}
+    <Stage w={340} h={SH} T={9000} tracks={SETUP}>
+      <div data-a="win" className="absolute inset-0">
+        <div
+          className="tile absolute overflow-hidden rounded-2xl"
+          style={at(28, 34, 284, 216)}
+        >
+          <div className="flex h-8 items-center gap-1 border-b border-(--tile-ring) px-3">
+            <span className="size-1.5 rounded-full bg-(--fg)/15" />
+            <span className="size-1.5 rounded-full bg-(--fg)/15" />
+            <span className="size-1.5 rounded-full bg-(--fg)/15" />
+            <span className="ml-2 flex items-center gap-1 rounded-md bg-(--fg)/[0.05] px-2 py-0.5 text-[9px] text-(--fg)/55">
+              <LockSimpleIcon
+                weight="fill"
+                className="size-2.5 text-[#16a34a] dark:text-[#4ade80]"
               />
-              <span className="relative flex flex-col items-center gap-1">
-                <s.icon weight="duotone" className="size-6 text-(--fg)/60" />
-                <span className="text-[9px] font-semibold">{s.label}</span>
-              </span>
-              <span
-                data-a={`k${i}`}
-                className="absolute -top-1.5 -right-1.5"
-                style={{ opacity: 0 }}
-              >
-                <Tick />
-              </span>
+              admin.your-domain.com
             </span>
-          ))}
+          </div>
+          <div className="absolute top-8 bottom-0 left-0 w-14 border-r border-(--tile-ring) pt-3">
+            <span
+              data-a="nav"
+              className="absolute left-2 h-[18px] w-10 rounded-md bg-[#e72023]/10"
+              style={{ top: 12 }}
+            />
+            {NAV.map((I, i) => (
+              <span
+                key={i}
+                className="relative mx-auto mb-1.5 grid h-[18px] w-10 place-items-center"
+              >
+                <I
+                  weight={i === 0 ? "fill" : "bold"}
+                  className={`size-3 ${i === 0 ? "text-[#e72023]" : "text-(--fg)/40"}`}
+                />
+              </span>
+            ))}
+          </div>
         </div>
+        {[0, 1].map((i) => (
+          <span
+            key={i}
+            className="absolute rounded-xl bg-(--fg)/[0.04] p-2.5"
+            style={at(96 + i * 108, 76, 100, 50)}
+          >
+            <span className={`block h-1 w-10 ${BAR}`} />
+            <span
+              data-a={i === 1 ? "k0" : undefined}
+              className={`mt-2 block h-2.5 origin-left rounded-full ${i === 1 ? "w-16 bg-[#e72023]/80" : "w-12 bg-(--fg)/40"}`}
+            />
+          </span>
+        ))}
+        <div
+          className="absolute rounded-xl bg-(--fg)/[0.03] p-2"
+          style={at(96, 134, 208, 62)}
+        >
+          <svg
+            viewBox="0 0 192 46"
+            className="size-full overflow-visible"
+            aria-hidden
+          >
+            <path
+              d="M0 40C20 38 30 28 50 30S80 18 100 20 140 8 192 4"
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity="0.12"
+              strokeWidth="1.5"
+            />
+            <path
+              data-a="line"
+              d="M0 40C20 38 30 28 50 30S80 18 100 20 140 8 192 4"
+              fill="none"
+              stroke="#e72023"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              pathLength={1}
+              strokeDasharray="1"
+              style={{ strokeDashoffset: 1 }}
+            />
+          </svg>
+        </div>
+        {[0, 1].map((i) => (
+          <span
+            key={i}
+            className="absolute flex items-center gap-2"
+            style={at(96, 206 + i * 18, 208, 12)}
+          >
+            <span className="size-3 rounded bg-(--fg)/10" />
+            <span className={`h-1.5 flex-1 ${BAR}`} />
+            <span className="h-1.5 w-8 rounded-full bg-(--fg)/20" />
+          </span>
+        ))}
       </div>
       <span
-        data-a="tag0"
-        className="absolute z-20 flex items-start gap-0.5"
-        style={{ left: 168, top: 196, opacity: 0 }}
-      >
-        <NavigationArrowIcon
-          weight="fill"
-          className="size-3.5 -scale-x-100 text-[#e72023]"
-        />
-        <span className="mt-2.5 rounded-md bg-[#e72023] px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-white">
-          Domain & SSL
-        </span>
-      </span>
-      <span
-        data-a="tag1"
-        className="absolute z-20 flex items-start gap-0.5"
-        style={{ left: 246, top: 196, opacity: 0 }}
-      >
-        <NavigationArrowIcon
-          weight="fill"
-          className="size-3.5 -scale-x-100 text-(--fg)"
-        />
-        <span className="mt-2.5 rounded-md bg-(--fg) px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap text-(--bg)">
-          {m.release}
-        </span>
-      </span>
+        data-a="ring"
+        className="pointer-events-none absolute z-10 rounded-xl shadow-[0_0_0_2px_#e72023,0_0_0_6px_rgb(231_32_35/0.15),0_0_24px_rgb(231_32_35/0.35)]"
+        style={{ ...box(RING[0]), opacity: 0 }}
+      />
+      {TIPS.map((t, i) => (
+        <div
+          key={i}
+          data-a={`tip${i}`}
+          className="tile absolute z-20 w-[124px] rounded-xl p-2.5"
+          style={{ left: t.x, top: t.y, opacity: 0 }}
+        >
+          <p className="text-[9px] font-semibold text-[#e72023]">
+            {m.step} {i + 1}/3
+          </p>
+          <span className="mt-1.5 block h-1 w-full rounded-full bg-(--fg)/25" />
+          <span className={`mt-1 block h-1 w-2/3 ${BAR}`} />
+          <span className="mt-2 ml-auto block h-3.5 w-9 rounded-md bg-[#e72023]" />
+        </div>
+      ))}
+      <Pill a="done" style={{ right: 14, top: 18, opacity: 0 }}>
+        <Tick /> {m.ready}
+      </Pill>
     </Stage>
   );
 }
