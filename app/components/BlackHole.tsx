@@ -1,0 +1,184 @@
+import { useEffect, useRef } from 'react';
+
+// Hiệu ứng đĩa bồi tụ quanh hố đen, vẽ bằng pixel.
+// Mô phỏng ở độ phân giải thấp (1 ô = CELL px CSS), phóng to kiểu pixelated,
+// rồi dùng mask kẻ khe 1px giữa các ô để ra lưới chấm vuông.
+// Mỗi frame chỉ có vài nghìn phép tính và một lần putImageData, nên rất nhẹ.
+
+const CELL = 4; // kích thước 1 ô (px CSS), gồm chấm 3px và khe 1px
+const N = 9000; // số hạt trên đĩa
+const RIM = 1400; // số hạt đầu tiên tạo thành viền sáng sát mép hố đen
+const STARS = 260;
+const TILT = 0.2; // độ nghiêng của đĩa (rad)
+const FLAT = 0.26; // độ dẹt của đĩa (1 = tròn)
+const SPIN = 0.12; // tốc độ quay ở mép trong (rad/s)
+const DECAY = 0.86; // hệ số mờ dần mỗi frame (ở 60fps), tạo vệt kéo đuôi
+const RGB = [231, 32, 35]; // đỏ DEFEAT #e72023
+
+const rnd = Math.random;
+const gauss = () => (rnd() + rnd() + rnd() - 1.5) * 2;
+
+export function BlackHole() {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const box = boxRef.current!;
+    const canvas = canvasRef.current!;
+    const ctx = canvas.getContext('2d')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cosT = Math.cos(TILT);
+    const sinT = Math.sin(TILT);
+
+    // Hạt: bán kính r (1 = mép hố đen), góc a, độ dày z, độ sáng b
+    const R = new Float32Array(N);
+    const A = new Float32Array(N);
+    const Z = new Float32Array(N);
+    const B = new Float32Array(N);
+    const spawn = (i: number) => {
+      const rim = i < RIM;
+      R[i] = rim ? 1 + Math.abs(gauss()) * 0.012 : 1.03 + 2.3 * rnd() ** 2;
+      A[i] = rnd() * Math.PI * 2;
+      Z[i] = gauss() * (rim ? 0.003 : 0.035) * R[i];
+      B[i] = rim ? 0.8 + rnd() * 0.6 : (0.2 + rnd() * 0.8) * Math.exp(-(R[i] - 1) * 1.1);
+    };
+    for (let i = 0; i < N; i++) spawn(i);
+
+    // Sao nền: vị trí theo tỉ lệ 0..1, nhấp nháy nhẹ
+    const SX = Float32Array.from({ length: STARS }, rnd);
+    const SY = Float32Array.from({ length: STARS }, rnd);
+    const SB = Float32Array.from({ length: STARS }, () => 0.1 + rnd() * 0.4);
+    const SP = Float32Array.from({ length: STARS }, () => rnd() * 6.28);
+
+    let w = 0;
+    let h = 0;
+    let heat = new Float32Array(0);
+    let img: ImageData | null = null;
+    let out = new Uint32Array(0);
+
+    const resize = () => {
+      w = Math.ceil(box.clientWidth / CELL);
+      h = Math.ceil(box.clientHeight / CELL);
+      if (!w || !h) return;
+      canvas.width = w;
+      canvas.height = h;
+      canvas.style.width = `${w * CELL}px`; // đúng bội số của CELL thì ô mới đều nhau
+      canvas.style.height = `${h * CELL}px`;
+      heat = new Float32Array(w * h);
+      img = ctx.createImageData(w, h);
+      out = new Uint32Array(img.data.buffer);
+    };
+
+    const step = (dt: number, t: number) => {
+      // Đặt mép trái của hố đen ở khoảng (55%, 16%) màn hình, phần còn lại tràn ra ngoài
+      const S = Math.max(0.5 * w, 0.42 * h);
+      const cx = 0.55 * w + S * cosT;
+      const cy = 0.16 * h + S * sinT;
+      const fade = DECAY ** (dt * 60);
+      const gain = dt * 60 * 0.3;
+
+      for (let i = 0; i < heat.length; i++) heat[i] *= fade;
+
+      for (let i = 0; i < N; i++) {
+        let r = R[i];
+        A[i] += (dt * SPIN) / (r * Math.sqrt(r)); // vòng trong quay nhanh hơn (Kepler)
+        if (i >= RIM) {
+          r -= dt * 0.006 * r; // từ từ xoáy vào trong
+          if (r < 1.03) {
+            spawn(i);
+            r = R[i];
+          } else R[i] = r;
+        }
+        const a = A[i];
+        const X = r * Math.cos(a);
+        const Y = r * Math.sin(a) * FLAT + Z[i];
+        const x = (cx + S * (X * cosT - Y * sinT)) | 0;
+        const y = (cy + S * (X * sinT + Y * cosT)) | 0;
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        // Phía đĩa đang lao về phía người xem thì sáng hơn
+        heat[y * w + x] += B[i] * (0.6 + 0.4 * Math.sin(a + 1.2)) * gain;
+      }
+
+      for (let i = 0; i < STARS; i++) {
+        const k = ((SY[i] * h) | 0) * w + ((SX[i] * w) | 0);
+        heat[k] = Math.max(heat[k], SB[i] * (0.6 + 0.4 * Math.sin(t * 1.5 + SP[i])));
+      }
+    };
+
+    const draw = () => {
+      if (!img) return;
+      const dark = document.documentElement.classList.contains('dark');
+      const [r0, g0, b0] = RGB;
+      for (let i = 0; i < heat.length; i++) {
+        const v = heat[i];
+        if (v < 0.02) {
+          out[i] = 0;
+          continue;
+        }
+        const alpha = v >= 1 ? 255 : (v * 255) | 0;
+        const hot = dark && v > 1 ? Math.min(1, (v - 1) * 0.5) : 0; // điểm rất sáng ngả sang hồng trắng
+        const r = r0 + (255 - r0) * hot;
+        const g = g0 + (255 - g0) * hot * 0.75;
+        const b = b0 + (255 - b0) * hot * 0.75;
+        out[i] = (alpha << 24) | (b << 16) | (g << 8) | r; // RGBA little-endian
+      }
+      ctx.putImageData(img, 0, 0);
+    };
+
+    let raf = 0;
+    let last = 0;
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      step(dt, now / 1000);
+      draw();
+      raf = requestAnimationFrame(frame);
+    };
+    const start = () => {
+      if (raf || reduce) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    };
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (reduce) {
+        // Không chuyển động: dựng sẵn một khung tĩnh
+        for (let k = 0; k < 40; k++) step(1 / 60, k / 60);
+        draw();
+      }
+    });
+    // Cuộn khỏi màn hình thì dừng hẳn, không tốn CPU
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()));
+    ro.observe(box);
+    io.observe(box);
+    return () => {
+      stop();
+      ro.disconnect();
+      io.disconnect();
+    };
+  }, []);
+
+  const dot = `linear-gradient(90deg, #000 ${CELL - 1}px, transparent 0), linear-gradient(#000 ${CELL - 1}px, transparent 0)`;
+  return (
+    <div ref={boxRef} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+      <canvas
+        ref={canvasRef}
+        className="block opacity-100 transition-opacity duration-1000 starting:opacity-0"
+        style={{
+          imageRendering: 'pixelated',
+          maskImage: dot,
+          maskSize: `${CELL}px ${CELL}px`,
+          maskComposite: 'intersect',
+          WebkitMaskImage: dot,
+          WebkitMaskSize: `${CELL}px ${CELL}px`,
+          WebkitMaskComposite: 'source-in',
+        }}
+      />
+    </div>
+  );
+}
