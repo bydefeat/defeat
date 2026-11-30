@@ -3,9 +3,10 @@ import { ArrowRightIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { BlackHole } from '../components/BlackHole';
 import { Header } from '../components/Header';
 import { Scramble } from '../components/Scramble';
+import { ServicesSection } from '../components/ServicesSection';
 import { TechSection } from '../components/TechSection';
 import { ACCENT } from '../ui';
-import { PRODUCTS, SERVICES, SITE, TEXT, defeatUrl, formatVnd, useLang } from '../i18n';
+import { PRODUCTS, SITE, TEXT, defeatUrl, formatVnd, useLang } from '../i18n';
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
 const title = 'DEFEAT — BUILD. IMPROVE. NEVER SURRENDER.';
@@ -105,21 +106,7 @@ export default function Home() {
 
         <TechSection lang={lang} />
 
-        <section id="services" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-24">
-          <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.services}</h2>
-          <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.header.servicesIntro}</p>
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SERVICES.map((s) => (
-              <li key={s.slug}>
-                <a href={defeatUrl(lang, `/services/${s.slug}`)} className="block h-full rounded-3xl border border-(--fg)/10 p-6 transition-colors hover:bg-(--fg)/[0.04]">
-                  <s.icon weight="duotone" aria-hidden className="size-7 text-[#e72023]" />
-                  <h3 className="mt-5 text-lg font-semibold">{t.services[s.slug].title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-(--fg)/60">{t.services[s.slug].summary}</p>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ServicesSection lang={lang} />
 
         <section id="products" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-24">
           <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.products}</h2>

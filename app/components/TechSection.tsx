@@ -7,7 +7,7 @@ type Tech = (typeof TECH)[number];
 const CARD_W = 300;
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e72023]';
 
-function Logo({ tech, className }: { tech: Tech; className: string }) {
+export function Logo({ tech, className }: { tech: Tech; className: string }) {
   return (
     <>
       <img src={`/tech/${tech.slug}.svg`} alt="" width={36} height={36} loading="lazy" decoding="async" className={`${className} object-contain ${tech.dark ? 'dark:hidden' : ''}`} />
