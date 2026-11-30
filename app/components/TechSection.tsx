@@ -1,5 +1,5 @@
 import { ArrowUpRightIcon } from '@phosphor-icons/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { TECH, TEXT, type Lang, type TechCat } from '../i18n';
 
 type Tech = (typeof TECH)[number];
@@ -84,19 +84,23 @@ export function TechSection({ lang }: { lang: Lang }) {
   useEffect(() => () => clearTimeout(leaveTimer.current), []);
 
   return (
-    <section aria-labelledby="tech-title" className="mx-auto max-w-7xl px-6 py-24">
-      <h2 id="tech-title" className="max-w-3xl text-4xl font-semibold tracking-tight text-balance font-stretch-125% sm:text-5xl">
+    <section aria-labelledby="tech-title" className="mx-auto max-w-7xl overflow-x-clip px-6 py-24">
+      <h2 style={{ '--rx': '-48px' } as CSSProperties} id="tech-title" className="reveal-x max-w-3xl text-4xl font-semibold tracking-tight text-balance font-stretch-125% sm:text-5xl">
         {t.title}
       </h2>
-      <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.desc}</p>
+      <p style={{ '--rx': '-32px', animationRange: 'entry 15% cover 40%' } as CSSProperties} className="reveal-x mt-4 max-w-xl text-lg text-(--fg)/60">{t.desc}</p>
 
-      <div className="mt-14 border-t border-(--fg)/10" onPointerMove={(e) => active && track(e.clientX, e.clientY)}>
-        {cats.map((c) => (
-          <div key={c} className="grid items-center gap-4 border-b border-(--fg)/10 py-7 md:grid-cols-[13rem_1fr] md:gap-10">
-            <p className="text-sm text-(--fg)/50">{t.categories[c]}</p>
+      <div className="relative mt-14" onPointerMove={(e) => active && track(e.clientX, e.clientY)}>
+        {cats.map((c, ci) => (
+          <div key={c} className="relative grid items-center gap-4 py-7 md:grid-cols-[13rem_1fr] md:gap-10">
+            {ci === 0 && <span aria-hidden className="reveal-line absolute inset-x-0 top-0 h-px bg-(--fg)/10" />}
+            <span aria-hidden className="reveal-line absolute inset-x-0 bottom-0 h-px bg-(--fg)/10" />
+            <p className="reveal-x text-sm text-(--fg)/50" style={{ '--rx': '-32px' } as CSSProperties}>
+              {t.categories[c]}
+            </p>
             <ul className="flex flex-wrap items-center gap-x-10 gap-y-6">
-              {TECH.filter((x) => x.cat === c).map((tech) => (
-                <li key={tech.slug}>
+              {TECH.filter((x) => x.cat === c).map((tech, j) => (
+                <li key={tech.slug} className="reveal-pop" style={{ animationRange: `entry ${10 + j * 6}% cover ${32 + j * 4}%` }}>
                   <a
                     href={tech.url}
                     target="_blank"

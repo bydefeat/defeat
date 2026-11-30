@@ -370,8 +370,8 @@ export function ProcessSection({ lang }: { lang: Lang }) {
 
   return (
     <section id="process" className="mx-auto max-w-7xl scroll-mt-24 overflow-x-clip px-6 py-24">
-      <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.title}</h2>
-      <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.desc}</p>
+      <h2 style={{ '--rx': '-48px' } as CSSProperties} className="reveal-x text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.title}</h2>
+      <p style={{ '--rx': '-32px', animationRange: 'entry 15% cover 40%' } as CSSProperties} className="reveal-x mt-4 max-w-xl text-lg text-(--fg)/60">{t.desc}</p>
 
       <ol ref={listRef} className="relative mt-16">
         <span aria-hidden className={`${LINE} bottom-0 border-l border-dashed border-(--fg)/15`} />

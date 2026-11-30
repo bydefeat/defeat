@@ -725,12 +725,12 @@ const CARDS: { slug: Slug; span: string; art: () => ReactNode }[] = [
 export function ServicesSection({ lang }: { lang: Lang }) {
   const t = TEXT[lang];
   return (
-    <section id="services" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-24">
-      <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.services}</h2>
-      <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.header.servicesIntro}</p>
+    <section id="services" className="mx-auto max-w-7xl scroll-mt-24 overflow-x-clip px-6 py-24">
+      <h2 style={{ '--rx': '-48px' } as CSSProperties} className="reveal-x text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.services}</h2>
+      <p style={{ '--rx': '-32px', animationRange: 'entry 15% cover 40%' } as CSSProperties} className="reveal-x mt-4 max-w-xl text-lg text-(--fg)/60">{t.header.servicesIntro}</p>
       <ul className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
         {CARDS.map(({ slug, span, art: Art }, i) => (
-          <li key={slug} className={`reveal min-w-0 ${span}`} style={{ animationRange: `entry ${(i % 2) * 12}% entry ${70 + (i % 2) * 12}%` }}>
+          <li key={slug} className={`reveal-x min-w-0 ${span}`} style={{ '--rx': i % 2 ? '64px' : '-64px', animationRange: `entry ${(i % 2) * 8}% cover ${35 + (i % 2) * 6}%` } as CSSProperties}>
             <a
               href={defeatUrl(lang, `/services/${slug}`)}
               onPointerMove={(e) => {
