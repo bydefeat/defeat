@@ -13,7 +13,7 @@ import {
   UserIcon,
 } from '@phosphor-icons/react';
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { SERVICES, TECH, TEXT, defeatUrl, type Lang } from '../i18n';
+import { SERVICES, TECH, TEXT, type Lang } from '../i18n';
 import { Logo } from './TechSection';
 
 type Slug = (typeof SERVICES)[number]['slug'];
