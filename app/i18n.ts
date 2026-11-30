@@ -43,7 +43,7 @@ export const formatVnd = (amount: number, lang: Lang) =>
 
 export type TechCat = keyof typeof vi.tech.categories;
 export const TECH: { slug: keyof typeof vi.tech.items; name: string; url: string; color: string; cat: TechCat; dark: boolean; cover: boolean }[] = [
-  { slug: 'typescript', name: 'TypeScript', url: 'https://www.typescriptlang.org', color: '#3178c6', cat: 'lang', dark: false, cover: false },
+  { slug: 'typescript', name: 'TypeScript', url: 'https://www.typescriptlang.org', color: '#3178c6', cat: 'lang', dark: false, cover: true },
   { slug: 'react', name: 'React', url: 'https://react.dev', color: '#61dafb', cat: 'frontend', dark: true , cover: true },
   { slug: 'nextdotjs', name: 'Next.js', url: 'https://nextjs.org', color: '#a1a1aa', cat: 'frontend', dark: false , cover: true },
   { slug: 'astro', name: 'Astro', url: 'https://astro.build', color: '#bc52ee', cat: 'frontend', dark: true , cover: true },
@@ -53,7 +53,7 @@ export const TECH: { slug: keyof typeof vi.tech.items; name: string; url: string
   { slug: 'go', name: 'Go', url: 'https://go.dev', color: '#00add8', cat: 'lang', dark: false , cover: true },
   { slug: 'rust', name: 'Rust', url: 'https://www.rust-lang.org', color: '#ce422b', cat: 'lang', dark: true , cover: true },
   { slug: 'c', name: 'C', url: 'https://en.cppreference.com/w/c', color: '#a8b9cc', cat: 'lang', dark: false, cover: true },
-  { slug: 'cplusplus', name: 'C++', url: 'https://isocpp.org', color: '#00599c', cat: 'lang', dark: false, cover: false },
+  { slug: 'cplusplus', name: 'C++', url: 'https://isocpp.org', color: '#00599c', cat: 'lang', dark: false, cover: true },
   { slug: 'csharp', name: 'C#', url: 'https://learn.microsoft.com/dotnet/csharp/', color: '#512bd4', cat: 'lang', dark: false, cover: false },
   { slug: 'dotnet', name: '.NET', url: 'https://dotnet.microsoft.com', color: '#512bd4', cat: 'backend', dark: false, cover: false },
   { slug: 'blazor', name: 'Blazor', url: 'https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor', color: '#512bd4', cat: 'frontend', dark: false, cover: false },
