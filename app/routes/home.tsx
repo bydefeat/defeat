@@ -1,6 +1,6 @@
 import { BlackHole } from '../components/BlackHole';
 import { Header } from '../components/Header';
-import { DISCORD, SITE, TEXT, useLang } from '../i18n';
+import { DISCORD, PRODUCTS, SERVICES, SITE, TEXT, defeatUrl, formatVnd, useLang } from '../i18n';
 
 const title = 'DEFEAT — BUILD. IMPROVE. NEVER SURRENDER.';
 const description =
@@ -96,7 +96,64 @@ export default function Home() {
             </ul>
           </div>
         </section>
+
+        {/* Nội dung tạm cho trang đủ dài để cuộn; dùng lại dữ liệu dịch vụ/sản phẩm trong locales */}
+        <section id="services" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-24">
+          <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.services}</h2>
+          <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.header.servicesIntro}</p>
+          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {SERVICES.map((s) => (
+              <li key={s.slug}>
+                <a href={defeatUrl(lang, `/services/${s.slug}`)} className="block h-full rounded-3xl border border-(--fg)/10 p-6 transition-colors hover:bg-(--fg)/[0.04]">
+                  <svg className="size-6 text-[#e72023]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={s.icon} />
+                  </svg>
+                  <h3 className="mt-5 text-lg font-semibold">{t.services[s.slug].title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-(--fg)/60">{t.services[s.slug].summary}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="products" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-24">
+          <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.products}</h2>
+          <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.header.productsIntro}</p>
+          {PRODUCTS.map((p) => (
+            <a
+              key={p.slug}
+              href={defeatUrl(lang, `/products/${p.slug}`)}
+              className="mt-12 grid items-center gap-8 rounded-3xl border border-(--fg)/10 p-6 transition-colors hover:bg-(--fg)/[0.04] md:grid-cols-2 md:p-8"
+            >
+              <img src={p.cover} alt="" width={960} height={540} loading="lazy" decoding="async" className="aspect-video w-full rounded-2xl object-cover" />
+              <div>
+                <h3 className="text-2xl font-semibold">{p.title}</h3>
+                <p className="mt-3 leading-relaxed text-(--fg)/60">{t.products[p.slug].summary}</p>
+                <p className="mt-4 font-medium">
+                  {t.header.priceFrom} <span className="text-[#e72023]">{formatVnd(p.priceVnd, lang)}</span>
+                </p>
+                <ul className="mt-6 grid gap-2">
+                  {t.header.perks.map((perk) => (
+                    <li key={perk} className="flex items-center gap-2 text-sm text-(--fg)/70">
+                      <svg className="size-4 text-[#e72023]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        <path d="M20 6L9 17l-5-5" />
+                      </svg>
+                      {perk}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </a>
+          ))}
+        </section>
       </main>
+
+      <footer className="border-t border-(--fg)/10">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-10 text-sm text-(--fg)/50">
+          <img src="/defeat-text.png" alt="DEFEAT" width={1354} height={279} className="h-4 w-auto" />
+          <span>© {new Date().getFullYear()} DEFEAT · Vani Studio</span>
+        </div>
+      </footer>
     </>
   );
 }

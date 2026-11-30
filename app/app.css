@@ -1,30 +1,39 @@
 @import 'tailwindcss';
 @custom-variant dark (&:where(.dark, .dark *));
+/* Header đã có nền đặc (Header.tsx gắn data-solid khi cuộn khỏi đầu trang) */
+@custom-variant solid (&:where([data-solid] *, [data-solid]));
 
 @theme {
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Lò xo có độ nảy nhẹ cho chuyển động của header */
+  --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
+}
+
+/* <details> mở/đóng mượt (Chrome 131+; trình duyệt khác vẫn mở/đóng bình thường) */
+:root {
+  interpolate-size: allow-keywords;
+}
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    content-visibility 0.35s allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
 }
 
 :root {
   --bg: #fafafa;
   --fg: #0a0a0a;
-  --glass-bg: rgb(255 255 255 / 0.4);
-  --glass-rim: rgb(255 255 255 / 1);
-  --glass-edge: rgb(0 0 0 / 0.07);
-  --glass-glow: rgb(255 255 255 / 0.55);
-  --glass-sheen: rgb(255 255 255 / 0.4);
-  --glass-shadow: rgb(0 0 0 / 0.18);
+  --edge: rgb(0 0 0 / 0.07);
   color-scheme: light;
 }
 .dark {
   --bg: #09090b;
   --fg: #fafafa;
-  --glass-bg: rgb(255 255 255 / 0.045);
-  --glass-rim: rgb(255 255 255 / 0.4);
-  --glass-edge: rgb(255 255 255 / 0.1);
-  --glass-glow: rgb(255 255 255 / 0.05);
-  --glass-sheen: rgb(255 255 255 / 0.07);
-  --glass-shadow: rgb(0 0 0 / 0.75);
+  --edge: rgb(255 255 255 / 0.1);
   color-scheme: dark;
 }
 html {
@@ -39,52 +48,21 @@ body {
   color: var(--fg);
 }
 
-/* Kính lỏng kiểu iOS 26.
-   - Nền: trong, làm mờ nhẹ + tăng bão hòa. Trên Chromium, useRefraction() thay bằng bản có khúc xạ ở mép.
-   - Độ dày: viền sáng trên, viền tối dưới, quầng sáng bên trong, bóng đổ mềm.
-   - ::before: viền bắt sáng ở góc trên trái và dưới phải (vòng 1px vẽ bằng mask).
-   - ::after: lớp bóng loáng phủ nửa trên, nằm dưới nội dung. */
-@utility glass {
-  position: relative;
-  isolation: isolate;
-  background: var(--glass-bg);
-  backdrop-filter: blur(14px) saturate(180%);
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
-  box-shadow:
-    inset 0 1px 0 var(--glass-rim),
-    inset 0 -1px 0 var(--glass-edge),
-    inset 0 0 20px var(--glass-glow),
-    0 2px 4px -2px var(--glass-shadow),
-    0 18px 40px -18px var(--glass-shadow);
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    padding: 1px;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(
-      135deg,
-      var(--glass-rim),
-      transparent 28%,
-      transparent 72%,
-      color-mix(in srgb, var(--glass-rim) 60%, transparent)
-    );
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    -webkit-mask-composite: xor;
+/* Thanh tiến độ đọc trên header: chạy theo % trang đã cuộn, không cần JS.
+   Trình duyệt chưa hỗ trợ scroll-timeline thì ẩn luôn. */
+@keyframes scroll-progress {
+  to {
+    scale: 1 1;
   }
-
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 1px;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background: linear-gradient(180deg, var(--glass-sheen), transparent 55%);
+}
+.scroll-progress {
+  scale: 0 1;
+  transform-origin: left;
+  animation: scroll-progress linear both;
+  animation-timeline: scroll(root);
+}
+@supports not (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: none;
   }
 }
