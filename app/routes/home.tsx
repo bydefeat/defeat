@@ -3,6 +3,7 @@ import { ArrowRightIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { BlackHole } from '../components/BlackHole';
 import { Header } from '../components/Header';
 import { Scramble } from '../components/Scramble';
+import { CtaFooter } from '../components/CtaFooter';
 import { ProcessSection } from '../components/ProcessSection';
 import { ServicesSection } from '../components/ServicesSection';
 import { TechSection } from '../components/TechSection';
@@ -141,12 +142,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="border-t border-(--fg)/10">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-10 text-sm text-(--fg)/50">
-          <img src="/defeat-text.png" alt="DEFEAT" width={1354} height={279} className="h-4 w-auto" />
-          <span>© {new Date().getFullYear()} DEFEAT · Vani Studio</span>
-        </div>
-      </footer>
+      <CtaFooter lang={lang} />
     </>
   );
 }
