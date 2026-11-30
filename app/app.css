@@ -2,23 +2,89 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
   --bg: #fafafa;
   --fg: #0a0a0a;
+  --glass-bg: rgb(255 255 255 / 0.4);
+  --glass-rim: rgb(255 255 255 / 1);
+  --glass-edge: rgb(0 0 0 / 0.07);
+  --glass-glow: rgb(255 255 255 / 0.55);
+  --glass-sheen: rgb(255 255 255 / 0.4);
+  --glass-shadow: rgb(0 0 0 / 0.18);
   color-scheme: light;
 }
 .dark {
   --bg: #09090b;
   --fg: #fafafa;
+  --glass-bg: rgb(255 255 255 / 0.045);
+  --glass-rim: rgb(255 255 255 / 0.4);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --glass-glow: rgb(255 255 255 / 0.05);
+  --glass-sheen: rgb(255 255 255 / 0.07);
+  --glass-shadow: rgb(0 0 0 / 0.75);
   color-scheme: dark;
 }
 html {
   scroll-behavior: smooth;
+  scrollbar-width: none; /* ẩn thanh cuộn, trang vẫn cuộn bình thường */
+}
+html::-webkit-scrollbar {
+  display: none;
 }
 body {
   background: var(--bg);
   color: var(--fg);
+}
+
+/* Kính lỏng kiểu iOS 26.
+   - Nền: trong, làm mờ nhẹ + tăng bão hòa. Trên Chromium, useRefraction() thay bằng bản có khúc xạ ở mép.
+   - Độ dày: viền sáng trên, viền tối dưới, quầng sáng bên trong, bóng đổ mềm.
+   - ::before: viền bắt sáng ở góc trên trái và dưới phải (vòng 1px vẽ bằng mask).
+   - ::after: lớp bóng loáng phủ nửa trên, nằm dưới nội dung. */
+@utility glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-rim),
+    inset 0 -1px 0 var(--glass-edge),
+    inset 0 0 20px var(--glass-glow),
+    0 2px 4px -2px var(--glass-shadow),
+    0 18px 40px -18px var(--glass-shadow);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      var(--glass-rim),
+      transparent 28%,
+      transparent 72%,
+      color-mix(in srgb, var(--glass-rim) 60%, transparent)
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(180deg, var(--glass-sheen), transparent 55%);
+  }
 }

@@ -1,5 +1,5 @@
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/archivo/wdth.css'; // có cả trục độ đậm lẫn độ rộng
 import './app.css';
 
 export function Layout({ children }: { children: React.ReactNode }) {
@@ -9,11 +9,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#e72023" />
-        {/* Gắn .dark trước khi vẽ trang để không nháy sáng. Chưa chọn thì theo hệ điều hành. */}
+        {/* Trước khi vẽ trang: gắn .dark (chưa chọn thì theo hệ điều hành) và <html lang> theo ngôn ngữ đã lưu */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{var t=localStorage.getItem('theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}",
+              "try{var d=document.documentElement,t=localStorage.getItem('theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)d.classList.add('dark');if(localStorage.getItem('lang')==='en')d.lang='en'}catch(e){}",
           }}
         />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

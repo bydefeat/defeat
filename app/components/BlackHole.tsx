@@ -6,11 +6,11 @@ import { useEffect, useRef } from 'react';
 // Mỗi frame chỉ có vài nghìn phép tính và một lần putImageData, nên rất nhẹ.
 
 const CELL = 4; // kích thước 1 ô (px CSS), gồm chấm 3px và khe 1px
-const N = 9000; // số hạt trên đĩa
-const RIM = 1400; // số hạt đầu tiên tạo thành viền sáng sát mép hố đen
+const N = 20000; // số hạt trên đĩa
+const RIM = 2500; // số hạt đầu tiên tạo thành viền sáng sát mép hố đen
 const STARS = 260;
-const TILT = 0.2; // độ nghiêng của đĩa (rad)
-const FLAT = 0.26; // độ dẹt của đĩa (1 = tròn)
+const TILT = 0.28; // độ nghiêng của đĩa (rad)
+const FLAT = 0.12; // độ dẹt của đĩa (1 = tròn)
 const SPIN = 0.12; // tốc độ quay ở mép trong (rad/s)
 const DECAY = 0.86; // hệ số mờ dần mỗi frame (ở 60fps), tạo vệt kéo đuôi
 const RGB = [231, 32, 35]; // đỏ DEFEAT #e72023
@@ -37,10 +37,11 @@ export function BlackHole() {
     const B = new Float32Array(N);
     const spawn = (i: number) => {
       const rim = i < RIM;
-      R[i] = rim ? 1 + Math.abs(gauss()) * 0.012 : 1.03 + 2.3 * rnd() ** 2;
+      R[i] = rim ? 1 + Math.abs(gauss()) * 0.01 : 1.03 + 2.4 * rnd() ** 1.6;
       A[i] = rnd() * Math.PI * 2;
-      Z[i] = gauss() * (rim ? 0.003 : 0.035) * R[i];
-      B[i] = rim ? 0.8 + rnd() * 0.6 : (0.2 + rnd() * 0.8) * Math.exp(-(R[i] - 1) * 1.1);
+      // Đĩa loe dần ra ngoài, lệch xuống dưới, tạo dải hạt quét chéo màn hình
+      Z[i] = rim ? gauss() * 0.002 : (gauss() * 0.05 + rnd() * 0.22) * (R[i] - 1);
+      B[i] = rim ? 0.8 + rnd() * 0.6 : (0.25 + rnd() * 0.75) * Math.exp(-(R[i] - 1) * 0.7);
     };
     for (let i = 0; i < N; i++) spawn(i);
 
@@ -71,11 +72,11 @@ export function BlackHole() {
 
     const step = (dt: number, t: number) => {
       // Đặt mép trái của hố đen ở khoảng (55%, 16%) màn hình, phần còn lại tràn ra ngoài
-      const S = Math.max(0.5 * w, 0.42 * h);
+      const S = Math.max(0.55 * w, 0.45 * h);
       const cx = 0.55 * w + S * cosT;
-      const cy = 0.16 * h + S * sinT;
+      const cy = 0.15 * h + S * sinT;
       const fade = DECAY ** (dt * 60);
-      const gain = dt * 60 * 0.3;
+      const gain = dt * 60 * 0.4;
 
       for (let i = 0; i < heat.length; i++) heat[i] *= fade;
 
@@ -128,7 +129,7 @@ export function BlackHole() {
     let raf = 0;
     let last = 0;
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // frame đầu có thể ra số âm
       last = now;
       step(dt, now / 1000);
       draw();
