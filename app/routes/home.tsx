@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
 import { ArrowRightIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { BlackHole } from '../components/BlackHole';
-import { Header } from '../components/Header';
 import { Scramble } from '../components/Scramble';
 import { CtaFooter } from '../components/CtaFooter';
 import { ProcessSection } from '../components/ProcessSection';
@@ -47,7 +46,6 @@ export default function Home() {
   const t = TEXT[lang];
   return (
     <>
-      <Header lang={lang} />
       <main>
         <section className="relative flex min-h-svh flex-col justify-end overflow-hidden">
           <BlackHole />

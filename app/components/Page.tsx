@@ -2,7 +2,6 @@ import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Lang } from '../i18n';
 import { CtaFooter } from './CtaFooter';
-import { Header } from './Header';
 
 export const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
 export const FIELD =
@@ -12,7 +11,6 @@ export const CARD = 'rounded-[28px] bg-(--island) [box-shadow:var(--card-shadow)
 export function Page({ lang, title, desc, cta = true, children }: { lang: Lang; title: string; desc: string; cta?: boolean; children: ReactNode }) {
   return (
     <>
-      <Header lang={lang} />
       <main className="relative overflow-x-clip">
         <div
           aria-hidden

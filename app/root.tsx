@@ -1,9 +1,11 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import '@fontsource-variable/archivo/wdth.css';
 import './app.css';
+import { Header } from './components/Header';
+import { useLang } from './i18n';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -36,6 +38,7 @@ export default function App() {
   const navigate = useNavigate();
   const { pathname, hash } = useLocation();
   const lenis = useRef<Lenis | null>(null);
+  const lang = useLang();
 
   useEffect(() => {
     lenis.current = new Lenis({ autoRaf: true, autoToggle: true, allowNestedScroll: true, respectReducedMotion: true, anchors: { offset: -96 } });
@@ -56,7 +59,7 @@ export default function App() {
     return () => document.removeEventListener('click', onClick);
   }, [navigate]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const l = lenis.current;
     if (!l) return;
     l.resize();
@@ -68,5 +71,10 @@ export default function App() {
     } else l.scrollTo(0, { immediate: true });
   }, [pathname, hash]);
 
-  return <Outlet />;
+  return (
+    <>
+      <Header lang={lang} />
+      <Outlet />
+    </>
+  );
 }
