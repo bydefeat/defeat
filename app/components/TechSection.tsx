@@ -58,8 +58,13 @@ export function TechSection({ lang }: { lang: Lang }) {
     if (!p.raf) p.raf = requestAnimationFrame(tick);
   };
 
+  const leaveTimer = useRef(0);
+  const [shown, setShown] = useState<Tech>(TECH[0]);
+
   const enter = (tech: Tech, e: React.PointerEvent | React.FocusEvent<HTMLAnchorElement>) => {
+    clearTimeout(leaveTimer.current);
     setActive(tech);
+    setShown(tech);
     if ('clientX' in e) track(e.clientX, e.clientY);
     else {
       const r = e.currentTarget.getBoundingClientRect();
@@ -69,11 +74,14 @@ export function TechSection({ lang }: { lang: Lang }) {
   };
 
   const leave = () => {
-    setActive(null);
-    pos.current.placed = false;
+    clearTimeout(leaveTimer.current);
+    leaveTimer.current = window.setTimeout(() => {
+      setActive(null);
+      pos.current.placed = false;
+    }, 60);
   };
 
-  const shown = active ?? TECH[0];
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
 
   return (
     <section aria-labelledby="tech-title" className="mx-auto max-w-7xl px-6 py-24">
@@ -82,7 +90,7 @@ export function TechSection({ lang }: { lang: Lang }) {
       </h2>
       <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.desc}</p>
 
-      <div className="group/list mt-14 border-t border-(--fg)/10" onPointerMove={(e) => active && track(e.clientX, e.clientY)} onPointerLeave={leave}>
+      <div className="mt-14 border-t border-(--fg)/10" onPointerMove={(e) => active && track(e.clientX, e.clientY)}>
         {cats.map((c) => (
           <div key={c} className="grid items-center gap-4 border-b border-(--fg)/10 py-7 md:grid-cols-[13rem_1fr] md:gap-10">
             <p className="text-sm text-(--fg)/50">{t.categories[c]}</p>
@@ -94,10 +102,13 @@ export function TechSection({ lang }: { lang: Lang }) {
                     target="_blank"
                     rel="noreferrer"
                     onPointerEnter={(e) => enter(tech, e)}
+                    onPointerLeave={leave}
                     onFocus={(e) => enter(tech, e)}
                     onBlur={leave}
                     aria-label={tech.name}
-                    className={`block rounded-md transition duration-300 group-hover/list:opacity-35 group-hover/list:grayscale-[60%] hover:scale-110 hover:opacity-100! hover:grayscale-0! ${FOCUS}`}
+                    className={`block rounded-md transition duration-300 ${
+                      !active ? '' : active.slug === tech.slug ? 'scale-110' : 'opacity-35 grayscale-[60%]'
+                    } ${FOCUS}`}
                   >
                     <Logo tech={tech} className="size-10 sm:size-11" />
                     <span className="sr-only">{t.items[tech.slug]}</span>
