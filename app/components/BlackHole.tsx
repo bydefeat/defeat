@@ -7,7 +7,13 @@ import { useEffect, useRef } from 'react';
 
 const CELL = 4; // kích thước 1 ô (px CSS), gồm chấm 3px và khe 1px
 const N = 20000; // số hạt trên đĩa
-const RIM = 2500; // số hạt đầu tiên tạo thành viền sáng sát mép hố đen
+// Vòng viền sát mép hố đen gồm 3 lớp (lấy từ đầu mảng hạt):
+const CORE = 1500; // lõi: đường mảnh rất sáng, ngả trắng hồng
+const SECOND = 700; // vòng thứ hai mảnh hơn ngay ngoài lõi (ảnh phụ của vòng photon)
+const GLOW = 1100; // quầng sáng mờ toả hai bên vòng
+const RIM = CORE + SECOND + GLOW;
+const SPOTS = 4; // số đốm nóng chạy quanh vòng, để lại vệt đuôi
+const SPOT_N = 90; // số hạt mỗi đốm
 const STARS = 260;
 const TILT = 0.28; // độ nghiêng của đĩa (rad)
 const FLAT = 0.12; // độ dẹt của đĩa (1 = tròn)
@@ -36,12 +42,25 @@ export function BlackHole() {
     const Z = new Float32Array(N);
     const B = new Float32Array(N);
     const spawn = (i: number) => {
-      const rim = i < RIM;
-      R[i] = rim ? 1 + Math.abs(gauss()) * 0.01 : 1.03 + 2.4 * rnd() ** 1.6;
       A[i] = rnd() * Math.PI * 2;
-      // Đĩa loe dần ra ngoài, lệch xuống dưới, tạo dải hạt quét chéo màn hình
-      Z[i] = rim ? gauss() * 0.002 : (gauss() * 0.05 + rnd() * 0.22) * (R[i] - 1);
-      B[i] = rim ? 0.8 + rnd() * 0.6 : (0.25 + rnd() * 0.75) * Math.exp(-(R[i] - 1) * 0.7);
+      if (i < CORE) {
+        R[i] = 1 + Math.abs(gauss()) * 0.004;
+        Z[i] = gauss() * 0.0015;
+        B[i] = 1.1 + rnd() * 0.7;
+      } else if (i < CORE + SECOND) {
+        R[i] = 1.032 + Math.abs(gauss()) * 0.003;
+        Z[i] = gauss() * 0.0015;
+        B[i] = 0.55 + rnd() * 0.35;
+      } else if (i < RIM) {
+        R[i] = 1 + gauss() * 0.045;
+        Z[i] = gauss() * 0.01;
+        B[i] = 0.15 + rnd() * 0.3;
+      } else {
+        R[i] = 1.03 + 2.4 * rnd() ** 1.6;
+        // Đĩa loe dần ra ngoài, lệch xuống dưới, tạo dải hạt quét chéo màn hình
+        Z[i] = (gauss() * 0.05 + rnd() * 0.22) * (R[i] - 1);
+        B[i] = (0.25 + rnd() * 0.75) * Math.exp(-(R[i] - 1) * 0.7);
+      }
     };
     for (let i = 0; i < N; i++) spawn(i);
 
@@ -80,6 +99,18 @@ export function BlackHole() {
 
       for (let i = 0; i < heat.length; i++) heat[i] *= fade;
 
+      // Chiếu một điểm trên đĩa (bán kính r, góc a, độ dày z) xuống màn hình rồi cộng độ sáng
+      const plot = (r: number, a: number, z: number, v: number) => {
+        const X = r * Math.cos(a);
+        const Y = r * Math.sin(a) * FLAT + z;
+        const x = (cx + S * (X * cosT - Y * sinT)) | 0;
+        const y = (cy + S * (X * sinT + Y * cosT)) | 0;
+        if (x >= 0 && y >= 0 && x < w && y < h) heat[y * w + x] += v;
+      };
+
+      // Vòng viền "thở": sáng lên rồi dịu xuống theo nhịp chậm
+      const breathe = 1 + 0.18 * Math.sin(t * 1.1);
+
       for (let i = 0; i < N; i++) {
         let r = R[i];
         A[i] += (dt * SPIN) / (r * Math.sqrt(r)); // vòng trong quay nhanh hơn (Kepler)
@@ -91,13 +122,18 @@ export function BlackHole() {
           } else R[i] = r;
         }
         const a = A[i];
-        const X = r * Math.cos(a);
-        const Y = r * Math.sin(a) * FLAT + Z[i];
-        const x = (cx + S * (X * cosT - Y * sinT)) | 0;
-        const y = (cy + S * (X * sinT + Y * cosT)) | 0;
-        if (x < 0 || y < 0 || x >= w || y >= h) continue;
         // Phía đĩa đang lao về phía người xem thì sáng hơn
-        heat[y * w + x] += B[i] * (0.6 + 0.4 * Math.sin(a + 1.2)) * gain;
+        plot(r, a, Z[i], B[i] * (0.6 + 0.4 * Math.sin(a + 1.2)) * gain * (i < CORE + SECOND ? breathe : 1));
+      }
+
+      // Đốm nóng chạy quanh vòng: một cụm hạt bám sát lõi, di chuyển nhanh hơn vòng,
+      // vết mờ dần (DECAY) để lại đuôi như sao chổi
+      for (let k = 0; k < SPOTS; k++) {
+        const center = (k / SPOTS) * Math.PI * 2 + t * (0.35 + k * 0.06);
+        const pulse = 0.8 + 0.4 * Math.sin(t * 2 + k * 1.7);
+        for (let j = 0; j < SPOT_N; j++) {
+          plot(1 + Math.abs(gauss()) * 0.005, center + gauss() * 0.01, gauss() * 0.002, 1.4 * pulse * gain);
+        }
       }
 
       for (let i = 0; i < STARS; i++) {

@@ -1,3 +1,6 @@
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+import { useEffect } from 'react';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 import '@fontsource-variable/archivo/wdth.css'; // có cả trục độ đậm lẫn độ rộng
 import './app.css';
@@ -31,5 +34,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  // Cuộn mượt toàn trang. autoToggle: trang bị khoá cuộn (overflow: hidden, vd. lúc mở menu mobile) thì Lenis tự dừng.
+  // allowNestedScroll: vùng cuộn bên trong (menu mobile) vẫn cuộn bình thường.
+  // anchors: link "#..." cuộn mượt, chừa chỗ cho header cố định.
+  useEffect(() => {
+    const lenis = new Lenis({ autoRaf: true, autoToggle: true, allowNestedScroll: true, respectReducedMotion: true, anchors: { offset: -96 } });
+    return () => lenis.destroy();
+  }, []);
   return <Outlet />;
 }
