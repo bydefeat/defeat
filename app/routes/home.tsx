@@ -3,11 +3,13 @@ import { ArrowRightIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { BlackHole } from '../components/BlackHole';
 import { Scramble } from '../components/Scramble';
 import { CtaFooter } from '../components/CtaFooter';
+import { CommitSection } from '../components/CommitSection';
 import { ProcessSection } from '../components/ProcessSection';
+import { ProductsSection } from '../components/ProductsSection';
 import { ServicesSection } from '../components/ServicesSection';
 import { TechSection } from '../components/TechSection';
 import { ACCENT } from '../ui';
-import { PRODUCTS, SITE, TEXT, defeatUrl, formatVnd, useLang } from '../i18n';
+import { SITE, TEXT, defeatUrl, useLang } from '../i18n';
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
 const title = 'DEFEAT — BUILD. IMPROVE. NEVER SURRENDER.';
@@ -110,34 +112,9 @@ export default function Home() {
 
         <ProcessSection lang={lang} />
 
-        <section id="products" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-24">
-          <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.products}</h2>
-          <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.header.productsIntro}</p>
-          {PRODUCTS.map((p) => (
-            <a
-              key={p.slug}
-              href={defeatUrl(lang, `/products/${p.slug}`)}
-              className="mt-12 grid items-center gap-8 rounded-3xl border border-(--fg)/10 p-6 transition-colors hover:bg-(--fg)/[0.04] md:grid-cols-2 md:p-8"
-            >
-              <img src={p.cover} alt="" width={960} height={540} loading="lazy" decoding="async" className="aspect-video w-full rounded-2xl object-cover" />
-              <div>
-                <h3 className="text-2xl font-semibold">{p.title}</h3>
-                <p className="mt-3 leading-relaxed text-(--fg)/60">{t.products[p.slug].summary}</p>
-                <p className="mt-4 font-medium">
-                  {t.header.priceFrom} <span className="text-[#e72023]">{formatVnd(p.priceVnd, lang)}</span>
-                </p>
-                <ul className="mt-6 grid gap-2">
-                  {t.header.perks.map((perk) => (
-                    <li key={perk} className="flex items-center gap-2 text-sm text-(--fg)/70">
-                      <CheckCircleIcon weight="duotone" aria-hidden className="size-4 text-[#e72023]" />
-                      {perk}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </a>
-          ))}
-        </section>
+        <CommitSection lang={lang} />
+
+        <ProductsSection lang={lang} />
       </main>
 
       <CtaFooter lang={lang} />
