@@ -347,7 +347,7 @@ export function ProcessSection({ lang }: { lang: Lang }) {
       const p = Math.min(1, Math.max(0, (mid - r.top) / r.height));
       fillRef.current!.style.transform = `scaleY(${p})`;
       headRef.current!.style.transform = `translateY(${p * r.height}px)`;
-      headRef.current!.style.opacity = p > 0 && p < 1 ? '1' : '0';
+      headRef.current!.style.opacity = String(Math.max(0, Math.min(1, p * 12, (1 - p) * 12)));
       for (const n of nodes) {
         const b = n.getBoundingClientRect();
         n.toggleAttribute('data-on', b.top + b.height / 2 < mid);
@@ -374,8 +374,10 @@ export function ProcessSection({ lang }: { lang: Lang }) {
       <p style={{ '--rx': '-32px', animationRange: 'entry 15% cover 40%' } as CSSProperties} className="reveal-x mt-4 max-w-xl text-lg text-(--fg)/60">{t.desc}</p>
 
       <ol ref={listRef} className="relative mt-16">
-        <span aria-hidden className={`${LINE} bottom-0 border-l border-dashed border-(--fg)/15`} />
-        <span ref={fillRef} aria-hidden className={`${LINE} bottom-0 w-0.5 -translate-x-1/2 origin-top bg-linear-to-b from-[#e72023]/10 to-[#e72023]`} style={{ transform: 'scaleY(0)' }} />
+        <span aria-hidden className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,transparent,#000_9%,#000_91%,transparent)]">
+          <span aria-hidden className={`${LINE} bottom-0 border-l border-dashed border-(--fg)/15`} />
+          <span ref={fillRef} aria-hidden className={`${LINE} bottom-0 w-0.5 -translate-x-1/2 origin-top bg-linear-to-b from-[#e72023]/10 to-[#e72023]`} style={{ transform: 'scaleY(0)' }} />
+        </span>
         <span ref={headRef} aria-hidden className={`${LINE} -mt-1.5 -ml-1.5 size-3 rounded-full bg-[#e72023] shadow-[0_0_0_4px_rgb(231_32_35/0.2),0_0_18px_4px_rgb(231_32_35/0.6)]`} style={{ opacity: 0 }} />
 
         {t.steps.map((s, i) => {

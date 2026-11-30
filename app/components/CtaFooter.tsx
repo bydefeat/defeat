@@ -21,8 +21,7 @@ function Cta({ lang }: { lang: Lang }) {
       <GhostFibers active={on} />
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_50%_45%,color-mix(in_srgb,var(--bg)_20%,transparent),color-mix(in_srgb,var(--bg)_88%,transparent))]" />
       <div className="relative mx-auto flex max-w-5xl flex-col items-center px-6 py-24 text-center sm:py-28">
-        <span className="rounded-md bg-(--fg)/[0.05] px-2.5 py-1 font-mono text-[11px] tracking-[0.14em] text-(--fg)/70 uppercase shadow-[inset_0_0_0_1px_var(--edge)]">{t.cta.badge}</span>
-        <h2 id="cta-title" className="mt-6 text-4xl leading-[1.05] font-semibold tracking-[-0.03em] text-balance font-stretch-125% sm:text-5xl lg:text-[3.4rem]">
+        <h2 id="cta-title" className="text-4xl leading-[1.05] font-semibold tracking-[-0.03em] text-balance font-stretch-125% sm:text-5xl lg:text-[3.4rem]">
           {t.cta.title[0]}
           <br />
           <span className="text-(--fg)/50">{t.cta.title[1]}</span>
