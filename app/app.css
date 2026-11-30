@@ -231,65 +231,41 @@ html[data-scene] [data-bh] canvas {
   transition: none !important;
 }
 
-@property --px {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 5px;
-}
-@keyframes crt-out {
-  0% {
-    transform: none;
-    filter: none;
-  }
-  45% {
-    transform: scale(1.015, 0.05);
-    filter: brightness(2.2) drop-shadow(4px 0 rgb(231 32 35 / 0.9)) drop-shadow(-4px 0 rgb(34 211 238 / 0.7));
-    opacity: 1;
-  }
-  75% {
-    transform: scale(0.35, 0.02);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0, 0.02);
-    opacity: 0;
-  }
-}
-@keyframes px-in {
+@keyframes sweep-out {
   from {
-    --px: 0.6px;
-    opacity: 0.2;
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
   }
   to {
-    --px: 4.3px;
-    opacity: 1;
+    -webkit-mask-position: 0 0%;
+    mask-position: 0 0%;
+    transform: translateY(-18px);
+    filter: blur(6px);
   }
 }
-@keyframes wipe-in {
+@keyframes sweep-in {
   from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateX(-6px);
-  }
-  50% {
-    transform: translateX(4px);
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+    transform: translateY(28px);
+    filter: blur(8px);
   }
   to {
-    clip-path: inset(0 0 0 0);
-    transform: none;
+    -webkit-mask-position: 0 0%;
+    mask-position: 0 0%;
   }
-}
-:root.tx-in [data-page] main > *,
-:root.tx-in [data-page] > :not(main) {
-  -webkit-mask: radial-gradient(circle, #000 var(--px), transparent calc(var(--px) + 0.6px)) 0 0 / 6px 6px;
-  mask: radial-gradient(circle, #000 var(--px), transparent calc(var(--px) + 0.6px)) 0 0 / 6px 6px;
-  animation:
-    px-in 0.5s cubic-bezier(0.3, 0.6, 0.3, 1) both,
-    wipe-in 0.42s steps(9, end) both;
 }
 :root.tx-out [data-page] main > *,
 :root.tx-out [data-page] > :not(main) {
-  transform-origin: 50% 40vh;
-  animation: crt-out 0.34s cubic-bezier(0.6, 0, 0.8, 0.4) both;
+  -webkit-mask: linear-gradient(to top, #000 40%, transparent 60%) 0 100% / 100% 300% no-repeat;
+  mask: linear-gradient(to top, #000 40%, transparent 60%) 0 100% / 100% 300% no-repeat;
+  animation: sweep-out 0.36s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+:root.tx-in [data-page] main > *,
+:root.tx-in [data-page] > :not(main) {
+  -webkit-mask: linear-gradient(to bottom, #000 40%, transparent 60%) 0 100% / 100% 300% no-repeat;
+  mask: linear-gradient(to bottom, #000 40%, transparent 60%) 0 100% / 100% 300% no-repeat;
+  animation: sweep-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 :root.tx-out [data-page] main > :nth-child(2),
 :root.tx-in [data-page] main > :nth-child(2) {

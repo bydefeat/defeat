@@ -111,7 +111,7 @@ export default function App() {
       setTimeout(() => {
         busy.current = false;
         navigate(to);
-      }, Math.max(340, dur * 1000));
+      }, Math.max(400, dur * 1000));
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);

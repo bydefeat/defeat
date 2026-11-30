@@ -13,6 +13,8 @@ export function Page({ lang, title, desc, cta = true, children }: { lang: Lang; 
   return (
     <>
       <main className="relative overflow-x-clip">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-svh bg-[radial-gradient(60%_55%_at_50%_32%,color-mix(in_srgb,var(--bg)_88%,transparent),color-mix(in_srgb,var(--bg)_35%,transparent)_70%,transparent)] backdrop-blur-[1.5px]" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[calc(100svh-12rem)] h-48 bg-linear-to-t from-(--bg) to-transparent" />
         <header key={lang} className="relative mx-auto max-w-7xl px-6 pt-40 pb-14 text-center">
           <h1 className="mx-auto max-w-4xl animate-fade-up text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.035em] text-balance font-stretch-125% motion-reduce:animate-none sm:text-6xl">
             {title}
