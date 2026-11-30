@@ -40,6 +40,7 @@ export default function App() {
   const { pathname, hash } = useLocation();
   const lenis = useRef<Lenis | null>(null);
   const first = useRef(true);
+  const busy = useRef(false);
   const txTimer = useRef(0);
   const lang = useLang();
 
@@ -59,10 +60,18 @@ export default function App() {
       const to = url.pathname + url.search + url.hash;
       const root = document.documentElement;
       if (url.pathname === location.pathname || matchMedia('(prefers-reduced-motion: reduce)').matches) return navigate(to);
-      if (root.classList.contains('tx-out')) return;
-      root.classList.remove('tx-in');
-      root.classList.add('tx-out');
-      setTimeout(() => navigate(to), 560);
+      if (root.classList.contains('tx-out') || busy.current) return;
+      const leave = () => {
+        busy.current = false;
+        root.classList.remove('tx-in');
+        root.classList.add('tx-out');
+        setTimeout(() => navigate(to), 560);
+      };
+      const l = lenis.current;
+      if (l && scrollY > 4) {
+        busy.current = true;
+        l.scrollTo(0, { duration: Math.min(1.1, 0.45 + scrollY / 5000), easing: (k: number) => 1 - (1 - k) ** 3, lock: true, force: true, onComplete: leave });
+      } else leave();
     };
     document.addEventListener('click', onClick);
     return () => document.removeEventListener('click', onClick);

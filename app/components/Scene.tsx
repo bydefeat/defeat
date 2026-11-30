@@ -13,23 +13,45 @@ type Form = (i: number, t: number, w: number, h: number, out: Float32Array) => v
 const rnd = Math.random;
 const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
 
-const BANDS = 4;
-const ACROSS = Float32Array.from({ length: M }, () => rnd() * 2 - 1);
-const bends: Form = (i, t, w, h, o) => {
-  const r = i % BANDS;
-  const s = -0.1 + (Math.floor(i / BANDS) / (M / BANDS)) * 1.2;
-  const v = ACROSS[i];
-  const f = t * 0.45 + r * 1.7;
-  const yc = h * (0.08 + r * 0.17) + (0.5 - s) * h * 0.5 + Math.sin(s * 2.6 + f) * h * 0.13 + Math.sin(s * 5.2 - f * 1.3) * h * 0.04;
-  const twist = Math.sin(s * 3.4 - f * 0.9);
-  const thick = h * (0.012 + 0.07 * Math.abs(twist));
-  o[0] = s * w + Math.sin(yc * 0.02 + f) * w * 0.015;
-  o[1] = yc + v * thick;
-  const side = twist > 0 ? v : -v;
-  const light = Math.exp(-(((side - 0.6) / 0.32) ** 2));
-  const body = 0.18 + 0.35 * (1 - Math.abs(v));
-  const sheen = 0.6 + 0.4 * Math.sin(s * 4 - t * 1.1 + r) ** 2;
-  o[2] = (body + light * 1.1) * sheen * (1 - Math.abs(v) ** 6);
+const PER = 70;
+const TRAIL = 44;
+const DROPS = Math.floor(M / PER);
+const DX = Float32Array.from({ length: DROPS }, () => rnd());
+const DZ = Float32Array.from({ length: DROPS }, () => rnd() ** 1.6);
+const DS = Float32Array.from({ length: DROPS }, () => 0.16 + rnd() * 0.14);
+const DP = Float32Array.from({ length: DROPS }, () => rnd());
+const droplets: Form = (i, t, w, h, o) => {
+  const d = Math.floor(i / PER);
+  if (d >= DROPS) {
+    o[2] = 0;
+    return;
+  }
+  const k = i % PER;
+  const z = DZ[d];
+  const near = 0.35 + z * 0.65;
+  const x = DX[d] * w;
+  const floor = h * (0.42 + z * 0.4);
+  const p = (t * DS[d] * (0.6 + z * 0.6) + DP[d]) % 1;
+  const FALL = 0.72;
+  if (k < TRAIL) {
+    const q = p / FALL;
+    const head = -h * 0.15 + q * (floor + h * 0.15);
+    const len = h * 0.1 * near;
+    const f = k / TRAIL;
+    o[0] = x;
+    o[1] = head - f * len;
+    o[2] = q < 1 ? (k === 0 ? 2.4 : (1 - f) ** 2.2 * 0.9) * near * Math.min(1, q * 6) : 0;
+    return;
+  }
+  const q = (p - FALL) / (1 - FALL);
+  const j = k - TRAIL;
+  const n = PER - TRAIL;
+  const ring = j % 2;
+  const ang = ((j >> 1) / (n / 2)) * Math.PI * 2;
+  const R = (q * (1 - ring * 0.45)) * w * 0.05 * (0.5 + near);
+  o[0] = x + Math.cos(ang) * R;
+  o[1] = floor + Math.sin(ang) * R * 0.22;
+  o[2] = q >= 0 ? (1 - q) ** 1.6 * 1.3 * near * (ring ? 0.55 : 1) : 0;
 };
 
 const COLS = 96;
@@ -46,7 +68,7 @@ const floor: Form = (i, t, w, h, o) => {
   o[2] = (0.1 + 0.38 / d + crest * 0.8) * Math.min(1, (1.2 - Math.abs(x) / 1.2) * 2);
 };
 
-const FORMS: Record<string, Form> = { '/contact': bends, '/payment': floor };
+const FORMS: Record<string, Form> = { '/contact': droplets, '/payment': floor };
 
 export function Scene() {
   const { pathname } = useLocation();
