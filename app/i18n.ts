@@ -7,15 +7,10 @@ export type Lang = 'vi' | 'en';
 
 export const SITE = 'https://defeat.vn';
 
-// Mỗi ngôn ngữ một file trong app/locales/. vi.json là chuẩn:
-// file nào thiếu hoặc sai key so với vi.json thì typecheck báo lỗi ngay.
 export const TEXT: Record<Lang, typeof vi> = { vi, en };
 
-// Trang dịch vụ / sản phẩm nằm trên defeat.vn (tiếng Anh có tiền tố /en)
 export const defeatUrl = (lang: Lang, path: string) => `https://defeat.vn${lang === 'en' ? '/en' : ''}${path}`;
 
-// Dữ liệu không phải chữ (slug, icon, ảnh, giá); chữ nằm trong locales/*.json theo slug
-// Icon: Phosphor kiểu duotone (MIT), dùng weight="duotone" khi vẽ
 export const SERVICES: { slug: keyof typeof vi.services; icon: Icon }[] = [
   { slug: 'custom-software', icon: CodeIcon },
   { slug: 'web-development', icon: GlobeIcon },
@@ -51,8 +46,6 @@ export const LANGS: { code: Lang; name: string; flag: string }[] = [
   { code: 'en', name: 'English', flag: '/flags/gb.svg' },
 ];
 
-// Ngôn ngữ đổi tại chỗ, URL giữ nguyên. Lựa chọn lưu trong localStorage.
-// HTML prerender luôn là tiếng Việt; script trong <head> (root.tsx) gắn sẵn <html lang> theo lựa chọn đã lưu.
 const KEY = 'lang';
 const listeners = new Set<() => void>();
 
@@ -81,6 +74,6 @@ export function useLang(): Lang {
       };
     },
     saved,
-    () => 'vi', // lúc prerender và lúc hydrate
+    () => 'vi',
   );
 }

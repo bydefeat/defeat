@@ -1,18 +1,11 @@
 import { useEffect, useRef } from 'react';
 
-// Nền "sợi ma" vẽ bằng pixel dither (cùng phong cách với BlackHole):
-// - Vài dải ribbon, mỗi dải gồm nhiều sợi mảnh lượn sóng và trôi chậm.
-// - Độ rộng dải nhân với cos(...) nên dải tự xoắn: các sợi dồn lại, bắt chéo rồi toả ra (chỗ gập sáng rực).
-// - Độ sâu trường ảnh: dải ở xa mờ hơn và bị rải lệch ngẫu nhiên như ảnh bị out nét; dải gần sắc nét.
-// - Vết sáng mờ dần qua các frame tạo cảm giác phát sáng, kéo đuôi.
-// Chỉ chạy khi `active` (panel đang mở), canvas ~85x110 ô nên rất nhẹ.
 
-const CELL = 3; // px CSS mỗi ô: chấm 2px + khe 1px
-const FIBERS = 12; // số sợi trong một dải
-const DECAY = 0.82; // độ mờ dần mỗi frame (ở 60fps)
-const RGB = [231, 32, 35]; // đỏ DEFEAT
+const CELL = 3;
+const FIBERS = 12;
+const DECAY = 0.82;
+const RGB = [231, 32, 35];
 
-// y: vị trí dọc (0..1), width: độ rộng dải, depth: 1 = gần/sắc nét, nhỏ = xa/nhoè
 const RIBBONS = [
   { y: 0.62, width: 0.2, depth: 1, speed: 0.32, phase: 0 },
   { y: 0.52, width: 0.28, depth: 0.55, speed: 0.22, phase: 2.1 },
@@ -56,16 +49,14 @@ export function GhostFibers({ active }: { active: boolean }) {
       const gain = dt * 60 * 0.11;
 
       for (const r of RIBBONS) {
-        const blur = (1 - r.depth) * 5; // độ nhoè theo độ sâu (đơn vị ô)
+        const blur = (1 - r.depth) * 5;
         for (let x = 0; x < w; x++) {
           const u = x / w;
-          // Đường giữa của dải: hai sóng chồng nhau, trôi theo thời gian
           const base = r.y + 0.13 * Math.sin(u * 5.2 + t * r.speed + r.phase) + 0.06 * Math.sin(u * 11 - t * r.speed * 1.7 + r.phase * 2);
-          // Xoắn: độ rộng đổi dấu theo x và t → các sợi dồn lại rồi bắt chéo
           const twist = Math.cos(u * 4.5 + t * r.speed * 1.3 + r.phase * 1.5);
           for (let f = 0; f < FIBERS; f++) {
             const k = f / (FIBERS - 1) - 0.5;
-            const wobble = 0.012 * Math.sin(u * 17 + f * 1.7 + t * 0.9); // mỗi sợi lượn riêng một chút
+            const wobble = 0.012 * Math.sin(u * 17 + f * 1.7 + t * 0.9);
             let y = (base + k * r.width * twist + wobble) * h;
             let xx = x;
             if (blur) {
@@ -92,7 +83,7 @@ export function GhostFibers({ active }: { active: boolean }) {
           continue;
         }
         const alpha = v >= 1 ? 255 : (v * 255) | 0;
-        const hot = dark && v > 1 ? Math.min(1, (v - 1) * 0.4) : 0; // chỗ sợi dồn dày ngả sang trắng hồng
+        const hot = dark && v > 1 ? Math.min(1, (v - 1) * 0.4) : 0;
         const r = r0 + (255 - r0) * hot;
         const g = g0 + (255 - g0) * hot * 0.7;
         const b = b0 + (255 - b0) * hot * 0.7;

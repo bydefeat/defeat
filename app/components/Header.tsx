@@ -8,8 +8,6 @@ const RED = 'text-[#e72023]';
 const MENUS = ['services', 'products'] as const;
 type Menu = (typeof MENUS)[number];
 
-// Đổi sáng/tối: chỉ đổi class; màu chuyển dần nhờ các biến màu đăng ký bằng @property trong app.css.
-// (Không dùng View Transitions: nó chụp ảnh tĩnh trang cũ nên canvas hố đen bị đứng hình lúc chuyển.)
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle('dark');
   localStorage.setItem('theme', dark ? 'dark' : 'light');
@@ -17,7 +15,6 @@ function toggleTheme() {
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
 const SURFACE = 'bg-(--island) shadow-[0_0_0_1px_var(--edge),0_16px_40px_-16px_rgb(0_0_0/0.55)]';
-// Các nhóm trong header chỉ trượt (translate), không có nền riêng: nền là một "vỏ" duy nhất bên dưới.
 const ISLAND = 'relative flex h-12 items-center transition-[translate] duration-700 ease-spring motion-reduce:transition-none';
 const ICON_BTN = `grid size-9 cursor-pointer place-items-center rounded-full text-(--fg)/70 transition-colors hover:bg-(--fg)/[0.08] hover:text-(--fg) ${FOCUS}`;
 const NAV_LINK = `relative flex h-9 items-center gap-1 rounded-full px-4 text-sm font-medium text-(--fg)/70 transition-colors hover:text-(--fg) ${FOCUS}`;
@@ -31,7 +28,6 @@ export function Header({ lang }: { lang: Lang }) {
   const h = t.header;
   const product = PRODUCTS[0];
 
-  /* ---------- Cuộn: đầu trang các nhóm tách rời, cuộn xuống thì nhập thành một thanh ---------- */
   const sentinel = useRef<HTMLDivElement>(null);
   const [merged, setMerged] = useState(false);
   useEffect(() => {
@@ -40,9 +36,6 @@ export function Header({ lang }: { lang: Lang }) {
     return () => io.disconnect();
   }, []);
 
-  // Đo vị trí bằng offsetLeft/offsetWidth (không bị translate ảnh hưởng) để tính:
-  // - mỗi nhóm cần trượt bao nhiêu để nằm sát nhau ở giữa,
-  // - vỏ nền: lúc tách = đúng đảo menu ở giữa, lúc nhập = nới ra ôm cả 3 nhóm.
   const rowRef = useRef<HTMLDivElement>(null);
   const leftRef = useRef<HTMLDivElement>(null);
   const midRef = useRef<HTMLElement>(null);
@@ -54,13 +47,13 @@ export function Header({ lang }: { lang: Lang }) {
     const m = midRef.current!;
     const r = rightRef.current!;
     const measure = () => {
-      const total = l.offsetWidth + m.offsetWidth + r.offsetWidth; // menu giữa ẩn trên mobile thì rộng 0
+      const total = l.offsetWidth + m.offsetWidth + r.offsetWidth;
       const x0 = (row.clientWidth - total) / 2;
       setGeo({
         row: row.clientWidth,
         x0,
         total,
-        midLeft: m.offsetWidth ? m.offsetLeft : row.clientWidth / 2, // mobile: vỏ mọc ra từ giữa
+        midLeft: m.offsetWidth ? m.offsetLeft : row.clientWidth / 2,
         midW: m.offsetWidth,
         l: x0 - l.offsetLeft,
         m: x0 + l.offsetWidth - m.offsetLeft,
@@ -72,7 +65,6 @@ export function Header({ lang }: { lang: Lang }) {
     return () => ro.disconnect();
   }, []);
 
-  /* ---------- Menu mobile: vỏ nền nở xuống thành thẻ menu ---------- */
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -84,7 +76,6 @@ export function Header({ lang }: { lang: Lang }) {
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
-    // Khoá cuộn trang khi menu mobile đang mở
     document.documentElement.style.overflow = mobileOpen ? 'hidden' : '';
     return () => {
       document.documentElement.style.overflow = '';
@@ -92,9 +83,8 @@ export function Header({ lang }: { lang: Lang }) {
   }, [mobileOpen]);
   const closeMobile = () => setMobileOpen(false);
 
-  /* ---------- Dropdown desktop: một khung duy nhất, đổi cỡ + trượt nội dung giữa Dịch vụ / Sản phẩm ---------- */
   const [menu, setMenu] = useState<Menu | null>(null);
-  const [shown, setShown] = useState<Menu>('services'); // giữ nội dung lúc khung đang mờ dần khi đóng
+  const [shown, setShown] = useState<Menu>('services');
   const [caret, setCaret] = useState(0);
   const closeTimer = useRef(0);
   const sectionRefs = useRef<Record<Menu, HTMLDivElement | null>>({ services: null, products: null });
@@ -118,7 +108,6 @@ export function Header({ lang }: { lang: Lang }) {
     closeTimer.current = window.setTimeout(() => setMenu(null), 140);
   };
 
-  // Viên sáng trượt theo mục menu đang được rê chuột / focus
   const [pill, setPill] = useState({ x: 0, w: 0, on: false });
   const follow = (e: { currentTarget: HTMLElement }) => setPill({ x: e.currentTarget.offsetLeft, w: e.currentTarget.offsetWidth, on: true });
 
@@ -135,7 +124,6 @@ export function Header({ lang }: { lang: Lang }) {
     return () => removeEventListener('keydown', onKey);
   }, [mobileOpen]);
 
-  /* ---------- Hình dạng vỏ nền ---------- */
   const together = merged && !mobileOpen;
   const shell = mobileOpen
     ? { left: 0, width: geo.row, height: 48 + mobileH }
@@ -146,7 +134,7 @@ export function Header({ lang }: { lang: Lang }) {
   const move = (dx: number) => ({ translate: together ? `${dx}px 0` : '0 0' });
 
   const size = sizes[shown];
-  const panelLeft = geo.midW / 2 - size.w / 2; // khung canh giữa dưới đảo menu
+  const panelLeft = geo.midW / 2 - size.w / 2;
   const shownIdx = MENUS.indexOf(shown);
   const section = (k: Menu) => {
     const i = MENUS.indexOf(k);
@@ -154,7 +142,6 @@ export function Header({ lang }: { lang: Lang }) {
       i === shownIdx ? 'opacity-100' : `pointer-events-none invisible opacity-0 ${i < shownIdx ? '-translate-x-10' : 'translate-x-10'}`
     }`;
   };
-  // Mục trong menu mobile hiện lần lượt
   const stagger = (i: number) => ({
     className: `transition duration-500 ease-spring ${mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`,
     style: { transitionDelay: mobileOpen ? `${80 + i * 35}ms` : '0ms' },
@@ -165,7 +152,6 @@ export function Header({ lang }: { lang: Lang }) {
       <div ref={sentinel} aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-6" />
 
       <header className="fixed inset-x-0 top-0 z-30 px-3 pt-3 sm:px-4 sm:pt-4">
-        {/* Phủ tối trang khi dropdown / menu mobile đang mở; bấm vào để đóng menu mobile */}
         <div
           aria-hidden="true"
           onClick={closeMobile}
@@ -173,21 +159,18 @@ export function Header({ lang }: { lang: Lang }) {
         />
 
         <div ref={rowRef} className="relative mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-start">
-          {/* Vỏ nền duy nhất: lúc tách chỉ ôm đảo menu, lúc nhập nới ra ôm cả thanh, trên mobile nở thành thẻ menu */}
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute top-0 rounded-[24px] ${SURFACE} [transition:left_650ms_var(--ease-spring),width_650ms_var(--ease-spring),height_550ms_var(--ease-spring),opacity_250ms] motion-reduce:transition-none`}
             style={{ ...shell, opacity: shellVisible ? 1 : 0 }}
           />
 
-          {/* Nhóm trái: logo */}
           <div ref={leftRef} style={move(geo.l)} className={`${ISLAND} justify-self-start px-4 sm:px-5`}>
             <a href="/" onClick={closeMobile} className={`rounded-sm ${FOCUS}`}>
               <img src="/defeat-text.png" alt="DEFEAT" width={1354} height={279} className="h-[18px] w-auto" />
             </a>
           </div>
 
-          {/* Nhóm giữa: menu desktop + dropdown */}
           <nav
             ref={midRef}
             aria-label="Main"
@@ -246,7 +229,6 @@ export function Header({ lang }: { lang: Lang }) {
               </a>
             ))}
 
-            {/* Khung dropdown: canh giữa dưới menu, đổi cỡ theo nội dung, mũi nhọn chỉ vào mục đang mở */}
             <div
               id="mega-panel"
               onPointerEnter={() => clearTimeout(closeTimer.current)}
@@ -264,7 +246,6 @@ export function Header({ lang }: { lang: Lang }) {
                   style={{ left: caret - panelLeft - 5 }}
                 />
                 <div className="relative size-full overflow-hidden rounded-[28px]">
-                  {/* Dịch vụ */}
                   <div ref={(el) => void (sectionRefs.current.services = el)} className={`${section('services')} grid w-[48rem] grid-cols-[1fr_16rem] gap-2 p-2`}>
                     <div className="p-2">
                       <p className="px-2.5 pb-2 text-[13px] text-(--fg)/50">{h.servicesIntro}</p>
@@ -289,7 +270,6 @@ export function Header({ lang }: { lang: Lang }) {
                     </div>
                     <div className="relative flex flex-col justify-between gap-6 overflow-hidden rounded-[22px] bg-(--fg)/[0.04] p-5">
                       <GhostFibers active={menu === 'services'} />
-                      {/* Làm nhạt sợi ở vùng chữ phía trên và nút phía dưới để luôn dễ đọc */}
                       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-linear-to-b from-(--island) from-25% via-transparent to-(--island)/80" />
                       <div className="relative">
                         <p className="text-lg leading-snug font-semibold font-stretch-semi-expanded">{h.promoTitle}</p>
@@ -306,7 +286,6 @@ export function Header({ lang }: { lang: Lang }) {
                     </div>
                   </div>
 
-                  {/* Sản phẩm */}
                   <div ref={(el) => void (sectionRefs.current.products = el)} className={`${section('products')} grid w-[44rem] grid-cols-[19rem_1fr] gap-2 p-2`}>
                     <a href={defeatUrl(lang, `/products/${product.slug}`)} tabIndex={-1} aria-hidden="true" className="group/pv relative overflow-hidden rounded-[22px]">
                       <img src={product.cover} alt="" width={608} height={456} loading="lazy" decoding="async" className="size-full min-h-64 object-cover object-left transition-transform duration-700 ease-out group-hover/pv:scale-105" />
@@ -348,9 +327,7 @@ export function Header({ lang }: { lang: Lang }) {
             </div>
           </nav>
 
-          {/* Nhóm phải: ngôn ngữ, sáng/tối, nút menu (mobile) */}
           <div ref={rightRef} style={move(geo.r)} className={`${ISLAND} col-start-3 justify-self-end gap-0.5 px-1.5`}>
-            {/* Đổi ngôn ngữ tại chỗ, URL giữ nguyên */}
             <div role="group" aria-label={t.language} className="flex items-center gap-0.5 text-xs font-semibold">
               {LANGS.map((l) => (
                 <button
@@ -372,7 +349,6 @@ export function Header({ lang }: { lang: Lang }) {
             </div>
 
             <button type="button" onClick={toggleTheme} aria-label={t.theme} className={ICON_BTN}>
-              {/* Hai icon chồng nhau, CSS xoay đổi theo class .dark → HTML prerender luôn khớp lúc hydrate */}
               <MoonIcon weight="duotone" aria-hidden className="col-start-1 row-start-1 size-[18px] transition duration-500 dark:scale-50 dark:-rotate-90 dark:opacity-0" />
               <SunIcon weight="duotone" aria-hidden className="col-start-1 row-start-1 size-[18px] scale-50 rotate-90 opacity-0 transition duration-500 dark:scale-100 dark:rotate-0 dark:opacity-100" />
             </button>
@@ -391,7 +367,6 @@ export function Header({ lang }: { lang: Lang }) {
             </button>
           </div>
 
-          {/* Nội dung menu mobile: nằm trong vỏ nền đã nở xuống */}
           <div
             ref={mobileRef}
             id="mobile-menu"

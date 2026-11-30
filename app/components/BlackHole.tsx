@@ -1,25 +1,20 @@
 import { useEffect, useRef } from 'react';
 
-// Hiệu ứng đĩa bồi tụ quanh hố đen, vẽ bằng pixel.
-// Mô phỏng ở độ phân giải thấp (1 ô = CELL px CSS), phóng to kiểu pixelated,
-// rồi dùng mask kẻ khe 1px giữa các ô để ra lưới chấm vuông.
-// Mỗi frame chỉ có vài nghìn phép tính và một lần putImageData, nên rất nhẹ.
 
-const CELL = 4; // kích thước 1 ô (px CSS), gồm chấm 3px và khe 1px
-const N = 20000; // số hạt trên đĩa
-// Vòng viền sát mép hố đen gồm 3 lớp (lấy từ đầu mảng hạt):
-const CORE = 1500; // lõi: đường mảnh rất sáng, ngả trắng hồng
-const SECOND = 700; // vòng thứ hai mảnh hơn ngay ngoài lõi (ảnh phụ của vòng photon)
-const GLOW = 1100; // quầng sáng mờ toả hai bên vòng
+const CELL = 4;
+const N = 20000;
+const CORE = 1500;
+const SECOND = 700;
+const GLOW = 1100;
 const RIM = CORE + SECOND + GLOW;
-const SPOTS = 4; // số đốm nóng chạy quanh vòng, để lại vệt đuôi
-const SPOT_N = 90; // số hạt mỗi đốm
+const SPOTS = 4;
+const SPOT_N = 90;
 const STARS = 260;
-const TILT = 0.28; // độ nghiêng của đĩa (rad)
-const FLAT = 0.12; // độ dẹt của đĩa (1 = tròn)
-const SPIN = 0.12; // tốc độ quay ở mép trong (rad/s)
-const DECAY = 0.86; // hệ số mờ dần mỗi frame (ở 60fps), tạo vệt kéo đuôi
-const RGB = [231, 32, 35]; // đỏ DEFEAT #e72023
+const TILT = 0.28;
+const FLAT = 0.12;
+const SPIN = 0.12;
+const DECAY = 0.86;
+const RGB = [231, 32, 35];
 
 const rnd = Math.random;
 const gauss = () => (rnd() + rnd() + rnd() - 1.5) * 2;
@@ -36,7 +31,6 @@ export function BlackHole() {
     const cosT = Math.cos(TILT);
     const sinT = Math.sin(TILT);
 
-    // Hạt: bán kính r (1 = mép hố đen), góc a, độ dày z, độ sáng b
     const R = new Float32Array(N);
     const A = new Float32Array(N);
     const Z = new Float32Array(N);
@@ -57,14 +51,12 @@ export function BlackHole() {
         B[i] = 0.15 + rnd() * 0.3;
       } else {
         R[i] = 1.03 + 2.4 * rnd() ** 1.6;
-        // Đĩa loe dần ra ngoài, lệch xuống dưới, tạo dải hạt quét chéo màn hình
         Z[i] = (gauss() * 0.05 + rnd() * 0.22) * (R[i] - 1);
         B[i] = (0.25 + rnd() * 0.75) * Math.exp(-(R[i] - 1) * 0.7);
       }
     };
     for (let i = 0; i < N; i++) spawn(i);
 
-    // Sao nền: vị trí theo tỉ lệ 0..1, nhấp nháy nhẹ
     const SX = Float32Array.from({ length: STARS }, rnd);
     const SY = Float32Array.from({ length: STARS }, rnd);
     const SB = Float32Array.from({ length: STARS }, () => 0.1 + rnd() * 0.4);
@@ -82,7 +74,7 @@ export function BlackHole() {
       if (!w || !h) return;
       canvas.width = w;
       canvas.height = h;
-      canvas.style.width = `${w * CELL}px`; // đúng bội số của CELL thì ô mới đều nhau
+      canvas.style.width = `${w * CELL}px`;
       canvas.style.height = `${h * CELL}px`;
       heat = new Float32Array(w * h);
       img = ctx.createImageData(w, h);
@@ -90,7 +82,6 @@ export function BlackHole() {
     };
 
     const step = (dt: number, t: number) => {
-      // Đặt mép trái của hố đen ở khoảng (55%, 16%) màn hình, phần còn lại tràn ra ngoài
       const S = Math.max(0.55 * w, 0.45 * h);
       const cx = 0.55 * w + S * cosT;
       const cy = 0.15 * h + S * sinT;
@@ -99,7 +90,6 @@ export function BlackHole() {
 
       for (let i = 0; i < heat.length; i++) heat[i] *= fade;
 
-      // Chiếu một điểm trên đĩa (bán kính r, góc a, độ dày z) xuống màn hình rồi cộng độ sáng
       const plot = (r: number, a: number, z: number, v: number) => {
         const X = r * Math.cos(a);
         const Y = r * Math.sin(a) * FLAT + z;
@@ -108,26 +98,22 @@ export function BlackHole() {
         if (x >= 0 && y >= 0 && x < w && y < h) heat[y * w + x] += v;
       };
 
-      // Vòng viền "thở": sáng lên rồi dịu xuống theo nhịp chậm
       const breathe = 1 + 0.18 * Math.sin(t * 1.1);
 
       for (let i = 0; i < N; i++) {
         let r = R[i];
-        A[i] += (dt * SPIN) / (r * Math.sqrt(r)); // vòng trong quay nhanh hơn (Kepler)
+        A[i] += (dt * SPIN) / (r * Math.sqrt(r));
         if (i >= RIM) {
-          r -= dt * 0.006 * r; // từ từ xoáy vào trong
+          r -= dt * 0.006 * r;
           if (r < 1.03) {
             spawn(i);
             r = R[i];
           } else R[i] = r;
         }
         const a = A[i];
-        // Phía đĩa đang lao về phía người xem thì sáng hơn
         plot(r, a, Z[i], B[i] * (0.6 + 0.4 * Math.sin(a + 1.2)) * gain * (i < CORE + SECOND ? breathe : 1));
       }
 
-      // Đốm nóng chạy quanh vòng: một cụm hạt bám sát lõi, di chuyển nhanh hơn vòng,
-      // vết mờ dần (DECAY) để lại đuôi như sao chổi
       for (let k = 0; k < SPOTS; k++) {
         const center = (k / SPOTS) * Math.PI * 2 + t * (0.35 + k * 0.06);
         const pulse = 0.8 + 0.4 * Math.sin(t * 2 + k * 1.7);
@@ -153,11 +139,11 @@ export function BlackHole() {
           continue;
         }
         const alpha = v >= 1 ? 255 : (v * 255) | 0;
-        const hot = dark && v > 1 ? Math.min(1, (v - 1) * 0.5) : 0; // điểm rất sáng ngả sang hồng trắng
+        const hot = dark && v > 1 ? Math.min(1, (v - 1) * 0.5) : 0;
         const r = r0 + (255 - r0) * hot;
         const g = g0 + (255 - g0) * hot * 0.75;
         const b = b0 + (255 - b0) * hot * 0.75;
-        out[i] = (alpha << 24) | (b << 16) | (g << 8) | r; // RGBA little-endian
+        out[i] = (alpha << 24) | (b << 16) | (g << 8) | r;
       }
       ctx.putImageData(img, 0, 0);
     };
@@ -165,7 +151,7 @@ export function BlackHole() {
     let raf = 0;
     let last = 0;
     const frame = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // frame đầu có thể ra số âm
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
       step(dt, now / 1000);
       draw();
@@ -184,12 +170,10 @@ export function BlackHole() {
     const ro = new ResizeObserver(() => {
       resize();
       if (reduce) {
-        // Không chuyển động: dựng sẵn một khung tĩnh
         for (let k = 0; k < 40; k++) step(1 / 60, k / 60);
         draw();
       }
     });
-    // Cuộn khỏi màn hình thì dừng hẳn, không tốn CPU
     const io = new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop()));
     ro.observe(box);
     io.observe(box);

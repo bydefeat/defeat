@@ -47,16 +47,12 @@ export default function Home() {
       <main>
         <section className="relative flex min-h-svh flex-col justify-end overflow-hidden">
           <BlackHole />
-          {/* Làm tối dần phía trái và đáy để chữ luôn dễ đọc */}
           <div aria-hidden="true" className="absolute inset-0 bg-linear-to-r from-(--bg)/90 via-(--bg)/40 to-transparent max-md:to-(--bg)/40" />
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-(--bg) to-transparent" />
 
-          {/* Nội dung hero theo defeat.vn. Một chuỗi xuất hiện duy nhất lúc tải trang:
-              tiêu đề trồi lên từng chữ → dòng nhấn giải mã kiểu pixel → mô tả → nút → cam kết */}
           <div key={lang} className="relative mx-auto w-full max-w-7xl px-6 pt-36 pb-12">
             <h1 className="max-w-6xl text-[2.6rem] text-balance leading-[0.98] font-semibold tracking-[-0.035em] font-stretch-125% sm:text-6xl lg:text-[5rem]">
               <span className="sr-only">{t.hero.title}</span>
-              {/* Từng chữ trồi lên qua mặt nạ; chừa đệm trên để không cắt dấu tiếng Việt */}
               <span aria-hidden="true">
                 {t.hero.title.split(' ').map((word, i) => (
                   <Fragment key={i}>
@@ -107,7 +103,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Nội dung tạm cho trang đủ dài để cuộn; dùng lại dữ liệu dịch vụ/sản phẩm trong locales */}
         <section id="services" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-24">
           <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.services}</h2>
           <p className="mt-4 max-w-xl text-lg text-(--fg)/60">{t.header.servicesIntro}</p>
