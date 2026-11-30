@@ -3,6 +3,7 @@ import { ArrowRightIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { BlackHole } from '../components/BlackHole';
 import { Header } from '../components/Header';
 import { Scramble } from '../components/Scramble';
+import { ACCENT } from '../ui';
 import { PRODUCTS, SERVICES, SITE, TEXT, defeatUrl, formatVnd, useLang } from '../i18n';
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
@@ -79,13 +80,11 @@ export default function Home() {
             <div className="mt-9 flex flex-wrap gap-3">
               <a
                 href={defeatUrl(lang, '/contact')}
-                className={`group relative inline-flex animate-fade-up items-center gap-2 overflow-hidden rounded-full bg-[#e72023] px-6 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgb(231_32_35/0.8)] transition hover:brightness-110 motion-reduce:animate-none ${FOCUS}`}
+                className={`group inline-flex animate-fade-up items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition hover:brightness-110 motion-reduce:animate-none ${ACCENT} ${FOCUS}`}
                 style={{ animationDelay: '740ms' }}
               >
-                {/* Vệt sáng lướt qua khi rê chuột */}
-                <span aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-white/25 transition-transform duration-700 ease-out group-hover:translate-x-[320%]" />
-                <span className="relative">{t.hero.primary}</span>
-                <ArrowRightIcon weight="bold" aria-hidden className="relative size-4 transition-transform group-hover:translate-x-0.5" />
+                {t.hero.primary}
+                <ArrowRightIcon weight="bold" aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
               </a>
               <a
                 href={defeatUrl(lang, '/products')}

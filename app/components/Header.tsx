@@ -1,33 +1,18 @@
 import { ArrowRightIcon, CaretDownIcon, CheckCircleIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { LANGS, PRODUCTS, SERVICES, TEXT, defeatUrl, formatVnd, setLang, type Lang } from '../i18n';
+import { ACCENT } from '../ui';
 import { GhostFibers } from './GhostFibers';
 
 const RED = 'text-[#e72023]';
 const MENUS = ['services', 'products'] as const;
 type Menu = (typeof MENUS)[number];
 
-// Đổi sáng/tối bằng View Transitions: trình duyệt chụp trang cũ & mới, giao diện mới lộ ra
-// qua một vòng tròn lan từ chỗ bấm (GPU làm, ~0,55s). Không hỗ trợ / giảm chuyển động → đổi ngay.
-function toggleTheme(e: React.MouseEvent<HTMLButtonElement>) {
-  const apply = () => {
-    const dark = document.documentElement.classList.toggle('dark');
-    localStorage.setItem('theme', dark ? 'dark' : 'light');
-  };
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
-
-  // Bấm bằng bàn phím thì clientX/Y = 0 → lấy tâm nút
-  const b = e.currentTarget.getBoundingClientRect();
-  const x = e.clientX || b.left + b.width / 2;
-  const y = e.clientY || b.top + b.height / 2;
-  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)); // đủ phủ góc xa nhất
-
-  document.startViewTransition(apply).ready.then(() => {
-    document.documentElement.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-      { duration: 550, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' },
-    );
-  });
+// Đổi sáng/tối: chỉ đổi class; màu chuyển dần nhờ các biến màu đăng ký bằng @property trong app.css.
+// (Không dùng View Transitions: nó chụp ảnh tĩnh trang cũ nên canvas hố đen bị đứng hình lúc chuyển.)
+function toggleTheme() {
+  const dark = document.documentElement.classList.toggle('dark');
+  localStorage.setItem('theme', dark ? 'dark' : 'light');
 }
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
@@ -38,7 +23,7 @@ const ICON_BTN = `grid size-9 cursor-pointer place-items-center rounded-full tex
 const NAV_LINK = `relative flex h-9 items-center gap-1 rounded-full px-4 text-sm font-medium text-(--fg)/70 transition-colors hover:text-(--fg) ${FOCUS}`;
 const PANEL_ITEM = 'group/item flex items-start gap-3 rounded-2xl p-2.5 transition-colors duration-200 hover:bg-(--fg)/[0.05] focus-visible:bg-(--fg)/[0.05] focus-visible:outline-none';
 const ICON_TILE = `grid size-9 shrink-0 place-items-center rounded-xl bg-(--fg)/[0.06] ${RED} transition-colors duration-200 group-hover/item:bg-[#e72023] group-hover/item:text-white`;
-const BTN_RED = `flex h-10 items-center justify-center gap-2 rounded-full bg-[#e72023] px-5 text-sm font-semibold text-white transition hover:brightness-110 ${FOCUS}`;
+const BTN_RED = `flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition hover:brightness-110 ${ACCENT} ${FOCUS}`;
 const BTN_GHOST = `flex h-10 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--edge)] transition-colors hover:bg-(--fg)/[0.05] ${FOCUS}`;
 
 export function Header({ lang }: { lang: Lang }) {

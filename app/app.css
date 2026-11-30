@@ -5,6 +5,10 @@
 
 @theme {
   --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Nút chủ đạo (ACCENT trong app/ui.ts) */
+  --color-accent: #e72023;
+  --color-accent-deep: #a8141a;
+  --color-on-accent: #ffffff;
   /* Lò xo có độ nảy nhẹ cho chuyển động của header */
   --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.9%, 1);
 
@@ -41,6 +45,22 @@ details[open]::details-content {
   height: auto;
 }
 
+/* Đổi sáng/tối mượt: đăng ký các biến màu là <color> để trình duyệt nội suy được,
+   rồi cho :root chuyển dần chúng. Canvas vẫn chạy bình thường trong lúc chuyển. */
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #fafafa; }
+@property --fg { syntax: '<color>'; inherits: true; initial-value: #0a0a0a; }
+@property --edge { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --island { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+
+:root {
+  transition: --bg 0.45s ease, --fg 0.45s ease, --edge 0.45s ease, --island 0.45s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+}
+
 :root {
   --bg: #fafafa;
   --fg: #0a0a0a;
@@ -65,12 +85,4 @@ html::-webkit-scrollbar {
 body {
   background: var(--bg);
   color: var(--fg);
-}
-
-/* Hiệu ứng đổi sáng/tối (toggleTheme trong Header.tsx): tắt kiểu mờ chéo mặc định,
-   để giao diện mới lộ ra qua vòng tròn clip-path */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
 }
