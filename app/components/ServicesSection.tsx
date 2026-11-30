@@ -73,7 +73,7 @@ export function Stage({ w, h = H, T, tracks, children }: { w: number; h?: number
     const el = ref.current!;
     const panel = el.parentElement!;
     const ro = new ResizeObserver(() => {
-      el.style.scale = String(Math.min(1, (panel.clientWidth - 12) / w));
+      el.style.scale = String(Math.min(1, (panel.clientWidth - 12) / w, (panel.clientHeight - 8) / h));
     });
     ro.observe(panel);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => ro.disconnect();

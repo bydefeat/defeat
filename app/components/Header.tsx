@@ -1,5 +1,6 @@
 import { ArrowRightIcon, CaretDownIcon, CheckCircleIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { LANGS, PRODUCTS, SERVICES, TEXT, defeatUrl, formatVnd, setLang, type Lang } from '../i18n';
 import { ACCENT } from '../ui';
 import { GhostFibers } from './GhostFibers';
@@ -84,6 +85,11 @@ export function Header({ lang }: { lang: Lang }) {
   const closeMobile = () => setMobileOpen(false);
 
   const [menu, setMenu] = useState<Menu | null>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    setMenu(null);
+    setMobileOpen(false);
+  }, [pathname]);
   const [shown, setShown] = useState<Menu>('services');
   const [caret, setCaret] = useState(0);
   const closeTimer = useRef(0);
