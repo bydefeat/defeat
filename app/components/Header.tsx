@@ -208,8 +208,8 @@ export function Header({ lang }: { lang: Lang }) {
               </a>
             ))}
             {[
-              { href: defeatUrl(lang, '/contact'), label: t.nav.contact },
-              { href: defeatUrl(lang, '/payment'), label: t.nav.payment },
+              { href: '/contact', label: t.nav.contact },
+              { href: '/payment', label: t.nav.payment },
             ].map((l) => (
               <a
                 key={l.href}
@@ -274,7 +274,7 @@ export function Header({ lang }: { lang: Lang }) {
                         <p className="mt-2 text-[13px] leading-relaxed text-(--fg)/60">{h.promoDesc}</p>
                       </div>
                       <div className="relative flex flex-col gap-2">
-                        <a href={defeatUrl(lang, '/contact')} className={BTN_RED}>
+                        <a href={'/contact'} className={BTN_RED}>
                           {h.quote} <ArrowRightIcon weight="bold" aria-hidden className="size-4" />
                         </a>
                         <a href={defeatUrl(lang, '/services')} className={BTN_GHOST}>
@@ -407,14 +407,14 @@ export function Header({ lang }: { lang: Lang }) {
             </a>
 
             <div {...stagger(9)} className={`${stagger(9).className} mt-4 grid grid-cols-2 gap-1.5`}>
-              <a href={defeatUrl(lang, '/contact')} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>
+              <a href={'/contact'} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>
                 {t.nav.contact}
               </a>
-              <a href={defeatUrl(lang, '/payment')} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>
+              <a href={'/payment'} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>
                 {t.nav.payment}
               </a>
             </div>
-            <a href={defeatUrl(lang, '/contact')} onClick={closeMobile} {...stagger(10)} className={`${stagger(10).className} ${BTN_RED} mt-1.5 h-12`}>
+            <a href={'/contact'} onClick={closeMobile} {...stagger(10)} className={`${stagger(10).className} ${BTN_RED} mt-1.5 h-12`}>
               {h.quote} <ArrowRightIcon weight="bold" aria-hidden className="size-4" />
             </a>
           </div>

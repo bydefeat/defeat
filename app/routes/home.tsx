@@ -79,7 +79,7 @@ export default function Home() {
 
             <div className="mt-9 flex flex-wrap gap-3">
               <a
-                href={defeatUrl(lang, '/contact')}
+                href={'/contact'}
                 className={`group inline-flex animate-fade-up items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition hover:brightness-110 motion-reduce:animate-none ${ACCENT} ${FOCUS}`}
                 style={{ animationDelay: '740ms' }}
               >

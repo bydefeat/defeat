@@ -109,3 +109,18 @@ export function useLang(): Lang {
     () => 'vi',
   );
 }
+
+export const CONTACT = {
+  email: 'contact@defeat.vn',
+  phone: '+84 935 974 907',
+  tel: '+84935974907',
+  zalo: 'https://zalo.me/84935974907',
+  telegram: 'https://t.me/vanixjnk',
+  telegramHandle: '@vanixjnk',
+  news: 'https://t.me/bydefeat',
+  chat: 'https://t.me/defeatcommunity',
+  facebook: 'https://www.facebook.com/vanixjnk',
+  github: 'https://github.com/bydefeat',
+};
+
+export const BANK = { name: 'MB Bank', bin: 'MB', number: '100000001', holder: 'NGUYEN DINH BAO' };
