@@ -17,19 +17,19 @@ import { SERVICES, TECH, TEXT, defeatUrl, type Lang } from '../i18n';
 import { Logo } from './TechSection';
 
 type Slug = (typeof SERVICES)[number]['slug'];
-type Tracks = Record<string, Keyframe[]>;
-type Step = [at: number, dur: number, to: Keyframe, ease?: string];
+export type Tracks = Record<string, Keyframe[]>;
+export type Step = [at: number, dur: number, to: Keyframe, ease?: string];
 
 const H = 256;
-const BAR = 'rounded-full bg-(--fg)/10';
-const E = {
+export const BAR = 'rounded-full bg-(--fg)/10';
+export const E = {
   io: 'cubic-bezier(0.65,0,0.35,1)',
   out: 'cubic-bezier(0.16,1,0.3,1)',
   back: 'cubic-bezier(0.34,1.56,0.64,1)',
   sine: 'cubic-bezier(0.37,0,0.63,1)',
 };
 
-function tl(init: Keyframe, ...steps: Step[]): Keyframe[] {
+export function tl(init: Keyframe, ...steps: Step[]): Keyframe[] {
   const out: Keyframe[] = [{ ...init, offset: 0 }];
   let cur = init;
   let last = 0;
@@ -43,7 +43,7 @@ function tl(init: Keyframe, ...steps: Step[]): Keyframe[] {
   return out;
 }
 
-const bob = (amp: number, cycles: number): Keyframe[] => {
+export const bob = (amp: number, cycles: number): Keyframe[] => {
   const f: Keyframe[] = [];
   for (let c = 0; c < cycles; c++) {
     f.push({ offset: c / cycles, transform: 'translateY(0px)', easing: E.sine });
@@ -53,7 +53,7 @@ const bob = (amp: number, cycles: number): Keyframe[] => {
   return f;
 };
 
-const blink = (cycles: number, at: number): Keyframe[] => {
+export const blink = (cycles: number, at: number): Keyframe[] => {
   const f: Keyframe[] = [{ offset: 0, opacity: 0.3 }];
   for (let c = 0; c < cycles; c++) {
     const b = c / cycles;
@@ -63,11 +63,11 @@ const blink = (cycles: number, at: number): Keyframe[] => {
   return f;
 };
 
-const bump = (t: number, s = 1.12) => tl({ transform: 'scale(1)' }, [t, 0.03, { transform: `scale(${s})` }, E.out], [t + 0.03, 0.07, { transform: 'scale(1)' }]);
+export const bump = (t: number, s = 1.12) => tl({ transform: 'scale(1)' }, [t, 0.03, { transform: `scale(${s})` }, E.out], [t + 0.03, 0.07, { transform: 'scale(1)' }]);
 const ring = (t: number) =>
   tl({ opacity: 0, transform: 'scale(1)' }, [t, 0.01, { opacity: 1 }], [t + 0.01, 0.12, { opacity: 0, transform: 'scale(1.6)' }, E.out], [t + 0.14, 0.01, { transform: 'scale(1)' }]);
 
-function Stage({ w, T, tracks, children }: { w: number; T: number; tracks: Tracks; children: ReactNode }) {
+export function Stage({ w, h = H, T, tracks, children }: { w: number; h?: number; T: number; tracks: Tracks; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current!;
@@ -89,15 +89,15 @@ function Stage({ w, T, tracks, children }: { w: number; T: number; tracks: Track
     };
   }, []);
   return (
-    <div ref={ref} className="relative shrink-0" style={{ width: w, height: H }}>
+    <div ref={ref} className="relative shrink-0" style={{ width: w, height: h }}>
       {children}
     </div>
   );
 }
 
-const at = (left: number, top: number, w?: number, h?: number): CSSProperties => ({ position: 'absolute', left, top, width: w, height: h });
+export const at = (left: number, top: number, w?: number, h?: number): CSSProperties => ({ position: 'absolute', left, top, width: w, height: h });
 
-function Chip({ slug, size = 44 }: { slug: string; size?: number }) {
+export function Chip({ slug, size = 44 }: { slug: string; size?: number }) {
   const tech = TECH.find((x) => x.slug === slug)!;
   return (
     <span className="tile grid place-items-center rounded-xl" style={{ width: size, height: size }}>
@@ -106,7 +106,7 @@ function Chip({ slug, size = 44 }: { slug: string; size?: number }) {
   );
 }
 
-function Pointer({ a, x, y }: { a: string; x: number; y: number }) {
+export function Pointer({ a, x, y }: { a: string; x: number; y: number }) {
   return (
     <svg data-a={a} width="14" height="20" viewBox="-1 -1 14 20" className="pointer-events-none absolute z-30 overflow-visible drop-shadow-[0_2px_3px_rgb(0_0_0/0.35)]" style={{ left: x - 1, top: y - 1, transformOrigin: '1px 1px', opacity: 0 }}>
       <path d="M0 0V15.5L4.2 11.6 7 18 9.6 16.9 6.9 10.6H12.2Z" className="fill-(--fg) stroke-(--bg)" strokeWidth="1.2" strokeLinejoin="round" />
@@ -615,8 +615,6 @@ function Board() {
   );
 }
 
-const glow = '0 0 18px 3px rgb(231 32 35 / 0.5)';
-const none = '0 0 0 0 rgb(231 32 35 / 0)';
 const FILES: Tracks = {
   zip: tl({ transform: 'translateY(64px)' }, [0.02, 0.1, { transform: 'translateY(0px)' }, E.back], [0.86, 0.08, { transform: 'translateY(64px)' }]),
   bar: tl({ transform: 'scaleX(0)', opacity: 1 }, [0.12, 0.26, { transform: 'scaleX(1)' }, 'cubic-bezier(0.4,0,0.2,1)'], [0.38, 0.03, { opacity: 0 }], [0.96, 0.01, { transform: 'scaleX(0)' }], [0.97, 0.01, { opacity: 1 }]),
@@ -627,7 +625,10 @@ const FILES: Tracks = {
   i0: bump(0.62, 1.25),
   i1: bump(0.67, 1.25),
   i2: bump(0.72, 1.25),
-  lip: tl({ boxShadow: none }, [0, 0.06, { boxShadow: glow }], [0.06, 0.1, { boxShadow: none }], [0.84, 0.05, { boxShadow: glow }], [0.89, 0.1, { boxShadow: none }]),
+  lip: tl({ opacity: 0 }, [0, 0.05, { opacity: 1 }], [0.05, 0.12, { opacity: 0 }], [0.82, 0.05, { opacity: 1 }], [0.87, 0.12, { opacity: 0 }]),
+  box: tl({ transform: 'scale(1,1)' }, [0.1, 0.03, { transform: 'scale(1.03,0.96)' }, E.out], [0.13, 0.08, { transform: 'scale(1,1)' }, E.back], [0.93, 0.03, { transform: 'scale(1.03,0.96)' }, E.out], [0.96, 0.04, { transform: 'scale(1,1)' }, E.back]),
+  flapL: tl({ transform: 'rotate(0deg)' }, [0.1, 0.04, { transform: 'rotate(-6deg)' }, E.out], [0.14, 0.1, { transform: 'rotate(0deg)' }, E.back], [0.44, 0.04, { transform: 'rotate(-4deg)' }, E.out], [0.48, 0.1, { transform: 'rotate(0deg)' }, E.back]),
+  flapR: tl({ transform: 'rotate(0deg)' }, [0.1, 0.04, { transform: 'rotate(6deg)' }, E.out], [0.14, 0.1, { transform: 'rotate(0deg)' }, E.back], [0.44, 0.04, { transform: 'rotate(4deg)' }, E.out], [0.48, 0.1, { transform: 'rotate(0deg)' }, E.back]),
 };
 
 function FileRow({ icon: I, name, size, hot, i }: { icon: typeof FileZipIcon; name: string; size: string; hot?: boolean; i: number }) {
@@ -636,7 +637,7 @@ function FileRow({ icon: I, name, size, hot, i }: { icon: typeof FileZipIcon; na
       <span data-a={`i${i}`} className={`grid size-6 place-items-center rounded-md ${hot ? 'bg-[#e72023]/12' : 'bg-(--fg)/[0.06]'}`}>
         <I weight="duotone" className={`size-4 ${hot ? 'text-[#e72023]' : 'text-(--fg)/55'}`} />
       </span>
-      <span className="flex-1 text-[11px] font-semibold">{name}</span>
+      <span className="flex-1 text-[11px] font-semibold whitespace-nowrap">{name}</span>
       {hot ? (
         <span className="relative grid h-4 w-12 place-items-center">
           <span data-a="size" className="absolute right-0 text-[10px] text-(--fg)/45 tabular-nums">
@@ -654,20 +655,59 @@ function FileRow({ icon: I, name, size, hot, i }: { icon: typeof FileZipIcon; na
   );
 }
 
+const SHADE = (pct: number) => ({ fill: `color-mix(in srgb, var(--tile-a) ${100 - pct}%, var(--fg))` });
+
 function Files() {
   return (
     <Stage w={340} T={8000} tracks={FILES}>
-      <div data-a="doc" className="absolute scale-90 opacity-70" style={{ left: 60, top: 64, width: 220 }}>
+      <svg width="340" height="256" className="absolute inset-0" aria-hidden>
+        <defs>
+          <radialGradient id="box-glow" cx="0.5" cy="1" r="0.7">
+            <stop offset="0" stopColor="#e72023" stopOpacity="0.7" />
+            <stop offset="1" stopColor="#e72023" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <polygon points="86,178 170,178 166,150 76,148" style={SHADE(16)} stroke="var(--tile-ring)" />
+        <polygon points="170,178 254,178 264,148 174,150" style={SHADE(12)} stroke="var(--tile-ring)" />
+        <polygon points="86,178 254,178 270,196 70,196" style={SHADE(22)} />
+        <polygon data-a="lip" points="86,178 254,178 270,196 70,196" fill="url(#box-glow)" style={{ opacity: 0 }} />
+      </svg>
+      <div data-a="doc" className="absolute scale-90 opacity-70" style={{ left: 70, top: 52, width: 200 }}>
         <FileRow icon={FileTextIcon} name="README.md" size="6 KB" i={0} />
       </div>
-      <div data-a="cfg" className="absolute scale-95" style={{ left: 60, top: 108, width: 220 }}>
+      <div data-a="cfg" className="absolute scale-95" style={{ left: 70, top: 96, width: 200 }}>
         <FileRow icon={FileCodeIcon} name="docker-compose.yml" size="2 KB" i={1} />
       </div>
-      <div data-a="zip" className="absolute z-10" style={{ left: 60, top: 152, width: 220 }}>
+      <div data-a="zip" className="absolute" style={{ left: 70, top: 140, width: 200 }}>
         <FileRow icon={FileZipIcon} name="source.zip" size="24.3 MB" hot i={2} />
       </div>
-      <div className="tile absolute z-20 rounded-t-2xl" style={at(40, 200, 260, 56)}>
-        <div data-a="lip" className="mx-3 mt-2 h-2 rounded-full bg-(--fg)/[0.06] shadow-[inset_0_1px_2px_rgb(0_0_0/0.12)]" />
+      <div data-a="box" className="absolute inset-0 origin-[170px_256px]">
+        <svg width="340" height="256" className="absolute inset-0 overflow-visible" aria-hidden>
+          <defs>
+            <linearGradient id="box-front" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--tile-a)" />
+              <stop offset="1" stopColor="var(--tile-b)" />
+            </linearGradient>
+          </defs>
+          <g data-a="flapL" style={{ transformOrigin: '78px 187px' }}>
+            <polygon points="70,196 86,178 48,180 26,200" style={SHADE(8)} stroke="var(--tile-ring)" strokeLinejoin="round" />
+          </g>
+          <g data-a="flapR" style={{ transformOrigin: '262px 187px' }}>
+            <polygon points="270,196 254,178 292,180 314,200" style={SHADE(8)} stroke="var(--tile-ring)" strokeLinejoin="round" />
+          </g>
+          <rect x="70" y="196" width="200" height="70" fill="url(#box-front)" stroke="var(--tile-ring)" />
+          <polygon points="70,196 270,196 278,216 62,216" style={SHADE(3)} stroke="var(--tile-ring)" strokeLinejoin="round" />
+          <rect x="160" y="196" width="20" height="20" fill="#e72023" fillOpacity="0.85" />
+          <rect x="160" y="216" width="20" height="40" fill="#e72023" fillOpacity="0.85" />
+          <line x1="70" y1="196" x2="270" y2="196" stroke="white" strokeOpacity="0.5" />
+        </svg>
+        <img src="/defeat-text.png" alt="" width={68} height={14} className="absolute h-3.5 w-auto opacity-80" style={{ left: 86, top: 230 }} />
+        <span className="absolute flex gap-1" style={{ left: 214, top: 228 }}>
+          <span className="h-3 w-0.5 rounded-full bg-(--fg)/30" />
+          <span className="h-3 w-0.5 rounded-full bg-(--fg)/30" />
+          <span className="h-3 w-0.5 rounded-full bg-(--fg)/30" />
+          <span className="h-3 w-0.5 rounded-full bg-(--fg)/30" />
+        </span>
       </div>
     </Stage>
   );
