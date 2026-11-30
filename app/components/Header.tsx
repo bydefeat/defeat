@@ -138,9 +138,8 @@ export function Header({ lang }: { lang: Lang }) {
   const shownIdx = MENUS.indexOf(shown);
   const section = (k: Menu) => {
     const i = MENUS.indexOf(k);
-    return `absolute top-0 left-0 transition-[opacity,translate,visibility] duration-300 ease-out ${
-      i === shownIdx ? 'opacity-100' : `pointer-events-none invisible opacity-0 ${i < shownIdx ? '-translate-x-10' : 'translate-x-10'}`
-    }`;
+    return `absolute top-0 left-0 transition-[opacity,translate,visibility] duration-300 ease-out ${i === shownIdx ? 'opacity-100' : `pointer-events-none invisible opacity-0 ${i < shownIdx ? '-translate-x-10' : 'translate-x-10'}`
+      }`;
   };
   const stagger = (i: number) => ({
     className: `transition duration-500 ease-spring ${mobileOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`,
@@ -209,7 +208,7 @@ export function Header({ lang }: { lang: Lang }) {
               </a>
             ))}
             {[
-              { href: defeatUrl(lang, '/contact-info'), label: t.nav.contact },
+              { href: defeatUrl(lang, '/contact'), label: t.nav.contact },
               { href: defeatUrl(lang, '/payment'), label: t.nav.payment },
             ].map((l) => (
               <a
@@ -232,9 +231,8 @@ export function Header({ lang }: { lang: Lang }) {
             <div
               id="mega-panel"
               onPointerEnter={() => clearTimeout(closeTimer.current)}
-              className={`absolute top-full left-1/2 -translate-x-1/2 pt-3 transition-[opacity,translate,scale,visibility] duration-250 ease-out ${
-                menu ? 'visible translate-y-0 scale-100 opacity-100' : 'pointer-events-none invisible -translate-y-1.5 scale-[0.98] opacity-0'
-              }`}
+              className={`absolute top-full left-1/2 -translate-x-1/2 pt-3 transition-[opacity,translate,scale,visibility] duration-250 ease-out ${menu ? 'visible translate-y-0 scale-100 opacity-100' : 'pointer-events-none invisible -translate-y-1.5 scale-[0.98] opacity-0'
+                }`}
             >
               <div
                 className={`relative rounded-[28px] ${SURFACE} [transition:width_450ms_var(--ease-spring),height_450ms_var(--ease-spring)]`}
@@ -338,9 +336,8 @@ export function Header({ lang }: { lang: Lang }) {
                   aria-label={l.name}
                   aria-pressed={l.code === lang}
                   onClick={() => setLang(l.code)}
-                  className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 uppercase transition-colors ${FOCUS} ${
-                    l.code === lang ? 'bg-(--fg)/[0.08] text-(--fg)' : 'text-(--fg)/45 hover:text-(--fg)'
-                  }`}
+                  className={`flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 uppercase transition-colors ${FOCUS} ${l.code === lang ? 'bg-(--fg)/[0.08] text-(--fg)' : 'text-(--fg)/45 hover:text-(--fg)'
+                    }`}
                 >
                   <img src={l.flag} alt="" width={16} height={16} className="size-4 rounded-full object-cover shadow-[0_0_0_1px_var(--edge)]" />
                   {l.code}
@@ -370,9 +367,8 @@ export function Header({ lang }: { lang: Lang }) {
           <div
             ref={mobileRef}
             id="mobile-menu"
-            className={`absolute inset-x-0 top-12 max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain px-3 pt-1 pb-3 transition-[opacity,visibility] duration-300 lg:hidden ${
-              mobileOpen ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0'
-            }`}
+            className={`absolute inset-x-0 top-12 max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain px-3 pt-1 pb-3 transition-[opacity,visibility] duration-300 lg:hidden ${mobileOpen ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0'
+              }`}
           >
             <div className="mx-1 mb-3 h-px bg-(--fg)/10" />
             <p {...stagger(0)} className={`${stagger(0).className} px-1 pb-2 text-xs font-medium text-(--fg)/45`}>
@@ -411,7 +407,7 @@ export function Header({ lang }: { lang: Lang }) {
             </a>
 
             <div {...stagger(9)} className={`${stagger(9).className} mt-4 grid grid-cols-2 gap-1.5`}>
-              <a href={defeatUrl(lang, '/contact-info')} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>
+              <a href={defeatUrl(lang, '/contact')} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>
                 {t.nav.contact}
               </a>
               <a href={defeatUrl(lang, '/payment')} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>

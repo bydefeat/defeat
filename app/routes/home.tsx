@@ -3,6 +3,7 @@ import { ArrowRightIcon, CheckCircleIcon } from '@phosphor-icons/react';
 import { BlackHole } from '../components/BlackHole';
 import { Header } from '../components/Header';
 import { Scramble } from '../components/Scramble';
+import { TechSection } from '../components/TechSection';
 import { ACCENT } from '../ui';
 import { PRODUCTS, SERVICES, SITE, TEXT, defeatUrl, formatVnd, useLang } from '../i18n';
 
@@ -99,9 +100,10 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-
           </div>
         </section>
+
+        <TechSection lang={lang} />
 
         <section id="services" className="mx-auto max-w-7xl scroll-mt-24 px-6 py-24">
           <h2 className="text-4xl font-semibold tracking-tight font-stretch-125% sm:text-5xl">{t.nav.services}</h2>
