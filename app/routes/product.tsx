@@ -6,6 +6,7 @@ import { CARD, FOCUS, Page, Reveal } from '../components/Page';
 import { SITE, TEXT, formatVnd, useLang } from '../i18n';
 import { getProduct } from '../lib/products';
 import { ACCENT } from '../ui';
+import { StackLogo } from '../components/StackLogo';
 
 export const meta = ({ params }: { params: { slug?: string } }) => {
   const p = getProduct(params.slug, 'vi');
@@ -141,7 +142,8 @@ export default function Product() {
                   <p className="font-semibold">{pp.techStack}</p>
                   <ul className="mt-4 flex flex-wrap gap-1.5">
                     {m.techStack.map((x) => (
-                      <li key={x} className="rounded-full bg-(--fg)/[0.04] px-3 py-1 text-xs font-medium shadow-[inset_0_0_0_1px_var(--edge)]">
+                      <li key={x} className="flex items-center gap-1.5 rounded-full bg-(--fg)/[0.04] py-1 pr-3 pl-2 text-xs font-medium shadow-[inset_0_0_0_1px_var(--edge)]">
+                        <StackLogo name={x} className="size-3.5" />
                         {x}
                       </li>
                     ))}

@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { TEXT, formatVnd, type Lang } from '../i18n';
 import { getProduct, listProducts } from '../lib/products';
 import { ACCENT } from '../ui';
+import { StackLogo } from './StackLogo';
 
 const FLOAT = (d: number, dur = 6): CSSProperties => ({ animation: `float ${dur}s ease-in-out ${d}s infinite` });
 const RX = (x: string, r = 'entry 5% cover 30%') => ({ '--rx': x, animationRange: r }) as CSSProperties;
@@ -48,7 +49,7 @@ export function ProductShowcase({ slug, lang, heading = 'h3' }: { slug: string; 
               <ul className="mt-2 grid gap-1.5">
                 {m.techStack.slice(0, 5).map((s) => (
                   <li key={s} className="flex items-center gap-1.5 text-[11px] font-medium">
-                    <span className="size-1.5 rounded-full bg-[#e72023]" />
+                    <StackLogo name={s} className="size-3" />
                     {s}
                   </li>
                 ))}

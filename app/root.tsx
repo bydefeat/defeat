@@ -5,7 +5,6 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNaviga
 import '@fontsource-variable/archivo/wdth.css';
 import './app.css';
 import { Header } from './components/Header';
-import { Scene } from './components/Scene';
 import { Toaster } from './components/Toast';
 import { useLang } from './i18n';
 
@@ -140,7 +139,6 @@ export default function App() {
 
   return (
     <>
-      <Scene />
       <Header lang={lang} />
       <div data-page>
         <Outlet />
