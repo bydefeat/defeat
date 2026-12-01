@@ -1,6 +1,6 @@
 import { ArrowRightIcon, ArrowUpIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { CONTACT, PRODUCTS, SERVICES, TEXT, defeatUrl, type Lang } from '../i18n';
+import { CONTACT, PRODUCTS, SERVICES, TEXT, type Lang } from '../i18n';
 import { ACCENT } from '../ui';
 import { GhostFibers } from './GhostFibers';
 
@@ -32,7 +32,7 @@ function Cta({ lang }: { lang: Lang }) {
             {t.hero.primary}
             <ArrowRightIcon weight="bold" className="size-4 transition-transform group-hover:translate-x-0.5" />
           </a>
-          <a href={defeatUrl(lang, '/products')} className={`rounded-xl bg-(--island) px-6 py-3 text-sm font-semibold shadow-[0_0_0_1px_var(--edge)] transition-colors hover:bg-(--fg)/[0.06] ${FOCUS}`}>
+          <a href={'/products'} className={`rounded-xl bg-(--island) px-6 py-3 text-sm font-semibold shadow-[0_0_0_1px_var(--edge)] transition-colors hover:bg-(--fg)/[0.06] ${FOCUS}`}>
             {t.hero.secondary}
           </a>
         </div>
@@ -61,7 +61,7 @@ export function CtaFooter({ lang, cta = true }: { lang: Lang; cta?: boolean }) {
   const LINK = `rounded text-[14px] text-(--fg)/75 transition-colors hover:text-[#e72023] ${FOCUS}`;
   const cols = [
     { label: t.nav.services, links: SERVICES.map((s) => ({ label: t.services[s.slug].title, href: `/services/${s.slug}` })) },
-    { label: t.nav.products, links: PRODUCTS.map((p) => ({ label: p.title, href: defeatUrl(lang, `/products/${p.slug}`) })) },
+    { label: t.nav.products, links: PRODUCTS.map((p) => ({ label: p.title, href: `/products/${p.slug}` })) },
     {
       label: t.footer.company,
       links: [

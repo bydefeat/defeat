@@ -9,7 +9,7 @@ import { ProcessSection } from '../components/ProcessSection';
 import { ServicesSection } from '../components/ServicesSection';
 import { TechSection } from '../components/TechSection';
 import { ACCENT } from '../ui';
-import { SITE, TEXT, defeatUrl, useLang } from '../i18n';
+import { SITE, TEXT, useLang } from '../i18n';
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e72023]';
 const title = 'DEFEAT — BUILD. IMPROVE. NEVER SURRENDER.';
@@ -87,7 +87,7 @@ export default function Home() {
                 <ArrowRightIcon weight="bold" aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
               </a>
               <a
-                href={defeatUrl(lang, '/products')}
+                href={'/products'}
                 className={`animate-fade-up rounded-full bg-(--bg)/60 px-6 py-3 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--edge)] transition-colors hover:bg-(--fg)/10 motion-reduce:animate-none ${FOCUS}`}
                 style={{ animationDelay: '800ms' }}
               >

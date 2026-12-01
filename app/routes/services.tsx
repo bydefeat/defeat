@@ -48,16 +48,16 @@ export default function Services() {
 
   return (
     <Page lang={lang} title={p.title} desc={p.desc}>
-      <ol className="relative mx-auto grid max-w-7xl gap-6 px-6 pb-8">
+      <ol className="relative mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 pb-8">
         {SERVICES.map((s, i) => {
           const Art = SERVICE_ART[s.slug];
           const flip = i % 2 === 1;
           const svc = t.services[s.slug];
           return (
-            <li key={s.slug} className="grid items-center gap-8 py-8 lg:grid-cols-2 lg:gap-16">
+            <li key={s.slug} className="grid grid-cols-1 items-center gap-8 py-8 lg:grid-cols-2 lg:gap-16">
               <div className={`reveal-x min-w-0 ${flip ? 'lg:order-2' : ''}`} style={{ '--rx': flip ? '48px' : '-48px' } as CSSProperties}>
                 <a href={`/services/${s.slug}`} aria-label={svc.title} className={`block ${CARD} p-2 transition duration-500 ease-(--ease-spring) hover:-translate-y-1 ${FOCUS}`}>
-                  <div aria-hidden className="panel relative flex h-72 items-center justify-center overflow-hidden rounded-[20px] text-(--fg)">
+                  <div aria-hidden className="panel relative flex h-72 items-center max-sm:h-60 justify-center overflow-hidden rounded-[20px] text-(--fg)">
                     <Art />
                   </div>
                 </a>

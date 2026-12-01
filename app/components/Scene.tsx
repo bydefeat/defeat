@@ -80,8 +80,45 @@ const helix: Form = (i, t, w, h, o) => {
   o[2] = (0.12 + 0.95 * ((z + 1) / 2) ** 2.2) * (0.6 + 0.4 * Math.sin(u * 22 - t * 2.2 + s) ** 2);
 };
 
-const FORMS: Record<string, Form> = { '/contact': droplets, '/payment': floor, '/services': helix };
-const formFor = (path: string) => FORMS[path] ?? (path.startsWith('/services/') ? helix : undefined);
+const EDGE = Math.floor(M * 0.7);
+const CUBE_E: [number[], number[]][] = [];
+for (const a of [-1, 1]) for (const b of [-1, 1]) {
+  CUBE_E.push([[-1, a, b], [1, a, b]], [[a, -1, b], [a, 1, b]], [[a, b, -1], [a, b, 1]]);
+}
+const CU = Float32Array.from({ length: M }, () => rnd());
+const CV = Float32Array.from({ length: M }, () => rnd());
+const cube: Form = (i, t, w, h, o) => {
+  let x: number, y: number, z: number;
+  if (i < EDGE) {
+    const [p, q] = CUBE_E[i % 12];
+    const u = CU[i];
+    x = p[0] + (q[0] - p[0]) * u;
+    y = p[1] + (q[1] - p[1]) * u;
+    z = p[2] + (q[2] - p[2]) * u;
+  } else {
+    const f = i % 6;
+    const ax = f >> 1;
+    const sg = f & 1 ? 1 : -1;
+    const u = CU[i] * 2 - 1;
+    const v = CV[i] * 2 - 1;
+    [x, y, z] = ax === 0 ? [sg, u, v] : ax === 1 ? [u, sg, v] : [u, v, sg];
+  }
+  const ry = t * 0.35;
+  const rx = 0.55 + Math.sin(t * 0.3) * 0.12;
+  const x1 = x * Math.cos(ry) + z * Math.sin(ry);
+  const z1 = -x * Math.sin(ry) + z * Math.cos(ry);
+  const y2 = y * Math.cos(rx) - z1 * Math.sin(rx);
+  const z2 = y * Math.sin(rx) + z1 * Math.cos(rx);
+  const S = Math.min(w, h) * 0.2;
+  const persp = 3.4 / (3.4 + z2);
+  o[0] = w * 0.5 + x1 * S * persp;
+  o[1] = h * 0.4 + y2 * S * persp;
+  const depth = (z2 + 1.8) / 3.6;
+  o[2] = (i < EDGE ? 0.35 + depth * 1.1 : 0.05 + depth * 0.2) * (0.75 + 0.25 * Math.sin(CU[i] * 30 + t * 2));
+};
+
+const FORMS: Record<string, Form> = { '/contact': droplets, '/payment': floor, '/services': helix, '/products': cube };
+const formFor = (path: string) => FORMS[path] ?? (path.startsWith('/services/') ? helix : path.startsWith('/products/') ? cube : undefined);
 
 export function Scene() {
   const { pathname } = useLocation();

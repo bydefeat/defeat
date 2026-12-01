@@ -40,8 +40,18 @@ export const meta = ({ params }: { params: { slug?: string } }) => {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'DEFEAT', item: `${SITE}/` },
-          { '@type': 'ListItem', position: 2, name: TEXT.vi.nav.services, item: `${SITE}/services` },
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'DEFEAT',
+            item: `${SITE}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: TEXT.vi.nav.services,
+            item: `${SITE}/services`,
+          },
           { '@type': 'ListItem', position: 3, name: svc.title, item: url },
         ],
       },
@@ -94,14 +104,12 @@ export default function Service() {
 
   return (
     <Page lang={lang} title={svc.title} desc={svc.summary}>
-      <section className="relative mx-auto grid max-w-7xl gap-6 px-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+      <section className="relative mx-auto grid max-w-7xl grid-cols-1 gap-6 px-6 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
           <Reveal x={-40}>
             <div className={`${CARD} p-2`}>
-              <div aria-hidden className="panel relative flex h-80 items-center justify-center overflow-hidden rounded-[20px] text-(--fg)">
-                <div className="origin-center scale-[1.12] max-sm:scale-100">
-                  <Art />
-                </div>
+              <div aria-hidden className="panel relative flex h-80 items-center max-sm:h-60 justify-center overflow-hidden rounded-[20px] text-(--fg)">
+                <Art />
               </div>
             </div>
           </Reveal>
@@ -115,7 +123,7 @@ export default function Service() {
           </Reveal>
         </div>
 
-        <Reveal x={40} className="lg:sticky lg:top-28 lg:self-start">
+        <Reveal x={40} className="min-w-0 lg:sticky lg:top-28 lg:self-start">
           <aside className={`${CARD} p-[6px]`}>
             <div className="panel-tint rounded-[22px] p-7">
               <h2 className="text-xl font-semibold tracking-tight">{p.asideTitle}</h2>
@@ -124,7 +132,10 @@ export default function Service() {
                 {t.hero.primary}
                 <ArrowRightIcon weight="bold" className="size-4 transition-transform group-hover:translate-x-0.5" />
               </a>
-              <a href="/services" className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-(--island) px-5 py-3 text-sm font-semibold shadow-[0_0_0_1px_var(--edge)] transition hover:bg-(--fg)/[0.04] ${FOCUS}`}>
+              <a
+                href="/services"
+                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-(--island) px-5 py-3 text-sm font-semibold shadow-[0_0_0_1px_var(--edge)] transition hover:bg-(--fg)/[0.04] ${FOCUS}`}
+              >
                 <ArrowLeftIcon weight="bold" className="size-4" />
                 {p.all}
               </a>
@@ -137,7 +148,7 @@ export default function Service() {
         <Reveal x={-32}>
           <h2 className="text-3xl font-semibold tracking-tight font-stretch-125% sm:text-4xl">{p.others}</h2>
         </Reveal>
-        <ul className="mt-8 grid gap-4 md:grid-cols-3">
+        <ul className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
           {others.map((slug, i) => (
             <li key={slug} className="min-w-0">
               <Reveal delay={i * 5} className="h-full">

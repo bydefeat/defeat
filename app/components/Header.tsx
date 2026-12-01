@@ -1,14 +1,14 @@
 import { ArrowRightIcon, CaretDownIcon, CheckCircleIcon, MoonIcon, SunIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { LANGS, PRODUCTS, SERVICES, TEXT, defeatUrl, formatVnd, setLang, type Lang } from '../i18n';
+import { LANGS, PRODUCTS, SERVICES, TEXT, formatVnd, setLang, type Lang } from '../i18n';
 import { ACCENT } from '../ui';
 import { GhostFibers } from './GhostFibers';
 
 const RED = 'text-[#e72023]';
 const MENUS = ['services', 'products'] as const;
 type Menu = (typeof MENUS)[number];
-const NAV_MENUS: Menu[] = ['services' /* , 'products' */];
+const NAV_MENUS: Menu[] = ['services', 'products'];
 
 function toggleTheme() {
   const dark = document.documentElement.classList.toggle('dark');
@@ -197,7 +197,7 @@ export function Header({ lang }: { lang: Lang }) {
             {NAV_MENUS.map((k) => (
               <a
                 key={k}
-                href={k === 'services' ? '/services' : defeatUrl(lang, `/${k}`)}
+                href={`/${k}`}
                 aria-expanded={menu === k}
                 aria-controls="mega-panel"
                 onPointerEnter={(e) => {
@@ -292,7 +292,7 @@ export function Header({ lang }: { lang: Lang }) {
                   </div>
 
                   <div ref={(el) => void (sectionRefs.current.products = el)} className={`${section('products')} grid w-[44rem] grid-cols-[19rem_1fr] gap-2 p-2`}>
-                    <a href={defeatUrl(lang, `/products/${product.slug}`)} tabIndex={-1} aria-hidden="true" className="group/pv relative overflow-hidden rounded-[22px]">
+                    <a href={`/products/${product.slug}`} tabIndex={-1} aria-hidden="true" className="group/pv relative overflow-hidden rounded-[22px]">
                       <img src={product.cover} alt="" width={608} height={456} loading="lazy" decoding="async" className="size-full min-h-64 object-cover object-left transition-transform duration-700 ease-out group-hover/pv:scale-105" />
                       <span className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-linear-to-t from-black/85 via-black/50 to-transparent p-4 pt-12 text-white">
                         <img src={product.icon} alt="" width={40} height={40} className="size-10 rounded-xl" />
@@ -318,10 +318,10 @@ export function Header({ lang }: { lang: Lang }) {
                         ))}
                       </ul>
                       <div className="mt-auto flex gap-2 pt-5">
-                        <a href={defeatUrl(lang, `/products/${product.slug}`)} className={BTN_RED}>
+                        <a href={`/products/${product.slug}`} className={BTN_RED}>
                           {h.viewDetail} <ArrowRightIcon weight="bold" aria-hidden className="size-4" />
                         </a>
-                        <a href={defeatUrl(lang, '/products')} className={BTN_GHOST}>
+                        <a href={'/products'} className={BTN_GHOST}>
                           {h.allProducts}
                         </a>
                       </div>
@@ -394,11 +394,11 @@ export function Header({ lang }: { lang: Lang }) {
               ))}
             </ul>
 
-            {/* <p {...stagger(7)} className={`${stagger(7).className} px-1 pt-4 pb-2 text-xs font-medium text-(--fg)/45`}>
+            <p {...stagger(7)} className={`${stagger(7).className} px-1 pt-4 pb-2 text-xs font-medium text-(--fg)/45`}>
               {t.nav.products}
             </p>
             <a
-              href={defeatUrl(lang, `/products/${product.slug}`)}
+              href={`/products/${product.slug}`}
               onClick={closeMobile}
               {...stagger(8)}
               className={`${stagger(8).className} flex items-center gap-3 rounded-2xl bg-(--fg)/[0.04] p-2.5 active:bg-(--fg)/[0.08] ${FOCUS}`}
@@ -411,7 +411,7 @@ export function Header({ lang }: { lang: Lang }) {
                 </span>
               </span>
               <ArrowRightIcon weight="bold" aria-hidden className="mr-1 size-4 text-(--fg)/40" />
-            </a> */}
+            </a>
 
             <div {...stagger(9)} className={`${stagger(9).className} mt-4 grid grid-cols-2 gap-1.5`}>
               <a href={'/contact'} onClick={closeMobile} className={`${BTN_GHOST} h-11`}>
