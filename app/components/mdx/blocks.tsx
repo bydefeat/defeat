@@ -1,5 +1,8 @@
 import { CaretDownIcon, CheckIcon, InfoIcon, MagnifyingGlassPlusIcon, XIcon } from '@phosphor-icons/react';
 import { useRef, type ReactNode } from 'react';
+import { TECH } from '../../i18n';
+import { StackLogo } from '../StackLogo';
+import { Logo } from '../TechSection';
 
 const CARD = 'rounded-[22px] bg-(--island) [box-shadow:var(--card-shadow)]';
 
@@ -92,5 +95,24 @@ export function Note({ children }: { children: ReactNode }) {
       <InfoIcon weight="fill" className="mt-0.5 size-5 shrink-0 text-[#e72023]" />
       <p className="text-[15px] leading-relaxed text-(--fg)/75">{children}</p>
     </aside>
+  );
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9#+]/g, '');
+
+export function Stack({ items }: { items: string }) {
+  return (
+    <ul className="not-prose my-6 flex flex-wrap gap-2">
+      {items.split(',').map((raw) => {
+        const name = raw.trim();
+        const tech = TECH.find((t) => norm(t.name) === norm(name));
+        return (
+          <li key={name} className="flex items-center gap-2 rounded-full bg-(--island) py-1.5 pr-3.5 pl-2 text-sm font-medium [box-shadow:var(--card-shadow)]">
+            {tech ? <Logo tech={tech} className="size-4" /> : <StackLogo name={name} className="size-4" />}
+            {name}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

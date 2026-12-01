@@ -1,6 +1,5 @@
 import { Fragment } from 'react';
 import { ArrowRightIcon, CheckCircleIcon } from '@phosphor-icons/react';
-import { BlackHole } from '../components/BlackHole';
 import { Scramble } from '../components/Scramble';
 import { CtaFooter } from '../components/CtaFooter';
 import { CommitSection } from '../components/CommitSection';
@@ -50,7 +49,6 @@ export default function Home() {
     <>
       <main>
         <section className="relative flex min-h-svh flex-col justify-end overflow-hidden">
-          <BlackHole />
           <div aria-hidden="true" className="absolute inset-0 bg-linear-to-r from-(--bg)/90 via-(--bg)/40 to-transparent max-md:to-(--bg)/40" />
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-(--bg) to-transparent" />
 

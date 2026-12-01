@@ -5,6 +5,9 @@ import { SERVICE_ART } from '../components/ServicesSection';
 import { SERVICES, SITE, TEXT, useLang } from '../i18n';
 import { ACCENT } from '../ui';
 import { Checks } from './services';
+import { mdxComponents } from '../components/mdx/elements';
+import { Toc } from '../components/mdx/Toc';
+import { getServiceContent } from '../lib/services';
 
 type Slug = (typeof SERVICES)[number]['slug'];
 const find = (slug?: string) => SERVICES.find((s) => s.slug === slug);
@@ -100,6 +103,7 @@ export default function Service() {
   const svc = t.services[s.slug];
   const Art = SERVICE_ART[s.slug];
   const idx = SERVICES.indexOf(s);
+  const body = getServiceContent(s.slug, lang);
   const others = [1, 2, 3].map((k) => SERVICES[(idx + k) % SERVICES.length].slug);
 
   return (
@@ -121,6 +125,11 @@ export default function Service() {
               </div>
             </div>
           </Reveal>
+          {body && (
+            <div data-prose className="mt-16">
+              <body.Content components={mdxComponents} />
+            </div>
+          )}
         </div>
 
         <Reveal x={40} className="min-w-0 lg:sticky lg:top-28 lg:self-start">
@@ -141,6 +150,11 @@ export default function Service() {
               </a>
             </div>
           </aside>
+          {body && (
+            <div className="mt-8 px-1">
+              <Toc label={p.toc} deps={`${s.slug}-${lang}`} />
+            </div>
+          )}
         </Reveal>
       </section>
 

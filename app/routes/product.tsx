@@ -1,7 +1,7 @@
 import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, CheckIcon, InfoIcon } from '@phosphor-icons/react';
-import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { mdxComponents } from '../components/mdx/elements';
+import { Toc } from '../components/mdx/Toc';
 import { CARD, FOCUS, Page, Reveal } from '../components/Page';
 import { SITE, TEXT, formatVnd, useLang } from '../i18n';
 import { getProduct } from '../lib/products';
@@ -51,44 +51,6 @@ export const meta = ({ params }: { params: { slug?: string } }) => {
     },
   ];
 };
-
-function Toc({ label, deps }: { label: string; deps: unknown }) {
-  const [items, setItems] = useState<{ id: string; text: string }[]>([]);
-  const [active, setActive] = useState('');
-
-  useEffect(() => {
-    const hs = [...document.querySelectorAll<HTMLElement>('[data-prose] h2[data-toc]')];
-    setItems(hs.map((h) => ({ id: h.id, text: h.textContent ?? '' })));
-    const io = new IntersectionObserver(
-      (es) => {
-        const vis = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (vis) setActive(vis.target.id);
-      },
-      { rootMargin: '-20% 0px -70% 0px' },
-    );
-    hs.forEach((h) => io.observe(h));
-    return () => io.disconnect();
-  }, [deps]);
-
-  if (!items.length) return null;
-  return (
-    <nav aria-label={label} className="hidden lg:block">
-      <p className="text-sm font-semibold">{label}</p>
-      <ol className="mt-3 grid gap-0.5 border-l border-(--edge)">
-        {items.map((i) => (
-          <li key={i.id}>
-            <a
-              href={`#${i.id}`}
-              className={`-ml-px block border-l-2 py-1.5 pl-4 text-[13px] transition-colors ${active === i.id ? 'border-[#e72023] font-medium text-(--fg)' : 'border-transparent text-(--fg)/50 hover:text-(--fg)'}`}
-            >
-              {i.text}
-            </a>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
 
 export default function Product() {
   const lang = useLang();

@@ -1,11 +1,11 @@
 import type { MDXComponents } from 'mdx/types';
 import type { ComponentProps } from 'react';
-import { Faq, FaqItem, Highlight, Highlights, Module, Modules, Note, Shot } from './blocks';
+import { Faq, FaqItem, Highlight, Highlights, Module, Modules, Note, Shot, Stack } from './blocks';
 
 export const slugify = (s: string) =>
   s
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/gi, 'd')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -53,4 +53,5 @@ export const mdxComponents: MDXComponents = {
   Faq,
   FaqItem,
   Note,
+  Stack,
 };

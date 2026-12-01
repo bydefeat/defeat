@@ -1,7 +1,6 @@
 import { CheckIcon, CopyIcon } from '@phosphor-icons/react';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Lang } from '../i18n';
-import { BlackHole } from './BlackHole';
 import { CtaFooter } from './CtaFooter';
 import { toast } from './Toast';
 
@@ -15,7 +14,6 @@ export function Page({ lang, title, desc, cta = true, children }: { lang: Lang; 
     <>
       <main className="relative overflow-x-clip">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-svh overflow-hidden">
-          <BlackHole />
           <div className="absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_32%,color-mix(in_srgb,var(--bg)_88%,transparent),color-mix(in_srgb,var(--bg)_35%,transparent)_70%,transparent)]" />
           <div className="absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-(--bg) to-transparent" />
         </div>

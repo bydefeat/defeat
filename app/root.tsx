@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNavigate } from 'react-router';
 import '@fontsource-variable/archivo/wdth.css';
 import './app.css';
+import { BlackHole } from './components/BlackHole';
 import { Header } from './components/Header';
 import { Toaster } from './components/Toast';
 import { useLang } from './i18n';
@@ -139,8 +140,11 @@ export default function App() {
 
   return (
     <>
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-svh overflow-hidden">
+        <BlackHole />
+      </div>
       <Header lang={lang} />
-      <div data-page>
+      <div data-page className="relative">
         <Outlet />
       </div>
       <Toaster />
