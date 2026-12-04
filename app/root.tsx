@@ -5,6 +5,7 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNaviga
 import '@fontsource-variable/archivo/wdth.css';
 import './app.css';
 import { BlackHole } from './components/BlackHole';
+import { Intro } from './components/Intro';
 import { Header } from './components/Header';
 import { Toaster } from './components/Toast';
 import { useLang } from './i18n';
@@ -22,6 +23,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               "try{var d=document.documentElement,t=localStorage.getItem('theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)d.classList.add('dark');if(localStorage.getItem('lang')==='en')d.lang='en'}catch(e){}",
           }}
         />
+        <link rel="icon" type="image/svg+xml" href="/defeat-logo.svg" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <Meta />
@@ -140,6 +142,7 @@ export default function App() {
 
   return (
     <>
+      <Intro onReveal={decode} />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-svh overflow-hidden">
         <BlackHole />
       </div>
