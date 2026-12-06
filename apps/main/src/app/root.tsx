@@ -4,6 +4,7 @@ import type { Route } from "./+types/root";
 import { TooltipProvider } from "@defeat/ui/components/tooltip";
 import { site } from "~/config/site";
 import { useLenis } from "~/hooks/use-lenis";
+import { useRestoreLocale } from "~/lib/i18n";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -32,6 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   useLenis();
+  useRestoreLocale();
   return (
     <TooltipProvider>
       <Outlet />
