@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { BrandMark, BrandWordmark } from "~/components/brand-mark";
-import { MobileArt, SoftwareArt, WebArt } from "~/features/hero/service-art";
+import { BrandWordmark } from "~/components/brand-mark";
+import { LogoBadge, MobileArt, SoftwareArt, WebArt } from "~/features/hero/service-art";
 
 const TECH = [
   ["react", "React", "#58C4DC"],
@@ -87,11 +87,10 @@ export function Hero({ ready = true }: { ready?: boolean }) {
         <br />
         <Words text={t("hero.titleBefore")} ready={ready} delay={260} />{" "}
         <span
-          className={`relative mx-1 inline-grid size-[1.05em] -translate-y-[0.08em] place-items-center overflow-hidden rounded-[0.28em] bg-white/[0.08] align-middle ring-1 ring-white/20 shadow-[0_0_48px_-6px_rgb(255_255_255/0.45)] backdrop-blur-md transition-[opacity,rotate,scale,filter] duration-1400 ${EASE} ${ready ? "-rotate-6 blur-none" : "rotate-[-60deg] scale-40 opacity-0 blur-md"}`}
+          className={`mx-1 inline-block size-[1.2em] -translate-y-[0.06em] align-middle drop-shadow-[0_12px_22px_rgb(255_255_255/0.22)] transition-[opacity,rotate,scale,filter] duration-1400 ${EASE} ${ready ? "blur-none" : "rotate-[-60deg] scale-40 opacity-0 blur-md"}`}
           style={{ transitionDelay: ready ? "420ms" : "0ms" }}
         >
-          <span className="absolute inset-0 animate-[sheen_4.5s_ease-in-out_infinite] bg-linear-to-r from-transparent via-white/30 to-transparent motion-reduce:hidden" />
-          <BrandMark className="h-[0.48em] w-auto text-white" />
+          <LogoBadge className="size-full" />
         </span>{" "}
         <Words text={t("hero.titleAfter")} ready={ready} delay={480} />
       </h1>

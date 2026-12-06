@@ -402,3 +402,42 @@ export function MobileArt() {
     </Art>
   );
 }
+
+export function LogoBadge({ className }: { className?: string }) {
+  const id = useId().replace(/:/g, "");
+  const tile = { y: 12.9751, width: 68, height: 68, rx: 18, transform: "rotate(-11 0 12.9751)" };
+  const streak = { rx: 54.4187, ry: 6.5 };
+  return (
+    <svg viewBox="0 0 80 80" fill="none" className={className} aria-hidden>
+      <defs>
+        <linearGradient id={`base${id}`} x1="10" y1="10" x2="70" y2="78" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#262626" />
+          <stop offset="1" stopColor="#000000" />
+        </linearGradient>
+        <linearGradient id={`mark${id}`} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="#ffffff" />
+          <stop offset="1" stopColor="#bdbdbd" />
+        </linearGradient>
+        <filter id={`blur${id}`} x="-60" y="-60" width="200" height="200" filterUnits="userSpaceOnUse">
+          <feGaussianBlur stdDeviation="15" />
+        </filter>
+        <clipPath id={`clip${id}`}>
+          <rect {...tile} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#clip${id})`}>
+        <rect {...tile} fill={`url(#base${id})`} />
+        <ellipse cx="23.6153" cy="28.3954" {...streak} transform="rotate(-46.1477 23.6153 28.3954)" fill="#fff" opacity="0.32" filter={`url(#blur${id})`} />
+        <ellipse cx="58.7325" cy="62.3175" {...streak} transform="rotate(-46.1477 58.7325 62.3175)" fill="#fff" opacity="0.2" filter={`url(#blur${id})`} />
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="-80 -80;-80 -80;80 80" keyTimes="0;.6;1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines={`0 0 1 1;${SPLINE}`} />
+          <ellipse cx="40" cy="40" rx="54" ry="5" transform="rotate(-46.1477 40 40)" fill="#fff" opacity="0.35" filter={`url(#blur${id})`} />
+        </g>
+        <g transform="rotate(-11 40 40)">
+          <Mark x={22} y={24.05} size={36} fill={`url(#mark${id})`} />
+        </g>
+      </g>
+      <rect x="1.17244" y="13.7659" width="66" height="66" rx="17" transform="rotate(-11 1.17244 13.7659)" stroke="#fff" strokeOpacity="0.22" strokeWidth="1.5" />
+    </svg>
+  );
+}
