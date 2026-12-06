@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
-import { Button } from "~/components/shadcn/ui/button"
+import { Button } from "@defeat/ui/components/button"
 
 function AlertDialog({
   ...props

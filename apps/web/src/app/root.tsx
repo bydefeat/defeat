@@ -1,7 +1,7 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
 import type { Route } from "./+types/root";
-import { TooltipProvider } from "~/components/shadcn/ui/tooltip";
+import { TooltipProvider } from "@defeat/ui/components/tooltip";
 import { site } from "~/config/site";
 import { useLenis } from "~/hooks/use-lenis";
 import "./app.css";

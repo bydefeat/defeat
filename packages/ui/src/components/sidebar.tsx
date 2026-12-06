@@ -5,23 +5,23 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
-import { useIsMobile } from "~/hooks/use-mobile"
-import { Button } from "~/components/shadcn/ui/button"
-import { Input } from "~/components/shadcn/ui/input"
-import { Separator } from "~/components/shadcn/ui/separator"
+import { useIsMobile } from "@defeat/ui/hooks/use-mobile"
+import { Button } from "@defeat/ui/components/button"
+import { Input } from "@defeat/ui/components/input"
+import { Separator } from "@defeat/ui/components/separator"
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "~/components/shadcn/ui/sheet"
-import { Skeleton } from "~/components/shadcn/ui/skeleton"
+} from "@defeat/ui/components/sheet"
+import { Skeleton } from "@defeat/ui/components/skeleton"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "~/components/shadcn/ui/tooltip"
+} from "@defeat/ui/components/tooltip"
 import { PanelLeftIcon } from "lucide-react"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"

@@ -1,47 +1,75 @@
 # DEFEAT
 
-Website DEFEAT: React 19, React Router 8 (framework mode), Tailwind CSS 4, shadcn/ui, Lenis.
-Chỉ có frontend: mọi trang được prerender thành HTML tĩnh lúc build, không cần server.
+Monorepo cho các site của DEFEAT: React 19, React Router 8, Tailwind CSS 4, shadcn/ui.
+Chỉ có frontend: mỗi site được prerender thành HTML tĩnh và chạy trên một Cloudflare Worker riêng.
+
+| App | Tên miền | Nội dung |
+| --- | --- | --- |
+| `apps/web` | defeat.vn | Trang chính |
+| `apps/help` | help.defeat.vn | Hướng dẫn cho khách hàng |
+| `apps/docs` | docs.defeat.vn | Tài liệu nội bộ, ghi chú, linh tinh |
 
 ## Lệnh
 
+Chạy ở thư mục gốc:
+
 ```bash
 npm install
-npm run dev        # http://localhost:5173, hot reload
-npm run typecheck
-npm run build      # xuất ra build/client
-npm start          # xem thử bản build
+npm run dev:web        # hoặc dev:help, dev:docs
+npm run typecheck      # cả monorepo
+npm run build          # cả monorepo
+npm run deploy:web     # hoặc deploy:help, deploy:docs
 ```
+
+Muốn đổi cổng thì chạy trong thư mục app: `cd apps/help && npx react-router dev --port 5190`.
 
 ## Cấu trúc
 
-Theo [Bulletproof React](https://github.com/alan2207/bulletproof-react): code chia theo tính năng, phần dùng chung tách riêng.
-
 ```
-src/
-├── app/                 # lớp ứng dụng: ghép mọi thứ lại
-│   ├── root.tsx         #   khung HTML, favicon, error boundary, Lenis
-│   ├── routes.ts        #   bảng route: thêm trang mới ở đây
-│   ├── routes/          #   mỗi file là một trang, chỉ lo meta và ghép các feature
-│   └── app.css          #   Tailwind + theme shadcn
-├── features/            # mỗi tính năng/khu vực nội dung một thư mục
-│   └── home/
-│       └── components/  #   cùng cấp có thể thêm: hooks/, data/, types/, utils/ khi cần
-├── components/          # component dùng chung
-│   └── shadcn/ui/       #   shadcn (thêm bằng `npx shadcn@latest add <tên>`)
-├── hooks/               # hook dùng chung
-├── lib/                 # tiện ích và cấu hình thư viện (cn, ...)
-└── config/              # cấu hình site: tên, URL, mô tả, pageMeta cho SEO
-public/                  # file tĩnh truy cập bằng URL: logo, favicon, ảnh OG
+apps/
+├── web/                  # defeat.vn
+│   └── src/
+│       ├── app/          #   root, routes, app.css
+│       ├── features/     #   mỗi tính năng một thư mục (light-grid, ...)
+│       ├── hooks/
+│       └── config/
+├── help/                 # help.defeat.vn
+│   ├── content/          #   các trang .mdx
+│   └── src/              #   root, route, cấu hình site
+└── docs/                 # docs.defeat.vn, giống help
+packages/
+├── ui/                   # dùng chung cho mọi app
+│   ├── src/components/   #   shadcn/ui
+│   ├── src/styles/       #   globals.css: Tailwind + theme
+│   └── public/           #   logo, favicon (thư mục public của mọi app)
+└── docs-kit/             # dùng chung cho help và docs
+    └── src/              #   layout, mục lục, hiển thị MDX, plugin Vite
 ```
 
 ## Quy ước
 
-- **Chiều import một chiều:** `components/ hooks/ lib/ config/` → `features/` → `app/`. Phần dùng chung không import từ `features/`; `features/` không import từ `app/`.
-- **Feature không import lẫn nhau.** Cần dùng chung thì chuyển phần đó lên `components/`, `hooks/` hoặc `lib/`, hoặc ghép hai feature ở `app/routes/`.
-- **Trang mới:** tạo `src/app/routes/<tên>.tsx`, khai báo trong `src/app/routes.ts`, nội dung đặt ở `src/features/<tên>/`.
-- **Thư mục con chỉ tạo khi có file.** Không tạo sẵn thư mục rỗng.
-- **Import bằng alias `~/`** (`~/features/home/components/hero`), không dùng `../../`.
-- **Tên file kebab-case** (`use-lenis.ts`, `hero.tsx`), giống shadcn.
-- **Thông tin chung của site** chỉ sửa trong `src/config/site.ts`.
-- **Không sửa tay nhiều vào `components/shadcn/ui/`.** Muốn biến thể riêng thì bọc lại ở `components/` hoặc trong feature.
+- **Import package dùng chung bằng tên:** `@defeat/ui/components/button`, `@defeat/docs-kit/docs-page`.
+- **Import trong cùng app bằng alias `~/`:** `~/features/light-grid/light-grid`.
+- **Chiều phụ thuộc:** `apps/*` → `packages/*`, không ngược lại. App không import lẫn nhau.
+- **Thêm component shadcn:** chạy trong `packages/ui`: `cd packages/ui && npx shadcn@latest add <tên>`.
+- **Logo, favicon:** chỉ đặt trong `packages/ui/public`, mọi app đều dùng thư mục này.
+- **Thêm site mới:** chép `apps/help`, đổi `name` trong `package.json`, `src/config/site.ts` và `wrangler.jsonc`.
+
+## Viết trang cho help và docs
+
+Mỗi trang là một file `.mdx` trong `apps/<app>/content/`. Tên file là đường dẫn:
+`content/bat-dau.mdx` → `/bat-dau`, `content/index.mdx` → `/`.
+
+```mdx
+---
+title: Bắt đầu
+description: Mô tả ngắn hiện trên Google.
+order: 1
+---
+
+# Bắt đầu
+
+Nội dung viết bằng Markdown.
+```
+
+`order` quyết định thứ tự trong mục lục. Trang mới tự có trong mục lục và tự được prerender.
