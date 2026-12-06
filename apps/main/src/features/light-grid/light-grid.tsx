@@ -559,8 +559,9 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
       Math.round(((CONFIG.MARGIN * markPx) / cellH + 0.25 + halfCells) * 2) / 2 - halfCells,
     );
     const oddRows = Math.round((halfCells + marginCells) * 2) % 2 === 1;
-    let rows = Math.floor(H / cellH);
-    if ((rows % 2 === 0) !== oddRows) rows -= 1;
+    let rows = Math.ceil(H / cellH);
+    if ((rows % 2 === 0) !== oddRows) rows += 1;
+    const cols = Math.ceil(W / cellW);
 
     lightU.uRes.value.set(lightRT.width, lightRT.height);
     lightU.uMarkSize.value = gridU.uMarkSize.value = markPx / H / (1 - 2 * PAD);
@@ -568,8 +569,8 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     gridU.uMarginPx.value = (marginCells - 0.25) * cellH;
     gridU.uRes.value.set(W, H);
     gridU.uCellPx.value.set(cellW, cellH);
-    gridU.uGrid.value.set(Math.floor(W / cellW), rows);
-    gridU.uGridOffset.value.set((W % cellW) / 2, (H - rows * cellH) / 2);
+    gridU.uGrid.value.set(cols, rows);
+    gridU.uGridOffset.value.set((W - cols * cellW) / 2, (H - rows * cellH) / 2);
     gridU.uStirR.value = STIR_RADIUS * dpr;
     gridU.uRipSpeed.value = RIPPLE_SPEED * dpr;
   }
