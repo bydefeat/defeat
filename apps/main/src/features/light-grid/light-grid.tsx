@@ -1,5 +1,5 @@
 import "@fontsource/geist-mono/500.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   CanvasTexture,
   DataTexture,
@@ -126,7 +126,7 @@ float vn(vec2 p){
 
 const COMMON = `
 uniform vec2 uRes;
-uniform float uMarkSize;
+uniform float uMarkSize, uMark;
 vec2 Pof(vec2 frag){ return (frag / uRes - .5) * vec2(uRes.x / uRes.y, 1.); }
 vec2 markUV(vec2 p){ return p / uMarkSize + .5; }
 float inBox(vec2 m){ return step(0., m.x) * step(m.x, 1.) * step(0., m.y) * step(m.y, 1.); }`;
@@ -158,7 +158,7 @@ void main(){
 
   float acc = 0.;
   for (int i = 0; i < 20; i++) acc += soft(p * (1. - (float(i) + .5) / 20.));
-  float T = clamp(1. - acc / 20. * SHADOW, 0., 1.);
+  float T = clamp(1. - acc / 20. * SHADOW * uMark, 0., 1.);
   gl_FragColor = vec4(vec3(rays * T + GLOW * exp(-r / GLOW_R)), 1.);
 }`;
 
@@ -231,17 +231,16 @@ void main(){
   if (ripple > .2) { idx = randGlyph(cid, uStep + 3.); b = max(b, ripple * .8); }
 
   float ink = glyph(idx) * b;
-  ink *= step(uMarginPx, distPx(cc));
+  ink *= mix(1., step(uMarginPx, distPx(cc)), uMark);
   ink *= step(0., cid.x) * step(0., cid.y) * step(cid.x, uGrid.x - 1.) * step(cid.y, uGrid.y - 1.);
 
   float d = distPx(frag);
-  float m = clamp(.5 - d, 0., 1.);
-  float rim = exp(-pow(d / RIM_W, 2.)) * RIM * (.45 + 1.2 * lp);
-  float col = mix(haze + ink, FILL * .3, m) + rim;
-
+  float m = clamp(.5 - d, 0., 1.) * uMark;
+  float rim = exp(-pow(d / RIM_W, 2.)) * RIM * (.45 + 1.2 * lp) * uMark;
   vec2 q = Pof(frag);
-  col *= clamp(1. - VIGNETTE * dot(q, q), 0., 1.) * uBright;
-  col += (hash(frag + fract(uT * 7.) * 91.) - .5) * GRAIN * uGrain;
+  float vig = clamp(1. - VIGNETTE * dot(q, q), 0., 1.);
+  float g = (hash(frag + fract(uT * 7.) * 91.) - .5) * GRAIN * uGrain;
+  float col = (mix(haze + ink, FILL * .3, m) + rim) * vig * uBright + g;
   gl_FragColor = vec4(vec3(col), 1.);
 }`;
 
@@ -250,6 +249,8 @@ const FULLSCREEN_VERT = "void main(){ gl_Position = vec4(position.xy, 0., 1.); }
 type Segment = [x0: number, y0: number, x1: number, y1: number];
 
 const pathData = () => [...MARK_SVG.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+
+export const MARK_PATHS = pathData();
 
 function boxBlur(data: Float32Array, size: number, radius: number) {
   const tmp = new Float32Array(data.length);
@@ -436,6 +437,17 @@ function makeAtlas() {
   return makeCanvasTexture(canvas, false);
 }
 
+function markPixels(W: number, H: number, dpr: number, settings: Settings) {
+  const cellH = Math.max(6, Math.round(settings.cell * dpr));
+  const wanted = Math.min(settings.markSize, (W / H) * MARK_MAX_WIDTH) * H;
+  return { cellH, markPx: (Math.max(1, Math.round((wanted * STRIPE) / cellH)) * cellH) / STRIPE };
+}
+
+export function markBoxCss() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  return markPixels(Math.round(innerWidth * dpr), Math.round(innerHeight * dpr), dpr, defaultSettings()).markPx / dpr;
+}
+
 type Options = {
   canvas: HTMLCanvasElement;
   settings?: Settings;
@@ -478,6 +490,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   const lightU = {
     uRes: { value: new Vector2() },
     uMarkSize: { value: 1 },
+    uMark: { value: 1 },
     uT: { value: 0 },
     uDir: { value: 0 },
     tSoft: { value: markTex.soft },
@@ -485,6 +498,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   const gridU = {
     uRes: { value: new Vector2() },
     uMarkSize: { value: 1 },
+    uMark: { value: 1 },
     uT: { value: 0 },
     uTs: { value: 0 },
     uStep: { value: 0 },
@@ -537,10 +551,8 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     renderer.setSize(W, H, false);
     lightRT.setSize(Math.ceil(W / lightDownscale()), Math.ceil(H / lightDownscale()));
 
-    const cellH = Math.max(6, Math.round(settings.cell * dpr));
+    const { cellH, markPx } = markPixels(W, H, dpr, settings);
     const cellW = Math.max(4, Math.round(cellH * CELL_ASPECT));
-    const wanted = Math.min(settings.markSize, (W / H) * MARK_MAX_WIDTH) * H;
-    const markPx = (Math.max(1, Math.round((wanted * STRIPE) / cellH)) * cellH) / STRIPE;
     const halfCells = markPx / 2 / cellH;
     const marginCells = Math.max(
       0.5,
@@ -631,10 +643,21 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   };
 
   let raf = 0;
+  const control = {
+    dispose,
+    setRunning(running: boolean) {
+      settings.paused = !running;
+      if (reduced && running) renderFrame();
+    },
+    setMark(on: boolean) {
+      lightU.uMark.value = gridU.uMark.value = on ? 1 : 0;
+      if (reduced && !settings.paused) renderFrame();
+    },
+  };
   if (reduced) {
-    renderFrame();
+    if (!settings.paused) renderFrame();
     addEventListener("resize", renderFrame);
-    return dispose;
+    return control;
   }
 
   addEventListener("pointermove", onMove);
@@ -657,20 +680,25 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     renderFrame();
   };
   raf = requestAnimationFrame(tick);
-  return dispose;
+  return control;
 }
 
-export function LightGrid() {
+export function LightGrid({ running = true, mark = true }: { running?: boolean; mark?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [scene, setScene] = useState<ReturnType<typeof createScene>>(null);
 
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dispose = createScene({ canvas: canvasRef.current!, reduced });
-    return () => dispose?.();
+    const created = createScene({ canvas: canvasRef.current!, reduced, settings: { ...defaultSettings(), paused: true } });
+    setScene(created);
+    return () => created?.dispose();
   }, []);
 
+  useEffect(() => scene?.setMark(mark), [scene, mark]);
+  useEffect(() => scene?.setRunning(running), [scene, running]);
+
   return (
-    <div className="fixed inset-0 overflow-hidden bg-black">
+    <div className="fixed inset-0 overflow-hidden bg-background">
       <canvas ref={canvasRef} className="fixed inset-0 block h-screen w-screen" />
     </div>
   );
