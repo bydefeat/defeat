@@ -1,7 +1,8 @@
 import { isRouteErrorResponse, Links, Meta, Scripts, ScrollRestoration } from "react-router";
 
 export const docsLinks = () => [
-  { rel: "icon", type: "image/svg+xml", href: "/defeat-logo.svg" },
+  { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
+  { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
   { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
   { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
 ];
