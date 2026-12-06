@@ -2,29 +2,8 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { BrandWordmark } from "~/components/brand-mark";
+import { TECH } from "~/config/tech";
 import { LogoBadge, MobileArt, SoftwareArt, WebArt } from "~/features/hero/service-art";
-
-const TECH = [
-  ["react", "React", "#58C4DC"],
-  ["nextdotjs", "Next.js", "#ffffff"],
-  ["typescript", "TypeScript", "#3178C6"],
-  ["nodedotjs", "Node.js", "#5FA04E"],
-  ["nestjs", "NestJS", "#E0234E"],
-  ["flutter", "Flutter", "#47C5FB"],
-  ["gopher", "Go", "#00ADD8"],
-  ["python", "Python", "#FFD43B"],
-  ["dotnet", ".NET", "#7B5CF0"],
-  ["java", "Java", "#E76F00"],
-  ["postgresql", "PostgreSQL", "#4F8FD8"],
-  ["mongodb", "MongoDB", "#00ED64"],
-  ["redis", "Redis", "#FF4438"],
-  ["docker", "Docker", "#2496ED"],
-  ["kubernetes", "Kubernetes", "#326CE5"],
-  ["aws", "AWS", "#FF9900"],
-  ["cloudflare", "Cloudflare", "#F38020"],
-  ["tailwind-css", "Tailwind CSS", "#38BDF8"],
-  ["figma", "Figma", "#A259FF"],
-] as const;
 
 const ROWS = [TECH.slice(0, 10), TECH.slice(10)];
 

@@ -1,3 +1,6 @@
+import { TECH } from "~/config/tech";
+import vi from "~/locales/vi.json";
+
 export const site = {
   name: "DEFEAT",
   url: "https://defeat.vn",
@@ -25,13 +28,24 @@ const structuredData = {
       logo: absolute("/icon-512.png"),
       image: absolute(site.ogImage.path),
       description: site.description,
+      slogan: `${vi.hero.titleTop} ${vi.hero.titleBefore} ${vi.hero.titleAfter}`,
+      knowsAbout: TECH.map(([, name]) => name),
+      knowsLanguage: ["vi", "en", "zh", "th", "ko", "ja", "km", "lo", "my", "bn"],
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: vi.nav.services,
+        itemListElement: Object.values(vi.services).map((s) => ({
+          "@type": "Offer",
+          itemOffered: { "@type": "Service", name: s.title, description: s.desc, provider: { "@id": `${site.url}/#organization` } },
+        })),
+      },
     },
     {
       "@type": "WebSite",
       "@id": `${site.url}/#website`,
       name: site.name,
       url: site.url,
-      inLanguage: site.locale,
+      inLanguage: ["vi", "en", "zh", "th", "ko", "ja", "km", "lo", "my", "bn"],
       publisher: { "@id": `${site.url}/#organization` },
     },
   ],
