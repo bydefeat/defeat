@@ -82,9 +82,9 @@ export function Hero({ ready = true }: { ready?: boolean }) {
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[60rem] bg-[radial-gradient(140%_45%_at_50%_30%,rgb(0_0_0/0.85),rgb(0_0_0/0.5)_60%,transparent_85%)] sm:bg-[radial-gradient(70%_42%_at_50%_34%,rgb(0_0_0/0.82),rgb(0_0_0/0.4)_55%,transparent_80%)]"
       />
-      <h1 className="max-w-5xl text-4xl leading-[1.12] font-semibold tracking-tight text-balance text-white [text-shadow:0_0_40px_rgb(255_255_255/0.45),0_0_12px_rgb(255_255_255/0.3)] sm:text-6xl">
+      <h1 className="max-w-5xl text-[1.75rem] leading-[1.18] sm:leading-[1.12] font-semibold tracking-tight text-balance text-white [text-shadow:0_0_40px_rgb(255_255_255/0.45),0_0_12px_rgb(255_255_255/0.3)] sm:text-5xl lg:text-6xl">
         <Words text={t("hero.titleTop")} ready={ready} delay={80} />
-        <br />
+        {" "}<br className="hidden sm:inline" />
         <Words text={t("hero.titleBefore")} ready={ready} delay={260} />{" "}
         <span
           className={`mx-1 inline-block size-[1.2em] -translate-y-[0.06em] align-middle drop-shadow-[0_12px_22px_rgb(255_255_255/0.22)] transition-[opacity,rotate,scale,filter] duration-1400 ${EASE} ${ready ? "blur-none" : "rotate-[-60deg] scale-40 opacity-0 blur-md"}`}
@@ -96,7 +96,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
       </h1>
 
       <Reveal ready={ready} delay={560} variant="blur">
-        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-pretty text-white/60 sm:text-lg">{t("hero.desc").split("DEFEAT").map((part, i) => (
+        <p className="mx-auto mt-6 max-w-xl text-[15px] leading-relaxed text-pretty text-white/60 sm:text-lg">{t("hero.desc").split("DEFEAT").map((part, i) => (
             <span key={i}>
               {i > 0 && (
                 <>
@@ -126,9 +126,9 @@ export function Hero({ ready = true }: { ready?: boolean }) {
 
       <Reveal ready={ready} delay={780} className="mt-16 w-full max-w-3xl">
         <p className="flex items-center justify-center gap-3 text-sm font-medium text-white">
-          <span className="h-px w-12 bg-linear-to-r from-transparent to-white/40" />
-          <span className="rounded-full bg-black/70 px-4 py-1.5 ring-1 ring-white/10 backdrop-blur-md">{t("tech.title")}</span>
-          <span className="h-px w-12 bg-linear-to-l from-transparent to-white/40" />
+          <span className="h-px w-6 bg-linear-to-r sm:w-12 from-transparent to-white/40" />
+          <span className="rounded-full bg-black/70 px-4 py-1.5 whitespace-nowrap ring-1 ring-white/10 backdrop-blur-md">{t("tech.title")}</span>
+          <span className="h-px w-6 bg-linear-to-l sm:w-12 from-transparent to-white/40" />
         </p>
         <div className="mt-6 flex flex-col gap-6 overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">
           {ROWS.map((row, r) => (
