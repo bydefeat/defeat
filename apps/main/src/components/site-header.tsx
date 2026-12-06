@@ -28,7 +28,7 @@ function MobileMenu() {
       <SheetContent
         side="top"
         showCloseButton={false}
-        className="h-dvh gap-0 border-0 bg-black/85 px-5 text-white backdrop-blur-2xl data-open:duration-300"
+        className="gap-0 border-0 bg-black/85 data-[side=top]:h-dvh px-5 text-white backdrop-blur-2xl data-open:duration-300"
       >
         <SheetTitle className="sr-only">{t("common.menu")}</SheetTitle>
         <div className="flex h-20 shrink-0 items-center justify-between">

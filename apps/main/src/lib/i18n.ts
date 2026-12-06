@@ -46,7 +46,7 @@ export const LOCALES = [
   { code: "lo", name: "ລາວ", flag: LA },
   { code: "my", name: "မြန်မာ", flag: MM },
   { code: "bn", name: "বাংলা", flag: BD },
-] as const satisfies readonly { code: Locale; name: string }[];
+] as const satisfies readonly { code: Locale; name: string; flag: unknown }[];
 
 const STORAGE_KEY = "locale";
 const isLocale = (v: unknown): v is Locale => typeof v === "string" && v in resources;
