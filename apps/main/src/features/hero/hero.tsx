@@ -2,7 +2,7 @@ import { Bell, MessageCircle, MousePointer2 } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { BrandMark } from "~/components/brand-mark";
+import { BrandMark, BrandWordmark } from "~/components/brand-mark";
 import { MARK_PATHS } from "~/features/light-grid/light-grid";
 
 const TECH = [
@@ -193,7 +193,7 @@ function MobileArt() {
       {[0, 1].map((i) => (
         <div
           key={i}
-          className="absolute top-6 left-1/2 flex w-48 -translate-x-1/2 animate-[notify_5s_ease-in-out_infinite] items-center gap-2.5 rounded-2xl bg-neutral-900/90 p-2.5 opacity-0 ring-1 ring-white/20 shadow-[0_10px_40px_-8px_rgb(255_255_255/0.35)] backdrop-blur"
+          className="absolute top-6 left-1/2 -ml-24 flex w-48 animate-[notify_5s_ease-in-out_infinite] items-center gap-2.5 rounded-2xl bg-neutral-900/90 p-2.5 opacity-0 ring-1 ring-white/20 shadow-[0_10px_40px_-8px_rgb(255_255_255/0.35)] backdrop-blur"
           style={{ animationDelay: `${i * 2.5}s` }}
         >
           <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white text-black shadow-[0_0_16px_rgb(255_255_255/0.6)]">
@@ -231,22 +231,12 @@ export function Hero({ ready = true }: { ready?: boolean }) {
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[60rem] bg-[radial-gradient(140%_45%_at_50%_30%,rgb(0_0_0/0.85),rgb(0_0_0/0.5)_60%,transparent_85%)] sm:bg-[radial-gradient(70%_42%_at_50%_34%,rgb(0_0_0/0.82),rgb(0_0_0/0.4)_55%,transparent_80%)]"
       />
-      <Reveal ready={ready} delay={0} variant="blur">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3.5 py-1.5 text-xs font-medium text-white/80 ring-1 ring-white/10 backdrop-blur-md">
-          <span className="relative flex size-1.5">
-            <span className="absolute inset-0 animate-ping rounded-full bg-white/70 motion-reduce:hidden" />
-            <span className="relative size-1.5 rounded-full bg-white" />
-          </span>
-          {t("hero.badge")}
-        </span>
-      </Reveal>
-
-      <h1 className="mt-6 max-w-5xl text-4xl leading-[1.12] font-semibold tracking-tight text-balance text-white [text-shadow:0_0_40px_rgb(255_255_255/0.45),0_0_12px_rgb(255_255_255/0.3)] sm:text-6xl">
+      <h1 className="max-w-5xl text-4xl leading-[1.12] font-semibold tracking-tight text-balance text-white [text-shadow:0_0_40px_rgb(255_255_255/0.45),0_0_12px_rgb(255_255_255/0.3)] sm:text-6xl">
         <Words text={t("hero.titleTop")} ready={ready} delay={80} />
         <br />
         <Words text={t("hero.titleBefore")} ready={ready} delay={260} />{" "}
         <span
-          className={`relative mx-1 inline-grid size-[1.05em] place-items-center overflow-hidden rounded-[0.28em] bg-white/[0.08] align-[-0.18em] ring-1 ring-white/20 shadow-[0_0_48px_-6px_rgb(255_255_255/0.45)] backdrop-blur-md transition-[opacity,rotate,scale,filter] duration-1400 ${EASE} ${ready ? "-rotate-6 blur-none" : "rotate-[-60deg] scale-40 opacity-0 blur-md"}`}
+          className={`relative mx-1 inline-grid size-[1.05em] -translate-y-[0.08em] place-items-center overflow-hidden rounded-[0.28em] bg-white/[0.08] align-middle ring-1 ring-white/20 shadow-[0_0_48px_-6px_rgb(255_255_255/0.45)] backdrop-blur-md transition-[opacity,rotate,scale,filter] duration-1400 ${EASE} ${ready ? "-rotate-6 blur-none" : "rotate-[-60deg] scale-40 opacity-0 blur-md"}`}
           style={{ transitionDelay: ready ? "420ms" : "0ms" }}
         >
           <span className="absolute inset-0 animate-[sheen_4.5s_ease-in-out_infinite] bg-linear-to-r from-transparent via-white/30 to-transparent motion-reduce:hidden" />
@@ -256,7 +246,17 @@ export function Hero({ ready = true }: { ready?: boolean }) {
       </h1>
 
       <Reveal ready={ready} delay={560} variant="blur">
-        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-pretty text-white/60 sm:text-lg">{t("hero.desc")}</p>
+        <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-pretty text-white/60 sm:text-lg">{t("hero.desc").split("DEFEAT").map((part, i) => (
+            <span key={i}>
+              {i > 0 && (
+                <>
+                  <span className="sr-only">DEFEAT</span>
+                  <BrandWordmark className="inline-block h-[0.72em] w-auto align-baseline text-white drop-shadow-[0_0_10px_rgb(255_255_255/0.45)]" />
+                </>
+              )}
+              {part}
+            </span>
+          ))}</p>
       </Reveal>
 
       <Reveal ready={ready} delay={680} variant="blur" className="mt-9 flex flex-wrap justify-center gap-3">
@@ -288,7 +288,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
                     width={40}
                     height={40}
                     loading="lazy"
-                    className={`size-10 object-contain opacity-75 transition-opacity hover:opacity-100 ${slug === "gopher" ? "grayscale contrast-125 drop-shadow-[0_0_8px_rgb(255_255_255/0.3)]" : "invert drop-shadow-[0_0_8px_rgb(255_255_255/0.5)]"}`}
+                    className={`size-10 object-contain opacity-75 transition-opacity hover:opacity-100 ${slug === "gopher" ? "grayscale brightness-[1.7] contrast-110 drop-shadow-[0_0_8px_rgb(255_255_255/0.3)]" : "invert drop-shadow-[0_0_8px_rgb(255_255_255/0.5)]"}`}
                   />
                 </li>
               ))}
