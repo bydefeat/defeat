@@ -5,7 +5,7 @@ Chỉ có frontend: mỗi site được prerender thành HTML tĩnh và chạy t
 
 | App | Tên miền | Nội dung |
 | --- | --- | --- |
-| `apps/web` | defeat.vn | Trang chính |
+| `apps/main` | defeat.vn | Trang chính |
 | `apps/help` | help.defeat.vn | Hướng dẫn cho khách hàng |
 | `apps/docs` | docs.defeat.vn | Tài liệu nội bộ, ghi chú, linh tinh |
 
@@ -15,10 +15,10 @@ Chạy ở thư mục gốc:
 
 ```bash
 npm install
-npm run dev:web        # hoặc dev:help, dev:docs
+npm run dev:main        # hoặc dev:help, dev:docs
 npm run typecheck      # cả monorepo
 npm run build          # cả monorepo
-npm run deploy:web     # hoặc deploy:help, deploy:docs
+npm run deploy:main     # hoặc deploy:help, deploy:docs
 ```
 
 Muốn đổi cổng thì chạy trong thư mục app: `cd apps/help && npx react-router dev --port 5190`.
@@ -27,7 +27,7 @@ Muốn đổi cổng thì chạy trong thư mục app: `cd apps/help && npx reac
 
 ```
 apps/
-├── web/                  # defeat.vn
+├── main/                 # defeat.vn
 │   └── src/
 │       ├── app/          #   root, routes, app.css
 │       ├── features/     #   mỗi tính năng một thư mục (light-grid, ...)
