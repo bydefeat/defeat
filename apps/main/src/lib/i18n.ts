@@ -60,15 +60,17 @@ i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
-i18n.on("languageChanged", (lng) => {
+const persist = (lng: string) => {
   document.documentElement.lang = lng;
   localStorage.setItem(STORAGE_KEY, lng);
-});
+};
 
 export function useRestoreLocale() {
   useEffect(() => {
+    i18n.on("languageChanged", persist);
     const saved = localStorage.getItem(STORAGE_KEY);
     if (isLocale(saved) && saved !== i18n.language) i18n.changeLanguage(saved);
+    return () => i18n.off("languageChanged", persist);
   }, []);
 }
 
