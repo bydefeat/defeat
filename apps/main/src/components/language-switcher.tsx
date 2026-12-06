@@ -8,14 +8,14 @@ import {
 import { ChevronDown } from "lucide-react";
 import { Flag } from "~/components/flag";
 import { useTranslation } from "react-i18next";
-import { LOCALES, useLocale, type Locale } from "~/lib/i18n";
+import { LOCALES, loadAllFonts, useLocale, type Locale } from "~/lib/i18n";
 
 export function LanguageSwitcher() {
   const { t } = useTranslation();
   const { locale, setLocale } = useLocale();
   const current = LOCALES.find((l) => l.code === locale)!;
   return (
-    <DropdownMenu modal={false}>
+    <DropdownMenu modal={false} onOpenChange={(open) => open && loadAllFonts()}>
       <DropdownMenuTrigger
         aria-label={t("common.language")}
         className="flex h-11 items-center gap-2 rounded-full bg-white/[0.04] pr-3 pl-2.5 text-sm font-medium text-white/80 ring-1 ring-white/10 backdrop-blur-xl transition-colors outline-none hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-white/50 data-[state=open]:bg-white/[0.08] data-[state=open]:text-white"

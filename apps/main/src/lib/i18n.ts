@@ -60,7 +60,39 @@ i18n.use(initReactI18next).init({
   returnNull: false,
 });
 
+const FONTS: Record<Locale, () => Promise<unknown>> = {
+  vi: async () => {},
+  en: async () => {},
+  zh: () => import("@fontsource-variable/noto-sans-sc"),
+  th: () => Promise.all([
+    import("@fontsource/ibm-plex-sans-thai/400.css"),
+    import("@fontsource/ibm-plex-sans-thai/500.css"),
+    import("@fontsource/ibm-plex-sans-thai/600.css"),
+  ]),
+  ko: () => Promise.all([
+    import("@fontsource/ibm-plex-sans-kr/400.css"),
+    import("@fontsource/ibm-plex-sans-kr/500.css"),
+    import("@fontsource/ibm-plex-sans-kr/600.css"),
+  ]),
+  ja: () => Promise.all([
+    import("@fontsource/ibm-plex-sans-jp/400.css"),
+    import("@fontsource/ibm-plex-sans-jp/500.css"),
+    import("@fontsource/ibm-plex-sans-jp/600.css"),
+  ]),
+  km: () => import("@fontsource-variable/kantumruy-pro"),
+  lo: () => import("@fontsource-variable/noto-sans-lao"),
+  my: () => import("@fontsource-variable/noto-sans-myanmar"),
+  bn: () => Promise.all([
+    import("@fontsource/hind-siliguri/400.css"),
+    import("@fontsource/hind-siliguri/500.css"),
+    import("@fontsource/hind-siliguri/600.css"),
+  ]),
+};
+
+export const loadAllFonts = () => Object.values(FONTS).forEach((load) => load());
+
 const persist = (lng: string) => {
+  if (isLocale(lng)) FONTS[lng]();
   document.documentElement.lang = lng;
   localStorage.setItem(STORAGE_KEY, lng);
 };

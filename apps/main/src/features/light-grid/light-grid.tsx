@@ -72,7 +72,7 @@ const NPTS = 16;
 const NRIP = 8;
 const TRAIL_STEP = 8;
 
-const FONT = '"Geist Mono", ui-monospace, monospace';
+const FONT = '"Geist Variable", sans-serif';
 const CELL_ASPECT = 0.6;
 const MARK_MAX_WIDTH = 0.42;
 const LIGHT_DOWNSCALE = { normal: 2, small: 3, smallScreen: 600 };

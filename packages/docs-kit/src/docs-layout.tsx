@@ -16,7 +16,7 @@ const components: MDXComponents = {
   ol: (p) => <ol className="mt-4 list-decimal space-y-1 pl-6" {...p} />,
   blockquote: (p) => <blockquote className="mt-4 border-l-2 pl-4 text-muted-foreground" {...p} />,
   hr: (p) => <hr className="my-8" {...p} />,
-  code: (p) => <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-sm" {...p} />,
+  code: (p) => <code className="rounded bg-muted px-1.5 py-0.5 text-sm" {...p} />,
   pre: (p) => <pre className="mt-4 overflow-x-auto rounded-lg bg-muted p-4 text-sm [&_code]:bg-transparent [&_code]:p-0" {...p} />,
   table: (p) => (
     <div className="mt-4 overflow-x-auto">
