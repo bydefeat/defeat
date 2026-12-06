@@ -5,25 +5,25 @@ import { BrandMark, BrandWordmark } from "~/components/brand-mark";
 import { MobileArt, SoftwareArt, WebArt } from "~/features/hero/service-art";
 
 const TECH = [
-  ["react", "React"],
-  ["nextdotjs", "Next.js"],
-  ["typescript", "TypeScript"],
-  ["nodedotjs", "Node.js"],
-  ["nestjs", "NestJS"],
-  ["flutter", "Flutter"],
-  ["gopher", "Go"],
-  ["python", "Python"],
-  ["dotnet", ".NET"],
-  ["java", "Java"],
-  ["postgresql", "PostgreSQL"],
-  ["mongodb", "MongoDB"],
-  ["redis", "Redis"],
-  ["docker", "Docker"],
-  ["kubernetes", "Kubernetes"],
-  ["aws", "AWS"],
-  ["cloudflare", "Cloudflare"],
-  ["tailwind-css", "Tailwind CSS"],
-  ["figma", "Figma"],
+  ["react", "React", "#58C4DC"],
+  ["nextdotjs", "Next.js", "#ffffff"],
+  ["typescript", "TypeScript", "#3178C6"],
+  ["nodedotjs", "Node.js", "#5FA04E"],
+  ["nestjs", "NestJS", "#E0234E"],
+  ["flutter", "Flutter", "#47C5FB"],
+  ["gopher", "Go", "#00ADD8"],
+  ["python", "Python", "#FFD43B"],
+  ["dotnet", ".NET", "#7B5CF0"],
+  ["java", "Java", "#E76F00"],
+  ["postgresql", "PostgreSQL", "#4F8FD8"],
+  ["mongodb", "MongoDB", "#00ED64"],
+  ["redis", "Redis", "#FF4438"],
+  ["docker", "Docker", "#2496ED"],
+  ["kubernetes", "Kubernetes", "#326CE5"],
+  ["aws", "AWS", "#FF9900"],
+  ["cloudflare", "Cloudflare", "#F38020"],
+  ["tailwind-css", "Tailwind CSS", "#38BDF8"],
+  ["figma", "Figma", "#A259FF"],
 ] as const;
 
 const ROWS = [TECH.slice(0, 10), TECH.slice(10)];
@@ -134,7 +134,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
         <div className="mt-6 flex flex-col gap-6 overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">
           {ROWS.map((row, r) => (
             <ul key={r} className={`flex w-max motion-reduce:animate-none ${r ? "animate-[marquee_50s_linear_infinite_reverse]" : "animate-[marquee_50s_linear_infinite]"} hover:[animation-play-state:paused]`}>
-              {[...row, ...row].map(([slug, name], i) => (
+              {[...row, ...row].map(([slug, name, color], i) => (
                 <li key={i} aria-hidden={i >= row.length} className="shrink-0 pr-12">
                   <img
                     src={`/tech/${slug}.svg`}
@@ -143,7 +143,8 @@ export function Hero({ ready = true }: { ready?: boolean }) {
                     width={40}
                     height={40}
                     loading="lazy"
-                    className={`size-10 object-contain opacity-75 transition-opacity hover:opacity-100 ${slug === "gopher" ? "grayscale brightness-[1.7] contrast-110 drop-shadow-[0_0_8px_rgb(255_255_255/0.3)]" : "invert drop-shadow-[0_0_8px_rgb(255_255_255/0.5)]"}`}
+                    className="size-10 object-contain opacity-90 transition-[opacity,filter] duration-300 hover:opacity-100"
+                    style={{ filter: `drop-shadow(0 0 6px ${color}aa) drop-shadow(0 0 18px ${color}55)` }}
                   />
                 </li>
               ))}
