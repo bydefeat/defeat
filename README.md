@@ -15,10 +15,10 @@ Chạy ở thư mục gốc:
 
 ```bash
 npm install
-npm run dev:main        # hoặc dev:help, dev:docs
+npm run dev:main       # hoặc dev:help, dev:docs
 npm run typecheck      # cả monorepo
 npm run build          # cả monorepo
-npm run deploy:main     # hoặc deploy:help, deploy:docs
+npm run deploy:main    # hoặc deploy:help, deploy:docs
 ```
 
 Muốn đổi cổng thì chạy trong thư mục app: `cd apps/help && npx react-router dev --port 5190`.
