@@ -1,3 +1,4 @@
-import { type RouteConfig, route } from "@react-router/dev/routes";
+import type { RouteConfig } from "@react-router/dev/routes";
+import { docsRoutes } from "@defeat/docs-kit/routes";
 
-export default [route("*", "routes/page.tsx")] satisfies RouteConfig;
+export default docsRoutes() satisfies RouteConfig;

@@ -7,6 +7,9 @@ import type { Plugin } from "vite";
 export function mdx(): Plugin {
   return {
     enforce: "pre",
-    ...mdxRollup({ remarkPlugins: [remarkFrontmatter, remarkMdxFrontmatter, remarkGfm] }),
+    ...mdxRollup({
+      providerImportSource: "@mdx-js/react",
+      remarkPlugins: [remarkFrontmatter, remarkMdxFrontmatter, remarkGfm],
+    }),
   } as Plugin;
 }

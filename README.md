@@ -35,7 +35,7 @@ apps/
 │       └── config/
 ├── help/                 # help.defeat.vn
 │   ├── content/          #   các trang .mdx
-│   └── src/              #   root, route, cấu hình site
+│   └── src/              #   root, layout, cấu hình site
 └── docs/                 # docs.defeat.vn, giống help
 packages/
 ├── ui/                   # dùng chung cho mọi app
@@ -43,12 +43,12 @@ packages/
 │   ├── src/styles/       #   globals.css: Tailwind + theme
 │   └── public/           #   logo, favicon (thư mục public của mọi app)
 └── docs-kit/             # dùng chung cho help và docs
-    └── src/              #   layout, mục lục, hiển thị MDX, plugin Vite
+    └── src/              #   layout, mục lục, route từ MDX, plugin Vite
 ```
 
 ## Quy ước
 
-- **Import package dùng chung bằng tên:** `@defeat/ui/components/button`, `@defeat/docs-kit/docs-page`.
+- **Import package dùng chung bằng tên:** `@defeat/ui/components/button`, `@defeat/docs-kit/docs-layout`.
 - **Import trong cùng app bằng alias `~/`:** `~/features/light-grid/light-grid`.
 - **Chiều phụ thuộc:** `apps/*` → `packages/*`, không ngược lại. App không import lẫn nhau.
 - **Thêm component shadcn:** chạy trong `packages/ui`: `cd packages/ui && npx shadcn@latest add <tên>`.
@@ -73,3 +73,14 @@ Nội dung viết bằng Markdown.
 ```
 
 `order` quyết định thứ tự trong mục lục. Trang mới tự có trong mục lục và tự được prerender.
+Mỗi trang là một route riêng nên chỉ tải nội dung của trang đang xem; thêm bao nhiêu trang cũng không làm nặng trang khác.
+
+**Nhóm trong mục lục:** đặt trang vào thư mục con. `content/tai-khoan/doi-mat-khau.mdx` → `/tai-khoan/doi-mat-khau`, nằm trong nhóm `tai-khoan`.
+Tên và thứ tự của nhóm lấy từ `title` và `order` của `content/tai-khoan/index.mdx`; thiếu file này thì nhóm mang tên thư mục.
+
+Ô **Tìm trang** trên mục lục lọc theo tiêu đề và mô tả, gõ có dấu hay không dấu đều được.
+
+## Việc còn lại
+
+- **CI/CD (GitHub Actions):** mỗi PR chạy `typecheck` và `build`; merge vào nhánh production thì tự `deploy` app nào có thay đổi; mỗi PR có link preview qua `wrangler versions upload`. Cần chốt nhánh production trước (`master` hay `main`).
+- **Tìm kiếm toàn văn:** ô tìm hiện chỉ lọc tiêu đề và mô tả. Khi nhiều trang, thêm Pagefind chạy sau `build` để tìm trong cả nội dung.

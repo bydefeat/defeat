@@ -1,8 +1,8 @@
 import type { Config } from "@react-router/dev/config";
-import { contentPaths } from "@defeat/docs-kit/paths";
+import { docsPaths } from "@defeat/docs-kit/routes";
 
 export default {
   appDirectory: "src/app",
   ssr: false,
-  prerender: () => contentPaths("content"),
+  prerender: () => docsPaths(),
 } satisfies Config;
