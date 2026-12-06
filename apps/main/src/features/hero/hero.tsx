@@ -275,7 +275,11 @@ export function Hero({ ready = true }: { ready?: boolean }) {
       </Reveal>
 
       <Reveal ready={ready} delay={780} className="mt-16 w-full max-w-3xl">
-        <p className="text-sm text-white/60">{t("tech.title")}</p>
+        <p className="flex items-center justify-center gap-3 text-sm font-medium text-white">
+          <span className="h-px w-12 bg-linear-to-r from-transparent to-white/40" />
+          <span className="rounded-full bg-black/70 px-4 py-1.5 ring-1 ring-white/10 backdrop-blur-md">{t("tech.title")}</span>
+          <span className="h-px w-12 bg-linear-to-l from-transparent to-white/40" />
+        </p>
         <div className="mt-6 flex flex-col gap-6 overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">
           {ROWS.map((row, r) => (
             <ul key={r} className={`flex w-max motion-reduce:animate-none ${r ? "animate-[marquee_50s_linear_infinite_reverse]" : "animate-[marquee_50s_linear_infinite]"} hover:[animation-play-state:paused]`}>
