@@ -1,10 +1,10 @@
 import { CONTACT, URLS } from "@defeat/ui/lib/brand";
-import type { Site } from "@defeat/docs-kit/docs-layout";
 
-export const site: Site = {
-  name: "DEFEAT Hỗ trợ",
-  description: "Hướng dẫn sử dụng sản phẩm và dịch vụ DEFEAT.",
-  locale: "vi",
+export const site = {
+  name: "DEFEAT Trợ giúp",
+  title: "Chúng tôi có thể giúp gì cho bạn?",
+  description: "Hướng dẫn cài đặt, cấu hình và vận hành sản phẩm DEFEAT, làm việc cùng đội ngũ dịch vụ, thanh toán và nhận hỗ trợ.",
+  url: URLS.help,
 };
 
 export const links = {
