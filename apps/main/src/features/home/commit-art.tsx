@@ -18,7 +18,7 @@ function useTextWidth(text: string, size: number) {
   useLayoutEffect(() => {
     const measure = () => ref.current && setW(ref.current.getComputedTextLength());
     measure();
-    document.fonts?.ready.then(measure);
+    void document.fonts?.ready.then(measure);
   }, [text, size]);
   return [ref, w] as const;
 }
@@ -104,8 +104,13 @@ function FileCard({ kind, id }: { kind: "code" | "docs" | "key"; id: string }) {
     <g filter={`url(#glow${id})`}>
       <path d="M-13 -17h18l8 8v26h-26z" fill="#151515" stroke={W} strokeOpacity="0.75" strokeLinejoin="round" />
       <path d="M5 -17v8h8" stroke={W} strokeOpacity="0.75" fill="none" strokeLinejoin="round" />
-      {kind === "code" && <path d="M-5 -1l-4 4 4 4M3 -1l4 4-4 4" stroke={W} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />}
-      {kind === "docs" && [0, 1, 2].map((i) => <rect key={i} x="-8" y={-3 + i * 5} width={i === 2 ? 10 : 16} height="2" rx="1" fill={W} fillOpacity="0.65" />)}
+      {kind === "code" && (
+        <path d="M-5 -1l-4 4 4 4M3 -1l4 4-4 4" stroke={W} strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      )}
+      {kind === "docs" &&
+        [0, 1, 2].map((i) => (
+          <rect key={i} x="-8" y={-3 + i * 5} width={i === 2 ? 10 : 16} height="2" rx="1" fill={W} fillOpacity="0.65" />
+        ))}
       {kind === "key" && (
         <g stroke={W} strokeWidth="1.3" fill="none" strokeLinecap="round">
           <circle cx="-3" cy="3" r="3.5" />
@@ -140,8 +145,24 @@ export function HandoverArt() {
                 calcMode="spline"
                 keySplines={`${SPLINE};0 0 1 1`}
               />
-              <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.05;.36;.4;1" dur={`${HD}s`} begin={`${i * 2}s`} repeatCount="indefinite" />
-              <animateTransform attributeName="transform" type="scale" additive="sum" values="0.7;1;0.7;0.7" keyTimes="0;.2;.4;1" dur={`${HD}s`} begin={`${i * 2}s`} repeatCount="indefinite" />
+              <animate
+                attributeName="opacity"
+                values="0;1;1;0;0"
+                keyTimes="0;.05;.36;.4;1"
+                dur={`${HD}s`}
+                begin={`${i * 2}s`}
+                repeatCount="indefinite"
+              />
+              <animateTransform
+                attributeName="transform"
+                type="scale"
+                additive="sum"
+                values="0.7;1;0.7;0.7"
+                keyTimes="0;.2;.4;1"
+                dur={`${HD}s`}
+                begin={`${i * 2}s`}
+                repeatCount="indefinite"
+              />
               <FileCard kind={kind} id={id} />
             </g>
           ))}
@@ -238,8 +259,24 @@ export function QuoteArt() {
             </g>
             <g opacity="0">
               <A attr="opacity" v={[0, 0, 1, 1, 0]} t={[0, 0.6, 0.64, 0.92, 1]} dur={QD} />
-              <circle cx="226" cy="112" r="15" fill="#121212" stroke={W} strokeOpacity="0.8" strokeDasharray="3 2.4" filter={`url(#glow${id})`}>
-                <animateTransform attributeName="transform" type="rotate" from="0 226 112" to="360 226 112" dur="8s" repeatCount="indefinite" />
+              <circle
+                cx="226"
+                cy="112"
+                r="15"
+                fill="#121212"
+                stroke={W}
+                strokeOpacity="0.8"
+                strokeDasharray="3 2.4"
+                filter={`url(#glow${id})`}
+              >
+                <animateTransform
+                  attributeName="transform"
+                  type="rotate"
+                  from="0 226 112"
+                  to="360 226 112"
+                  dur="8s"
+                  repeatCount="indefinite"
+                />
               </circle>
               <Check x={226} y={112} r={8} />
             </g>
@@ -249,7 +286,14 @@ export function QuoteArt() {
               <g>
                 <circle cx={left + 16} cy={cy} r="5.5" stroke={W} strokeOpacity="0.85" fill="none" />
                 <path d={`M${left + 16} ${cy}v-3.5`} stroke={W} strokeLinecap="round">
-                  <animateTransform attributeName="transform" type="rotate" from={`0 ${left + 16} ${cy}`} to={`360 ${left + 16} ${cy}`} dur="2s" repeatCount="indefinite" />
+                  <animateTransform
+                    attributeName="transform"
+                    type="rotate"
+                    from={`0 ${left + 16} ${cy}`}
+                    to={`360 ${left + 16} ${cy}`}
+                    dur="2s"
+                    repeatCount="indefinite"
+                  />
                 </path>
               </g>
             )}
@@ -277,23 +321,50 @@ export function AgileArt() {
             return (
               <g key={i}>
                 <rect x={x} y="24" width="76" height="26" rx="13" fill={W} fillOpacity="0.04" stroke={W} strokeOpacity="0.22">
-                  <animate attributeName="fill-opacity" values={active.map((a) => (a ? 1 : 0.04)).join(";")} dur={`${AD}s`} calcMode="discrete" repeatCount="indefinite" />
+                  <animate
+                    attributeName="fill-opacity"
+                    values={active.map((a) => (a ? 1 : 0.04)).join(";")}
+                    dur={`${AD}s`}
+                    calcMode="discrete"
+                    repeatCount="indefinite"
+                  />
                 </rect>
                 <Fit x={x + 38} y={40.2} textAnchor="middle" fontSize={9} fontWeight="600" max={62}>
                   {c}
                 </Fit>
                 <rect x={x} y="24" width="76" height="26" rx="13" fill="none">
-                  <animate attributeName="fill" values={active.map((a) => (a ? "#fff" : "none")).join(";")} dur={`${AD}s`} calcMode="discrete" repeatCount="indefinite" />
+                  <animate
+                    attributeName="fill"
+                    values={active.map((a) => (a ? "#fff" : "none")).join(";")}
+                    dur={`${AD}s`}
+                    calcMode="discrete"
+                    repeatCount="indefinite"
+                  />
                   <animate attributeName="fill-opacity" values="0" dur={`${AD}s`} repeatCount="indefinite" />
                 </rect>
                 <g opacity="0">
-                  <animate attributeName="opacity" values={active.map((a) => (a ? 1 : 0)).join(";")} dur={`${AD}s`} calcMode="discrete" repeatCount="indefinite" />
+                  <animate
+                    attributeName="opacity"
+                    values={active.map((a) => (a ? 1 : 0)).join(";")}
+                    dur={`${AD}s`}
+                    calcMode="discrete"
+                    repeatCount="indefinite"
+                  />
                   <rect x={x} y="24" width="76" height="26" rx="13" fill={W} />
                   <Fit x={x + 38} y={40.2} textAnchor="middle" fontSize={9} fontWeight="700" fill="#000" max={62}>
                     {c}
                   </Fit>
                 </g>
-                {i < 2 && <path d={`M${x + 80} 37h8m-3-3l3 3-3 3`} stroke={W} strokeOpacity="0.45" fill="none" strokeLinecap="round" strokeLinejoin="round" />}
+                {i < 2 && (
+                  <path
+                    d={`M${x + 80} 37h8m-3-3l3 3-3 3`}
+                    stroke={W}
+                    strokeOpacity="0.45"
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                )}
               </g>
             );
           })}
@@ -309,7 +380,12 @@ export function AgileArt() {
                 <rect x={x0} y="98" width={SEG - 8} height="18" rx="5" fill={W} fillOpacity="0.05" />
                 {[0, 1, 2].map((k) => (
                   <rect key={k} x={x0 + 5 + k * 22} y="105" width={[16, 12, 14][(i + k) % 3]} height="4" rx="2" fill={W} fillOpacity="0.28">
-                    <A attr="fill-opacity" v={[0.28, 0.28, 0.85, 0.85, 0.28]} t={[0, at - 0.06 + k * 0.015, at - 0.04 + k * 0.015, 0.95, 1]} dur={AD} />
+                    <A
+                      attr="fill-opacity"
+                      v={[0.28, 0.28, 0.85, 0.85, 0.28]}
+                      t={[0, at - 0.06 + k * 0.015, at - 0.04 + k * 0.015, 0.95, 1]}
+                      dur={AD}
+                    />
                   </rect>
                 ))}
               </g>
@@ -324,7 +400,17 @@ export function AgileArt() {
             const at = ((x - 34) / 232) * 0.9;
             return (
               <g key={i}>
-                <rect x={x - 4.5} y="129" width="9" height="9" rx="2" transform={`rotate(45 ${x} 133.5)`} fill="#0e0e0e" stroke={W} strokeOpacity="0.5">
+                <rect
+                  x={x - 4.5}
+                  y="129"
+                  width="9"
+                  height="9"
+                  rx="2"
+                  transform={`rotate(45 ${x} 133.5)`}
+                  fill="#0e0e0e"
+                  stroke={W}
+                  strokeOpacity="0.5"
+                >
                   <A attr="fill" v={["#0e0e0e", "#0e0e0e", "#fff", "#fff"]} t={[0, at, at + 0.02, 1]} dur={AD} />
                 </rect>
                 <Fit x={x} y={156} textAnchor="middle" fillOpacity="0.5" fontSize={8} max={SEG - 12}>
@@ -427,7 +513,7 @@ export function SupportArt() {
   const m = useMock();
   return (
     <Art freezeAt={4.8}>
-      {(id) => (
+      {() => (
         <>
           <rect x="34" y="14" width="232" height="164" rx="14" {...PANEL} />
           <path d="M54 26l9 3.5v6c0 5-4 8.5-9 10-5-1.5-9-5-9-10v-6z" fill="none" stroke={W} strokeOpacity="0.85" strokeLinejoin="round" />
@@ -493,14 +579,18 @@ const LOGOS: Record<string, number> = {
   "6,4": 5,
 };
 const STYLE = `@keyframes stk-float{0%,100%{transform:translateZ(56px)}50%{transform:translateZ(70px)}}@keyframes stk-breathe{0%,100%{opacity:.22}50%{opacity:.4}}@keyframes stk-lift{0%,76%,100%{transform:translateZ(0)}83%,91%{transform:translateZ(18px)}}@media (prefers-reduced-motion:reduce){.stk *{animation:none!important}}`;
-const FACE = "absolute rounded-[18px] bg-[linear-gradient(155deg,#202020,#121212_60%)] ring-1 ring-inset ring-white/10 shadow-[0_8px_0_#090909,0_8px_0_1px_rgb(255_255_255/.06),0_24px_30px_rgb(0_0_0/.75)]";
+const FACE =
+  "absolute rounded-[18px] bg-[linear-gradient(155deg,#202020,#121212_60%)] ring-1 ring-inset ring-white/10 shadow-[0_8px_0_#090909,0_8px_0_1px_rgb(255_255_255/.06),0_24px_30px_rgb(0_0_0/.75)]";
 
 export function StackArt() {
   const cx = (COLS * PITCH - (PITCH - TILE)) / 2;
   const cy = (LINES * PITCH - (PITCH - TILE)) / 2;
   const big = TILE * 1.6;
   return (
-    <div aria-hidden className="stk relative mx-auto h-64 w-full overflow-hidden [mask-image:radial-gradient(closest-side,#000_60%,transparent)] sm:h-[400px] lg:h-[440px]">
+    <div
+      aria-hidden
+      className="stk relative mx-auto h-64 w-full overflow-hidden [mask-image:radial-gradient(closest-side,#000_60%,transparent)] sm:h-[400px] lg:h-[440px]"
+    >
       <style>{STYLE}</style>
       <div className="absolute top-1/2 left-1/2 size-0 scale-[.4] [perspective:2600px] sm:scale-[.7] lg:scale-100">
         <div
@@ -537,11 +627,25 @@ export function StackArt() {
           })}
           <div
             className="absolute rounded-full bg-white blur-3xl"
-            style={{ left: cx - 100, top: cy - 100, width: 200, height: 200, animation: "stk-breathe 5s ease-in-out infinite", opacity: 0.3 }}
+            style={{
+              left: cx - 100,
+              top: cy - 100,
+              width: 200,
+              height: 200,
+              animation: "stk-breathe 5s ease-in-out infinite",
+              opacity: 0.3,
+            }}
           />
           <div
             className="absolute rounded-[30px] bg-[linear-gradient(150deg,#3a3a3a,#161616_70%)] ring-2 ring-white/85 shadow-[0_12px_0_#1c1c1c,0_12px_0_2px_rgb(255_255_255/.25),0_0_60px_rgb(255_255_255/.35)]"
-            style={{ left: cx - big / 2, top: cy - big / 2, width: big, height: big, transform: "translateZ(56px)", animation: "stk-float 5s ease-in-out infinite" }}
+            style={{
+              left: cx - big / 2,
+              top: cy - big / 2,
+              width: big,
+              height: big,
+              transform: "translateZ(56px)",
+              animation: "stk-float 5s ease-in-out infinite",
+            }}
           >
             <svg viewBox="0 0 499.5 499.5" className="absolute inset-[24%] drop-shadow-[0_0_14px_rgb(255_255_255/.7)]" fill="#fff">
               <Mark x={0} y={0} size={499.5} />

@@ -1,4 +1,11 @@
-export const SERVICE_SLUGS = ["custom-software", "web-development", "mobile-apps", "dedicated-team", "source-code-solutions", "cloud-devops"] as const;
+export const SERVICE_SLUGS = [
+  "custom-software",
+  "web-development",
+  "mobile-apps",
+  "dedicated-team",
+  "source-code-solutions",
+  "cloud-devops",
+] as const;
 export const PRODUCT_SLUGS = ["defeat-softcard"] as const;
 
 export const PAGES = [

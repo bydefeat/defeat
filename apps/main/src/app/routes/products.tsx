@@ -16,7 +16,12 @@ export const meta = () => [
     "script:ld+json": {
       "@context": "https://schema.org",
       "@type": "ItemList",
-      itemListElement: listProducts("vi").map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.meta.title, url: `${site.url}/products/${p.slug}` })),
+      itemListElement: listProducts("vi").map((p, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: p.meta.title,
+        url: `${site.url}/products/${p.slug}`,
+      })),
     },
   },
 ];

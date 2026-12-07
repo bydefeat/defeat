@@ -24,10 +24,16 @@ export default function Services() {
             <ol className="grid border-t border-white/10 sm:grid-cols-2 lg:grid-cols-3">
               {SERVICE_SLUGS.map((slug, i) => (
                 <li key={slug} className="border-b border-white/10">
-                  <a href={`#${slug}`} className={`${FOCUS} group flex items-center gap-4 py-4 pr-2 text-white/60 transition-colors hover:text-white`}>
+                  <a
+                    href={`#${slug}`}
+                    className={`${FOCUS} group flex items-center gap-4 py-4 pr-2 text-white/60 transition-colors hover:text-white`}
+                  >
                     <span className="text-xs font-semibold text-white/35 tabular-nums">{pad(i)}</span>
                     <span className="flex-1 text-[15px] font-medium">{t(`services.${SERVICES[slug].key}.title`)}</span>
-                    <ArrowIcon aria-hidden className="size-3.5 rotate-90 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                    <ArrowIcon
+                      aria-hidden
+                      className="size-3.5 rotate-90 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                    />
                   </a>
                 </li>
               ))}
@@ -40,7 +46,11 @@ export default function Services() {
             const { key, art: Art, ratio } = SERVICES[slug];
             const flip = i % 2 === 1;
             return (
-              <li key={slug} id={slug} className={`reveal grid scroll-mt-28 items-center gap-8 lg:gap-16 ${flip ? "lg:grid-cols-[1fr_1.15fr]" : "lg:grid-cols-[1.15fr_1fr]"}`}>
+              <li
+                key={slug}
+                id={slug}
+                className={`reveal grid scroll-mt-28 items-center gap-8 lg:gap-16 ${flip ? "lg:grid-cols-[1fr_1.15fr]" : "lg:grid-cols-[1.15fr_1fr]"}`}
+              >
                 <Link
                   to={`/services/${slug}`}
                   tabIndex={-1}
@@ -59,8 +69,12 @@ export default function Services() {
                   <p className="text-sm font-semibold text-white/40 tabular-nums">
                     {pad(i)} <span className="text-white/20">/ {pad(SERVICE_SLUGS.length - 1)}</span>
                   </p>
-                  <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl">{t(`services.${key}.title`)}</h2>
-                  <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-pretty text-white/60 sm:text-base">{t(`services.${key}.desc`)}</p>
+                  <h2 className="mt-3 text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl">
+                    {t(`services.${key}.title`)}
+                  </h2>
+                  <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-pretty text-white/60 sm:text-base">
+                    {t(`services.${key}.desc`)}
+                  </p>
                   <p className="mt-7 text-xs font-semibold tracking-wide text-white/40 uppercase">{t("servicesPage.included")}</p>
                   <ServicePoints slug={slug} className="mt-3 max-w-lg" />
                   <div className="mt-8 flex flex-wrap gap-3">

@@ -66,7 +66,11 @@ const structuredData = {
   ],
 };
 
-export function pageMeta({ title, description = site.description, path = "/" }: { title?: string; description?: string; path?: string } = {}) {
+export function pageMeta({
+  title,
+  description = site.description,
+  path = "/",
+}: { title?: string; description?: string; path?: string } = {}) {
   const fullTitle = title ? `${title} | ${site.name}` : site.title;
   const url = absolute(path);
   const image = absolute(site.ogImage.path);

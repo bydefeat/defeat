@@ -5,7 +5,8 @@ import { ArrowIcon } from "~/components/icons";
 import { spotlight, FOCUS } from "~/features/hero/hero";
 import { SERVICES, type ServiceSlug } from "~/features/services/services";
 
-export const ART_FRAME = "relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(255_255_255/0.12),transparent_70%)] ring-1 ring-white/5";
+export const ART_FRAME =
+  "relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(255_255_255/0.12),transparent_70%)] ring-1 ring-white/5";
 
 export const pad = (i: number) => String(i + 1).padStart(2, "0");
 
@@ -20,8 +21,19 @@ export function ServicePoints({ slug, className = "" }: { slug: ServiceSlug; cla
     <ul className={`divide-y divide-white/[0.06] border-y border-white/[0.06] ${className}`}>
       {points.map((p) => (
         <li key={p} className="flex items-center gap-3 py-2.5 text-sm leading-snug text-white/75">
-          <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-b from-white/[0.09] to-white/[0.02] ring-1 ring-white/10">
-            <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <span
+            aria-hidden
+            className="grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-b from-white/[0.09] to-white/[0.02] ring-1 ring-white/10"
+          >
+            <svg
+              viewBox="0 0 16 16"
+              className="size-3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="m3.5 8.5 3 3 6-7" />
             </svg>
           </span>
@@ -38,7 +50,10 @@ export function ServiceCard({ slug }: { slug: ServiceSlug }) {
   return (
     <Link to={`/services/${slug}`} onPointerMove={spotlight} className={`${FOCUS} group block h-full rounded-3xl`}>
       <Card className="relative h-full gap-0 rounded-3xl bg-white/[0.03] p-2 text-base ring-white/10 transition-colors duration-500 group-hover:bg-white/[0.05]">
-        <span aria-hidden className="dotfield pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+        <span
+          aria-hidden
+          className="dotfield pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        />
         <div className={`${ART_FRAME} ${ratio} md:aspect-auto md:h-44`}>
           <Art />
         </div>

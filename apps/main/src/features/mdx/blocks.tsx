@@ -17,9 +17,23 @@ export function Highlights({ children }: { children: ReactNode }) {
 export function Highlight({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Card className="relative gap-0 rounded-3xl bg-white/[0.03] p-5 text-base ring-white/10">
-      <span aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_100%_0%,rgb(255_255_255/0.07),transparent_70%)]" />
-      <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-b from-white/[0.09] to-white/[0.02] ring-1 ring-white/10">
-        <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_100%_0%,rgb(255_255_255/0.07),transparent_70%)]"
+      />
+      <span
+        aria-hidden
+        className="grid size-7 shrink-0 place-items-center rounded-lg bg-gradient-to-b from-white/[0.09] to-white/[0.02] ring-1 ring-white/10"
+      >
+        <svg
+          viewBox="0 0 16 16"
+          className="size-3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="m3.5 8.5 3 3 6-7" />
         </svg>
       </span>
@@ -58,7 +72,9 @@ export function Faq({ children }: { children: ReactNode }) {
 export function FaqItem({ q, children }: { q: string; children: ReactNode }) {
   return (
     <AccordionItem value={q} className="border-white/[0.08]">
-      <AccordionTrigger className={`${FOCUS} items-center gap-6 rounded-none border-0 px-5 py-4 text-[15px] text-white transition-colors hover:bg-white/[0.03] hover:no-underline **:data-[slot=accordion-trigger-icon]:text-white/45`}>
+      <AccordionTrigger
+        className={`${FOCUS} items-center gap-6 rounded-none border-0 px-5 py-4 text-[15px] text-white transition-colors hover:bg-white/[0.03] hover:no-underline **:data-[slot=accordion-trigger-icon]:text-white/45`}
+      >
         {q}
       </AccordionTrigger>
       <AccordionContent className="px-5 pb-5 text-[15px] leading-relaxed text-white/60 [&_a]:font-medium [&_a]:text-white [&_a]:underline-offset-4">
@@ -72,7 +88,9 @@ export function Note({ children }: { children: ReactNode }) {
   return (
     <Alert role="note" className="not-prose my-8 flex gap-3 rounded-2xl border-0 bg-white/[0.04] p-5 ring-1 ring-white/15">
       <span aria-hidden className="mt-2 h-3 w-1 shrink-0 -skew-x-[14deg] bg-white" />
-      <AlertDescription className="text-[15px] leading-relaxed text-pretty text-white/75 [&_a]:text-white [&_a]:underline-offset-4">{children}</AlertDescription>
+      <AlertDescription className="text-[15px] leading-relaxed text-pretty text-white/75 [&_a]:text-white [&_a]:underline-offset-4">
+        {children}
+      </AlertDescription>
     </Alert>
   );
 }
@@ -87,7 +105,12 @@ export function Stack({ items }: { items: string }) {
         const key = norm(name.replace(/\s+v?\d[\d.]*$/i, ""));
         const tech = LOGOS.find(([, n]) => norm(n) === key);
         return (
-          <Badge key={name} asChild variant="secondary" className="h-9 gap-2 rounded-full border-0 bg-white/[0.04] pr-3.5 pl-2 text-sm text-white/85 ring-1 ring-white/10">
+          <Badge
+            key={name}
+            asChild
+            variant="secondary"
+            className="h-9 gap-2 rounded-full border-0 bg-white/[0.04] pr-3.5 pl-2 text-sm text-white/85 ring-1 ring-white/10"
+          >
             <li>
               {tech ? (
                 <img src={`/tech/${tech[0]}.svg`} alt="" width={20} height={20} loading="lazy" className="size-5 object-contain" />
@@ -111,7 +134,9 @@ export function Shot({ src, alt }: { src: string; alt: string }) {
   return (
     <figure className="not-prose my-8">
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger className={`${FOCUS} block w-full cursor-zoom-in overflow-hidden rounded-3xl bg-white/[0.03] p-1.5 ring-1 ring-white/10`}>
+        <DialogTrigger
+          className={`${FOCUS} block w-full cursor-zoom-in overflow-hidden rounded-3xl bg-white/[0.03] p-1.5 ring-1 ring-white/10`}
+        >
           <img src={src} alt={alt} loading="lazy" decoding="async" className="w-full rounded-[18px]" />
         </DialogTrigger>
         <DialogContent

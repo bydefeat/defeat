@@ -44,6 +44,7 @@ Before auditing, understand:
 Many CMS plugins (AIOSEO, Yoast, RankMath) inject JSON-LD via client-side JavaScript — it won't appear in static HTML or `web_fetch` output (which strips `<script>` tags during conversion).
 
 **To accurately check for schema markup, use one of these methods:**
+
 1. **Browser tool** — render the page and run: `document.querySelectorAll('script[type="application/ld+json"]')`
 2. **Google Rich Results Test** — https://search.google.com/test/rich-results
 3. **Screaming Frog export** — if the client provides one, use it (SF renders JavaScript)
@@ -51,6 +52,7 @@ Many CMS plugins (AIOSEO, Yoast, RankMath) inject JSON-LD via client-side JavaSc
 Reporting "no schema found" based solely on `web_fetch` or `curl` leads to false audit findings — these tools can't see JS-injected schema.
 
 ### Priority Order
+
 1. **Crawlability & Indexation** (can Google find and index it?)
 2. **Technical Foundations** (is the site fast and functional?)
 3. **On-Page Optimization** (is content optimized?)
@@ -66,11 +68,13 @@ Once the foundations are sound, the fastest wins are usually pages already ranki
 ### Crawlability
 
 **Robots.txt**
+
 - Check for unintentional blocks
 - Verify important pages allowed
 - Check sitemap reference
 
 **XML Sitemap**
+
 - Exists and accessible
 - Submitted to Search Console
 - Contains only canonical, indexable URLs
@@ -78,12 +82,14 @@ Once the foundations are sound, the fastest wins are usually pages already ranki
 - Proper formatting
 
 **Site Architecture**
+
 - Important pages within 3 clicks of homepage
 - Logical hierarchy
 - Internal linking structure
 - No orphan pages
 
 **Crawl Budget Issues** (for large sites)
+
 - Parameterized URLs under control
 - Faceted navigation handled properly
 - Infinite scroll with pagination fallback
@@ -92,11 +98,13 @@ Once the foundations are sound, the fastest wins are usually pages already ranki
 ### Indexation
 
 **Index Status**
+
 - site:domain.com check
 - Search Console coverage report
 - Compare indexed vs. expected
 
 **Indexation Issues**
+
 - Noindex tags on important pages
 - Canonicals pointing wrong direction
 - Redirect chains/loops
@@ -104,6 +112,7 @@ Once the foundations are sound, the fastest wins are usually pages already ranki
 - Duplicate content without canonicals
 
 **Canonicalization**
+
 - All pages have canonical tags
 - Self-referencing canonicals on unique pages
 - HTTP → HTTPS canonicals
@@ -113,11 +122,13 @@ Once the foundations are sound, the fastest wins are usually pages already ranki
 ### Site Speed & Core Web Vitals
 
 **Core Web Vitals**
+
 - LCP (Largest Contentful Paint): < 2.5s
 - INP (Interaction to Next Paint): < 200ms
 - CLS (Cumulative Layout Shift): < 0.1
 
 **Speed Factors**
+
 - Server response time (TTFB)
 - Image optimization
 - JavaScript execution
@@ -127,6 +138,7 @@ Once the foundations are sound, the fastest wins are usually pages already ranki
 - Font loading
 
 **Tools**
+
 - PageSpeed Insights
 - WebPageTest
 - Chrome DevTools
@@ -169,6 +181,7 @@ Check when the site serves multiple languages or regions. Misconfigurations can 
 Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` headers, XML sitemap `<xhtml:link>`. If using multiple, they must agree -- conflicting signals cause Google to drop that pair. For 10+ locales, prefer sitemap-based (no page weight, no per-request cost).
 
 **Check for:**
+
 - Self-referencing entry on every page (page must include itself in the hreflang set)
 - Reciprocal links (if A points to B, B must point back to A -- or both are ignored)
 - Valid codes: ISO 639-1 language + optional ISO 3166-1 Alpha 2 region (e.g., `en`, `en-GB` -- never `en-UK`)
@@ -194,6 +207,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### International Sitemaps
 
 **Check for:**
+
 - `xmlns:xhtml` namespace on `<urlset>`, each `<url>` includes `<xhtml:link>` for all locales including itself
 - If a fallback is needed, include an appropriate `x-default` alternate; all URLs absolute (full protocol + domain)
 - Sitemap index in Search Console and robots.txt; split by content type, not by locale
@@ -205,6 +219,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 **Recommended:** Subdirectories (`/en/`, `/ar/`). **Acceptable:** Subdomains or ccTLDs. **Not recommended:** URL parameters (`?lang=en`).
 
 **Check for:**
+
 - Consistent locale prefix strategy; all locales prefixed (hiding locale from URLs prevents Google from distinguishing versions)
 - Root URL handled as `x-default` with redirect, or serves default locale content
 - No IP/Accept-Language content negotiation (Googlebot: US IPs, no Accept-Language header)
@@ -216,16 +231,19 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### Content Quality Across Locales
 
 **Translation quality:**
+
 - AI-translated content is not inherently spam (Google's 2025 stance), but scaled low-value translations can trigger scaled content abuse policy
 - Google uses visible content to determine language -- translate ALL page content (title, description, headings, body), not just boilerplate
 - Translating only template/nav while main content stays in original language creates duplicates
 
 **Thin locale pages:**
+
 - Helpful content system is site-wide -- many thin locale pages can suppress rankings for strong pages too
 - Don't noindex thin locales (wastes crawl budget) or cross-locale canonical (conflicts with hreflang)
 - Best approach: don't create locale pages you cannot make genuinely helpful
 
 **Check for:**
+
 - All locale pages have fully translated main content (not just UI chrome)
 - No near-identical content across locales ("Duplicate, Google chose different canonical" in GSC)
 - Hreflang only for locales with genuine content and search demand
@@ -245,6 +263,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### Meta Descriptions
 
 **Check for:**
+
 - Unique descriptions per page
 - 150-160 characters
 - Includes primary keyword
@@ -252,6 +271,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 - Call to action
 
 **Common issues:**
+
 - Duplicate descriptions
 - Auto-generated garbage
 - Too long/short
@@ -260,6 +280,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### Heading Structure
 
 **Check for:**
+
 - One H1 per page
 - H1 contains primary keyword
 - Logical hierarchy (H1 → H2 → H3)
@@ -267,6 +288,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 - Not just for styling
 
 **Common issues:**
+
 - Multiple H1s
 - Skip levels (H1 → H3)
 - Headings used for styling only
@@ -275,6 +297,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### Content Optimization
 
 **Primary Page Content**
+
 - Keyword in first 100 words
 - Related keywords naturally used
 - Sufficient depth/length for topic
@@ -282,6 +305,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 - Better than competitors
 
 **Thin Content Issues**
+
 - Pages with little unique content
 - Tag/category pages with no value
 - Doorway pages
@@ -290,6 +314,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### Image Optimization
 
 **Check for:**
+
 - Descriptive file names
 - Alt text on all images
 - Alt text describes image
@@ -301,6 +326,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### Internal Linking
 
 **Check for:**
+
 - Important pages well-linked
 - Descriptive anchor text
 - Logical link relationships
@@ -308,6 +334,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 - Reasonable link count per page
 
 **Common issues:**
+
 - Orphan pages (no internal links)
 - Over-optimized anchor text
 - Important pages buried
@@ -316,12 +343,14 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### Keyword Targeting
 
 **Per Page**
+
 - Clear primary keyword target
 - Title, H1, URL aligned
 - Content satisfies search intent
 - Not competing with other pages (cannibalization)
 
 **Site-Wide**
+
 - Keyword mapping document
 - No major gaps in coverage
 - No keyword cannibalization
@@ -334,21 +363,25 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ### E-E-A-T Signals
 
 **Experience**
+
 - First-hand experience demonstrated
 - Original insights/data
 - Real examples and case studies
 
 **Expertise**
+
 - Author credentials visible
 - Accurate, detailed information
 - Properly sourced claims
 
 **Authoritativeness**
+
 - Recognized in the space
 - Cited by others
 - Industry credentials
 
 **Trustworthiness**
+
 - Accurate information
 - Transparent about business
 - Contact information available
@@ -374,6 +407,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 ## Common Issues by Site Type
 
 ### SaaS/Product Sites
+
 - Product pages lack content depth
 - Blog not integrated with product pages
 - Missing comparison/alternative pages
@@ -381,6 +415,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 - No glossary/educational content
 
 ### E-commerce
+
 - Thin category pages
 - Duplicate product descriptions
 - Missing product schema
@@ -388,6 +423,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 - Out-of-stock pages mishandled
 
 ### Content/Blog Sites
+
 - Outdated content not refreshed
 - Keyword cannibalization
 - No topical clustering or poor internal linking
@@ -395,6 +431,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 - **Optional reader distribution:** for eligible news/blog domains or subdomains, check Google's [favorites tool and button guidance](https://developers.google.com/search/docs/appearance/favorites), then offer an "Add to favorites" button or supported deeplink. Favorites replaced Preferred Sources branding in December 2026; use the current label and verify the site appears in the tool first. Existing standard buttons update automatically. This personalizes Top Stories and supporting AI Mode/AI Overviews links for readers who select the site; AI eligibility requires inclusion in Search generative AI features. It is not a general ranking boost. A missing button is an opportunity, not an SEO defect.
 
 ### Multilingual / Multi-Regional Sites
+
 - Hreflang errors (missing return tags, invalid codes, no self-reference)
 - Canonical conflicting with hreflang (cross-locale canonical suppresses indexing)
 - Thin locale pages dragging down site-wide quality signal
@@ -405,6 +442,7 @@ Three equivalent placement methods: HTML `<link>` in `<head>`, HTTP `Link` heade
 - Framework locale mode hiding locale from URLs
 
 ### Local Business
+
 - Inconsistent NAP
 - Missing local schema
 - No Google Business Profile optimization
@@ -420,12 +458,14 @@ For Google Business Profiles, the map pack, citations, reviews, and location pag
 ### Audit Report Structure
 
 **Executive Summary**
+
 - Overall health assessment
 - Top 3-5 priority issues
 - Quick wins identified
 
 **Technical SEO Findings**
 For each issue:
+
 - **Issue**: What's wrong
 - **Impact**: SEO impact (High/Medium/Low)
 - **Evidence**: How you found it
@@ -439,6 +479,7 @@ Same format as above
 Same format as above
 
 **Prioritized Action Plan**
+
 1. Critical fixes (blocking indexation/ranking)
 2. High-impact improvements
 3. Quick wins (easy, immediate benefit)
@@ -459,20 +500,20 @@ Same format as above
 
 ## Tools Referenced
 
-| Tool | What it is | Reach for it when |
-|------|------------|-------------------|
-| Google Search Console | Google's own index, query, and crawl reports, free | Every audit. Start here |
-| Google PageSpeed Insights | Free Core Web Vitals and Lighthouse report for one URL | Checking page speed with field data |
-| Bing Webmaster Tools | Bing's index and crawl reports, free | Checking Bing, whose index ChatGPT and Copilot also draw on |
-| Rich Results Test | Google's schema checker, which renders JavaScript | Validating schema, including markup injected by JavaScript |
-| Schema Markup Validator | schema.org's syntax validator | Checking types Google doesn't show as rich results |
-| Screaming Frog | Desktop site crawler, free up to 500 URLs | A full crawl for broken links, redirects, and metadata |
-| [Firecrawl](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/firecrawl.md) | Scrape and crawl API that renders JavaScript | Reading JS-injected schema from an agent: scrape with the `rawHtml` format |
-| [SEOmator](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/seomator.md) | Open-source audit CLI and local MCP server, a few hundred rules, JSON and LLM-readable output | A repeatable audit an agent or CI job can run free. It marks a check it couldn't run as not measured: keep it that way in the report, never as a pass |
-| Sitebulb | Site crawler that ranks and explains the issues it finds | The same crawl when the output goes to a non-specialist |
-| Ahrefs, Semrush | SEO suites with site audit, backlink, and keyword data | Backlink and keyword questions, or a scheduled cloud crawl |
-| [Magister](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/magister.md) (built by this repository's maintainer; say so if you name it) | Hosted site audit and keyword research, called over MCP or API | An agent should run the audit or pull keyword data without a local crawler |
-| ContentKing (Conductor Website Monitoring) | Continuous monitoring of on-page changes | Catching SEO changes as they ship, between audits |
+| Tool                                                                                                                                                                 | What it is                                                                                    | Reach for it when                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google Search Console                                                                                                                                                | Google's own index, query, and crawl reports, free                                            | Every audit. Start here                                                                                                                               |
+| Google PageSpeed Insights                                                                                                                                            | Free Core Web Vitals and Lighthouse report for one URL                                        | Checking page speed with field data                                                                                                                   |
+| Bing Webmaster Tools                                                                                                                                                 | Bing's index and crawl reports, free                                                          | Checking Bing, whose index ChatGPT and Copilot also draw on                                                                                           |
+| Rich Results Test                                                                                                                                                    | Google's schema checker, which renders JavaScript                                             | Validating schema, including markup injected by JavaScript                                                                                            |
+| Schema Markup Validator                                                                                                                                              | schema.org's syntax validator                                                                 | Checking types Google doesn't show as rich results                                                                                                    |
+| Screaming Frog                                                                                                                                                       | Desktop site crawler, free up to 500 URLs                                                     | A full crawl for broken links, redirects, and metadata                                                                                                |
+| [Firecrawl](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/firecrawl.md)                                                              | Scrape and crawl API that renders JavaScript                                                  | Reading JS-injected schema from an agent: scrape with the `rawHtml` format                                                                            |
+| [SEOmator](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/seomator.md)                                                                | Open-source audit CLI and local MCP server, a few hundred rules, JSON and LLM-readable output | A repeatable audit an agent or CI job can run free. It marks a check it couldn't run as not measured: keep it that way in the report, never as a pass |
+| Sitebulb                                                                                                                                                             | Site crawler that ranks and explains the issues it finds                                      | The same crawl when the output goes to a non-specialist                                                                                               |
+| Ahrefs, Semrush                                                                                                                                                      | SEO suites with site audit, backlink, and keyword data                                        | Backlink and keyword questions, or a scheduled cloud crawl                                                                                            |
+| [Magister](https://github.com/coreyhaines31/marketingskills/blob/main/tools/integrations/magister.md) (built by this repository's maintainer; say so if you name it) | Hosted site audit and keyword research, called over MCP or API                                | An agent should run the audit or pull keyword data without a local crawler                                                                            |
+| ContentKing (Conductor Website Monitoring)                                                                                                                           | Continuous monitoring of on-page changes                                                      | Catching SEO changes as they ship, between audits                                                                                                     |
 
 > **Note on schema detection:** `web_fetch` strips `<script>` tags (including JSON-LD) and cannot detect JS-injected schema. Use the browser tool, Rich Results Test, Screaming Frog, or Firecrawl instead — they render JavaScript and capture dynamically-injected markup. See the Schema Markup Detection Limitation section above.
 

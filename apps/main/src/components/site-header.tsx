@@ -1,17 +1,6 @@
 import { Button } from "@defeat/ui/components/button";
-import {
-  NavigationMenu,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-} from "@defeat/ui/components/navigation-menu";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetTitle,
-  SheetTrigger,
-} from "@defeat/ui/components/sheet";
+import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "@defeat/ui/components/navigation-menu";
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
 import { CloseIcon, MenuIcon } from "~/components/icons";
 import { useEffect, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,12 +49,7 @@ function MobileMenu() {
       >
         <SheetTitle className="sr-only">{t("common.menu")}</SheetTitle>
         <div className="flex h-20 shrink-0 items-center justify-between">
-          <Link
-            to="/"
-            aria-label="DEFEAT"
-            onClick={() => setOpen(false)}
-            className={`${FOCUS} rounded-md`}
-          >
+          <Link to="/" aria-label="DEFEAT" onClick={() => setOpen(false)} className={`${FOCUS} rounded-md`}>
             <BrandMark className="h-8 w-auto text-white" />
           </Link>
           <SheetClose asChild>
@@ -93,32 +77,16 @@ function MobileMenu() {
   );
 }
 
-export function SiteHeader({
-  logoRef,
-  ready = true,
-}: {
-  logoRef?: Ref<SVGSVGElement>;
-  ready?: boolean;
-}) {
+export function SiteHeader({ logoRef, ready = true }: { logoRef?: Ref<SVGSVGElement>; ready?: boolean }) {
   const { t } = useTranslation();
   const active = useActive();
   const show = `transition-opacity delay-500 duration-700 motion-reduce:transition-none ${ready ? "opacity-100" : "pointer-events-none opacity-0"}`;
   return (
     <header className="fixed inset-x-0 top-0 z-20 [view-transition-name:site-header] bg-linear-to-b from-black/80 via-black/40 to-transparent">
       <div className="relative mx-auto flex h-20 max-w-7xl items-center gap-3 px-5 sm:px-8">
-        <Link
-          to="/"
-          aria-label="DEFEAT"
-          className={`${FOCUS} flex shrink-0 items-center gap-3 rounded-md`}
-        >
-          <BrandMark
-            ref={logoRef}
-            className={`h-8 w-auto ${ready ? "" : "invisible"}`}
-          />
-          <BrandWordmark
-            shown={ready}
-            className="hidden h-8 w-auto min-[420px]:block"
-          />
+        <Link to="/" aria-label="DEFEAT" className={`${FOCUS} flex shrink-0 items-center gap-3 rounded-md`}>
+          <BrandMark ref={logoRef} className={`h-8 w-auto ${ready ? "" : "invisible"}`} />
+          <BrandWordmark shown={ready} className="hidden h-8 w-auto min-[420px]:block" />
         </Link>
         <NavigationMenu
           viewport={false}

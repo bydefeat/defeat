@@ -1,59 +1,66 @@
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@defeat/ui/components/breadcrumb";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@defeat/ui/components/breadcrumb";
+import { Button } from "@defeat/ui/components/button";
+import { Card } from "@defeat/ui/components/card";
+import { Popover, PopoverContent, PopoverTrigger } from "@defeat/ui/components/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@defeat/ui/components/tooltip";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowIcon, ThumbIcon } from "~/components/icons";
-import { articles, type Entry, FOCUS, groupTitle } from "~/lib/help";
+import { SupportCta } from "~/components/chrome";
+import { ArrowIcon, ChevronIcon, ListIcon, PanelIcon, ThumbIcon } from "~/components/icons";
+import { Sidebar } from "~/components/sidebar";
+import type { Article, Space } from "~/lib/help";
 
-export function Crumbs({ page }: { page: Entry }) {
-  const g = page.group;
+const crumb = "text-white/45 hover:text-white";
+
+export function Crumbs({ space, article }: { space: Space; article?: Article }) {
   return (
     <Breadcrumb>
       <BreadcrumbList className="text-white/45">
         <BreadcrumbItem>
-          <BreadcrumbLink asChild className="hover:text-white">
+          <BreadcrumbLink asChild className={crumb}>
             <Link to="/">Trợ giúp</Link>
           </BreadcrumbLink>
         </BreadcrumbItem>
-        {g.slug && g.slug !== page.slug && (
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          {article ? (
+            <BreadcrumbLink asChild className={crumb}>
+              <Link to={"/" + space.slug}>{space.title}</Link>
+            </BreadcrumbLink>
+          ) : (
+            <BreadcrumbPage className="text-white/80">{space.title}</BreadcrumbPage>
+          )}
+        </BreadcrumbItem>
+        {article && (
           <>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbLink asChild className="hover:text-white">
-                <Link to={"/" + g.slug}>{groupTitle(g)}</Link>
+              <BreadcrumbLink asChild className={crumb}>
+                <Link to={`/${space.slug}#${space.sections.find((s) => s.title === article.section)?.slug}`}>{article.section}</Link>
               </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="text-white/80">{article.title}</BreadcrumbPage>
             </BreadcrumbItem>
           </>
         )}
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbPage className="text-white/80">{page.title}</BreadcrumbPage>
-        </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
   );
 }
 
-/** Article list shown under a category's index page. */
-export function CategoryList({ page }: { page: Entry }) {
-  const list = articles(page.group);
-  if (page.slug !== page.group.slug || !list.length) return null;
-  return (
-    <ul className="mt-10 grid gap-3 sm:grid-cols-2">
-      {list.map((p) => (
-        <li key={p.slug}>
-          <Link to={"/" + p.slug} className={`${FOCUS} group block h-full rounded-2xl bg-white/[0.03] p-5 ring-1 ring-white/10 transition-colors hover:bg-white/[0.06] motion-reduce:transition-none`}>
-            <span className="font-medium text-white">{p.title}</span>
-            {p.description && <span className="mt-1 block text-sm text-white/50">{p.description}</span>}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
+type TocItem = { id: string; text: string; sub: boolean };
 
-/** Table of contents built from the rendered article's h2/h3 (ids come from mdx.tsx). */
-export function Toc({ pathname }: { pathname: string }) {
-  const [items, setItems] = useState<{ id: string; text: string; sub: boolean }[]>([]);
+function useToc(key: string) {
+  const [items, setItems] = useState<TocItem[]>([]);
   const [active, setActive] = useState("");
   useEffect(() => {
     const hs = [...document.querySelectorAll<HTMLElement>("#article h2[id], #article h3[id]")];
@@ -67,86 +74,190 @@ export function Toc({ pathname }: { pathname: string }) {
     );
     hs.forEach((h) => io.observe(h));
     return () => io.disconnect();
-  }, [pathname]);
-  if (items.length < 2) return null;
+  }, [key]);
+  return { items, active };
+}
+
+function TocList({ items, active, onNavigate }: { items: TocItem[]; active: string; onNavigate?: () => void }) {
   return (
-    <nav aria-labelledby="toc-title" className="text-sm">
-      <p id="toc-title" className="text-[11px] font-semibold tracking-wider text-white/40 uppercase">
-        Trong bài này
-      </p>
-      <ul className="mt-3 space-y-0.5 border-l border-white/10">
-        {items.map((it) => (
-          <li key={it.id}>
-            <a
-              href={`#${it.id}`}
-              aria-current={active === it.id ? "location" : undefined}
-              className={`${FOCUS} -ml-px block border-l py-1 transition-colors motion-reduce:transition-none ${it.sub ? "pl-6" : "pl-3"} ${active === it.id ? "border-white text-white" : "border-transparent text-white/45 hover:text-white"}`}
-            >
-              {it.text}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <ul className="space-y-0.5 border-l border-white/10">
+      {items.map((it) => (
+        <li key={it.id}>
+          <a
+            href={`#${it.id}`}
+            onClick={onNavigate}
+            aria-current={active === it.id ? "location" : undefined}
+            className={`-ml-px block border-l py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/50 motion-reduce:transition-none ${it.sub ? "pl-6" : "pl-3"} ${active === it.id ? "border-white text-white" : "border-transparent text-white/45 hover:text-white"}`}
+          >
+            {it.text}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-/** UI only: the answer is not sent anywhere yet. */
-export function Feedback() {
-  const [answer, setAnswer] = useState<"yes" | "no" | null>(null);
-  const btn = `${FOCUS} inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm ring-1 transition-colors motion-reduce:transition-none`;
+function MobileToc({ items, active }: { items: TocItem[]; active: string }) {
+  const [open, setOpen] = useState(false);
+  if (items.length < 2) return null;
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/[0.03] px-5 py-4 ring-1 ring-white/10">
+    <div className="sticky top-16 z-20 -mx-5 border-b border-white/10 bg-black/80 px-5 py-2 backdrop-blur-xl sm:-mx-8 sm:px-8 xl:hidden">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" className="h-8 w-full justify-start gap-2 px-1 text-white/60 hover:text-white">
+            <ListIcon />
+            <span className="shrink-0">Trong trang này</span>
+            <ChevronIcon className="text-white/30" />
+            <span className="truncate text-white">{items.find((i) => i.id === active)?.text}</span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          className="dark max-h-[60vh] w-[min(36rem,calc(100vw-2.5rem))] overflow-y-auto bg-[#0b0b0b] text-white ring-1 ring-white/12"
+        >
+          <TocList items={items} active={active} onNavigate={() => setOpen(false)} />
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
+
+function Feedback() {
+  const [answer, setAnswer] = useState<"yes" | "no" | null>(null);
+  return (
+    <Card className="flex-row flex-wrap items-center gap-3 rounded-2xl bg-white/[0.03] px-5 py-4 ring-white/10">
       <p id="feedback-q" className="mr-auto text-sm font-medium text-white">
         Bài viết này có hữu ích không?
       </p>
       <div role="group" aria-labelledby="feedback-q" className="flex gap-2">
         {(["yes", "no"] as const).map((v) => (
-          <button
+          <Button
             key={v}
-            type="button"
+            variant={answer === v ? "brand" : "brand-outline"}
             aria-pressed={answer === v}
-            disabled={answer !== null}
+            disabled={answer !== null && answer !== v}
             onClick={() => setAnswer(v)}
-            className={`${btn} ${answer === v ? "bg-white text-black ring-white" : "text-white/70 ring-white/12 enabled:hover:bg-white/[0.08] enabled:hover:text-white disabled:opacity-40"}`}
+            className="h-9 px-4"
           >
-            <ThumbIcon className={`size-4 ${v === "no" ? "rotate-180" : ""}`} />
+            <ThumbIcon className={v === "no" ? "rotate-180" : ""} />
             {v === "yes" ? "Có" : "Không"}
-          </button>
+          </Button>
         ))}
       </div>
       <p aria-live="polite" className="w-full text-sm text-white/55 empty:hidden">
         {answer === "yes" && "Cảm ơn bạn đã phản hồi."}
         {answer === "no" && "Cảm ơn bạn. Nếu cần thêm trợ giúp, hãy liên hệ DEFEAT."}
       </p>
-    </div>
+    </Card>
   );
 }
 
-export function PrevNext({ pages, page }: { pages: Entry[]; page: Entry }) {
-  const i = pages.findIndex((p) => p.slug === page.slug);
+function PrevNext({ article }: { article: Article }) {
+  const list = article.space.articles;
+  const i = list.findIndex((a) => a.slug === article.slug);
   const links = [
-    { p: pages[i - 1], label: "Bài trước", next: false },
-    { p: pages[i + 1], label: "Bài tiếp theo", next: true },
+    { a: list[i - 1], label: "Trước", next: false },
+    { a: list[i + 1], label: "Sau", next: true },
   ];
   return (
-    <nav aria-label="Bài trước và bài tiếp theo" className="grid gap-3 sm:grid-cols-2">
-      {links.map(({ p, label, next }) =>
-        p ? (
+    <nav aria-label="Bài trước và bài sau" className="grid gap-3 sm:grid-cols-2">
+      {links.map(({ a, label, next }) =>
+        a ? (
           <Link
             key={label}
-            to={"/" + p.slug}
-            className={`${FOCUS} group rounded-2xl p-5 ring-1 ring-white/10 transition-colors hover:bg-white/[0.04] motion-reduce:transition-none ${next ? "text-right sm:col-start-2" : ""}`}
+            to={"/" + a.slug}
+            className={`group rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${next ? "sm:col-start-2" : ""}`}
           >
-            <span className={`flex items-center gap-1.5 text-xs text-white/40 ${next ? "justify-end" : ""}`}>
-              {!next && <ArrowIcon className="size-3.5 rotate-180" />}
-              {label}
-              {next && <ArrowIcon className="size-3.5" />}
-            </span>
-            <span className="mt-1 block font-medium text-white/85 group-hover:text-white">{p.title}</span>
+            <Card
+              className={`h-full gap-1 rounded-2xl bg-transparent px-5 py-4 ring-white/10 transition-colors group-hover:bg-white/[0.04] motion-reduce:transition-none ${next ? "text-right" : ""}`}
+            >
+              <span className={`flex items-center gap-1.5 text-xs text-white/40 ${next ? "justify-end" : ""}`}>
+                {!next && <ArrowIcon className="size-3.5 rotate-180" />}
+                {label}
+                {next && <ArrowIcon className="size-3.5" />}
+              </span>
+              <span className="font-medium text-white/85 group-hover:text-white">{a.title}</span>
+              <span className="text-xs text-white/35">{a.section}</span>
+            </Card>
           </Link>
         ) : null,
       )}
     </nav>
+  );
+}
+
+const KEY = "help:sidebar-collapsed";
+
+export function DocsPage({ spaces, article, children }: { spaces: Space[]; article: Article; children: React.ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const toc = useToc(article.slug);
+  useEffect(() => setCollapsed(localStorage.getItem(KEY) === "1"), []);
+  const collapse = (v: boolean) => {
+    setCollapsed(v);
+    localStorage.setItem(KEY, v ? "1" : "0");
+  };
+
+  return (
+    <div className="flex">
+      <aside
+        aria-label="Thanh bên"
+        inert={collapsed}
+        className={`sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 overflow-hidden border-r border-white/10 transition-[width,border-color] duration-300 motion-reduce:transition-none lg:block ${collapsed ? "w-0 border-transparent" : "w-72"}`}
+      >
+        <div
+          className={`h-full w-72 transition-transform duration-300 motion-reduce:transition-none ${collapsed ? "-translate-x-full" : ""}`}
+        >
+          <Sidebar spaces={spaces} space={article.space} onCollapse={() => collapse(true)} />
+        </div>
+      </aside>
+      {collapsed && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="brand-outline"
+              size="icon-lg"
+              aria-label="Mở thanh bên"
+              onClick={() => collapse(false)}
+              className="fixed top-20 left-4 z-20 hidden lg:inline-flex"
+            >
+              <PanelIcon />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Mở thanh bên</TooltipContent>
+        </Tooltip>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="mx-auto flex max-w-6xl gap-12 px-5 sm:px-8 lg:px-12">
+          <main id="main" tabIndex={-1} className="min-w-0 flex-1 pb-10 outline-none">
+            <MobileToc {...toc} />
+            <div className="mx-auto max-w-3xl pt-8 lg:pt-10">
+              <Crumbs space={article.space} article={article} />
+              <h1 className="mt-6 text-3xl font-semibold tracking-tight text-balance text-white sm:text-4xl">{article.title}</h1>
+              {article.description && <p className="mt-3 text-lg leading-relaxed text-pretty text-white/55">{article.description}</p>}
+              <article id="article" className="mt-8 border-t border-white/10 pt-2">
+                {children}
+              </article>
+              <div className="mt-14 space-y-6">
+                <Feedback key={article.slug} />
+                <PrevNext article={article} />
+                <SupportCta />
+              </div>
+            </div>
+          </main>
+          <aside aria-labelledby={toc.items.length > 1 ? "toc-title" : undefined} className="hidden w-56 shrink-0 xl:block">
+            <div className="sticky top-16 py-10">
+              {toc.items.length > 1 && (
+                <>
+                  <p id="toc-title" className="mb-3 text-sm font-medium text-white">
+                    Trong trang này
+                  </p>
+                  <TocList {...toc} />
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
   );
 }

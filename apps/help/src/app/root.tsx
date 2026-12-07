@@ -6,7 +6,6 @@ import "./app.css";
 
 export const links: Route.LinksFunction = docsLinks;
 
-// Always dark, like defeat.vn (docs-kit's DocsDocument follows the system theme instead).
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang={site.locale} className="dark">

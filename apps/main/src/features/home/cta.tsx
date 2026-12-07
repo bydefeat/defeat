@@ -6,14 +6,7 @@ import { host } from "@defeat/ui/lib/brand";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Branded, WORDMARK_PATHS } from "~/components/brand-mark";
-import {
-  ArrowIcon,
-  GithubIcon,
-  MailIcon,
-  PhoneIcon,
-  TelegramIcon,
-  ZaloIcon,
-} from "~/components/icons";
+import { ArrowIcon, GithubIcon, MailIcon, PhoneIcon, TelegramIcon, ZaloIcon } from "~/components/icons";
 import { toast } from "sonner";
 import { contact, site } from "~/config/site";
 import { FOCUS } from "~/features/hero/hero";
@@ -59,7 +52,10 @@ export function Cta({ ref }: { ref?: Ref<HTMLElement> }) {
   const typed = useTyped(message);
 
   const copy = () => {
-    navigator.clipboard?.writeText(message).then(() => toast(t("cta.copied")), () => {});
+    navigator.clipboard?.writeText(message).then(
+      () => toast(t("cta.copied")),
+      () => {},
+    );
   };
 
   const mail = `mailto:${contact.email}?subject=${encodeURIComponent(`${t("cta.subject")} · DEFEAT`)}&body=${encodeURIComponent(message)}`;
@@ -191,7 +187,14 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
       for (let y = size / 2; y < h; y += size)
         for (let x = size / 2; x < w; x += size)
           if (data[((y | 0) * probe.width + (x | 0)) * 4 + 3] > 128)
-            cells.push({ x, y, c: GLYPHS[(Math.random() * GLYPHS.length) | 0], next: Math.random() * 2000, a: 0.35 + Math.random() * 0.3, k: "" });
+            cells.push({
+              x,
+              y,
+              c: GLYPHS[(Math.random() * GLYPHS.length) | 0],
+              next: Math.random() * 2000,
+              a: 0.35 + Math.random() * 0.3,
+              k: "",
+            });
       ctx.font = `600 ${size * 1.05}px ${getComputedStyle(el).fontFamily}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -309,7 +312,9 @@ export function SiteFooter() {
                     <Icon className={`size-3.5 ${key === "top" ? "-rotate-45" : ""}`} />
                     {label}
                   </span>
-                  <span className="mt-1 text-sm font-semibold text-white/80 tabular-nums transition-colors group-hover:text-white">{value}</span>
+                  <span className="mt-1 text-sm font-semibold text-white/80 tabular-nums transition-colors group-hover:text-white">
+                    {value}
+                  </span>
                   <span aria-hidden className="relative mt-3 hidden flex-1 lg:block">
                     <span className="absolute inset-y-0 -left-3 w-px bg-white/15 transition-colors group-hover:bg-white" />
                     <span className="absolute -bottom-1 -left-[15px] size-[7px] -skew-x-[14deg] bg-white/40 transition-colors group-hover:bg-white group-hover:shadow-[0_0_10px_#fff]" />

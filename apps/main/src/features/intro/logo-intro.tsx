@@ -55,7 +55,7 @@ export function LogoIntro({ target, onReveal, onDone }: Props) {
       const dx = to.left + to.width / 2 - (from.left + from.width / 2);
       const dy = to.top + to.height / 2 - (from.top + from.height / 2);
       onReveal();
-      run(overlay.current!, [{ backgroundColor: "var(--background)" }, { backgroundColor: "transparent" }], {
+      void run(overlay.current!, [{ backgroundColor: "var(--background)" }, { backgroundColor: "transparent" }], {
         duration: 700,
         easing: "ease-out",
       });

@@ -57,7 +57,10 @@ export function MailIcon(props: P) {
 export function PhoneIcon(props: P) {
   return (
     <Svg {...props}>
-      <path d="M5 4h4l1.8 4.6-2.6 1.7a10 10 0 0 0 5.5 5.5l1.7-2.6L20 15v4a1.5 1.5 0 0 1-1.6 1.5C10.9 20 4 13.1 3.5 5.6A1.5 1.5 0 0 1 5 4z" {...STROKE} />
+      <path
+        d="M5 4h4l1.8 4.6-2.6 1.7a10 10 0 0 0 5.5 5.5l1.7-2.6L20 15v4a1.5 1.5 0 0 1-1.6 1.5C10.9 20 4 13.1 3.5 5.6A1.5 1.5 0 0 1 5 4z"
+        {...STROKE}
+      />
     </Svg>
   );
 }
@@ -65,7 +68,10 @@ export function PhoneIcon(props: P) {
 export function ZaloIcon(props: P) {
   return (
     <Svg {...props}>
-      <path d="M12 3.5c5 0 8.5 3.3 8.5 7.6s-3.5 7.6-8.5 7.6c-1 0-2-.1-2.9-.4L4.5 20l1-3.6c-1.3-1.4-2-3.2-2-5.3C3.5 6.8 7 3.5 12 3.5z" {...STROKE} />
+      <path
+        d="M12 3.5c5 0 8.5 3.3 8.5 7.6s-3.5 7.6-8.5 7.6c-1 0-2-.1-2.9-.4L4.5 20l1-3.6c-1.3-1.4-2-3.2-2-5.3C3.5 6.8 7 3.5 12 3.5z"
+        {...STROKE}
+      />
       <path d="M8.6 8.8h5.6l-5.6 5.4h6" {...STROKE} />
     </Svg>
   );

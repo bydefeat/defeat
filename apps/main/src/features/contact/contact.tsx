@@ -48,7 +48,10 @@ export function Channels() {
     { key: "phone", value: contact.phone, href: `tel:${contact.tel}`, Icon: PhoneIcon },
   ] as const;
   const copy = (value: string) =>
-    navigator.clipboard?.writeText(value).then(() => toast(t("contactPage.copied"), { description: value }), () => {});
+    navigator.clipboard?.writeText(value).then(
+      () => toast(t("contactPage.copied"), { description: value }),
+      () => {},
+    );
 
   return (
     <section aria-labelledby="quick" className="reveal">
@@ -100,7 +103,10 @@ export function Brief() {
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const v = (k: string) => String(f.get(k) ?? "").trim();
+    const v = (k: string) => {
+      const x = f.get(k);
+      return typeof x === "string" ? x.trim() : "";
+    };
     const body = [
       `${t("contactPage.form.name")}: ${v("name")}`,
       `${t("contactPage.form.reach")}: ${v("reach")}`,
@@ -123,15 +129,21 @@ export function Brief() {
           <p className="mt-2 text-sm leading-relaxed text-pretty text-white/50">{t("contactPage.form.desc")}</p>
           <div className="mt-7 grid gap-5 sm:grid-cols-2">
             <Field>
-              <FieldLabel htmlFor="c-name" className={LABEL}>{t("contactPage.form.name")}</FieldLabel>
+              <FieldLabel htmlFor="c-name" className={LABEL}>
+                {t("contactPage.form.name")}
+              </FieldLabel>
               <Input id="c-name" name="name" required autoComplete="name" className={FIELD} />
             </Field>
             <Field>
-              <FieldLabel htmlFor="c-reach" className={LABEL}>{t("contactPage.form.reach")}</FieldLabel>
+              <FieldLabel htmlFor="c-reach" className={LABEL}>
+                {t("contactPage.form.reach")}
+              </FieldLabel>
               <Input id="c-reach" name="reach" required autoComplete="email" className={FIELD} />
             </Field>
             <Field>
-              <FieldLabel htmlFor="c-service" className={LABEL}>{t("contactPage.form.service")}</FieldLabel>
+              <FieldLabel htmlFor="c-service" className={LABEL}>
+                {t("contactPage.form.service")}
+              </FieldLabel>
               <Select name="service" required>
                 <SelectTrigger id="c-service" className={SELECT}>
                   <SelectValue placeholder={t("contactPage.form.servicePick")} />
@@ -146,7 +158,9 @@ export function Brief() {
               </Select>
             </Field>
             <Field>
-              <FieldLabel htmlFor="c-budget" className={LABEL}>{t("contactPage.form.budget")}</FieldLabel>
+              <FieldLabel htmlFor="c-budget" className={LABEL}>
+                {t("contactPage.form.budget")}
+              </FieldLabel>
               <Select name="budget" defaultValue={budgets.at(-1)}>
                 <SelectTrigger id="c-budget" className={SELECT}>
                   <SelectValue />
@@ -161,7 +175,9 @@ export function Brief() {
               </Select>
             </Field>
             <Field className="sm:col-span-2">
-              <FieldLabel htmlFor="c-message" className={LABEL}>{t("contactPage.form.message")}</FieldLabel>
+              <FieldLabel htmlFor="c-message" className={LABEL}>
+                {t("contactPage.form.message")}
+              </FieldLabel>
               <Textarea
                 id="c-message"
                 name="message"

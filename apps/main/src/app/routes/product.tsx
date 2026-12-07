@@ -1,7 +1,14 @@
 import { Alert, AlertDescription } from "@defeat/ui/components/alert";
 import { AspectRatio } from "@defeat/ui/components/aspect-ratio";
 import { Badge } from "@defeat/ui/components/badge";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@defeat/ui/components/breadcrumb";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@defeat/ui/components/breadcrumb";
 import { Button } from "@defeat/ui/components/button";
 import { Card } from "@defeat/ui/components/card";
 import { useTranslation } from "react-i18next";
@@ -42,7 +49,9 @@ export const meta = ({ params }: Route.MetaArgs) => {
         applicationCategory: "BusinessApplication",
         operatingSystem: "Web",
         publisher: { "@id": `${site.url}/#organization` },
-        ...(m.listPriceVnd && { offers: { "@type": "Offer", price: m.listPriceVnd, priceCurrency: "VND", availability: "https://schema.org/InStock", url } }),
+        ...(m.listPriceVnd && {
+          offers: { "@type": "Offer", price: m.listPriceVnd, priceCurrency: "VND", availability: "https://schema.org/InStock", url },
+        }),
       },
     },
     {
@@ -83,7 +92,10 @@ export default function Product({ params }: Route.ComponentProps) {
   return (
     <>
       <main className="relative">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[48rem] bg-[radial-gradient(60%_55%_at_50%_0%,rgb(255_255_255/0.09),transparent_75%)]" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-[48rem] bg-[radial-gradient(60%_55%_at_50%_0%,rgb(255_255_255/0.09),transparent_75%)]"
+        />
 
         <section className="relative mx-auto max-w-6xl px-5 pt-32 sm:pt-40">
           <Breadcrumb aria-label={t("productsPage.breadcrumb")}>
@@ -120,7 +132,14 @@ export default function Product({ params }: Route.ComponentProps) {
           {m.cover && (
             <Card className="mt-14 gap-0 rounded-[28px] bg-white/[0.03] p-2 ring-white/10">
               <AspectRatio ratio={1672 / 941}>
-                <img src={m.cover} alt={m.coverAlt ?? m.title} width={1672} height={941} fetchPriority="high" className="size-full rounded-[22px] object-cover" />
+                <img
+                  src={m.cover}
+                  alt={m.coverAlt ?? m.title}
+                  width={1672}
+                  height={941}
+                  fetchPriority="high"
+                  className="size-full rounded-[22px] object-cover"
+                />
               </AspectRatio>
             </Card>
           )}
@@ -134,7 +153,16 @@ export default function Product({ params }: Route.ComponentProps) {
                 <ul className="mt-4 grid gap-x-6 sm:grid-cols-2">
                   {m.features.map((f) => (
                     <li key={f} className="flex items-start gap-3 border-b border-white/[0.06] py-2.5 text-sm leading-snug text-white/70">
-                      <svg aria-hidden viewBox="0 0 16 16" className="mt-px size-3.5 shrink-0 text-white" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <svg
+                        aria-hidden
+                        viewBox="0 0 16 16"
+                        className="mt-px size-3.5 shrink-0 text-white"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
                         <path d="m3.5 8.5 3 3 6-7" />
                       </svg>
                       {f}
@@ -174,7 +202,10 @@ export default function Product({ params }: Route.ComponentProps) {
         </section>
 
         <div className="relative mx-auto max-w-6xl px-5">
-          <Link to="/products" className={`${FOCUS} inline-flex items-center gap-2 rounded-sm text-sm font-medium text-white/55 transition-colors hover:text-white`}>
+          <Link
+            to="/products"
+            className={`${FOCUS} inline-flex items-center gap-2 rounded-sm text-sm font-medium text-white/55 transition-colors hover:text-white`}
+          >
             <ArrowIcon className="size-4 -rotate-135" />
             {t("productsPage.allProducts")}
           </Link>

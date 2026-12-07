@@ -15,7 +15,9 @@ export function Commit() {
   const { t } = useTranslation();
   return (
     <section id="commit" className="relative z-10 mx-auto max-w-6xl px-5 pt-16 pb-28">
-      <h2 className="mx-auto max-w-3xl text-center text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl">{t("commit.title")}</h2>
+      <h2 className="mx-auto max-w-3xl text-center text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl">
+        {t("commit.title")}
+      </h2>
       <p className="mx-auto mt-4 max-w-xl text-center text-[15px] leading-relaxed text-pretty text-white/55">{t("commit.desc")}</p>
       <div className="mt-14 grid gap-4 md:grid-cols-6">
         {ITEMS.map(({ key, art: Art, span }) => (
@@ -24,7 +26,10 @@ export function Commit() {
             onPointerMove={spotlight}
             className={`group relative gap-0 rounded-3xl bg-white/[0.03] p-2 ring-white/10 transition-colors duration-500 hover:bg-white/[0.05] ${span}`}
           >
-            <span aria-hidden className="dotfield pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+            <span
+              aria-hidden
+              className="dotfield pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+            />
             <div className="relative h-56 overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(255_255_255/0.1),transparent_70%)] ring-1 ring-white/5">
               <Art />
             </div>
@@ -43,7 +48,9 @@ export function Stack() {
   const { t } = useTranslation();
   return (
     <section id="stack" className="relative z-10 mx-auto max-w-6xl px-5 pt-16 pb-10">
-      <h2 className="mx-auto max-w-3xl text-center text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl">{t("stack.title")}</h2>
+      <h2 className="mx-auto max-w-3xl text-center text-4xl font-semibold tracking-tight text-balance text-white sm:text-5xl">
+        {t("stack.title")}
+      </h2>
       <p className="mx-auto mt-4 max-w-xl text-center text-[15px] leading-relaxed text-pretty text-white/55">{t("stack.desc")}</p>
       <div className="mt-4">
         <StackArt />

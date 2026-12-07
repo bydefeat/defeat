@@ -119,7 +119,17 @@ export function TeamArt() {
           <rect x="346" y="100" width="118" height="80" rx="12" fill="#101010" stroke={W} strokeOpacity="0.13" />
           <g transform="rotate(-90 378 140)">
             <circle cx="378" cy="140" r="17" fill="none" stroke={W} strokeOpacity="0.12" strokeWidth="4" />
-            <circle cx="378" cy="140" r="17" fill="none" stroke={W} strokeWidth="4" strokeLinecap="round" strokeDasharray="106.8" filter={`url(#glow${id})`}>
+            <circle
+              cx="378"
+              cy="140"
+              r="17"
+              fill="none"
+              stroke={W}
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray="106.8"
+              filter={`url(#glow${id})`}
+            >
               <A attr="stroke-dashoffset" v={[106.8, 106.8, 0, 0, 106.8]} t={[0, 0.1, 0.72, 0.92, 1]} dur={TD} />
             </circle>
           </g>
@@ -217,7 +227,14 @@ export function SourceArt() {
           </path>
           {[0, 1, 2].map((i) => (
             <rect key={i} x="-3" y="-3" width="6" height="6" rx="1.5" fill={W} opacity="0" filter={`url(#glow${id})`}>
-              <animateMotion path="M200 96 H252" dur={`${SRC}s`} repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes={`0;${0.42 + i * 0.04};${0.5 + i * 0.04};1`} calcMode="linear" />
+              <animateMotion
+                path="M200 96 H252"
+                dur={`${SRC}s`}
+                repeatCount="indefinite"
+                keyPoints="0;0;1;1"
+                keyTimes={`0;${0.42 + i * 0.04};${0.5 + i * 0.04};1`}
+                calcMode="linear"
+              />
               <A attr="opacity" v={[0, 0, 1, 0, 0]} t={[0, 0.42 + i * 0.04, 0.44 + i * 0.04, 0.5 + i * 0.04, 1]} dur={SRC} />
             </rect>
           ))}
@@ -291,11 +308,28 @@ export function CloudArt() {
             return (
               <g key={s.label}>
                 <circle cx={x} cy="82" r="14" fill="#111" stroke={W} strokeOpacity="0.3" />
-                <path d={s.d} transform={`translate(${x} 82)`} stroke={W} strokeOpacity="0.8" strokeWidth="1.3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                <path
+                  d={s.d}
+                  transform={`translate(${x} 82)`}
+                  stroke={W}
+                  strokeOpacity="0.8"
+                  strokeWidth="1.3"
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
                 <g opacity="0">
                   <A attr="opacity" v={[0, 0, 1, 1, 0]} t={[0, at, at + 0.03, 0.94, 1]} dur={CD} />
                   <circle cx={x} cy="82" r="14" fill={W} filter={`url(#glow${id})`} />
-                  <path d={s.d} transform={`translate(${x} 82)`} stroke="#000" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                  <path
+                    d={s.d}
+                    transform={`translate(${x} 82)`}
+                    stroke="#000"
+                    strokeWidth="1.5"
+                    fill="none"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </g>
                 <circle cx={x} cy="82" r="14" fill="none" stroke={W} opacity="0">
                   <A attr="r" v={[14, 14, 24, 24]} t={[0, at, at + 0.12, 1]} dur={CD} />
@@ -327,7 +361,14 @@ export function CloudArt() {
           </g>
           <path d="M388 82 H408" stroke={W} strokeOpacity="0.3" strokeDasharray="2 4" />
           <circle r="2.5" fill={W} filter={`url(#glow${id})`} opacity="0">
-            <animateMotion path="M388 82 H408" dur={`${CD}s`} repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.72;.8;1" calcMode="linear" />
+            <animateMotion
+              path="M388 82 H408"
+              dur={`${CD}s`}
+              repeatCount="indefinite"
+              keyPoints="0;0;1;1"
+              keyTimes="0;.72;.8;1"
+              calcMode="linear"
+            />
             <A attr="opacity" v={[0, 0, 1, 0, 0]} t={[0, 0.72, 0.74, 0.8, 1]} dur={CD} />
           </circle>
           <rect x="408" y="16" width="176" height="168" rx="14" fill="#101010" stroke={W} strokeOpacity="0.13" />
@@ -365,11 +406,31 @@ export function CloudArt() {
             <g key={r.label}>
               <rect x="420" y={r.y} width="152" height="22" rx="7" fill={W} fillOpacity="0.04" stroke={W} strokeOpacity="0.1" />
               {i === 0 ? (
-                <path d={`M428 ${r.y + 11}a5 5 0 1 1 1.5 3.6M428 ${r.y + 15.5}v-4h4`} stroke={W} strokeOpacity="0.8" fill="none" strokeLinecap="round" strokeLinejoin="round">
-                  <animateTransform attributeName="transform" type="rotate" from={`0 433 ${r.y + 11}`} to={`360 433 ${r.y + 11}`} dur="3s" repeatCount="indefinite" />
+                <path
+                  d={`M428 ${r.y + 11}a5 5 0 1 1 1.5 3.6M428 ${r.y + 15.5}v-4h4`}
+                  stroke={W}
+                  strokeOpacity="0.8"
+                  fill="none"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <animateTransform
+                    attributeName="transform"
+                    type="rotate"
+                    from={`0 433 ${r.y + 11}`}
+                    to={`360 433 ${r.y + 11}`}
+                    dur="3s"
+                    repeatCount="indefinite"
+                  />
                 </path>
               ) : (
-                <path d={`M429 ${r.y + 10}h8v6.5h-8zM430.5 ${r.y + 10}v-2a2.5 2.5 0 0 1 5 0v2`} stroke={W} strokeOpacity="0.8" fill="none" strokeLinejoin="round" />
+                <path
+                  d={`M429 ${r.y + 10}h8v6.5h-8zM430.5 ${r.y + 10}v-2a2.5 2.5 0 0 1 5 0v2`}
+                  stroke={W}
+                  strokeOpacity="0.8"
+                  fill="none"
+                  strokeLinejoin="round"
+                />
               )}
               <text x="446" y={r.y + 14.5} fill={W} fillOpacity="0.8" fontSize="8.5" fontWeight="600">
                 {r.label}

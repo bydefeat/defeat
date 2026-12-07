@@ -27,7 +27,10 @@ export function ProductCard({ product: { slug, meta: m }, wide }: { product: Pro
       onPointerMove={spotlight}
       className={`group relative grid h-full gap-0 rounded-3xl bg-white/[0.03] p-2 text-base ring-white/10 transition-colors duration-500 focus-within:ring-white/40 hover:bg-white/[0.05] ${wide ? "md:grid-cols-[1.35fr_1fr]" : ""}`}
     >
-      <span aria-hidden className="dotfield pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+      <span
+        aria-hidden
+        className="dotfield pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+      />
       {m.cover && (
         <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(255_255_255/0.1),transparent_70%)] ring-1 ring-white/5">
           <img
@@ -66,7 +69,10 @@ export function ProductCard({ product: { slug, meta: m }, wide }: { product: Pro
         )}
         <div className="mt-auto flex items-end justify-between gap-4 pt-6">
           <Price amount={m.listPriceVnd} />
-          <span aria-hidden className="flex items-center gap-1.5 text-sm font-semibold text-white/70 transition-colors group-hover:text-white">
+          <span
+            aria-hidden
+            className="flex items-center gap-1.5 text-sm font-semibold text-white/70 transition-colors group-hover:text-white"
+          >
             {t("productsPage.detail")}
             <ArrowIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
           </span>

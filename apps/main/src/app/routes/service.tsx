@@ -47,7 +47,10 @@ export default function Service({ loaderData: { slug } }: Route.ComponentProps) 
     <>
       <main className="overflow-x-clip">
         <section className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-32 pb-16 sm:pt-40 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-20 -z-10 h-[36rem] bg-[radial-gradient(55%_50%_at_70%_40%,rgb(255_255_255/0.08),transparent_70%)]" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 -top-20 -z-10 h-[36rem] bg-[radial-gradient(55%_50%_at_70%_40%,rgb(255_255_255/0.08),transparent_70%)]"
+          />
           <div>
             <Breadcrumb>
               <BreadcrumbList className="text-white/45">
@@ -93,7 +96,10 @@ export default function Service({ loaderData: { slug } }: Route.ComponentProps) 
         <div className="mx-auto grid max-w-6xl gap-12 px-5 pt-8 pb-8 lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-16">
           <Prose className="max-w-3xl">
             {fallback && (
-              <Alert role="note" className="mb-10 flex items-center gap-3 rounded-2xl border-0 bg-white/[0.04] px-4 py-3 ring-1 ring-white/10">
+              <Alert
+                role="note"
+                className="mb-10 flex items-center gap-3 rounded-2xl border-0 bg-white/[0.04] px-4 py-3 ring-1 ring-white/10"
+              >
                 <span aria-hidden className="h-3 w-1 shrink-0 -skew-x-[14deg] bg-white" />
                 <AlertDescription className="text-white/65">{t("servicesPage.fallback")}</AlertDescription>
               </Alert>

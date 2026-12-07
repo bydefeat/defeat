@@ -38,7 +38,12 @@ export function pageMeta(site: Site, groups: Group[] | undefined, pathname: stri
   ];
 }
 
-const normalize = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
+const normalize = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase();
 
 function Nav({ groups, onNavigate }: { groups: Group[]; onNavigate?: () => void }) {
   const [query, setQuery] = useState("");

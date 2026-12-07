@@ -88,7 +88,7 @@ const SDF_SIZE = 384;
 const PHRASE = "DEFEAT.VN  ";
 
 const DIGITS = "0123456789";
-const GLYPHS = [...new Set([" ", ...DIGITS, "·", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ@.+#*<>[]=_-/|\\:"])];
+const GLYPHS = [...new Set([" ", ...DIGITS.split(""), "·", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ@.+#*<>[]=_-/|\\:".split("")])];
 
 const INTRO_END = CONFIG.SETTLE + CONFIG.OPEN + 1;
 const TIME_WRAP = 12 * 3600;
@@ -521,7 +521,11 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     uGridOffset: { value: new Vector2() },
     uAtlasN: { value: GLYPHS.length },
     uPhraseLen: { value: PHRASE.length },
-    uPhrase: { value: [...PHRASE].map((c) => GLYPHS.indexOf(c)).concat(Array(32 - PHRASE.length).fill(0)) },
+    uPhrase: {
+      value: PHRASE.split("")
+        .map((c) => GLYPHS.indexOf(c))
+        .concat(Array(32 - PHRASE.length).fill(0)),
+    },
     uStirR: { value: 0 },
     uRipSpeed: { value: 0 },
     uPts: { value: Array.from({ length: NPTS }, () => new Vector3()) },
@@ -569,10 +573,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     const { cellH, markPx } = markPixels(W, H, dpr, settings);
     const cellW = Math.max(4, Math.round(cellH * CELL_ASPECT));
     const halfCells = markPx / 2 / cellH;
-    const marginCells = Math.max(
-      0.5,
-      Math.round(((CONFIG.MARGIN * markPx) / cellH + 0.25 + halfCells) * 2) / 2 - halfCells,
-    );
+    const marginCells = Math.max(0.5, Math.round(((CONFIG.MARGIN * markPx) / cellH + 0.25 + halfCells) * 2) / 2 - halfCells);
     const oddRows = Math.round((halfCells + marginCells) * 2) % 2 === 1;
     let rows = Math.ceil(H / cellH);
     if ((rows % 2 === 0) !== oddRows) rows += 1;
@@ -629,8 +630,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     layout();
     const now = performance.now() / 1000;
     const dir =
-      DIR_SPEED * time +
-      DIR_WOBBLE * (0.7 * Math.sin(time * 0.043 + CONFIG.SEED) + 0.3 * Math.sin(time * 0.11 + CONFIG.SEED * 2.3));
+      DIR_SPEED * time + DIR_WOBBLE * (0.7 * Math.sin(time * 0.043 + CONFIG.SEED) + 0.3 * Math.sin(time * 0.11 + CONFIG.SEED * 2.3));
 
     lightU.uT.value = time;
     lightU.uDir.value = dir;
@@ -722,7 +722,17 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   return control;
 }
 
-export function LightGrid({ running = true, mark = true, edge, rise }: { running?: boolean; mark?: boolean; edge?: RefObject<HTMLElement | null>; rise?: RefObject<HTMLElement | null> }) {
+export function LightGrid({
+  running = true,
+  mark = true,
+  edge,
+  rise,
+}: {
+  running?: boolean;
+  mark?: boolean;
+  edge?: RefObject<HTMLElement | null>;
+  rise?: RefObject<HTMLElement | null>;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<ReturnType<typeof createScene>>(null);
 
@@ -736,7 +746,10 @@ export function LightGrid({ running = true, mark = true, edge, rise }: { running
   useEffect(() => scene?.setMark(mark), [scene, mark]);
   useEffect(() => scene?.setRunning(running), [scene, running]);
   useEffect(
-    () => scene?.setEdge(edge && (() => [edge.current?.getBoundingClientRect().bottom ?? null, rise?.current?.getBoundingClientRect().top ?? null])),
+    () =>
+      scene?.setEdge(
+        edge && (() => [edge.current?.getBoundingClientRect().bottom ?? null, rise?.current?.getBoundingClientRect().top ?? null]),
+      ),
     [scene, edge, rise],
   );
 

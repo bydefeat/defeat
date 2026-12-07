@@ -8,12 +8,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "~/components/link";
 import { Branded } from "~/components/brand-mark";
 import { TECH } from "~/config/tech";
-import {
-  LogoBadge,
-  MobileArt,
-  SoftwareArt,
-  WebArt,
-} from "~/features/hero/service-art";
+import { LogoBadge, MobileArt, SoftwareArt, WebArt } from "~/features/hero/service-art";
 
 const ROWS = [TECH.slice(0, 10), TECH.slice(10)];
 
@@ -52,15 +47,7 @@ function Reveal({
   );
 }
 
-function Words({
-  text,
-  ready,
-  delay,
-}: {
-  text: string;
-  ready: boolean;
-  delay: number;
-}) {
+function Words({ text, ready, delay }: { text: string; ready: boolean; delay: number }) {
   return text.split(" ").map((w, i) => (
     <span key={i}>
       {i > 0 && " "}
@@ -95,8 +82,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[60rem] bg-[radial-gradient(140%_45%_at_50%_30%,rgb(0_0_0/0.85),rgb(0_0_0/0.5)_60%,transparent_85%)] sm:bg-[radial-gradient(70%_42%_at_50%_34%,rgb(0_0_0/0.82),rgb(0_0_0/0.4)_55%,transparent_80%)]"
       />
       <h1 className="max-w-5xl text-[1.75rem] leading-[1.18] sm:leading-[1.12] font-semibold tracking-tight text-balance text-white [text-shadow:0_0_40px_rgb(255_255_255/0.45),0_0_12px_rgb(255_255_255/0.3)] sm:text-5xl lg:text-6xl">
-        <Words text={t("hero.titleTop")} ready={ready} delay={80} />{" "}
-        <br className="hidden sm:inline" />
+        <Words text={t("hero.titleTop")} ready={ready} delay={80} /> <br className="hidden sm:inline" />
         <Words text={t("hero.titleBefore")} ready={ready} delay={260} />{" "}
         <span
           className={`mx-1 inline-block size-[1.2em] -translate-y-[0.06em] align-middle drop-shadow-[0_12px_22px_rgb(255_255_255/0.22)] transition-[opacity,rotate,scale,filter] duration-1400 ${EASE} ${ready ? "blur-none" : "rotate-[-60deg] scale-40 opacity-0 blur-md"}`}
@@ -113,12 +99,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
         </p>
       </Reveal>
 
-      <Reveal
-        ready={ready}
-        delay={680}
-        variant="blur"
-        className="mt-9 flex flex-wrap justify-center gap-3"
-      >
+      <Reveal ready={ready} delay={680} variant="blur" className="mt-9 flex flex-wrap justify-center gap-3">
         <Button asChild variant="brand" size="pill">
           <Link to="/contact">{t("cta.quote")}</Link>
         </Button>
@@ -142,11 +123,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
               className={`flex w-max motion-reduce:animate-none ${r ? "animate-[marquee_50s_linear_infinite_reverse]" : "animate-[marquee_50s_linear_infinite]"} hover:[animation-play-state:paused]`}
             >
               {[...row, ...row].map(([slug, name, color], i) => (
-                <li
-                  key={i}
-                  aria-hidden={i >= row.length}
-                  className="shrink-0 pr-12"
-                >
+                <li key={i} aria-hidden={i >= row.length} className="shrink-0 pr-12">
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <img
@@ -178,8 +155,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
             className={`beam group relative h-full gap-0 overflow-visible rounded-3xl bg-white/[0.03] p-2 ring-white/10 backdrop-blur-xl ${EASE} hover:bg-white/[0.05] hover:shadow-[0_0_60px_-12px_rgb(255_255_255/0.3)] ${ready ? "blur-none" : HIDDEN.tilt}`}
             style={{
               animationDelay: `${-i * 2.3}s`,
-              transitionProperty:
-                "opacity,translate,transform,filter,background-color,box-shadow",
+              transitionProperty: "opacity,translate,transform,filter,background-color,box-shadow",
               transitionDuration: "1200ms,1200ms,1200ms,1200ms,500ms,500ms",
               transitionDelay: ready
                 ? Array(4)
@@ -197,12 +173,8 @@ export function Hero({ ready = true }: { ready?: boolean }) {
               <Art />
             </div>
             <CardContent className="px-3 pt-4 pb-3">
-              <h2 className="text-base font-semibold text-white">
-                {t(`services.${key}.title`)}
-              </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-white/65">
-                {t(`services.${key}.desc`)}
-              </p>
+              <h2 className="text-base font-semibold text-white">{t(`services.${key}.title`)}</h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-white/65">{t(`services.${key}.desc`)}</p>
             </CardContent>
           </Card>
         ))}

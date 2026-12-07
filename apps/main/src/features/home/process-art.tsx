@@ -24,7 +24,14 @@ function Tick({ x, y, at, dur }: { x: number; y: number; at: number; dur: number
       <g opacity="0">
         <A attr="opacity" v={[0, 0, 1, 1, 0]} t={[0, at, at + 0.04, 0.94, 1]} dur={dur} />
         <circle cx={x} cy={y} r="4.5" fill={W} />
-        <path d={`M${x - 2} ${y}l1.4 1.4 2.6-2.8`} stroke="#000" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d={`M${x - 2} ${y}l1.4 1.4 2.6-2.8`}
+          stroke="#000"
+          strokeWidth="1.2"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </g>
     </g>
   );
@@ -51,7 +58,15 @@ function Wireframe() {
         <A attr="stroke-dashoffset" v={[150, 150, 0, 0, 150]} t={[0, 0.15, 0.5, 0.9, 1]} dur={6} />
       </path>
       <g>
-        <animateMotion path={ring} dur="6s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;.15;.5;1" calcMode="spline" keySplines={`0 0 1 1;${SPLINE};0 0 1 1`} />
+        <animateMotion
+          path={ring}
+          dur="6s"
+          repeatCount="indefinite"
+          keyPoints="0;0;1;1"
+          keyTimes="0;.15;.5;1"
+          calcMode="spline"
+          keySplines={`0 0 1 1;${SPLINE};0 0 1 1`}
+        />
         <path d={CURSOR} fill={W} stroke="#000" strokeWidth="0.8" />
       </g>
       {[
@@ -179,14 +194,37 @@ function Interface({ id }: { id: string }) {
 }
 
 const CODE: [string, number][][] = [
-  [["import ", 1], ["{ serve } ", 0.75], ["from ", 1], ['"@defeat/api"', 0.45]],
+  [
+    ["import ", 1],
+    ["{ serve } ", 0.75],
+    ["from ", 1],
+    ['"@defeat/api"', 0.45],
+  ],
   [],
-  [["export async function ", 1], ["GET", 0.8], ["() {", 0.6]],
-  [["  const ", 1], ["orders = ", 0.75], ["await ", 1], ["db.orders()", 0.6]],
-  [["  return ", 1], ["Response.json", 0.75], ["(orders)", 0.6]],
+  [
+    ["export async function ", 1],
+    ["GET", 0.8],
+    ["() {", 0.6],
+  ],
+  [
+    ["  const ", 1],
+    ["orders = ", 0.75],
+    ["await ", 1],
+    ["db.orders()", 0.6],
+  ],
+  [
+    ["  return ", 1],
+    ["Response.json", 0.75],
+    ["(orders)", 0.6],
+  ],
   [["}", 0.6]],
   [],
-  [["test", 0.8], ["(", 0.6], ['"GET /orders"', 0.45], [", ok)", 0.6]],
+  [
+    ["test", 0.8],
+    ["(", 0.6],
+    ['"GET /orders"', 0.45],
+    [", ok)", 0.6],
+  ],
 ];
 const CD = 7;
 
@@ -208,7 +246,14 @@ function Editor({ id }: { id: string }) {
       <rect x="152" y="78" width="232" height="0.8" fill={W} fillOpacity="0.1" />
       <clipPath id={`type${id}`}>
         <rect x="152" y="80" width="232" height="0">
-          <animate attributeName="height" values="0;12;12;23;34;45;56;67;78;90;90" keyTimes="0;.06;.12;.2;.28;.36;.44;.52;.6;.68;1" dur={`${CD}s`} calcMode="discrete" repeatCount="indefinite" />
+          <animate
+            attributeName="height"
+            values="0;12;12;23;34;45;56;67;78;90;90"
+            keyTimes="0;.06;.12;.2;.28;.36;.44;.52;.6;.68;1"
+            dur={`${CD}s`}
+            calcMode="discrete"
+            repeatCount="indefinite"
+          />
         </rect>
       </clipPath>
       {CODE.map((_, i) => (
@@ -228,7 +273,14 @@ function Editor({ id }: { id: string }) {
         ))}
       </g>
       <rect x="174" y="83" width="1.4" height="9" fill={W}>
-        <animate attributeName="y" values="83;83;94;105;116;127;138;149;160;160" keyTimes="0;.06;.12;.2;.28;.36;.44;.52;.6;1" dur={`${CD}s`} calcMode="discrete" repeatCount="indefinite" />
+        <animate
+          attributeName="y"
+          values="83;83;94;105;116;127;138;149;160;160"
+          keyTimes="0;.06;.12;.2;.28;.36;.44;.52;.6;1"
+          dur={`${CD}s`}
+          calcMode="discrete"
+          repeatCount="indefinite"
+        />
         <animate attributeName="opacity" values="1;0" dur="0.8s" calcMode="discrete" repeatCount="indefinite" />
       </rect>
       <rect x="152" y="172" width="232" height="0.8" fill={W} fillOpacity="0.1" />
@@ -305,14 +357,26 @@ function Monitor({ id }: { id: string }) {
       </text>
       {Array.from({ length: 30 }, (_, i) => (
         <rect key={i} x={36 + i * 6.4} y="186" width="4" height="16" rx="1.5" fill={W} fillOpacity="0.75">
-          {i % 7 === 3 && <animate attributeName="fill-opacity" values=".75;.2;.75" dur="2.2s" begin={`${i * 0.1}s`} repeatCount="indefinite" />}
+          {i % 7 === 3 && (
+            <animate attributeName="fill-opacity" values=".75;.2;.75" dur="2.2s" begin={`${i * 0.1}s`} repeatCount="indefinite" />
+          )}
         </rect>
       ))}
       <rect x="36" y="210" width="186" height="0.8" fill={W} fillOpacity="0.08" />
       <g>
         <rect x="262" y="176" width="124" height="48" rx="11" fill="#121212" stroke={W} strokeOpacity="0.35" />
         <circle cx="284" cy="200" r="10" fill="none" stroke={W} strokeOpacity="0.15" strokeWidth="2.5" />
-        <circle cx="284" cy="200" r="10" fill="none" stroke={W} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="63" transform="rotate(-90 284 200)">
+        <circle
+          cx="284"
+          cy="200"
+          r="10"
+          fill="none"
+          stroke={W}
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray="63"
+          transform="rotate(-90 284 200)"
+        >
           <A attr="stroke-dashoffset" v={[63, 0, 0, 63]} t={[0, 0.6, 0.95, 1]} dur={4} />
         </circle>
         <text x="300" y="196" fontSize="7" fontWeight="700" fill={W}>

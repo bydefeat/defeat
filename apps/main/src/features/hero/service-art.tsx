@@ -14,7 +14,14 @@ export function A({ attr, v, t, dur, discrete }: Anim) {
       dur={`${dur}s`}
       repeatCount="indefinite"
       calcMode={discrete ? "discrete" : "spline"}
-      keySplines={discrete ? undefined : t.slice(1).map(() => SPLINE).join(";")}
+      keySplines={
+        discrete
+          ? undefined
+          : t
+              .slice(1)
+              .map(() => SPLINE)
+              .join(";")
+      }
     />
   );
 }
@@ -29,7 +36,10 @@ export function Move({ v, t, dur, type = "translate" }: { v: string[]; t: number
       dur={`${dur}s`}
       repeatCount="indefinite"
       calcMode="spline"
-      keySplines={t.slice(1).map(() => SPLINE).join(";")}
+      keySplines={t
+        .slice(1)
+        .map(() => SPLINE)
+        .join(";")}
     />
   );
 }
@@ -44,7 +54,15 @@ export function Mark({ x, y, size, ...props }: { x: number; y: number; size: num
   );
 }
 
-export function Art({ freezeAt, viewBox = "0 0 300 192", children }: { freezeAt: number; viewBox?: string; children: (id: string) => ReactNode }) {
+export function Art({
+  freezeAt,
+  viewBox = "0 0 300 192",
+  children,
+}: {
+  freezeAt: number;
+  viewBox?: string;
+  children: (id: string) => ReactNode;
+}) {
   const ref = useRef<SVGSVGElement>(null);
   const id = useId().replace(/:/g, "");
   useEffect(() => {
@@ -99,15 +117,37 @@ export function SoftwareArt() {
           {[0, 1].map((i) => (
             <circle key={i} cx={HUB.x} cy={HUB.y} r="28" stroke="#fff" strokeWidth="1">
               <animate attributeName="r" values="28;58" dur={`${SD / 2}s`} begin={`${i * (SD / 4)}s`} repeatCount="indefinite" />
-              <animate attributeName="stroke-opacity" values=".45;0" dur={`${SD / 2}s`} begin={`${i * (SD / 4)}s`} repeatCount="indefinite" />
+              <animate
+                attributeName="stroke-opacity"
+                values=".45;0"
+                dur={`${SD / 2}s`}
+                begin={`${i * (SD / 4)}s`}
+                repeatCount="indefinite"
+              />
             </circle>
           ))}
           {[
             { r: 40, dur: 24, dash: "1 7", o: 0.3 },
             { r: 47, dur: 36, dash: "18 10 2 10", o: 0.16 },
           ].map((o, i) => (
-            <circle key={o.r} cx={HUB.x} cy={HUB.y} r={o.r} stroke="#fff" strokeOpacity={o.o} strokeDasharray={o.dash} strokeLinecap="round">
-              <animateTransform attributeName="transform" type="rotate" from={`${i ? 360 : 0} ${HUB.x} ${HUB.y}`} to={`${i ? 0 : 360} ${HUB.x} ${HUB.y}`} dur={`${o.dur}s`} repeatCount="indefinite" />
+            <circle
+              key={o.r}
+              cx={HUB.x}
+              cy={HUB.y}
+              r={o.r}
+              stroke="#fff"
+              strokeOpacity={o.o}
+              strokeDasharray={o.dash}
+              strokeLinecap="round"
+            >
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from={`${i ? 360 : 0} ${HUB.x} ${HUB.y}`}
+                to={`${i ? 0 : 360} ${HUB.x} ${HUB.y}`}
+                dur={`${o.dur}s`}
+                repeatCount="indefinite"
+              />
             </circle>
           ))}
           {NODES.map((n, i) => {
@@ -122,21 +162,93 @@ export function SoftwareArt() {
                   <animate attributeName="stroke-dashoffset" values="0;-16" dur="0.8s" repeatCount="indefinite" />
                 </path>
                 <circle r="2.8" fill="#fff" filter={`url(#glow${id})`} opacity="0">
-                  <animateMotion dur={`${SD}s`} begin={`${start}s`} repeatCount="indefinite" path={down} keyPoints="0;1;1" keyTimes={`0;${arrive};1`} calcMode="spline" keySplines={`${SPLINE};0 0 1 1`} />
-                  <animate attributeName="opacity" values="0;1;1;0;0" keyTimes={`0;.04;${arrive - 0.04};${arrive};1`} dur={`${SD}s`} begin={`${start}s`} repeatCount="indefinite" />
+                  <animateMotion
+                    dur={`${SD}s`}
+                    begin={`${start}s`}
+                    repeatCount="indefinite"
+                    path={down}
+                    keyPoints="0;1;1"
+                    keyTimes={`0;${arrive};1`}
+                    calcMode="spline"
+                    keySplines={`${SPLINE};0 0 1 1`}
+                  />
+                  <animate
+                    attributeName="opacity"
+                    values="0;1;1;0;0"
+                    keyTimes={`0;.04;${arrive - 0.04};${arrive};1`}
+                    dur={`${SD}s`}
+                    begin={`${start}s`}
+                    repeatCount="indefinite"
+                  />
                 </circle>
                 <circle r="1.8" fill="#fff" opacity="0">
-                  <animateMotion dur={`${SD}s`} begin={`${start}s`} repeatCount="indefinite" path={up} keyPoints="0;0;1;1" keyTimes="0;.55;.92;1" calcMode="spline" keySplines={`0 0 1 1;${SPLINE};0 0 1 1`} />
-                  <animate attributeName="opacity" values="0;0;.7;.7;0;0" keyTimes="0;.55;.58;.88;.92;1" dur={`${SD}s`} begin={`${start}s`} repeatCount="indefinite" />
+                  <animateMotion
+                    dur={`${SD}s`}
+                    begin={`${start}s`}
+                    repeatCount="indefinite"
+                    path={up}
+                    keyPoints="0;0;1;1"
+                    keyTimes="0;.55;.92;1"
+                    calcMode="spline"
+                    keySplines={`0 0 1 1;${SPLINE};0 0 1 1`}
+                  />
+                  <animate
+                    attributeName="opacity"
+                    values="0;0;.7;.7;0;0"
+                    keyTimes="0;.55;.58;.88;.92;1"
+                    dur={`${SD}s`}
+                    begin={`${start}s`}
+                    repeatCount="indefinite"
+                  />
                 </circle>
-                <rect x={n.x - 28} y={n.y - 15} width="56" height="30" rx="9" fill="rgb(255 255 255 / 0.05)" stroke="#fff" strokeOpacity="0.16">
-                  <animate attributeName="stroke-opacity" values=".16;.16;.95;.16;.16" keyTimes={`0;${arrive - 0.02};${arrive + 0.02};${arrive + 0.2};1`} dur={`${SD}s`} begin={`${start}s`} repeatCount="indefinite" />
-                  <animate attributeName="fill-opacity" values="1;1;3;1;1" keyTimes={`0;${arrive - 0.02};${arrive + 0.02};${arrive + 0.2};1`} dur={`${SD}s`} begin={`${start}s`} repeatCount="indefinite" />
+                <rect
+                  x={n.x - 28}
+                  y={n.y - 15}
+                  width="56"
+                  height="30"
+                  rx="9"
+                  fill="rgb(255 255 255 / 0.05)"
+                  stroke="#fff"
+                  strokeOpacity="0.16"
+                >
+                  <animate
+                    attributeName="stroke-opacity"
+                    values=".16;.16;.95;.16;.16"
+                    keyTimes={`0;${arrive - 0.02};${arrive + 0.02};${arrive + 0.2};1`}
+                    dur={`${SD}s`}
+                    begin={`${start}s`}
+                    repeatCount="indefinite"
+                  />
+                  <animate
+                    attributeName="fill-opacity"
+                    values="1;1;3;1;1"
+                    keyTimes={`0;${arrive - 0.02};${arrive + 0.02};${arrive + 0.2};1`}
+                    dur={`${SD}s`}
+                    begin={`${start}s`}
+                    repeatCount="indefinite"
+                  />
                 </rect>
                 <circle cx={n.x - 17} cy={n.y} r="2" fill="#fff" fillOpacity="0.35">
-                  <animate attributeName="fill-opacity" values=".35;.35;1;.35;.35" keyTimes={`0;${arrive};${arrive + 0.04};${arrive + 0.3};1`} dur={`${SD}s`} begin={`${start}s`} repeatCount="indefinite" />
+                  <animate
+                    attributeName="fill-opacity"
+                    values=".35;.35;1;.35;.35"
+                    keyTimes={`0;${arrive};${arrive + 0.04};${arrive + 0.3};1`}
+                    dur={`${SD}s`}
+                    begin={`${start}s`}
+                    repeatCount="indefinite"
+                  />
                 </circle>
-                <text x={n.x + 5} y={n.y + 3.8} textAnchor="middle" fill="#fff" fillOpacity="0.9" fontSize="10.5" fontWeight="600" letterSpacing="0.5" filter={`url(#glow${id})`}>
+                <text
+                  x={n.x + 5}
+                  y={n.y + 3.8}
+                  textAnchor="middle"
+                  fill="#fff"
+                  fillOpacity="0.9"
+                  fontSize="10.5"
+                  fontWeight="600"
+                  letterSpacing="0.5"
+                  filter={`url(#glow${id})`}
+                >
                   {n.label}
                 </text>
               </g>
@@ -172,7 +284,13 @@ export function WebArt() {
             <circle key={cx} cx={cx} cy="34" r="2.6" fill="#fff" fillOpacity="0.25" />
           ))}
           <rect x="70" y="28" width="150" height="12" rx="6" fill="#fff" fillOpacity="0.06" stroke="#fff" strokeOpacity="0.08" />
-          <path d="M78.5 33.2v-1.3a1.6 1.6 0 0 1 3.2 0v1.3M77.6 33.2h5v3.6h-5z" stroke="#fff" strokeOpacity="0.6" strokeWidth="0.8" strokeLinejoin="round" />
+          <path
+            d="M78.5 33.2v-1.3a1.6 1.6 0 0 1 3.2 0v1.3M77.6 33.2h5v3.6h-5z"
+            stroke="#fff"
+            strokeOpacity="0.6"
+            strokeWidth="0.8"
+            strokeLinejoin="round"
+          />
           <clipPath id={`type${id}`}>
             <rect x="87" y="28" height="12" width="0">
               <A attr="width" v={TYPE_W} t={TYPE_T} dur={WD} discrete />
@@ -204,7 +322,15 @@ export function WebArt() {
             <g>
               <Move v={["0 10", "0 10", "0 0", "0 0"]} t={[0, 0.22, 0.36, 1]} dur={WD} />
               <rect x="34" y="72" width="232" height="50" rx="9" fill={`url(#panel${id})`} stroke="#fff" strokeOpacity="0.12" />
-              <path d="M46 87H150" stroke="#fff" strokeOpacity="0.9" strokeWidth="4" strokeLinecap="round" strokeDasharray="104" filter={`url(#glow${id})`}>
+              <path
+                d="M46 87H150"
+                stroke="#fff"
+                strokeOpacity="0.9"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeDasharray="104"
+                filter={`url(#glow${id})`}
+              >
                 <A attr="stroke-dashoffset" v={[104, 104, 0, 0]} t={[0, 0.28, 0.42, 1]} dur={WD} />
               </path>
               <path d="M46 97H120" stroke="#fff" strokeOpacity="0.4" strokeWidth="3" strokeLinecap="round" strokeDasharray="74">
@@ -231,7 +357,15 @@ export function WebArt() {
                 </g>
               );
             })}
-            <path d="M41 172l10-8 10 4 12-13 11 5 15-12" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="80" filter={`url(#glow${id})`}>
+            <path
+              d="M41 172l10-8 10 4 12-13 11 5 15-12"
+              stroke="#fff"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="80"
+              filter={`url(#glow${id})`}
+            >
               <A attr="stroke-dashoffset" v={[80, 80, 0, 0]} t={[0, 0.48, 0.64, 1]} dur={WD} />
             </path>
             <circle cx="99" cy="148" r="2.2" fill="#fff" opacity="0" filter={`url(#glow${id})`}>
@@ -249,10 +383,27 @@ export function WebArt() {
             <circle cx="230" cy="158" r="12" stroke="#fff" strokeOpacity="0.12" strokeWidth="3" opacity="0">
               <A attr="opacity" v={[0, 0, 1, 1]} t={[0, 0.44, 0.56, 1]} dur={WD} />
             </circle>
-            <circle cx="230" cy="158" r="12" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeDasharray="75.4" transform="rotate(-90 230 158)" filter={`url(#glow${id})`}>
+            <circle
+              cx="230"
+              cy="158"
+              r="12"
+              stroke="#fff"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeDasharray="75.4"
+              transform="rotate(-90 230 158)"
+              filter={`url(#glow${id})`}
+            >
               <A attr="stroke-dashoffset" v={[75.4, 75.4, 0, 0]} t={[0, 0.52, 0.7, 1]} dur={WD} />
             </circle>
-            <path d="M225 158l3.5 3.5 6.5-7" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="16">
+            <path
+              d="M225 158l3.5 3.5 6.5-7"
+              stroke="#fff"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="16"
+            >
               <A attr="stroke-dashoffset" v={[16, 16, 0, 0]} t={[0, 0.68, 0.74, 1]} dur={WD} />
             </path>
 
@@ -264,7 +415,14 @@ export function WebArt() {
               <Move v={["238 176", "238 176", "61 108", "61 108"]} t={[0, 0.5, 0.72, 1]} dur={WD} />
               <g>
                 <Move type="scale" v={["1", "1", "0.8", "1", "1"]} t={[0, 0.72, 0.745, 0.78, 1]} dur={WD} />
-                <path d="M0 0v13l3.4-3.1 2.6 5.6 2.3-1-2.5-5.4h4.8z" fill="#fff" stroke="#000" strokeWidth="0.8" strokeLinejoin="round" filter={`url(#glow${id})`} />
+                <path
+                  d="M0 0v13l3.4-3.1 2.6 5.6 2.3-1-2.5-5.4h4.8z"
+                  fill="#fff"
+                  stroke="#000"
+                  strokeWidth="0.8"
+                  strokeLinejoin="round"
+                  filter={`url(#glow${id})`}
+                />
               </g>
             </g>
           </g>
@@ -289,7 +447,16 @@ function Chip({ x, y, w, d, label, delay, id }: { x: number; y: number; w: numbe
   return (
     <g transform={`translate(${x} ${y})`}>
       <g>
-        <animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" dur="4s" begin={`${delay}s`} repeatCount="indefinite" calcMode="spline" keySplines={`${SPLINE};${SPLINE}`} />
+        <animateTransform
+          attributeName="transform"
+          type="translate"
+          values="0 0;0 -5;0 0"
+          dur="4s"
+          begin={`${delay}s`}
+          repeatCount="indefinite"
+          calcMode="spline"
+          keySplines={`${SPLINE};${SPLINE}`}
+        />
         <rect width={w} height="26" rx="13" fill="#0c0c0c" fillOpacity="0.92" stroke="#fff" strokeOpacity="0.2" />
         <g transform="translate(10 6.5) scale(0.54)" fill="#fff" filter={`url(#glow${id})`}>
           <path d={d} />
@@ -307,11 +474,34 @@ export function MobileArt() {
     <Art freezeAt={MD * 0.7}>
       {(id) => (
         <>
-          <path id={`sync${id}`} d="M58 100C58 72 74 56 95 52M253 100C253 72 229 56 205 52" stroke="#fff" strokeOpacity="0.14" strokeDasharray="2 5" strokeLinecap="round" />
+          <path
+            id={`sync${id}`}
+            d="M58 100C58 72 74 56 95 52M253 100C253 72 229 56 205 52"
+            stroke="#fff"
+            strokeOpacity="0.14"
+            strokeDasharray="2 5"
+            strokeLinecap="round"
+          />
           {["M58 100C58 72 74 56 95 52", "M205 52C229 56 253 72 253 100"].map((p, i) => (
             <circle key={p} r="2.2" fill="#fff" filter={`url(#glow${id})`}>
-              <animateMotion dur="3s" begin={`${i * 1.5}s`} repeatCount="indefinite" path={p} calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines={SPLINE} />
-              <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.15;.8;1" dur="3s" begin={`${i * 1.5}s`} repeatCount="indefinite" />
+              <animateMotion
+                dur="3s"
+                begin={`${i * 1.5}s`}
+                repeatCount="indefinite"
+                path={p}
+                calcMode="spline"
+                keyPoints="0;1"
+                keyTimes="0;1"
+                keySplines={SPLINE}
+              />
+              <animate
+                attributeName="opacity"
+                values="0;1;1;0"
+                keyTimes="0;.15;.8;1"
+                dur="3s"
+                begin={`${i * 1.5}s`}
+                repeatCount="indefinite"
+              />
             </circle>
           ))}
 
@@ -326,7 +516,15 @@ export function MobileArt() {
             <A attr="opacity" v={[1, 1, 1, 0, 0, 1, 1]} t={[0, 0.47, 0.49, 0.55, 0.86, 0.93, 1]} dur={MD} />
             {GRID.map(({ x, y }, i) => (
               <rect key={i} x={x} y={y} width="20" height="20" rx="6" fill="#fff" fillOpacity={x === TAP.x && y === TAP.y ? 0.55 : 0.14}>
-                {!(x === TAP.x && y === TAP.y) && <animate attributeName="fill-opacity" values=".14;.3;.14" dur="3s" begin={`${(i % 3) * 0.4 + Math.floor(i / 3) * 0.3}s`} repeatCount="indefinite" />}
+                {!(x === TAP.x && y === TAP.y) && (
+                  <animate
+                    attributeName="fill-opacity"
+                    values=".14;.3;.14"
+                    dur="3s"
+                    begin={`${(i % 3) * 0.4 + Math.floor(i / 3) * 0.3}s`}
+                    repeatCount="indefinite"
+                  />
+                )}
               </rect>
             ))}
             <Mark x={TAP.x + 4} y={TAP.y + 4.5} size={12} fill="#000" />
@@ -360,7 +558,15 @@ export function MobileArt() {
             <circle cx="186" cy="46" r="4.5" fill="#fff" fillOpacity="0.2" />
             <rect x="108" y="58" width="84" height="46" rx="9" fill={`url(#panel${id})`} stroke="#fff" strokeOpacity="0.12" />
             <path d="M116 68h26" stroke="#fff" strokeOpacity="0.45" strokeWidth="2" strokeLinecap="round" />
-            <path d="M116 96l12-9 10 4 12-12 12 6 22-13" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="90" filter={`url(#glow${id})`}>
+            <path
+              d="M116 96l12-9 10 4 12-12 12 6 22-13"
+              stroke="#fff"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray="90"
+              filter={`url(#glow${id})`}
+            >
               <A attr="stroke-dashoffset" v={[90, 90, 0, 0]} t={[0, 0.58, 0.72, 1]} dur={MD} />
             </path>
             {[0, 1, 2].map((i) => {
@@ -427,17 +633,61 @@ export function LogoBadge({ className }: { className?: string }) {
       </defs>
       <g clipPath={`url(#clip${id})`}>
         <rect {...tile} fill={`url(#base${id})`} />
-        <ellipse cx="23.6153" cy="28.3954" {...streak} transform="rotate(-46.1477 23.6153 28.3954)" fill="#fff" opacity="0.32" filter={`url(#blur${id})`} />
-        <ellipse cx="58.7325" cy="62.3175" {...streak} transform="rotate(-46.1477 58.7325 62.3175)" fill="#fff" opacity="0.2" filter={`url(#blur${id})`} />
+        <ellipse
+          cx="23.6153"
+          cy="28.3954"
+          {...streak}
+          transform="rotate(-46.1477 23.6153 28.3954)"
+          fill="#fff"
+          opacity="0.32"
+          filter={`url(#blur${id})`}
+        />
+        <ellipse
+          cx="58.7325"
+          cy="62.3175"
+          {...streak}
+          transform="rotate(-46.1477 58.7325 62.3175)"
+          fill="#fff"
+          opacity="0.2"
+          filter={`url(#blur${id})`}
+        />
         <g>
-          <animateTransform attributeName="transform" type="translate" values="-80 -80;-80 -80;80 80" keyTimes="0;.6;1" dur="5s" repeatCount="indefinite" calcMode="spline" keySplines={`0 0 1 1;${SPLINE}`} />
-          <ellipse cx="40" cy="40" rx="54" ry="5" transform="rotate(-46.1477 40 40)" fill="#fff" opacity="0.35" filter={`url(#blur${id})`} />
+          <animateTransform
+            attributeName="transform"
+            type="translate"
+            values="-80 -80;-80 -80;80 80"
+            keyTimes="0;.6;1"
+            dur="5s"
+            repeatCount="indefinite"
+            calcMode="spline"
+            keySplines={`0 0 1 1;${SPLINE}`}
+          />
+          <ellipse
+            cx="40"
+            cy="40"
+            rx="54"
+            ry="5"
+            transform="rotate(-46.1477 40 40)"
+            fill="#fff"
+            opacity="0.35"
+            filter={`url(#blur${id})`}
+          />
         </g>
         <g transform="rotate(-11 40 40)">
           <Mark x={22} y={24.05} size={36} fill={`url(#mark${id})`} />
         </g>
       </g>
-      <rect x="1.17244" y="13.7659" width="66" height="66" rx="17" transform="rotate(-11 1.17244 13.7659)" stroke="#fff" strokeOpacity="0.22" strokeWidth="1.5" />
+      <rect
+        x="1.17244"
+        y="13.7659"
+        width="66"
+        height="66"
+        rx="17"
+        transform="rotate(-11 1.17244 13.7659)"
+        stroke="#fff"
+        strokeOpacity="0.22"
+        strokeWidth="1.5"
+      />
     </svg>
   );
 }

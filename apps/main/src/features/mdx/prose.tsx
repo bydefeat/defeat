@@ -28,12 +28,19 @@ const LINK =
 
 export const mdxComponents: MDXComponents = {
   h2: ({ children }) => (
-    <h2 id={slugify(text(children))} data-toc className="mt-20 scroll-mt-28 text-3xl font-semibold tracking-tight text-balance text-white first:mt-0 sm:text-4xl">
+    <h2
+      id={slugify(text(children))}
+      data-toc
+      className="mt-20 scroll-mt-28 text-3xl font-semibold tracking-tight text-balance text-white first:mt-0 sm:text-4xl"
+    >
       {children}
     </h2>
   ),
   h3: ({ children }) => (
-    <h3 id={slugify(text(children))} className="mt-10 flex scroll-mt-28 items-center gap-2.5 text-xl font-semibold tracking-tight text-white">
+    <h3
+      id={slugify(text(children))}
+      className="mt-10 flex scroll-mt-28 items-center gap-2.5 text-xl font-semibold tracking-tight text-white"
+    >
       <span aria-hidden className="h-4 w-1 -skew-x-[14deg] bg-white" />
       {children}
     </h3>

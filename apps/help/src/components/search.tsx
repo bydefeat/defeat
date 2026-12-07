@@ -1,89 +1,139 @@
-import { useId, useState } from "react";
+import { Badge } from "@defeat/ui/components/badge";
+import { Button } from "@defeat/ui/components/button";
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@defeat/ui/components/command";
+import { Kbd, KbdGroup } from "@defeat/ui/components/kbd";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { SearchIcon } from "~/components/icons";
-import { type Entry, FOCUS, groupTitle, search } from "~/lib/help";
+import type { Article, Space } from "~/lib/help";
+import { search } from "~/lib/search";
 
-/** Combobox over page titles/descriptions (WAI-ARIA combobox with listbox popup). */
-export function Search({ pages, large, onNavigate }: { pages: Entry[]; large?: boolean; onNavigate?: () => void }) {
-  const id = useId();
+const OpenSearch = createContext<(scope?: Space) => void>(() => {});
+
+export function SearchProvider({ spaces, children }: { spaces: Space[]; children: React.ReactNode }) {
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const hits = search(pages, query).slice(0, 8);
-  const shown = open && query.trim() !== "";
+  const [scope, setScope] = useState<Space>();
+  const [query, setQuery] = useState("");
 
-  const go = (p: Entry) => {
-    setQuery("");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setScope(undefined);
+        setOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const pool = scope ? scope.articles : spaces.flatMap((s) => s.articles);
+  const hits = query.trim() ? search(pool, query).slice(0, 40) : scope ? pool.slice(0, 10) : pool.filter((a) => a.popular);
+  const groups = new Map<Space, Article[]>();
+  for (const a of hits) groups.set(a.space, [...(groups.get(a.space) ?? []), a]);
+
+  const go = (a: Article) => {
     setOpen(false);
-    onNavigate?.();
-    navigate("/" + p.slug);
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      setOpen(true);
-      if (hits.length) setActive((i) => (i + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % hits.length);
-    } else if (e.key === "Enter" && shown && hits[active]) {
-      e.preventDefault();
-      go(hits[active]);
-    } else if (e.key === "Escape") {
-      if (shown) e.preventDefault();
-      setOpen(false);
-    }
+    setQuery("");
+    void navigate("/" + a.slug);
   };
 
   return (
-    <div className="relative">
-      <SearchIcon className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-white/40 ${large ? "left-5 size-5" : "left-3 size-4"}`} />
-      <input
-        type="search"
-        role="combobox"
-        aria-label="Tìm bài viết"
-        aria-expanded={shown}
-        aria-controls={`${id}-list`}
-        aria-autocomplete="list"
-        aria-activedescendant={shown && hits[active] ? `${id}-${active}` : undefined}
-        autoComplete="off"
-        placeholder={large ? "Tìm bài viết, ví dụ: thanh toán" : "Tìm bài viết"}
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setActive(0);
-          setOpen(true);
-        }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={onKeyDown}
-        className={`${FOCUS} w-full rounded-full bg-white/[0.04] text-white ring-1 ring-white/12 transition-colors placeholder:text-white/40 hover:bg-white/[0.06] motion-reduce:transition-none ${large ? "h-14 pr-5 pl-13 text-base" : "h-10 pr-3 pl-9 text-sm"}`}
-      />
-      {shown && (
-        <div className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-2xl bg-[#0b0b0b]/95 p-1.5 text-left shadow-2xl ring-1 ring-white/12 backdrop-blur-xl">
-          <ul id={`${id}-list`} role="listbox" aria-label="Kết quả tìm kiếm">
-            {hits.map((p, i) => (
-              <li
-                key={p.slug}
-                id={`${id}-${i}`}
-                role="option"
-                aria-selected={i === active}
-                onMouseDown={(e) => e.preventDefault()}
-                onMouseMove={() => setActive(i)}
-                onClick={() => go(p)}
-                className={`cursor-pointer rounded-xl px-3 py-2.5 ${i === active ? "bg-white/[0.08]" : ""}`}
-              >
-                <span className="block text-[11px] text-white/40">{p.slug === p.group.slug ? "Danh mục" : groupTitle(p.group)}</span>
-                <span className="block text-sm font-medium text-white">{p.title}</span>
-                {p.description && <span className="mt-0.5 block truncate text-xs text-white/50">{p.description}</span>}
-              </li>
+    <OpenSearch.Provider
+      value={(s) => {
+        setScope(s);
+        setOpen(true);
+      }}
+    >
+      {children}
+      <CommandDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Tìm bài viết"
+        description="Gõ từ khoá, có dấu hay không dấu đều được."
+        className="dark top-[12vh] bg-[#0b0b0b] text-white ring-1 ring-white/12 sm:max-w-xl"
+      >
+        <Command shouldFilter={false} className="bg-transparent">
+          <CommandInput
+            value={query}
+            onValueChange={setQuery}
+            placeholder={scope ? `Tìm trong ${scope.title}` : "Tìm bài viết, ví dụ: cài đặt"}
+          />
+          {scope && (
+            <div className="flex items-center gap-2 px-3 pt-2 text-xs">
+              <Badge variant="secondary">{scope.title}</Badge>
+              <Button variant="link" size="xs" className="text-white/60" onClick={() => setScope(undefined)}>
+                Tìm mọi nơi
+              </Button>
+            </div>
+          )}
+          <CommandList className="max-h-[min(60vh,28rem)] p-1">
+            <CommandEmpty className="text-white/50">Không có bài viết nào khớp.</CommandEmpty>
+            {[...groups].map(([space, list]) => (
+              <CommandGroup key={space.slug} heading={query.trim() || scope ? space.title : `Phổ biến · ${space.title}`}>
+                {list.map((a) => (
+                  <CommandItem key={a.slug} value={a.slug} onSelect={() => go(a)} className="flex-col items-start gap-0.5 py-2">
+                    <span className="text-[11px] text-white/40">{a.section}</span>
+                    <span className="font-medium text-white">{a.title}</span>
+                    {a.description && <span className="line-clamp-1 text-xs text-white/50">{a.description}</span>}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
             ))}
-          </ul>
-          {hits.length === 0 && <p className="px-3 py-2.5 text-sm text-white/50">Không có bài viết nào khớp.</p>}
-        </div>
+          </CommandList>
+          <div className="hidden items-center gap-4 border-t border-white/10 px-3 py-2 text-[11px] text-white/45 sm:flex">
+            <span className="flex items-center gap-1.5">
+              <KbdGroup>
+                <Kbd>↑</Kbd>
+                <Kbd>↓</Kbd>
+              </KbdGroup>
+              chọn
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Kbd>↵</Kbd> mở
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Kbd>Esc</Kbd> đóng
+            </span>
+          </div>
+        </Command>
+      </CommandDialog>
+    </OpenSearch.Provider>
+  );
+}
+
+export const useSearch = () => useContext(OpenSearch);
+
+export function SearchTrigger({
+  scope,
+  large,
+  className,
+  onOpen,
+}: {
+  scope?: Space;
+  large?: boolean;
+  className?: string;
+  onOpen?: () => void;
+}) {
+  const open = useSearch();
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        onOpen?.();
+        open(scope);
+      }}
+      className={`w-full justify-start gap-2 rounded-full border-white/12 bg-white/[0.04] font-normal text-white/45 hover:bg-white/[0.07] hover:text-white/70 dark:bg-white/[0.04] ${large ? "h-14 px-5 text-base" : "h-9 px-3"} ${className ?? ""}`}
+    >
+      <SearchIcon className={large ? "size-5" : "size-4"} />
+      <span className="truncate">{scope ? `Tìm trong ${scope.title}` : large ? "Tìm bài viết, ví dụ: cài đặt" : "Tìm bài viết"}</span>
+      {!scope && (
+        <KbdGroup className="ml-auto hidden sm:inline-flex">
+          <Kbd className="bg-white/10 text-white/60">⌘</Kbd>
+          <Kbd className="bg-white/10 text-white/60">K</Kbd>
+        </KbdGroup>
       )}
-      <p aria-live="polite" className="sr-only">
-        {shown ? `${hits.length} kết quả` : ""}
-      </p>
-    </div>
+    </Button>
   );
 }
