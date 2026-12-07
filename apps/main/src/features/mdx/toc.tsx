@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 
-/** Table of contents built from `[data-prose] h2[data-toc]`. Pass `deps` that change with the content (slug, locale) to rescan. */
 export function Toc({ label, deps, className = "" }: { label: string; deps: unknown; className?: string }) {
   const [items, setItems] = useState<{ id: string; text: string }[]>([]);
   const [active, setActive] = useState("");

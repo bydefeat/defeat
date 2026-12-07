@@ -1,5 +1,3 @@
-// One source for cross-site URLs and contact facts, shared by every app (apps can't import each other).
-// Override per site with VITE_MAIN_URL / VITE_HELP_URL / VITE_DOCS_URL; dev defaults to the local dev servers.
 const env = import.meta.env;
 const pick = (key: string, dev: string, prod: string): string => env[key] || (env.DEV ? dev : prod);
 
@@ -9,7 +7,6 @@ export const URLS = {
   docs: pick("VITE_DOCS_URL", "http://localhost:5175", "https://docs.defeat.vn"),
 };
 
-/** "https://defeat.vn/x" → "defeat.vn", for link text. */
 export const host = (url: string) => new URL(url).host;
 
 export const CONTACT = {

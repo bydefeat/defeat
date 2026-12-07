@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 
-// SMIL art is heavy: run visible SVGs at ~30fps by hand and freeze the ones off screen.
 export function useOffscreenPause() {
   const { pathname } = useLocation();
   useEffect(() => {

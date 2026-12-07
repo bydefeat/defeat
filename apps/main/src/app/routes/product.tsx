@@ -5,7 +5,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { Button } from "@defeat/ui/components/button";
 import { Card } from "@defeat/ui/components/card";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link } from "~/components/link";
 import type { Route } from "./+types/product";
 import { ArrowIcon } from "~/components/icons";
 import { pageMeta, site } from "~/config/site";

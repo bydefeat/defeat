@@ -15,7 +15,8 @@ import {
 import { CloseIcon, MenuIcon } from "~/components/icons";
 import { useEffect, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
+import { Link } from "~/components/link";
 import { BrandMark, BrandWordmark } from "~/components/brand-mark";
 import { LanguageSwitcher } from "~/components/language-switcher";
 import { holdGrid } from "~/features/light-grid/light-grid";
@@ -29,7 +30,6 @@ const NAV = [
   { to: "/contact", label: "nav.contact" },
 ] as const;
 
-// Header icon buttons: the glass pill, matched to the language switcher.
 const ICON = "size-11 text-white/80 ring-white/10 backdrop-blur-xl hover:text-white";
 
 function useActive() {
@@ -37,7 +37,6 @@ function useActive() {
   return (to: string) => {
     const [path, id] = to.split("#");
     if (id) return pathname === path && hash === `#${id}`;
-    // Sections own their sub-pages: /services/x highlights Services.
     return path === "/" ? pathname === "/" && !hash : pathname === path || pathname.startsWith(`${path}/`);
   };
 }
@@ -105,7 +104,7 @@ export function SiteHeader({
   const active = useActive();
   const show = `transition-opacity delay-500 duration-700 motion-reduce:transition-none ${ready ? "opacity-100" : "pointer-events-none opacity-0"}`;
   return (
-    <header className="fixed inset-x-0 top-0 z-20 bg-linear-to-b from-black/80 via-black/40 to-transparent">
+    <header className="fixed inset-x-0 top-0 z-20 [view-transition-name:site-header] bg-linear-to-b from-black/80 via-black/40 to-transparent">
       <div className="relative mx-auto flex h-20 max-w-7xl items-center gap-3 px-5 sm:px-8">
         <Link
           to="/"

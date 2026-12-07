@@ -79,13 +79,11 @@ export function Note({ children }: { children: ReactNode }) {
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9#+]/g, "");
 
-/** `<Stack items="React, Go, Astro" />`: names with a logo in config/tech show it. */
 export function Stack({ items }: { items: string }) {
   return (
     <ul className="not-prose my-6 flex flex-wrap gap-2">
       {items.split(",").map((raw) => {
         const name = raw.trim();
-        // "Next.js 16" → "Next.js": versions are not part of the logo name.
         const key = norm(name.replace(/\s+v?\d[\d.]*$/i, ""));
         const tech = LOGOS.find(([, n]) => norm(n) === key);
         return (
@@ -107,7 +105,6 @@ export function Stack({ items }: { items: string }) {
   );
 }
 
-/** Screenshot that opens full size in a lightbox; clicking the backdrop closes it. */
 export function Shot({ src, alt }: { src: string; alt: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -117,7 +114,6 @@ export function Shot({ src, alt }: { src: string; alt: string }) {
         <DialogTrigger className={`${FOCUS} block w-full cursor-zoom-in overflow-hidden rounded-3xl bg-white/[0.03] p-1.5 ring-1 ring-white/10`}>
           <img src={src} alt={alt} loading="lazy" decoding="async" className="w-full rounded-[18px]" />
         </DialogTrigger>
-        {/* Full-screen content doubles as the backdrop, matching the old native <dialog>. */}
         <DialogContent
           showCloseButton={false}
           aria-describedby={undefined}

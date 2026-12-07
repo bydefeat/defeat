@@ -5,22 +5,19 @@ import { CloudArt, SourceArt, TeamArt } from "~/features/home/more-art";
 
 export type ServiceSlug = (typeof SERVICE_SLUGS)[number];
 
-/** Slug → key of the `services.*` locale entry and its illustration. Order follows SERVICE_SLUGS. */
 export const SERVICES = {
-  "custom-software": { key: "software", art: SoftwareArt },
-  "web-development": { key: "web", art: WebArt },
-  "mobile-apps": { key: "mobile", art: MobileArt },
-  "dedicated-team": { key: "team", art: TeamArt },
-  "source-code-solutions": { key: "source", art: SourceArt },
-  "cloud-devops": { key: "cloud", art: CloudArt },
+  "custom-software": { key: "software", art: SoftwareArt, ratio: "aspect-[300/192]" },
+  "web-development": { key: "web", art: WebArt, ratio: "aspect-[300/192]" },
+  "mobile-apps": { key: "mobile", art: MobileArt, ratio: "aspect-[300/192]" },
+  "dedicated-team": { key: "team", art: TeamArt, ratio: "aspect-[480/192]" },
+  "source-code-solutions": { key: "source", art: SourceArt, ratio: "aspect-[320/192]" },
+  "cloud-devops": { key: "cloud", art: CloudArt, ratio: "aspect-[600/200]" },
 } as const satisfies Record<ServiceSlug, unknown>;
 
 export const isServiceSlug = (s: unknown): s is ServiceSlug => SERVICE_SLUGS.includes(s as ServiceSlug);
 
-// shortcut: eager glob bundles all 12 MDX files (~60 KB raw) into the detail route; switch to lazy glob + Suspense if content grows.
 const mods = import.meta.glob<{ default: MDXContent }>("../../content/services/*/*.mdx", { eager: true });
 
-/** Long-form content exists in vi and en only; other locales get en with `fallback: true`. */
 export function serviceContent(slug: ServiceSlug, locale: string) {
   const lang = locale === "vi" ? "vi" : "en";
   return { Content: mods[`../../content/services/${lang}/${slug}.mdx`].default, fallback: locale !== lang };

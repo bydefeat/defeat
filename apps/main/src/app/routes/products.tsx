@@ -7,6 +7,7 @@ import { Cta } from "~/features/home/cta";
 import { CATEGORIES, listProducts, type ProductCategory } from "~/features/products/catalog";
 import { ProductCard } from "~/features/products/product-card";
 import { useLocale } from "~/lib/i18n";
+import { PageHero } from "~/components/page-hero";
 import vi from "~/locales/vi.json";
 
 export const meta = () => [
@@ -32,18 +33,8 @@ export default function Products() {
 
   return (
     <>
-      <main className="relative">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[44rem] bg-[radial-gradient(60%_55%_at_50%_0%,rgb(255_255_255/0.08),transparent_75%)]" />
-        <section className="relative mx-auto max-w-6xl px-5 pt-36 pb-14 sm:pt-44">
-          <p className="flex items-center gap-2.5 text-sm font-medium text-white/50">
-            <span aria-hidden className="size-1.5 -skew-x-[14deg] bg-white shadow-[0_0_8px_#fff]" />
-            {t("nav.products")}
-          </p>
-          <div className="mt-5 grid items-end gap-6 md:grid-cols-[1.4fr_1fr]">
-            <h1 className="text-4xl leading-[1.08] font-semibold tracking-tight text-balance text-white sm:text-6xl">{t("productsPage.title")}</h1>
-            <p className="max-w-md text-[15px] leading-relaxed text-pretty text-white/55 md:justify-self-end md:text-right">{t("productsPage.desc")}</p>
-          </div>
-        </section>
+      <main className="relative overflow-x-clip">
+        <PageHero eyebrow={t("nav.products")} title={t("productsPage.title")} desc={t("productsPage.desc")} />
 
         <section aria-label={t("nav.products")} className="relative mx-auto max-w-6xl px-5 pb-16">
           {present.length > 1 && (
@@ -72,7 +63,6 @@ export default function Products() {
           )}
           <ul className="grid gap-4 md:grid-cols-2">
             {shown.map((p, i) => {
-              // The lead featured product (or a lone one) spans the row.
               const wide = shown.length === 1 || (i === 0 && !!p.meta.featured);
               return (
                 <li key={p.slug} className={`reveal ${wide ? "md:col-span-2" : ""}`}>

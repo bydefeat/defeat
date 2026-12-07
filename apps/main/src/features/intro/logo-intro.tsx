@@ -5,7 +5,6 @@ import { markBoxCss, MARK_PATHS } from "~/features/light-grid/light-grid";
 const EASE_DRAW = "cubic-bezier(.65,0,.35,1)";
 const EASE_FLY = "cubic-bezier(.7,0,.2,1)";
 
-// revealed: the overlay starts fading (background may start moving); done: intro finished, UI may animate in.
 export const IntroContext = createContext({ revealed: true, done: true });
 export const useIntro = () => useContext(IntroContext);
 

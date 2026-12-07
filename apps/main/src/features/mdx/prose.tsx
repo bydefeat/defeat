@@ -1,6 +1,7 @@
 import { Separator } from "@defeat/ui/components/separator";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@defeat/ui/components/table";
 import type { MDXComponents } from "mdx/types";
+import { Link } from "~/components/link";
 import type { ComponentProps, ReactNode } from "react";
 import { Faq, FaqItem, Highlight, Highlights, Module, Modules, Note, Shot, Stack } from "~/features/mdx/blocks";
 
@@ -22,7 +23,9 @@ const text = (n: unknown): string =>
         ? text((n as { props: { children?: unknown } }).props.children)
         : "";
 
-/** Element styles + content blocks, pass as `<Content components={mdxComponents} />`. */
+const LINK =
+  "rounded-sm font-medium text-white underline decoration-white/30 underline-offset-4 transition-colors outline-none hover:decoration-white focus-visible:ring-2 focus-visible:ring-white/60";
+
 export const mdxComponents: MDXComponents = {
   h2: ({ children }) => (
     <h2 id={slugify(text(children))} data-toc className="mt-20 scroll-mt-28 text-3xl font-semibold tracking-tight text-balance text-white first:mt-0 sm:text-4xl">
@@ -37,14 +40,12 @@ export const mdxComponents: MDXComponents = {
   ),
   p: (props) => <p className="mt-4 text-base leading-[1.75] text-pretty text-white/65" {...props} />,
   strong: (props) => <strong className="font-semibold text-white" {...props} />,
-  a: ({ href = "", ...props }: ComponentProps<"a">) => (
-    <a
-      href={href}
-      {...(href.startsWith("http") && { target: "_blank", rel: "noopener" })}
-      className="rounded-sm font-medium text-white underline decoration-white/30 underline-offset-4 transition-colors outline-none hover:decoration-white focus-visible:ring-2 focus-visible:ring-white/60"
-      {...props}
-    />
-  ),
+  a: ({ href = "", ...props }: ComponentProps<"a">) =>
+    href.startsWith("/") ? (
+      <Link to={href} className={LINK} {...props} />
+    ) : (
+      <a href={href} {...(href.startsWith("http") && { target: "_blank", rel: "noopener" })} className={LINK} {...props} />
+    ),
   ul: (props) => <ul className="mt-5 grid gap-2.5" {...props} />,
   ol: (props) => <ol className="mt-6 grid gap-3 [counter-reset:step]" {...props} />,
   li: ({ children }) => (
@@ -76,7 +77,6 @@ export const mdxComponents: MDXComponents = {
   Stack,
 };
 
-/** Wrapper for long-form MDX; `Toc` reads the `h2[data-toc]` inside it. */
 export function Prose({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div data-prose className={`min-w-0 ${className}`}>

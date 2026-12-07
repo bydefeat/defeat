@@ -45,8 +45,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
-// Header, footer and intro live here so they persist across client navigation:
-// the intro plays once per full page load, on whichever route was loaded.
 export default function App() {
   useLenis();
   useRestoreLocale();

@@ -1,7 +1,7 @@
 import { Badge } from "@defeat/ui/components/badge";
 import { Card } from "@defeat/ui/components/card";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link } from "~/components/link";
 import { ArrowIcon } from "~/components/icons";
 import { FOCUS, spotlight } from "~/features/hero/hero";
 import { formatVnd, type Product } from "~/features/products/catalog";
@@ -20,7 +20,6 @@ export function Price({ amount, className = "" }: { amount?: number; className?:
   );
 }
 
-/** Whole card is one link (stretched from the title); `wide` puts the cover beside the text from md up. */
 export function ProductCard({ product: { slug, meta: m }, wide }: { product: Product; wide?: boolean }) {
   const { t } = useTranslation();
   return (

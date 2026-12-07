@@ -7,7 +7,7 @@ export const meta = () => pageMeta({ title: vi.contactPage.title, description: v
 export default function Contact() {
   return (
     <>
-      <main>
+      <main className="overflow-x-clip">
         <ContactHero />
         <div className="relative z-10 mx-auto grid max-w-6xl gap-10 px-5 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
           <div className="lg:pt-2">

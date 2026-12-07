@@ -5,7 +5,7 @@ import { Separator } from "@defeat/ui/components/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@defeat/ui/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link } from "~/components/link";
 import { Branded } from "~/components/brand-mark";
 import { TECH } from "~/config/tech";
 import {
@@ -25,7 +25,6 @@ const HIDDEN = {
   blur: "scale-95 opacity-0 blur-lg",
   tilt: "translate-y-16 rotate-x-[24deg] opacity-0 blur-sm",
 };
-// Fading hairline beside the tech badge; data-horizontal: beats Separator's own w-full.
 const RULE = "bg-transparent from-transparent to-white/40 data-horizontal:w-6 sm:data-horizontal:w-12";
 export const EASE = "ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none";
 export const WORDMARK = "inline-block h-[0.72em] w-auto align-baseline text-white drop-shadow-[0_0_10px_rgb(255_255_255/0.45)]";

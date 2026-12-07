@@ -11,6 +11,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ArrowIcon, MailIcon, PhoneIcon, TelegramIcon, ZaloIcon } from "~/components/icons";
+import { PageHero } from "~/components/page-hero";
 import { contact } from "~/config/site";
 import { FOCUS } from "~/features/hero/hero";
 import { SLANT, Upright } from "~/features/home/cta";
@@ -18,7 +19,6 @@ import { SLANT, Upright } from "~/features/home/cta";
 const SERVICES = ["software", "web", "mobile", "team", "source", "cloud"] as const;
 const FIELD =
   "h-11 rounded-xl border-white/12 bg-white/[0.03] px-3.5 text-[15px] text-white placeholder:text-white/30 focus-visible:border-white/40 focus-visible:ring-white/15 md:text-sm dark:bg-white/[0.03]";
-// SelectTrigger sizes itself via data-[size]; override that and its dark hover too.
 const SELECT = `${FIELD} w-full data-[size=default]:h-11 data-placeholder:text-white/30 dark:hover:bg-white/[0.05]`;
 const MENU = "rounded-xl bg-neutral-950/95 p-1 text-white ring-white/10 backdrop-blur-xl";
 const OPTION = "min-h-9 rounded-lg px-2.5 text-white/70 focus:bg-white/[0.06] focus:text-white";
@@ -26,22 +26,7 @@ const LABEL = "text-[13px] font-normal text-white/70";
 
 export function ContactHero() {
   const { t } = useTranslation();
-  return (
-    <section className="relative z-10 px-5 pt-36 pb-16 sm:pt-44">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] bg-[radial-gradient(60%_70%_at_50%_0%,rgb(255_255_255/0.09),transparent_70%)]"
-      />
-      <div aria-hidden className="dotfield pointer-events-none absolute inset-x-0 top-0 -z-10 h-[30rem] opacity-40 [--y:20%]" />
-      <div className="mx-auto max-w-6xl">
-        <p className="text-sm text-white/45">{t("nav.contact")}</p>
-        <h1 className="mt-4 max-w-3xl text-[2.4rem] leading-[1.05] font-semibold tracking-tight text-balance text-white sm:text-6xl">
-          {t("contactPage.title")}
-        </h1>
-        <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-pretty text-white/55 sm:text-base">{t("contactPage.desc")}</p>
-      </div>
-    </section>
-  );
+  return <PageHero eyebrow={t("nav.contact")} title={t("contactPage.title")} desc={t("contactPage.desc")} />;
 }
 
 function useFlag(ms = 2400) {
@@ -70,7 +55,7 @@ export function Channels() {
       <h2 id="quick" className="text-sm text-white/45">
         {t("contactPage.quick")}
       </h2>
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+      <ul className="mt-4 grid gap-3">
         {items.map(({ key, value, href, Icon }) => {
           const external = href.startsWith("http");
           return (

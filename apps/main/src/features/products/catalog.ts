@@ -22,11 +22,9 @@ export type ProductMeta = {
 
 type Mod = { default: MDXContent; meta: ProductMeta };
 
-// shortcut: eager glob bundles every product's MDX into both product routes; switch to per-slug lazy imports once the catalogue grows.
 const mods = import.meta.glob<Mod>("../../content/products/*/*.mdx", { eager: true });
 const load = (lang: string, slug: string): Mod | undefined => mods[`../../content/products/${lang}/${slug}.mdx`];
 
-/** MDX exists in vi and en only; every other locale reads en and shows a notice. */
 export function getProduct(slug: string | undefined, locale: Locale) {
   if (!slug || !(PRODUCT_SLUGS as readonly string[]).includes(slug)) return null;
   const lang = locale === "vi" ? "vi" : "en";

@@ -43,7 +43,6 @@ function useTyped(target: string) {
   return out;
 }
 
-// Brand slant: the control is skewed, its content (<Upright>) skewed back.
 export const SLANT = "-skew-x-[14deg] rounded-[9px] shadow-none";
 const ACTION = `${SLANT} h-12 px-5`;
 const GLASS = "bg-white/[0.05] ring-white/12 hover:bg-white/12";

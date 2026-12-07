@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription } from "@defeat/ui/components/card";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link } from "~/components/link";
 import { ArrowIcon } from "~/components/icons";
 import { spotlight, FOCUS } from "~/features/hero/hero";
 import { SERVICES, type ServiceSlug } from "~/features/services/services";
@@ -9,7 +9,6 @@ export const ART_FRAME = "relative overflow-hidden rounded-2xl bg-[radial-gradie
 
 export const pad = (i: number) => String(i + 1).padStart(2, "0");
 
-/** The three selling points: home keeps them under `services.*` for team/source/cloud, the rest live in `servicesPage.points`. */
 export function ServicePoints({ slug, className = "" }: { slug: ServiceSlug; className?: string }) {
   const { t } = useTranslation();
   const key = SERVICES[slug].key;
@@ -33,15 +32,14 @@ export function ServicePoints({ slug, className = "" }: { slug: ServiceSlug; cla
   );
 }
 
-/** Compact card linking to a service: used for "other services". */
 export function ServiceCard({ slug }: { slug: ServiceSlug }) {
   const { t } = useTranslation();
-  const { key, art: Art } = SERVICES[slug];
+  const { key, art: Art, ratio } = SERVICES[slug];
   return (
     <Link to={`/services/${slug}`} onPointerMove={spotlight} className={`${FOCUS} group block h-full rounded-3xl`}>
       <Card className="relative h-full gap-0 rounded-3xl bg-white/[0.03] p-2 text-base ring-white/10 transition-colors duration-500 group-hover:bg-white/[0.05]">
         <span aria-hidden className="dotfield pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-        <div className={`${ART_FRAME} h-44`}>
+        <div className={`${ART_FRAME} ${ratio} md:aspect-auto md:h-44`}>
           <Art />
         </div>
         <CardContent className="relative flex flex-1 items-start justify-between gap-4 px-3 pt-4 pb-3">

@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from "@defeat/ui/components/alert";
 import { Button } from "@defeat/ui/components/button";
 import { Card, CardDescription } from "@defeat/ui/components/card";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router";
+import { Link } from "~/components/link";
 import type { Route } from "./+types/service";
 import { ArrowIcon } from "~/components/icons";
 import { SERVICE_SLUGS } from "~/config/pages";
@@ -37,7 +37,7 @@ export const meta = ({ loaderData }: Route.MetaArgs) => {
 export default function Service({ loaderData: { slug } }: Route.ComponentProps) {
   const { t } = useTranslation();
   const { locale } = useLocale();
-  const { key, art: Art } = SERVICES[slug];
+  const { key, art: Art, ratio } = SERVICES[slug];
   const { Content, fallback } = serviceContent(slug, locale);
   const idx = SERVICE_SLUGS.indexOf(slug);
   const others = [1, 2, 3].map((k) => SERVICE_SLUGS[(idx + k) % SERVICE_SLUGS.length]);
@@ -84,7 +84,7 @@ export default function Service({ loaderData: { slug } }: Route.ComponentProps) 
             </div>
           </div>
           <Card className="beam relative gap-0 overflow-visible rounded-3xl bg-white/[0.03] p-2 shadow-[0_0_80px_-20px_rgb(255_255_255/0.25)] ring-white/10">
-            <div className={`${ART_FRAME} aspect-[300/192]`}>
+            <div className={`${ART_FRAME} ${ratio} lg:aspect-[300/192]`}>
               <Art />
             </div>
           </Card>
