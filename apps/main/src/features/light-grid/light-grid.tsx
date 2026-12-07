@@ -593,7 +593,12 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   type Point = { x: number; y: number; t: number };
   const trail: Point[] = [];
   const ripples: Point[] = [];
+  let lastInput = 0;
+  const poke = () => {
+    lastInput = performance.now();
+  };
   const onMove = (e: PointerEvent) => {
+    poke();
     if (!settings.interactive) return;
     const now = performance.now() / 1000;
     const x = e.clientX * dpr;
@@ -607,6 +612,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     if (trail.length > NPTS) trail.shift();
   };
   const onDown = (e: PointerEvent) => {
+    poke();
     if (!settings.interactive) return;
     ripples.push({ x: e.clientX * dpr, y: (innerHeight - e.clientY) * dpr, t: time });
     if (ripples.length > NRIP) ripples.shift();
@@ -662,6 +668,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     removeEventListener("resize", renderFrame);
     removeEventListener("scroll", renderFrame);
     removeEventListener("pointermove", onMove);
+    removeEventListener("scroll", poke);
     canvas.removeEventListener("pointerdown", onDown);
     gridU.tAtlas.value.dispose();
     for (const d of disposables) d.dispose();
@@ -677,6 +684,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     dispose,
     setRunning(running: boolean) {
       settings.paused = !running;
+      if (running) lastInput = performance.now() + 4000;
       if (reduced && running) renderFrame();
     },
     setMark(on: boolean) {
@@ -691,6 +699,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   }
 
   addEventListener("pointermove", onMove);
+  addEventListener("scroll", poke, { passive: true });
   canvas.addEventListener("pointerdown", onDown);
   let last = performance.now();
   const tick = (ts: number) => {
@@ -699,7 +708,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
       last = ts;
       return;
     }
-    const fps = settings.fps;
+    const fps = ts - lastInput < 1500 ? settings.fps : settings.fps / 2;
     if (fps > 0 && ts - last < 1000 / fps - 2) return;
     time += Math.min(fps > 0 ? 2 / fps : 0.05, (ts - last) / 1000) * settings.speed;
     last = ts;
