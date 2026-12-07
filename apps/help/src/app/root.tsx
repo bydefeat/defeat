@@ -1,5 +1,6 @@
 import { RootProvider } from "fumadocs-ui/provider/react-router";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { IntroProvider } from "~/components/intro";
 import HelpSearch from "~/components/search";
 import NotFound from "~/components/not-found";
 import type { Route } from "./+types/root";
@@ -59,7 +60,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           theme={{ forcedTheme: "dark", defaultTheme: "dark", hotKey: false }}
           i18n={{ locale: "vi", translations }}
         >
-          {children}
+          <IntroProvider>{children}</IntroProvider>
         </RootProvider>
         <ScrollRestoration />
         <Scripts />

@@ -19,8 +19,13 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   let overview: OverviewGroup[] = [];
   if (slugs.length === 1) {
-    const folder = source.getPageTree().children.find((n) => n.type === "folder" && n.index?.url === page.url);
-    if (folder?.type === "folder") overview = groupFolder(folder, (url) => source.getPages().find((p) => p.url === url)?.data.description);
+    const folder = source
+      .getPageTree()
+      .children.find(
+        (n) => n.type === "folder" && (n.index?.url === page.url || n.children.some((c) => c.type === "page" && c.url === page.url)),
+      );
+    if (folder?.type === "folder")
+      overview = groupFolder(folder, (url) => source.getPages().find((p) => p.url === url)?.data.description, page.url);
   }
 
   return {

@@ -35,16 +35,16 @@ apps/
 │       ├── features/     #   mỗi tính năng một thư mục (light-grid, ...)
 │       ├── hooks/
 │       └── config/
-├── help/                 # help.defeat.vn
-│   ├── content/          #   các trang .mdx
-│   └── src/              #   root, layout, cấu hình site
-└── docs/                 # docs.defeat.vn, giống help
+├── help/                 # help.defeat.vn, chạy trên Fumadocs
+│   ├── content/          #   các trang .mdx và meta.json
+│   └── src/              #   root, route, cấu hình site
+└── docs/                 # docs.defeat.vn, dùng docs-kit
 packages/
 ├── ui/                   # dùng chung cho mọi app
 │   ├── src/components/   #   shadcn/ui
 │   ├── src/styles/       #   globals.css: Tailwind + theme
 │   └── public/           #   logo, favicon (thư mục public của mọi app)
-└── docs-kit/             # dùng chung cho help và docs
+└── docs-kit/             # layout tài liệu của docs
     └── src/              #   layout, mục lục, route từ MDX, plugin Vite
 ```
 
@@ -57,9 +57,9 @@ packages/
 - **Logo, favicon:** chỉ đặt trong `packages/ui/public`, mọi app đều dùng thư mục này.
 - **Thêm site mới:** chép `apps/help`, đổi `name` trong `package.json`, `src/config/site.ts` và `wrangler.jsonc`.
 
-## Viết trang cho help và docs
+## Viết trang cho docs
 
-Mỗi trang là một file `.mdx` trong `apps/<app>/content/`. Tên file là đường dẫn:
+Mỗi trang là một file `.mdx` trong `apps/docs/content/`. Tên file là đường dẫn:
 `content/bat-dau.mdx` → `/bat-dau`, `content/index.mdx` → `/`.
 
 ```mdx
@@ -80,27 +80,26 @@ Mỗi trang là một route riêng nên chỉ tải nội dung của trang đang
 **Nhóm trong mục lục:** đặt trang vào thư mục con. `content/tai-khoan/doi-mat-khau.mdx` → `/tai-khoan/doi-mat-khau`, nằm trong nhóm `tai-khoan`.
 Tên và thứ tự của nhóm lấy từ `title` và `order` của `content/tai-khoan/index.mdx`; thiếu file này thì nhóm mang tên thư mục.
 
-### Help: mỗi sản phẩm, dịch vụ là một "space"
+## Viết trang cho help (Fumadocs)
+
+Help dùng [Fumadocs](https://fumadocs.dev) (`fumadocs-ui` bản base-ui) kèm shadcn: sidebar thu gọn được, mục lục bên phải, tìm kiếm ⌘K chạy tĩnh (Orama), không cần server.
 
 ```
 apps/help/content/
-├── index.mdx                 # tiêu đề, mô tả của trang chủ help
+├── meta.json                 # title gốc và thứ tự các space
 ├── defeat-softcard/          # một space = một sản phẩm, dịch vụ hoặc chủ đề chung
-│   ├── index.mdx             # title, description, kind: product|service|general, order, logo?
-│   ├── yeu-cau-he-thong.mdx  # title, description, group: "Cài đặt", order, popular?
+│   ├── meta.json             # title, description, root: true, icon, pages
+│   ├── index.mdx             # trang Tổng quan: title, description, kind: product|service|general, order, logo?
+│   ├── yeu-cau-he-thong.mdx  # title, description, popular?
 │   └── ...
 └── chung/                    # tài khoản, thanh toán, hỗ trợ
 ```
 
-- **Thêm sản phẩm/dịch vụ:** tạo thư mục mới có `index.mdx`. **Thêm bài:** thêm file `.mdx` có `group`. Không cần khai báo ở đâu khác.
-- `group` là mục trong sidebar (Bắt đầu, Cài đặt, Cấu hình, Vận hành…). Thứ tự mục theo `order` nhỏ nhất trong mục, nên đánh số theo dải: Bắt đầu 1–9, Cài đặt 10–19…
+- **Thêm sản phẩm/dịch vụ:** tạo thư mục có `meta.json` (`"root": true` để thành một tab trong menu chọn space) và `index.mdx`, rồi thêm tên thư mục vào `content/meta.json`.
+- **Thêm bài:** thêm file `.mdx`, rồi ghi tên file vào `pages` của `meta.json` trong space. Bài không có trong `pages` sẽ bị xếp cuối.
+- **Mục trong sidebar:** viết `"---Cài đặt---"` trong `pages`; các bài phía sau thuộc mục đó. Trang Tổng quan tự liệt kê bài theo các mục này.
+- `icon` là đường dẫn ảnh (`/products/...webp`) hoặc tên icon lucide (`Code`, `Globe`, `Cloud`…).
+- `popular: true` đưa bài lên mục "Bài viết phổ biến" ở trang chủ help.
 - Bài không viết `# Tiêu đề`: trang tự hiện `title` và `description`.
-- Component dùng được trong bài: `<Placeholder />`, `<ContactLink>`, `<ContactTable />`, `<Faq><FaqItem q="…">…</FaqItem></Faq>`.
+- Component dùng được trong bài: các component mặc định của Fumadocs (`Callout`, `Cards`, `Card`…) và `<Placeholder />`, `<ContactLink>`, `<ContactTable />`, `<Faq><FaqItem q="…">…</FaqItem></Faq>`.
 - Link và thông tin liên hệ giữa các site lấy từ `packages/ui/src/lib/brand.ts` (đổi bằng `VITE_MAIN_URL`, `VITE_HELP_URL`, `VITE_DOCS_URL`), không hardcode.
-
-Tìm kiếm của help (⌘K) lọc theo tiêu đề, mô tả, mục và space, gõ có dấu hay không dấu đều được.
-
-## Việc còn lại
-
-- **CI/CD (GitHub Actions):** mỗi PR chạy `typecheck` và `build`; merge vào nhánh production thì tự `deploy` app nào có thay đổi; mỗi PR có link preview qua `wrangler versions upload`. Cần chốt nhánh production trước (`master` hay `main`).
-- **Tìm kiếm toàn văn:** ô tìm hiện chỉ lọc tiêu đề và mô tả. Khi nhiều trang, thêm Pagefind chạy sau `build` để tìm trong cả nội dung.

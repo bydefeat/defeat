@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@defeat/ui/components/t
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "~/components/link";
-import { Branded } from "~/components/brand-mark";
+import { Branded } from "@defeat/ui/components/brand";
 import { TECH } from "~/config/tech";
 import { LogoBadge, MobileArt, SoftwareArt, WebArt } from "~/features/hero/service-art";
 

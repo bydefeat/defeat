@@ -10,6 +10,7 @@ import { SearchIcon } from "lucide-react";
 import { Link } from "react-router";
 import { links, site } from "~/config/site";
 import { baseOptions } from "~/lib/layout.shared";
+import { text } from "~/lib/overview";
 import { source } from "~/lib/source";
 import type { Route } from "./+types/home";
 
@@ -30,7 +31,7 @@ export async function loader() {
     counts: Object.fromEntries(Object.keys(kind).map((url) => [url, count(url)])),
     popular: pages
       .filter((p) => p.data.popular)
-      .map((p) => ({ url: p.url, title: p.data.title, description: p.data.description, space: String(spaceName(`/${p.slugs[0]}`) ?? "") })),
+      .map((p) => ({ url: p.url, title: p.data.title, description: p.data.description, space: text(spaceName(`/${p.slugs[0]}`)) })),
   };
 }
 

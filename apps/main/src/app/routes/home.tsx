@@ -12,11 +12,10 @@ export const meta = () => pageMeta();
 export default function Home() {
   const { revealed, done } = useIntro();
   const heroRef = useRef<HTMLDivElement>(null);
-  const ctaRef = useRef<HTMLElement>(null);
 
   return (
     <>
-      <LightGrid running={revealed} mark={false} edge={heroRef} rise={ctaRef} />
+      <LightGrid running={revealed} mark={false} edge={heroRef} />
       <main>
         <div ref={heroRef}>
           <Hero ready={done} />
@@ -25,7 +24,7 @@ export default function Home() {
         <Process />
         <Commit />
         <Stack />
-        <Cta ref={ctaRef} />
+        <Cta />
       </main>
     </>
   );

@@ -6,7 +6,7 @@ import { TooltipProvider } from "@defeat/ui/components/tooltip";
 import { useRef, useState } from "react";
 import { SiteHeader } from "~/components/site-header";
 import { site } from "~/config/site";
-import { SiteFooter } from "~/features/home/cta";
+import { SiteFooter } from "~/components/site-footer";
 import { IntroContext, LogoIntro } from "~/features/intro/logo-intro";
 import { useLenis } from "~/hooks/use-lenis";
 import { useOffscreenPause } from "~/hooks/use-offscreen-pause";

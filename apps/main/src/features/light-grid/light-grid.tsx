@@ -1,3 +1,4 @@
+import { MARK_PATHS } from "@defeat/ui/components/brand";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   CanvasTexture,
@@ -19,12 +20,6 @@ import {
   WebGLRenderTarget,
   type IUniform,
 } from "three";
-
-const MARK_SVG = `<svg width="500" height="500" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
-<path d="M230.74 28.45 L279.01 28.45 C400.79 28.45 499.5 127.59 499.5 249.87 C499.5 372.16 400.79 471.3 279.01 471.3 L34.58 471.3 C15.48 471.3 0 455.82 0 436.72 C0 417.62 15.48 402.14 34.58 402.14 L279.01 402.14 C358.86 402.14 423.59 333.97 423.59 249.87 C423.59 165.78 358.86 97.61 279.01 97.61 L230.74 97.61 C211.64 97.61 196.16 82.13 196.16 63.03 C196.16 43.93 211.64 28.45 230.74 28.45 Z" fill="#111"/>
-<path d="M170.52 153.14 L284.08 153.14 C303.18 153.14 318.66 168.62 318.66 187.72 C318.66 206.82 303.18 222.3 284.08 222.3 L170.52 222.3 C151.42 222.3 135.94 206.82 135.94 187.72 C135.94 168.62 151.42 153.14 170.52 153.14 Z" fill="#111"/>
-<path d="M104.24 277.45 L284.08 277.45 C303.18 277.45 318.66 292.93 318.66 312.03 C318.66 331.13 303.18 346.61 284.08 346.61 L104.24 346.61 C85.14 346.61 69.66 331.13 69.66 312.03 C69.66 292.93 85.14 277.45 104.24 277.45 Z" fill="#111"/>
-</svg>`;
 
 const CONFIG = {
   SEED: 916,
@@ -260,10 +255,6 @@ const FULLSCREEN_VERT = "void main(){ gl_Position = vec4(position.xy, 0., 1.); }
 
 type Segment = [x0: number, y0: number, x1: number, y1: number];
 
-const pathData = () => [...MARK_SVG.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
-
-export const MARK_PATHS = pathData();
-
 function boxBlur(data: Float32Array, size: number, radius: number) {
   const tmp = new Float32Array(data.length);
   const pass = (src: Float32Array, dst: Float32Array, horizontal: boolean) => {
@@ -295,7 +286,7 @@ function drawMask(size: number) {
   const s = (size * (1 - 2 * PAD)) / 500;
   ctx.setTransform(s, 0, 0, s, size * PAD, size * PAD);
   ctx.fillStyle = "#fff";
-  for (const d of pathData()) ctx.fill(new Path2D(d));
+  for (const d of MARK_PATHS) ctx.fill(new Path2D(d));
   return canvas;
 }
 
@@ -329,7 +320,7 @@ function makeMarkTextures() {
 
 function pathSegments() {
   const segs: Segment[] = [];
-  for (const d of pathData()) {
+  for (const d of MARK_PATHS) {
     const tok = d.match(/[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g) ?? [];
     let i = 0;
     let cmd = "";

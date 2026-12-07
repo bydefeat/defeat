@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode, type SVGProps } from "react";
-import { MARK_PATHS } from "~/features/light-grid/light-grid";
+import { MARK_PATHS } from "@defeat/ui/components/brand";
 
 export const SPLINE = ".45 0 .2 1";
 

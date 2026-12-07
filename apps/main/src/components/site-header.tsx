@@ -6,7 +6,7 @@ import { useEffect, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
 import { Link } from "~/components/link";
-import { BrandMark, BrandWordmark } from "~/components/brand-mark";
+import { BrandMark, BrandWordmark } from "@defeat/ui/components/brand";
 import { LanguageSwitcher } from "~/components/language-switcher";
 import { holdGrid } from "~/features/light-grid/light-grid";
 
