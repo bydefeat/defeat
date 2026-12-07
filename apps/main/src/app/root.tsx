@@ -24,6 +24,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="theme-color" content={site.themeColor} />
         <meta name="color-scheme" content="dark" />
         <meta name="format-detection" content="telephone=no" />
+        <meta name="application-name" content={site.name} />
+        <meta name="apple-mobile-web-app-title" content={site.name} />
+        <meta name="referrer" content="strict-origin-when-cross-origin" />
         <Meta />
         <Links />
       </head>
