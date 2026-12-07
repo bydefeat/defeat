@@ -3,8 +3,13 @@ import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration }
 import type { Route } from "./+types/root";
 import { Toaster } from "@defeat/ui/components/sonner";
 import { TooltipProvider } from "@defeat/ui/components/tooltip";
+import { useRef, useState } from "react";
+import { SiteHeader } from "~/components/site-header";
 import { site } from "~/config/site";
+import { SiteFooter } from "~/features/home/cta";
+import { IntroContext, LogoIntro } from "~/features/intro/logo-intro";
 import { useLenis } from "~/hooks/use-lenis";
+import { useOffscreenPause } from "~/hooks/use-offscreen-pause";
 import { useRestoreLocale } from "~/lib/i18n";
 import "./app.css";
 
@@ -40,12 +45,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
   );
 }
 
+// Header, footer and intro live here so they persist across client navigation:
+// the intro plays once per full page load, on whichever route was loaded.
 export default function App() {
   useLenis();
   useRestoreLocale();
+  useOffscreenPause();
+  const [revealed, setRevealed] = useState(false);
+  const [done, setDone] = useState(false);
+  const logoRef = useRef<SVGSVGElement>(null);
   return (
     <TooltipProvider>
-      <Outlet />
+      <IntroContext value={{ revealed, done }}>
+        <SiteHeader logoRef={logoRef} ready={done} />
+        <Outlet />
+        <SiteFooter />
+        {!done && <LogoIntro target={logoRef} onReveal={() => setRevealed(true)} onDone={() => setDone(true)} />}
+      </IntroContext>
       <Toaster theme="dark" />
     </TooltipProvider>
   );
@@ -55,14 +71,18 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   const stack = import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
   return (
-    <main className="container mx-auto p-4 pt-16">
-      <h1 className="text-2xl font-semibold">{notFound ? "404" : "Có lỗi xảy ra"}</h1>
-      <p>{notFound ? "Không tìm thấy trang." : "Vui lòng tải lại trang."}</p>
-      {stack && (
-        <pre className="w-full overflow-x-auto p-4">
-          <code>{stack}</code>
-        </pre>
-      )}
-    </main>
+    <TooltipProvider>
+      <SiteHeader />
+      <main className="mx-auto min-h-[70dvh] max-w-6xl px-5 pt-36 pb-24 sm:pt-44">
+        <h1 className="text-4xl font-semibold tracking-tight text-white sm:text-6xl">{notFound ? "404" : "Có lỗi xảy ra"}</h1>
+        <p className="mt-4 text-white/55">{notFound ? "Không tìm thấy trang." : "Vui lòng tải lại trang."}</p>
+        {stack && (
+          <pre className="mt-8 w-full overflow-x-auto rounded-2xl bg-white/[0.04] p-4 text-sm ring-1 ring-white/10">
+            <code>{stack}</code>
+          </pre>
+        )}
+      </main>
+      <SiteFooter />
+    </TooltipProvider>
   );
 }

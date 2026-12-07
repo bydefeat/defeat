@@ -1,10 +1,9 @@
 import { ToggleGroup, ToggleGroupItem } from "@defeat/ui/components/toggle-group";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SiteHeader } from "~/components/site-header";
 import { pageMeta, site } from "~/config/site";
 import { FOCUS } from "~/features/hero/hero";
-import { Cta, SiteFooter } from "~/features/home/cta";
+import { Cta } from "~/features/home/cta";
 import { CATEGORIES, listProducts, type ProductCategory } from "~/features/products/catalog";
 import { ProductCard } from "~/features/products/product-card";
 import { useLocale } from "~/lib/i18n";
@@ -85,8 +84,6 @@ export default function Products() {
         </section>
         <Cta />
       </main>
-      <SiteFooter />
-      <SiteHeader />
     </>
   );
 }

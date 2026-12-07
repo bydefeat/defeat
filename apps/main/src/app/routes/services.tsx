@@ -2,12 +2,11 @@ import { Button } from "@defeat/ui/components/button";
 import { Card } from "@defeat/ui/components/card";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { SiteHeader } from "~/components/site-header";
 import { ArrowIcon } from "~/components/icons";
 import { SERVICE_SLUGS } from "~/config/pages";
 import { pageMeta } from "~/config/site";
 import { FOCUS, spotlight } from "~/features/hero/hero";
-import { Cta, SiteFooter } from "~/features/home/cta";
+import { Cta } from "~/features/home/cta";
 import { ART_FRAME, ServicePoints, pad } from "~/features/services/parts";
 import { SERVICES } from "~/features/services/services";
 import vi from "~/locales/vi.json";
@@ -87,8 +86,6 @@ export default function Services() {
         </ol>
         <Cta />
       </main>
-      <SiteFooter />
-      <SiteHeader />
     </>
   );
 }

@@ -8,10 +8,9 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Route } from "./+types/product";
 import { ArrowIcon } from "~/components/icons";
-import { SiteHeader } from "~/components/site-header";
 import { pageMeta, site } from "~/config/site";
 import { FOCUS } from "~/features/hero/hero";
-import { Cta, SiteFooter } from "~/features/home/cta";
+import { Cta } from "~/features/home/cta";
 import { Stack } from "~/features/mdx/blocks";
 import { mdxComponents, Prose } from "~/features/mdx/prose";
 import { Toc } from "~/features/mdx/toc";
@@ -182,8 +181,6 @@ export default function Product({ params }: Route.ComponentProps) {
         </div>
         <Cta />
       </main>
-      <SiteFooter />
-      <SiteHeader />
     </>
   );
 }

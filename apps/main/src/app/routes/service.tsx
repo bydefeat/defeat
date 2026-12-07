@@ -13,10 +13,9 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { Route } from "./+types/service";
 import { ArrowIcon } from "~/components/icons";
-import { SiteHeader } from "~/components/site-header";
 import { SERVICE_SLUGS } from "~/config/pages";
 import { pageMeta } from "~/config/site";
-import { Cta, SiteFooter } from "~/features/home/cta";
+import { Cta } from "~/features/home/cta";
 import { mdxComponents, Prose } from "~/features/mdx/prose";
 import { Toc } from "~/features/mdx/toc";
 import { ART_FRAME, ServiceCard, ServicePoints, pad } from "~/features/services/parts";
@@ -142,8 +141,6 @@ export default function Service({ loaderData: { slug } }: Route.ComponentProps) 
         </section>
         <Cta />
       </main>
-      <SiteFooter />
-      <SiteHeader />
     </>
   );
 }

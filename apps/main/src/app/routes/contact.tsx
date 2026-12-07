@@ -1,7 +1,5 @@
-import { SiteHeader } from "~/components/site-header";
 import { pageMeta } from "~/config/site";
 import { Brief, Channels, ContactHero, Faq, Steps } from "~/features/contact/contact";
-import { SiteFooter } from "~/features/home/cta";
 import vi from "~/locales/vi.json";
 
 export const meta = () => pageMeta({ title: vi.contactPage.title, description: vi.contactPage.meta, path: "/contact" });
@@ -22,8 +20,6 @@ export default function Contact() {
         <Steps />
         <Faq />
       </main>
-      <SiteFooter />
-      <SiteHeader />
     </>
   );
 }
