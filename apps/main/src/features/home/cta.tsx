@@ -165,13 +165,11 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
     const el = canvas.current!;
     const ctx = el.getContext("2d")!;
     const still = reduced();
-    let cells: { x: number; y: number; c: string; next: number; a: number }[] = [];
+    let cells: { x: number; y: number; c: string; next: number; a: number; k: string }[] = [];
     let size = 0;
-    let sx = 1;
-    let sy = 1;
-    const shapes = WORDMARK_PATHS.map(({ d }) => new Path2D(d));
     let raf = 0;
     let visible = false;
+    const shapes = WORDMARK_PATHS.map(({ d }) => new Path2D(d));
 
     const build = () => {
       const w = el.clientWidth;
@@ -181,8 +179,6 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
       el.width = w * dpr;
       el.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      sx = w / 1354;
-      sy = h / 279;
       size = Math.max(5, Math.round(w / 180));
       const probe = new OffscreenCanvas(Math.ceil(w), Math.ceil(h));
       const p = probe.getContext("2d")!;
@@ -193,7 +189,7 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
       for (let y = size / 2; y < h; y += size)
         for (let x = size / 2; x < w; x += size)
           if (data[((y | 0) * probe.width + (x | 0)) * 4 + 3] > 128)
-            cells.push({ x, y, c: GLYPHS[(Math.random() * GLYPHS.length) | 0], next: Math.random() * 2000, a: 0.35 + Math.random() * 0.3 });
+            cells.push({ x, y, c: GLYPHS[(Math.random() * GLYPHS.length) | 0], next: Math.random() * 2000, a: 0.35 + Math.random() * 0.3, k: "" });
       ctx.font = `600 ${size * 1.05}px ${getComputedStyle(el).fontFamily}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -204,12 +200,6 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
       if (!still && visible) raf = requestAnimationFrame(draw);
       if (!still && visible && now - drawn < 33) return;
       drawn = now;
-      ctx.clearRect(0, 0, el.width, el.height);
-      ctx.save();
-      ctx.scale(sx, sy);
-      ctx.fillStyle = "rgb(255 255 255 / 0.06)";
-      for (const s of shapes) ctx.fill(s);
-      ctx.restore();
       const { x: px, y: py } = pointer.current;
       const r = el.getBoundingClientRect();
       const mx = px - r.left;
@@ -222,10 +212,15 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
         if (!still && now > cell.next) {
           const set = near > 0.35 ? DENSE : GLYPHS;
           cell.c = set[(Math.random() * set.length) | 0];
-          cell.next = now + (near > 0.6 ? 1400 : 220 + Math.random() * 2600);
+          cell.next = now + (near > 0.6 ? 1400 : 600 + Math.random() * 3400);
           cell.a = 0.35 + Math.random() * 0.3;
         }
-        ctx.globalAlpha = Math.min(1, cell.a * boost + near * near * 0.95);
+        const a = Math.round(Math.min(1, cell.a * boost + near * near * 0.95) * 20) / 20;
+        const k = cell.c + a;
+        if (k === cell.k) continue;
+        cell.k = k;
+        ctx.clearRect(cell.x - size / 2, cell.y - size / 2, size, size);
+        ctx.globalAlpha = a;
         ctx.fillStyle = near > 0.5 ? "#fff" : "#d4d4d4";
         ctx.fillText(cell.c, cell.x, cell.y);
       }
@@ -252,7 +247,16 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
     };
   }, [pointer]);
 
-  return <canvas ref={canvas} aria-hidden className="block aspect-[1354/279] w-full" />;
+  return (
+    <div className="relative">
+      <svg viewBox="0 0 1354 279" aria-hidden className="absolute inset-0 size-full fill-white/[0.06]">
+        {WORDMARK_PATHS.map(({ d }) => (
+          <path key={d} d={d} />
+        ))}
+      </svg>
+      <canvas ref={canvas} aria-hidden className="relative block aspect-[1354/279] w-full" />
+    </div>
+  );
 }
 
 const PINS = [

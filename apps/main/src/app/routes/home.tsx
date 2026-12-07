@@ -19,19 +19,37 @@ export default function Home() {
 
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const live = new Set<SVGSVGElement>();
+    let last = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (now - last < 32) return;
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      for (const svg of live) svg.setCurrentTime(svg.getCurrentTime() + dt);
+    };
     const io = new IntersectionObserver(
       (entries) => {
         for (const { target, isIntersecting } of entries) {
           target.toggleAttribute("data-idle", !isIntersecting);
           if (reduced) continue;
-          for (const svg of target.querySelectorAll("svg"))
-            isIntersecting ? svg.unpauseAnimations() : svg.pauseAnimations();
+          for (const svg of target.querySelectorAll("svg")) {
+            if (!svg.querySelector("animate, animateTransform, animateMotion, set")) continue;
+            svg.pauseAnimations();
+            if (isIntersecting) live.add(svg);
+            else live.delete(svg);
+          }
         }
       },
       { rootMargin: "200px 0px" },
     );
     for (const el of document.querySelectorAll("main > *, body footer")) io.observe(el);
-    return () => io.disconnect();
+    if (!reduced) raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+    };
   }, []);
 
   return (
