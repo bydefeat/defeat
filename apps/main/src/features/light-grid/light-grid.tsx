@@ -1,5 +1,4 @@
-import "@fontsource/geist-mono/500.css";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   CanvasTexture,
   DataTexture,
@@ -170,7 +169,7 @@ uniform sampler2D tLight, tDist, tAtlas;
 uniform float uMarkPx, uMarginPx;
 float distPx(vec2 frag){ vec2 mu = markUV(Pof(frag)); return inBox(mu) > 0. ? texture2D(tDist, mu).r * uMarkPx : 1e4; }
 uniform vec2 uCellPx, uGrid, uGridOffset;
-uniform float uT, uTs, uStep, uGrain, uBright, uAtlasN, uPhraseLen, uStirR, uRipSpeed;
+uniform float uT, uTs, uStep, uGrain, uBright, uAtlasN, uPhraseLen, uStirR, uRipSpeed, uEdge, uBand;
 uniform float uPhrase[32];
 uniform vec3 uPts[NPTS], uRip[NRIP];
 
@@ -230,7 +229,14 @@ void main(){
   if (stir > .05 && hash(cid + uStep * .29) < stir) { idx = randGlyph(cid, uStep + 7.); b = max(b, .18 * stir + b); }
   if (ripple > .2) { idx = randGlyph(cid, uStep + 3.); b = max(b, ripple * .8); }
 
-  float ink = glyph(idx) * b;
+  float e = (cc.y - uEdge) / uBand;
+  float keep = smoothstep(0., 1., e);
+  float hc = hash(cid * 1.73 + 11.);
+  float cut = hc < keep ? 1. : 0.;
+  if (e < 1. && hc > keep - .18 && hc < keep) { idx = randGlyph(cid, uStep + 5.); b = max(b, .6 * (1. - e)); }
+  haze *= keep;
+
+  float ink = glyph(idx) * b * cut;
   ink *= mix(1., step(uMarginPx, distPx(cc)), uMark);
   ink *= step(0., cid.x) * step(0., cid.y) * step(cid.x, uGrid.x - 1.) * step(cid.y, uGrid.y - 1.);
 
@@ -516,6 +522,8 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     uRip: { value: Array.from({ length: NRIP }, () => new Vector3(0, 0, -1)) },
     uMarkPx: { value: 1 },
     uMarginPx: { value: 0 },
+    uEdge: { value: -1e6 },
+    uBand: { value: 1 },
     tLight: { value: lightRT.texture },
     tDist: { value: markTex.dist },
     tAtlas: { value: makeAtlas() as Texture },
@@ -616,6 +624,9 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     gridU.uStep.value = Math.floor(time * FLIP_RATE);
     gridU.uGrain.value = reduced ? 0 : 1;
     gridU.uBright.value = settings.brightness;
+    const edge = edgeOf?.();
+    gridU.uEdge.value = edge == null ? -1e6 : (innerHeight - edge) * dpr;
+    gridU.uBand.value = innerHeight * 0.4 * dpr;
     if (!settings.interactive) {
       trail.length = 0;
       ripples.length = 0;
@@ -637,6 +648,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     alive = false;
     cancelAnimationFrame(raf);
     removeEventListener("resize", renderFrame);
+    removeEventListener("scroll", renderFrame);
     removeEventListener("pointermove", onMove);
     canvas.removeEventListener("pointerdown", onDown);
     gridU.tAtlas.value.dispose();
@@ -644,7 +656,12 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   };
 
   let raf = 0;
+  let edgeOf: (() => number | null) | undefined;
   const control = {
+    setEdge(fn?: () => number | null) {
+      edgeOf = fn;
+      if (reduced) addEventListener("scroll", renderFrame, { passive: true });
+    },
     dispose,
     setRunning(running: boolean) {
       settings.paused = !running;
@@ -684,7 +701,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   return control;
 }
 
-export function LightGrid({ running = true, mark = true }: { running?: boolean; mark?: boolean }) {
+export function LightGrid({ running = true, mark = true, edge }: { running?: boolean; mark?: boolean; edge?: RefObject<HTMLElement | null> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<ReturnType<typeof createScene>>(null);
 
@@ -697,6 +714,7 @@ export function LightGrid({ running = true, mark = true }: { running?: boolean; 
 
   useEffect(() => scene?.setMark(mark), [scene, mark]);
   useEffect(() => scene?.setRunning(running), [scene, running]);
+  useEffect(() => scene?.setEdge(edge && (() => edge.current?.getBoundingClientRect().bottom ?? null)), [scene, edge]);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-background">

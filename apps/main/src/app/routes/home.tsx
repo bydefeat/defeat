@@ -11,11 +11,15 @@ export default function Home() {
   const [revealed, setRevealed] = useState(false);
   const [done, setDone] = useState(false);
   const logoRef = useRef<SVGSVGElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
 
   return (
     <>
-      <LightGrid running={revealed} mark={false} />
-      <Hero ready={done} />
+      <LightGrid running={revealed} mark={false} edge={heroRef} />
+      <div ref={heroRef}>
+        <Hero ready={done} />
+      </div>
+      <section aria-hidden className="relative z-10 h-dvh" />
       <SiteHeader logoRef={logoRef} ready={done} />
       {!done && <LogoIntro target={logoRef} onReveal={() => setRevealed(true)} onDone={() => setDone(true)} />}
     </>
