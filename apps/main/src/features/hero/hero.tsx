@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { BrandWordmark } from "~/components/brand-mark";
+import { Branded } from "~/components/brand-mark";
 import { TECH } from "~/config/tech";
 import {
   LogoBadge,
@@ -12,7 +12,7 @@ import {
 
 const ROWS = [TECH.slice(0, 10), TECH.slice(10)];
 
-const FOCUS =
+export const FOCUS =
   "outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 const HIDDEN = {
@@ -20,7 +20,8 @@ const HIDDEN = {
   blur: "scale-95 opacity-0 blur-lg",
   tilt: "translate-y-16 rotate-x-[24deg] opacity-0 blur-sm",
 };
-const EASE = "ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none";
+export const EASE = "ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none";
+export const WORDMARK = "inline-block h-[0.72em] w-auto align-baseline text-white drop-shadow-[0_0_10px_rgb(255_255_255/0.45)]";
 
 function Reveal({
   ready,
@@ -67,7 +68,7 @@ function Words({
   ));
 }
 
-function spotlight(e: React.PointerEvent<HTMLElement>) {
+export function spotlight(e: React.PointerEvent<HTMLElement>) {
   const r = e.currentTarget.getBoundingClientRect();
   e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`);
   e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`);
@@ -82,7 +83,7 @@ const CARDS = [
 export function Hero({ ready = true }: { ready?: boolean }) {
   const { t } = useTranslation();
   return (
-    <main className="relative z-10 flex min-h-dvh flex-col items-center px-5 pt-32 pb-20 text-center [text-shadow:0_0_18px_rgb(255_255_255/0.3)] sm:pt-36">
+    <section className="relative z-10 flex min-h-dvh flex-col items-center px-5 pt-32 pb-20 text-center [text-shadow:0_0_18px_rgb(255_255_255/0.3)] sm:pt-36">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[60rem] bg-[radial-gradient(140%_45%_at_50%_30%,rgb(0_0_0/0.85),rgb(0_0_0/0.5)_60%,transparent_85%)] sm:bg-[radial-gradient(70%_42%_at_50%_34%,rgb(0_0_0/0.82),rgb(0_0_0/0.4)_55%,transparent_80%)]"
@@ -102,19 +103,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
 
       <Reveal ready={ready} delay={560} variant="blur">
         <p className="mx-auto mt-6 max-w-xl text-[15px] leading-relaxed text-pretty text-white/60 sm:text-lg">
-          {t("hero.desc")
-            .split("DEFEAT")
-            .map((part, i) => (
-              <span key={i}>
-                {i > 0 && (
-                  <>
-                    <span className="sr-only">DEFEAT</span>
-                    <BrandWordmark className="inline-block h-[0.72em] w-auto align-baseline text-white drop-shadow-[0_0_10px_rgb(255_255_255/0.45)]" />
-                  </>
-                )}
-                {part}
-              </span>
-            ))}
+          <Branded text={t("hero.desc")} className={WORDMARK} />
         </p>
       </Reveal>
 
@@ -125,7 +114,7 @@ export function Hero({ ready = true }: { ready?: boolean }) {
         className="mt-9 flex flex-wrap justify-center gap-3"
       >
         <Link
-          to="/contact"
+          to="/#contact"
           className={`${FOCUS} flex h-11 items-center rounded-full bg-white px-6 text-sm font-semibold text-black shadow-[0_8px_40px_-6px_rgb(255_255_255/0.45)] transition hover:bg-white/90`}
         >
           {t("cta.quote")}
@@ -214,6 +203,6 @@ export function Hero({ ready = true }: { ready?: boolean }) {
           </article>
         ))}
       </div>
-    </main>
+    </section>
   );
 }

@@ -5,7 +5,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@defeat/ui/components/dropdown-menu";
-import { ChevronDown } from "lucide-react";
+import { ChevronIcon } from "~/components/icons";
 import { Flag } from "~/components/flag";
 import { useTranslation } from "react-i18next";
 import { LOCALES, loadAllFonts, useLocale, type Locale } from "~/lib/i18n";
@@ -22,7 +22,7 @@ export function LanguageSwitcher() {
       >
         <Flag of={current.flag} />
         <span className="uppercase">{current.code}</span>
-        <ChevronDown className="size-3.5 opacity-50 transition-transform in-data-[state=open]:rotate-180" />
+        <ChevronIcon className="size-3.5 opacity-50 transition-transform in-data-[state=open]:rotate-180" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

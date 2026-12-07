@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, type ReactNode, type SVGProps } from "react";
 import { MARK_PATHS } from "~/features/light-grid/light-grid";
 
-const SPLINE = ".45 0 .2 1";
+export const SPLINE = ".45 0 .2 1";
 
 type Anim = { attr: string; v: (string | number)[]; t: number[]; dur: number; discrete?: boolean };
 
-function A({ attr, v, t, dur, discrete }: Anim) {
+export function A({ attr, v, t, dur, discrete }: Anim) {
   return (
     <animate
       attributeName={attr}
@@ -19,7 +19,7 @@ function A({ attr, v, t, dur, discrete }: Anim) {
   );
 }
 
-function Move({ v, t, dur, type = "translate" }: { v: string[]; t: number[]; dur: number; type?: "translate" | "scale" }) {
+export function Move({ v, t, dur, type = "translate" }: { v: string[]; t: number[]; dur: number; type?: "translate" | "scale" }) {
   return (
     <animateTransform
       attributeName="transform"
@@ -34,7 +34,7 @@ function Move({ v, t, dur, type = "translate" }: { v: string[]; t: number[]; dur
   );
 }
 
-function Mark({ x, y, size, ...props }: { x: number; y: number; size: number } & SVGProps<SVGGElement>) {
+export function Mark({ x, y, size, ...props }: { x: number; y: number; size: number } & SVGProps<SVGGElement>) {
   return (
     <g transform={`translate(${x} ${y}) scale(${size / 499.5}) translate(0 -28.45)`} {...props}>
       {MARK_PATHS.map((d) => (
@@ -44,7 +44,7 @@ function Mark({ x, y, size, ...props }: { x: number; y: number; size: number } &
   );
 }
 
-function Art({ freezeAt, children }: { freezeAt: number; children: (id: string) => ReactNode }) {
+export function Art({ freezeAt, viewBox = "0 0 300 192", children }: { freezeAt: number; viewBox?: string; children: (id: string) => ReactNode }) {
   const ref = useRef<SVGSVGElement>(null);
   const id = useId().replace(/:/g, "");
   useEffect(() => {
@@ -54,7 +54,7 @@ function Art({ freezeAt, children }: { freezeAt: number; children: (id: string) 
     svg.pauseAnimations();
   }, [freezeAt]);
   return (
-    <svg ref={ref} viewBox="0 0 300 192" className="size-full" fill="none" aria-hidden>
+    <svg ref={ref} viewBox={viewBox} className="size-full" fill="none" aria-hidden>
       <defs>
         <filter id={`glow${id}`} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="3" result="b" />

@@ -15,6 +15,16 @@ export const site = {
   pages: ["/"],
 } as const;
 
+export const contact = {
+  email: "contact@defeat.vn",
+  phone: "+84 935 974 907",
+  tel: "+84935974907",
+  zalo: "https://zalo.me/84935974907",
+  telegram: "https://t.me/vanixjnk",
+  news: "https://t.me/bydefeat",
+  github: "https://github.com/bydefeat",
+} as const;
+
 const absolute = (path: string) => new URL(path, site.url).href;
 
 const structuredData = {
@@ -28,6 +38,17 @@ const structuredData = {
       logo: absolute("/icon-512.png"),
       image: absolute(site.ogImage.path),
       description: site.description,
+      email: contact.email,
+      telephone: contact.tel,
+      sameAs: [contact.github, contact.news],
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "sales",
+        email: contact.email,
+        telephone: contact.tel,
+        url: contact.zalo,
+        availableLanguage: ["vi", "en"],
+      },
       slogan: `${vi.hero.titleTop} ${vi.hero.titleBefore} ${vi.hero.titleAfter}`,
       knowsAbout: TECH.map(([, name]) => name),
       knowsLanguage: ["vi", "en", "zh", "th", "ko", "ja", "km", "lo", "my", "bn"],
