@@ -5,11 +5,12 @@ import {
   SheetTrigger,
 } from "@defeat/ui/components/sheet";
 import { CloseIcon, MenuIcon } from "~/components/icons";
-import { useState, type Ref } from "react";
+import { useEffect, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import { BrandMark, BrandWordmark } from "~/components/brand-mark";
 import { LanguageSwitcher } from "~/components/language-switcher";
+import { holdGrid } from "~/features/light-grid/light-grid";
 
 const ISLAND =
   "rounded-full bg-white/[0.04] ring-1 ring-white/10 backdrop-blur-xl";
@@ -35,6 +36,7 @@ function MobileMenu() {
   const active = useActive();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  useEffect(() => holdGrid(open), [open]);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
@@ -46,7 +48,7 @@ function MobileMenu() {
       <SheetContent
         side="top"
         showCloseButton={false}
-        className="gap-0 border-0 bg-black/85 data-[side=top]:h-dvh px-5 text-white backdrop-blur-2xl data-open:duration-300"
+        className="gap-0 border-0 bg-black data-[side=top]:h-dvh px-5 text-white data-open:duration-300"
       >
         <SheetTitle className="sr-only">{t("common.menu")}</SheetTitle>
         <div className="flex h-20 shrink-0 items-center justify-between">

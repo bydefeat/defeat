@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "~/components/site-header";
 import { pageMeta } from "~/config/site";
 import { Hero } from "~/features/hero/hero";
@@ -16,6 +16,23 @@ export default function Home() {
   const logoRef = useRef<SVGSVGElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const ctaRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          target.toggleAttribute("data-idle", !isIntersecting);
+          if (reduced) continue;
+          for (const svg of target.querySelectorAll("svg"))
+            isIntersecting ? svg.unpauseAnimations() : svg.pauseAnimations();
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+    for (const el of document.querySelectorAll("main > *, body footer")) io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   return (
     <>

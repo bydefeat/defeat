@@ -175,6 +175,7 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
 
     const build = () => {
       const w = el.clientWidth;
+      if (!w) return;
       const h = (w * 279) / 1354;
       const dpr = Math.min(devicePixelRatio, 2);
       el.width = w * dpr;
@@ -198,7 +199,11 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
       ctx.textBaseline = "middle";
     };
 
+    let drawn = -1e9;
     const draw = (now: number) => {
+      if (!still && visible) raf = requestAnimationFrame(draw);
+      if (!still && visible && now - drawn < 33) return;
+      drawn = now;
       ctx.clearRect(0, 0, el.width, el.height);
       ctx.save();
       ctx.scale(sx, sy);
@@ -225,7 +230,6 @@ function GlyphMark({ pointer }: { pointer: React.RefObject<{ x: number; y: numbe
         ctx.fillText(cell.c, cell.x, cell.y);
       }
       ctx.globalAlpha = 1;
-      if (!still && visible) raf = requestAnimationFrame(draw);
     };
 
     build();

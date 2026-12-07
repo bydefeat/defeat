@@ -74,6 +74,11 @@ const TRAIL_STEP = 8;
 const FONT = '"Geist Variable", sans-serif';
 const CELL_ASPECT = 0.6;
 const MARK_MAX_WIDTH = 0.42;
+const DPR_MAX = 1.5;
+let held = false;
+export const holdGrid = (on: boolean) => {
+  held = on;
+};
 const LIGHT_DOWNSCALE = { normal: 2, small: 3, smallScreen: 600 };
 const MASK_SIZE = 512;
 const BLUR_RADIUS = 11;
@@ -111,7 +116,7 @@ const defaultSettings = (): Settings => ({
   speed: 1,
   brightness: 1,
   interactive: true,
-  fps: 0,
+  fps: 60,
   paused: false,
 });
 
@@ -450,7 +455,7 @@ function markPixels(W: number, H: number, dpr: number, settings: Settings) {
 }
 
 export function markBoxCss() {
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = Math.min(devicePixelRatio || 1, DPR_MAX);
   return markPixels(Math.round(innerWidth * dpr), Math.round(innerHeight * dpr), dpr, defaultSettings()).markPx / dpr;
 }
 
@@ -550,7 +555,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     Math.min(innerWidth, innerHeight) < LIGHT_DOWNSCALE.smallScreen ? LIGHT_DOWNSCALE.small : LIGHT_DOWNSCALE.normal;
 
   function layout() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    dpr = Math.min(devicePixelRatio || 1, DPR_MAX);
     const W = Math.round(innerWidth * dpr);
     const H = Math.round(innerHeight * dpr);
     const key = `${W}x${H}:${settings.markSize}:${settings.cell}`;
@@ -608,7 +613,12 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
 
   let time = reduced ? INTRO_END : 0;
 
+  let blank = false;
   function renderFrame() {
+    const [edge, rise] = edgeOf?.() ?? [null, null];
+    const hidden = edge != null && edge <= 0 && (rise == null || rise >= innerHeight);
+    if (hidden && blank) return;
+    blank = hidden;
     layout();
     const now = performance.now() / 1000;
     const dir =
@@ -625,7 +635,6 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
     gridU.uStep.value = Math.floor(time * FLIP_RATE);
     gridU.uGrain.value = reduced ? 0 : 1;
     gridU.uBright.value = settings.brightness;
-    const [edge, rise] = edgeOf?.() ?? [null, null];
     gridU.uEdge.value = edge == null ? -1e6 : (innerHeight - edge) * dpr;
     gridU.uRise.value = rise == null ? -1e6 : (innerHeight - rise) * dpr;
     gridU.uBand.value = innerHeight * 0.4 * dpr;
@@ -685,7 +694,7 @@ function createScene({ canvas, settings = defaultSettings(), reduced = false }: 
   let last = performance.now();
   const tick = (ts: number) => {
     raf = requestAnimationFrame(tick);
-    if (settings.paused) {
+    if (settings.paused || held) {
       last = ts;
       return;
     }
