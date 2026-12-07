@@ -56,7 +56,7 @@ export function Art({ freezeAt, viewBox = "0 0 300 192", children }: { freezeAt:
   return (
     <svg ref={ref} viewBox={viewBox} className="size-full" fill="none" aria-hidden>
       <defs>
-        <filter id={`glow${id}`} x="-50%" y="-50%" width="200%" height="200%">
+        <filter id={`glow${id}`} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="3" result="b" />
           <feMerge>
             <feMergeNode in="b" />

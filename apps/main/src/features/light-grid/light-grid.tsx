@@ -78,6 +78,7 @@ const DPR_MAX = 1.5;
 let held = false;
 export const holdGrid = (on: boolean) => {
   held = on;
+  document.documentElement.toggleAttribute("data-hold", on);
 };
 const LIGHT_DOWNSCALE = { normal: 2, small: 3, smallScreen: 600 };
 const MASK_SIZE = 512;

@@ -24,7 +24,7 @@ export default function Home() {
     let raf = 0;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      if (now - last < 32) return;
+      if (now - last < 32 || document.documentElement.hasAttribute("data-hold")) return;
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       for (const svg of live) svg.setCurrentTime(svg.getCurrentTime() + dt);
