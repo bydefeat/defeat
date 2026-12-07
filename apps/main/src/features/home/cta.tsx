@@ -1,3 +1,8 @@
+import { Button } from "@defeat/ui/components/button";
+import { Card } from "@defeat/ui/components/card";
+import { Separator } from "@defeat/ui/components/separator";
+import { ToggleGroup, ToggleGroupItem } from "@defeat/ui/components/toggle-group";
+import { host } from "@defeat/ui/lib/brand";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Branded, WORDMARK_PATHS } from "~/components/brand-mark";
@@ -9,7 +14,8 @@ import {
   TelegramIcon,
   ZaloIcon,
 } from "~/components/icons";
-import { contact } from "~/config/site";
+import { toast } from "sonner";
+import { contact, site } from "~/config/site";
 import { FOCUS } from "~/features/hero/hero";
 
 const SERVICES = ["software", "web", "mobile", "team", "source", "cloud"] as const;
@@ -37,30 +43,27 @@ function useTyped(target: string) {
   return out;
 }
 
-const SLANT = "absolute inset-0 -z-10 -skew-x-[14deg] rounded-[9px] transition-colors duration-300";
+// Brand slant: the control is skewed, its content (<Upright>) skewed back.
+export const SLANT = "-skew-x-[14deg] rounded-[9px] shadow-none";
+const ACTION = `${SLANT} h-12 px-5`;
+const GLASS = "bg-white/[0.05] ring-white/12 hover:bg-white/12";
+
+export function Upright({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex skew-x-[14deg] items-center gap-2.5">{children}</span>;
+}
 
 export function Cta({ ref }: { ref?: Ref<HTMLElement> }) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState<string[]>(["software"]);
-  const [copied, setCopied] = useState(false);
   const lines = SERVICES.filter((k) => picked.includes(k)).map((k) => `— ${t(`services.${k}.title`)}`);
   const message = [t("cta.greeting"), ...lines].join("\n");
   const typed = useTyped(message);
 
-  useEffect(() => {
-    if (!copied) return;
-    const id = setTimeout(() => setCopied(false), 3200);
-    return () => clearTimeout(id);
-  }, [copied]);
-
   const copy = () => {
-    navigator.clipboard?.writeText(message).then(() => setCopied(true), () => {});
+    navigator.clipboard?.writeText(message).then(() => toast(t("cta.copied")), () => {});
   };
-  const toggle = (k: string) =>
-    setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
 
   const mail = `mailto:${contact.email}?subject=${encodeURIComponent(`${t("cta.subject")} · DEFEAT`)}&body=${encodeURIComponent(message)}`;
-  const BTN = `${FOCUS} group relative isolate inline-flex h-12 items-center justify-center gap-2.5 px-5 text-sm font-semibold transition-colors duration-300`;
 
   return (
     <section id="contact" ref={ref} className="relative z-10 px-5 pt-44 pb-28 sm:pt-56">
@@ -88,7 +91,7 @@ export function Cta({ ref }: { ref?: Ref<HTMLElement> }) {
           </a>
         </div>
 
-        <div className="reveal relative rounded-[28px] bg-[#0b0b0b]/90 p-2 ring-1 ring-white/12 backdrop-blur-xl">
+        <Card className="reveal relative gap-0 overflow-visible rounded-[28px] bg-[#0b0b0b]/90 p-2 ring-white/12 backdrop-blur-xl">
           <div className="px-4 pt-4 pb-5 sm:px-5">
             <div className="flex items-baseline justify-between gap-4">
               <h3 className="text-sm font-medium text-white">{t("cta.pick")}</h3>
@@ -96,23 +99,17 @@ export function Cta({ ref }: { ref?: Ref<HTMLElement> }) {
                 {picked.length}/{SERVICES.length}
               </span>
             </div>
-            <div className="mt-4 flex flex-wrap gap-x-2.5 gap-y-2.5">
-              {SERVICES.map((k) => {
-                const on = picked.includes(k);
-                return (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggle(k)}
-                    className={`${FOCUS} relative isolate px-3.5 py-2 text-[13px] font-medium transition-colors duration-300 ${on ? "text-black" : "text-white/60 hover:text-white"}`}
-                  >
-                    <span aria-hidden className={`${SLANT} ${on ? "bg-white" : "bg-white/[0.04] ring-1 ring-white/12"}`} />
-                    {t(`services.${k}.title`)}
-                  </button>
-                );
-              })}
-            </div>
+            <ToggleGroup type="multiple" value={picked} onValueChange={setPicked} spacing={2.5} className="mt-4 flex-wrap">
+              {SERVICES.map((k) => (
+                <ToggleGroupItem
+                  key={k}
+                  value={k}
+                  className={`${SLANT} h-auto px-3.5 py-2 text-[13px] duration-300 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black ${picked.includes(k) ? "bg-white text-black hover:bg-white hover:text-black aria-pressed:bg-white data-[state=on]:bg-white" : "bg-white/[0.04] text-white/60 ring-1 ring-white/12 hover:bg-white/[0.04] hover:text-white"}`}
+                >
+                  <Upright>{t(`services.${k}.title`)}</Upright>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
 
           <div className="relative overflow-hidden rounded-[22px] bg-[radial-gradient(120%_100%_at_100%_0%,rgb(255_255_255/0.07),transparent_60%)] px-4 pt-5 pb-4 ring-1 ring-white/8 sm:px-5">
@@ -130,29 +127,35 @@ export function Cta({ ref }: { ref?: Ref<HTMLElement> }) {
                 </span>
               </p>
             </div>
-            <p aria-live="polite" className={`mt-3 h-4 text-right text-[11px] text-white/55 transition-opacity duration-300 ${copied ? "opacity-100" : "opacity-0"}`}>
-              {copied && t("cta.copied")}
-            </p>
           </div>
 
           <div className="grid grid-cols-2 gap-2 p-2 pt-3 sm:grid-cols-[1.3fr_1fr_1fr]">
-            <a href={mail} className={`${BTN} col-span-2 text-black sm:col-span-1`}>
-              <span aria-hidden className={`${SLANT} bg-white group-hover:bg-white/85`} />
-              <MailIcon className="size-[18px]" />
-              {t("contact.email")}
-            </a>
-            <a href={contact.zalo} target="_blank" rel="noopener" onClick={copy} className={`${BTN} text-white`}>
-              <span aria-hidden className={`${SLANT} bg-white/[0.05] ring-1 ring-white/12 group-hover:bg-white/12`} />
-              <ZaloIcon className="size-[18px]" />
-              Zalo
-            </a>
-            <a href={contact.telegram} target="_blank" rel="noopener" onClick={copy} className={`${BTN} text-white`}>
-              <span aria-hidden className={`${SLANT} bg-white/[0.05] ring-1 ring-white/12 group-hover:bg-white/12`} />
-              <TelegramIcon className="size-[18px]" />
-              Telegram
-            </a>
+            <Button asChild variant="brand" className={`${ACTION} col-span-2 hover:bg-white/85 sm:col-span-1`}>
+              <a href={mail}>
+                <Upright>
+                  <MailIcon className="size-[18px]" />
+                  {t("contact.email")}
+                </Upright>
+              </a>
+            </Button>
+            <Button asChild variant="brand-outline" className={`${ACTION} ${GLASS}`}>
+              <a href={contact.zalo} target="_blank" rel="noopener" onClick={copy}>
+                <Upright>
+                  <ZaloIcon className="size-[18px]" />
+                  Zalo
+                </Upright>
+              </a>
+            </Button>
+            <Button asChild variant="brand-outline" className={`${ACTION} ${GLASS}`}>
+              <a href={contact.telegram} target="_blank" rel="noopener" onClick={copy}>
+                <Upright>
+                  <TelegramIcon className="size-[18px]" />
+                  Telegram
+                </Upright>
+              </a>
+            </Button>
           </div>
-        </div>
+        </Card>
       </div>
     </section>
   );
@@ -273,11 +276,11 @@ export function SiteFooter() {
   const pointer = useRef({ x: -9999, y: -9999 });
   const links = {
     zalo: { label: t("contact.zalo"), value: contact.phone, href: contact.zalo, Icon: ZaloIcon },
-    telegram: { label: t("contact.telegram"), value: "@vanixjnk", href: contact.telegram, Icon: TelegramIcon },
-    news: { label: "Telegram Channel", value: "@bydefeat", href: contact.news, Icon: TelegramIcon },
-    github: { label: "GitHub", value: "bydefeat", href: contact.github, Icon: GithubIcon },
+    telegram: { label: t("contact.telegram"), value: contact.telegramHandle, href: contact.telegram, Icon: TelegramIcon },
+    news: { label: "Telegram Channel", value: `@${contact.news.split("/").pop()}`, href: contact.news, Icon: TelegramIcon },
+    github: { label: "GitHub", value: contact.github.split("/").pop(), href: contact.github, Icon: GithubIcon },
     email: { label: t("contact.email"), value: contact.email, href: `mailto:${contact.email}`, Icon: MailIcon },
-    top: { label: "defeat.vn", value: t("footer.top"), href: "#", Icon: ArrowIcon },
+    top: { label: host(site.url), value: t("footer.top"), href: "#", Icon: ArrowIcon },
   };
 
   return (
@@ -286,7 +289,7 @@ export function SiteFooter() {
       onPointerLeave={() => (pointer.current = { x: -9999, y: -9999 })}
       className="relative z-10 overflow-hidden bg-black pt-24"
     >
-      <div aria-hidden className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.18),transparent)]" />
+      <Separator className="absolute inset-x-0 top-0 bg-transparent bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.18),transparent)]" />
       <p className="mx-auto max-w-6xl px-5 text-xl leading-[1.45] font-medium tracking-tight text-balance text-white/40 sm:text-[1.7rem]">
         <Branded text={t("footer.about")} className="inline-block h-[0.7em] w-auto align-baseline text-white" />
       </p>

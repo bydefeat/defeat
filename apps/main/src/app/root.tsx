@@ -1,6 +1,7 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
 import type { Route } from "./+types/root";
+import { Toaster } from "@defeat/ui/components/sonner";
 import { TooltipProvider } from "@defeat/ui/components/tooltip";
 import { site } from "~/config/site";
 import { useLenis } from "~/hooks/use-lenis";
@@ -45,6 +46,7 @@ export default function App() {
   return (
     <TooltipProvider>
       <Outlet />
+      <Toaster theme="dark" />
     </TooltipProvider>
   );
 }

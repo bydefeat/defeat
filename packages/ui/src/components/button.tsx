@@ -18,6 +18,11 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // DEFEAT brand (black site): solid white pill and glass pill.
+        brand:
+          "rounded-full bg-white font-semibold text-black shadow-[0_8px_40px_-6px_rgb(255_255_255/0.45)] hover:bg-white/90 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black",
+        "brand-outline":
+          "rounded-full bg-white/[0.04] font-semibold text-white ring-1 ring-white/15 backdrop-blur-md hover:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black",
       },
       size: {
         default:
@@ -31,6 +36,7 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        pill: "h-11 gap-2 px-6 text-sm",
       },
     },
     defaultVariants: {

@@ -1,9 +1,11 @@
+import { CONTACT, URLS } from "@defeat/ui/lib/brand";
+import { PAGES } from "~/config/pages";
 import { TECH } from "~/config/tech";
 import vi from "~/locales/vi.json";
 
 export const site = {
   name: "DEFEAT",
-  url: "https://defeat.vn",
+  url: URLS.main,
   title: "DEFEAT | Xây phần mềm cho doanh nghiệp, từ ý tưởng đến vận hành",
   description:
     "DEFEAT đồng hành cùng doanh nghiệp từ ý tưởng đến vận hành: phát triển phần mềm theo yêu cầu, đội ngũ kỹ thuật riêng và mã nguồn, giải pháp sẵn sàng triển khai.",
@@ -12,18 +14,10 @@ export const site = {
   ogLocaleAlternates: ["en_US", "zh_CN", "th_TH", "ko_KR", "ja_JP", "km_KH", "lo_LA", "my_MM", "bn_BD"],
   ogImage: { path: "/og.png", width: 1200, height: 630, alt: "DEFEAT: Software built for your business, from idea to operation." },
   themeColor: "#0a0a0a",
-  pages: ["/"],
+  pages: PAGES,
 } as const;
 
-export const contact = {
-  email: "contact@defeat.vn",
-  phone: "+84 935 974 907",
-  tel: "+84935974907",
-  zalo: "https://zalo.me/84935974907",
-  telegram: "https://t.me/vanixjnk",
-  news: "https://t.me/bydefeat",
-  github: "https://github.com/bydefeat",
-} as const;
+export const contact = CONTACT;
 
 const absolute = (path: string) => new URL(path, site.url).href;
 

@@ -1,5 +1,13 @@
+import { Button } from "@defeat/ui/components/button";
+import {
+  NavigationMenu,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+} from "@defeat/ui/components/navigation-menu";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetTitle,
   SheetTrigger,
@@ -12,23 +20,25 @@ import { BrandMark, BrandWordmark } from "~/components/brand-mark";
 import { LanguageSwitcher } from "~/components/language-switcher";
 import { holdGrid } from "~/features/light-grid/light-grid";
 
-const ISLAND =
-  "rounded-full bg-white/[0.04] ring-1 ring-white/10 backdrop-blur-xl";
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-white/50";
-const ICON_BUTTON = `${ISLAND} ${FOCUS} flex size-11 items-center justify-center text-white/80 transition-colors hover:bg-white/[0.08] hover:text-white`;
 
 const NAV = [
   { to: "/", label: "nav.home" },
-  { to: "/#services", label: "nav.services" },
+  { to: "/services", label: "nav.services" },
   { to: "/products", label: "nav.products" },
-  { to: "/#contact", label: "nav.contact" },
+  { to: "/contact", label: "nav.contact" },
 ] as const;
+
+// Header icon buttons: the glass pill, matched to the language switcher.
+const ICON = "size-11 text-white/80 ring-white/10 backdrop-blur-xl hover:text-white";
 
 function useActive() {
   const { pathname, hash } = useLocation();
   return (to: string) => {
     const [path, id] = to.split("#");
-    return pathname === path && hash === (id ? `#${id}` : "");
+    if (id) return pathname === path && hash === `#${id}`;
+    // Sections own their sub-pages: /services/x highlights Services.
+    return path === "/" ? pathname === "/" && !hash : pathname === path || pathname.startsWith(`${path}/`);
   };
 }
 
@@ -39,11 +49,10 @@ function MobileMenu() {
   useEffect(() => holdGrid(open), [open]);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        aria-label={t("common.menu")}
-        className={`${ICON_BUTTON} md:hidden`}
-      >
-        <MenuIcon className="size-5" />
+      <SheetTrigger asChild>
+        <Button variant="brand-outline" aria-label={t("common.menu")} className={`${ICON} md:hidden`}>
+          <MenuIcon className="size-5" />
+        </Button>
       </SheetTrigger>
       <SheetContent
         side="top"
@@ -60,14 +69,11 @@ function MobileMenu() {
           >
             <BrandMark className="h-8 w-auto text-white" />
           </Link>
-          <button
-            type="button"
-            aria-label={t("common.close")}
-            onClick={() => setOpen(false)}
-            className={ICON_BUTTON}
-          >
-            <CloseIcon className="size-5" />
-          </button>
+          <SheetClose asChild>
+            <Button variant="brand-outline" aria-label={t("common.close")} className={ICON}>
+              <CloseIcon className="size-5" />
+            </Button>
+          </SheetClose>
         </div>
         <nav className="flex flex-1 flex-col justify-center gap-1 pb-24">
           {NAV.map((item, i) => (
@@ -115,20 +121,24 @@ export function SiteHeader({
             className="hidden h-8 w-auto min-[420px]:block"
           />
         </Link>
-        <nav
-          className={`${ISLAND} ${show} absolute left-1/2 hidden h-11 -translate-x-1/2 items-center gap-0.5 p-1 md:flex`}
+        <NavigationMenu
+          viewport={false}
+          className={`${show} absolute left-1/2 hidden h-11 -translate-x-1/2 rounded-full bg-white/[0.04] p-1 ring-1 ring-white/10 backdrop-blur-xl md:flex`}
         >
-          {NAV.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              aria-current={active(item.to) ? "page" : undefined}
-              className={`${FOCUS} flex h-9 items-center rounded-full px-4 text-sm font-medium transition-colors ${active(item.to) ? "bg-white/[0.09] text-white" : "text-white/60 hover:bg-white/[0.05] hover:text-white"}`}
-            >
-              {t(item.label)}
-            </Link>
-          ))}
-        </nav>
+          <NavigationMenuList className="gap-0.5">
+            {NAV.map((item) => (
+              <NavigationMenuItem key={item.to}>
+                <NavigationMenuLink
+                  asChild
+                  active={active(item.to)}
+                  className="h-9 rounded-full px-4 font-medium text-white/60 hover:bg-white/[0.05] hover:text-white focus:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:outline-none data-active:bg-white/[0.09] data-active:text-white data-active:hover:bg-white/[0.09] data-active:focus:bg-white/[0.09]"
+                >
+                  <Link to={item.to}>{t(item.label)}</Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+            ))}
+          </NavigationMenuList>
+        </NavigationMenu>
         <div className={`${show} ml-auto flex items-center gap-2`}>
           <LanguageSwitcher />
           <MobileMenu />

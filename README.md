@@ -78,6 +78,8 @@ Mỗi trang là một route riêng nên chỉ tải nội dung của trang đang
 **Nhóm trong mục lục:** đặt trang vào thư mục con. `content/tai-khoan/doi-mat-khau.mdx` → `/tai-khoan/doi-mat-khau`, nằm trong nhóm `tai-khoan`.
 Tên và thứ tự của nhóm lấy từ `title` và `order` của `content/tai-khoan/index.mdx`; thiếu file này thì nhóm mang tên thư mục.
 
+Riêng help: thêm `popular: true` vào frontmatter để bài viết hiện ở mục "Bài viết phổ biến" trên trang chủ; mỗi thư mục con là một danh mục, `index.mdx` của thư mục là trang danh mục (tiêu đề, mô tả trên thẻ danh mục). Giao diện help nằm trong `apps/help/src/components`.
+
 Ô **Tìm trang** trên mục lục lọc theo tiêu đề và mô tả, gõ có dấu hay không dấu đều được.
 
 ## Việc còn lại

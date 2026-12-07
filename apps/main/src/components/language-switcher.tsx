@@ -1,3 +1,4 @@
+import { Button } from "@defeat/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,13 +17,16 @@ export function LanguageSwitcher() {
   const current = LOCALES.find((l) => l.code === locale)!;
   return (
     <DropdownMenu modal={false} onOpenChange={(open) => open && loadAllFonts()}>
-      <DropdownMenuTrigger
-        aria-label={t("common.language")}
-        className="flex h-11 items-center gap-2 rounded-full bg-white/[0.04] pr-3 pl-2.5 text-sm font-medium text-white/80 ring-1 ring-white/10 backdrop-blur-xl transition-colors outline-none hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-white/50 data-[state=open]:bg-white/[0.08] data-[state=open]:text-white"
-      >
-        <Flag of={current.flag} />
-        <span className="uppercase">{current.code}</span>
-        <ChevronIcon className="size-3.5 opacity-50 transition-transform in-data-[state=open]:rotate-180" />
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="brand-outline"
+          aria-label={t("common.language")}
+          className="h-11 gap-2 pr-3 pl-2.5 font-medium text-white/80 ring-white/10 backdrop-blur-xl hover:text-white data-[state=open]:bg-white/[0.08] data-[state=open]:text-white"
+        >
+          <Flag of={current.flag} />
+          <span className="uppercase">{current.code}</span>
+          <ChevronIcon className="size-3.5 opacity-50 transition-transform in-data-[state=open]:rotate-180" />
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

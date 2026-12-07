@@ -19,3 +19,13 @@ export const TECH = [
   ["tailwind-css", "Tailwind CSS", "#38BDF8"],
   ["figma", "Figma", "#A259FF"],
 ] as const;
+
+export const LOGOS = [
+  ...TECH,
+  ["astro", "Astro", "#BC52EE"],
+  ["drizzle-orm", "Drizzle ORM", "#C5F74F"],
+  ["valkey", "Valkey", "#6F8FE8"],
+  ["better-auth", "Better Auth", "#FFFFFF"],
+  ["ant-design", "Ant Design", "#1677FF"],
+  ["model-context-protocol", "MCP", "#FFFFFF"],
+] as const;

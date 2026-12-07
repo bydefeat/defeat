@@ -1,3 +1,5 @@
+import { Button } from "@defeat/ui/components/button";
+import { Card, CardContent } from "@defeat/ui/components/card";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { spotlight } from "~/features/hero/hero";
@@ -94,10 +96,10 @@ export function Services() {
       </div>
       <div className="mt-14 grid gap-4 md:grid-cols-5">
         {MORE.map(({ key, art: Art, span, ratio, glyphs }) => (
-          <article
+          <Card
             key={key}
             onPointerMove={spotlight}
-            className={`group relative flex flex-col overflow-hidden rounded-3xl bg-white/[0.03] p-2 ring-1 ring-white/10 transition-colors duration-500 hover:bg-white/[0.05] ${span}`}
+            className={`group relative gap-0 rounded-3xl bg-white/[0.03] p-2 ring-white/10 transition-colors duration-500 hover:bg-white/[0.05] ${span}`}
           >
             <span
               aria-hidden
@@ -106,7 +108,7 @@ export function Services() {
             <div className={`relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(255_255_255/0.1),transparent_70%)] ring-1 ring-white/5 md:aspect-auto md:h-56 ${ratio}`}>
               <Art />
             </div>
-            <div className="relative flex flex-1 flex-col px-4 pt-5 pb-4">
+            <CardContent className="relative flex flex-1 flex-col px-4 pt-5 pb-4">
               <h3 className="text-lg font-semibold text-white">
                 {t(`services.${key}.title`)}
               </h3>
@@ -139,8 +141,8 @@ export function Services() {
                   ),
                 )}
               </ul>
-            </div>
-          </article>
+            </CardContent>
+          </Card>
         ))}
       </div>
     </section>
@@ -271,11 +273,11 @@ export function Process() {
           />
           {steps.map((s, i) => (
             <li key={s.title} className="relative pr-3">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 onClick={() => jump(i)}
                 aria-current={i === idx ? "step" : undefined}
-                className="group block w-full cursor-pointer pt-6 text-left outline-none"
+                className="group block h-auto w-full cursor-pointer rounded-none border-0 p-0 pt-6 text-left font-normal whitespace-normal hover:bg-transparent focus-visible:ring-0 active:not-aria-[haspopup]:translate-y-0 dark:hover:bg-transparent"
               >
                 <span
                   aria-hidden
@@ -291,7 +293,7 @@ export function Process() {
                 >
                   {s.title}
                 </span>
-              </button>
+              </Button>
             </li>
           ))}
         </ol>

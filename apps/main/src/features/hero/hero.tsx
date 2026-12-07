@@ -1,3 +1,8 @@
+import { Badge } from "@defeat/ui/components/badge";
+import { Button } from "@defeat/ui/components/button";
+import { Card, CardContent } from "@defeat/ui/components/card";
+import { Separator } from "@defeat/ui/components/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@defeat/ui/components/tooltip";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -20,6 +25,8 @@ const HIDDEN = {
   blur: "scale-95 opacity-0 blur-lg",
   tilt: "translate-y-16 rotate-x-[24deg] opacity-0 blur-sm",
 };
+// Fading hairline beside the tech badge; data-horizontal: beats Separator's own w-full.
+const RULE = "bg-transparent from-transparent to-white/40 data-horizontal:w-6 sm:data-horizontal:w-12";
 export const EASE = "ease-[cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none";
 export const WORDMARK = "inline-block h-[0.72em] w-auto align-baseline text-white drop-shadow-[0_0_10px_rgb(255_255_255/0.45)]";
 
@@ -113,28 +120,22 @@ export function Hero({ ready = true }: { ready?: boolean }) {
         variant="blur"
         className="mt-9 flex flex-wrap justify-center gap-3"
       >
-        <Link
-          to="/#contact"
-          className={`${FOCUS} flex h-11 items-center rounded-full bg-white px-6 text-sm font-semibold text-black shadow-[0_8px_40px_-6px_rgb(255_255_255/0.45)] transition hover:bg-white/90`}
-        >
-          {t("cta.quote")}
-        </Link>
-        <Link
-          to="/products"
-          className={`${FOCUS} flex h-11 items-center rounded-full bg-white/[0.04] px-6 text-sm font-semibold text-white ring-1 ring-white/15 backdrop-blur-md transition-colors hover:bg-white/[0.08]`}
-        >
-          {t("cta.products")}
-        </Link>
+        <Button asChild variant="brand" size="pill">
+          <Link to="/contact">{t("cta.quote")}</Link>
+        </Button>
+        <Button asChild variant="brand-outline" size="pill">
+          <Link to="/products">{t("cta.products")}</Link>
+        </Button>
       </Reveal>
 
       <Reveal ready={ready} delay={780} className="mt-16 w-full max-w-3xl">
-        <p className="flex items-center justify-center gap-3 text-sm font-medium text-white">
-          <span className="h-px w-6 bg-linear-to-r sm:w-12 from-transparent to-white/40" />
-          <span className="rounded-full bg-black/70 px-4 py-1.5 whitespace-nowrap ring-1 ring-white/10 backdrop-blur-md">
+        <div className="flex items-center justify-center gap-3">
+          <Separator className={`${RULE} bg-linear-to-r`} />
+          <Badge className="h-auto bg-black/70 px-4 py-1.5 text-sm text-white ring-1 ring-white/10 backdrop-blur-md">
             {t("tech.title")}
-          </span>
-          <span className="h-px w-6 bg-linear-to-l sm:w-12 from-transparent to-white/40" />
-        </p>
+          </Badge>
+          <Separator className={`${RULE} bg-linear-to-l`} />
+        </div>
         <div className="mt-6 flex flex-col gap-6 overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]">
           {ROWS.map((row, r) => (
             <ul
@@ -147,18 +148,22 @@ export function Hero({ ready = true }: { ready?: boolean }) {
                   aria-hidden={i >= row.length}
                   className="shrink-0 pr-12"
                 >
-                  <img
-                    src={`/tech/${slug}.svg`}
-                    alt={i < row.length ? name : ""}
-                    title={name}
-                    width={40}
-                    height={40}
-                    loading="lazy"
-                    className="size-10 object-contain opacity-90 transition-[opacity,filter] duration-300 hover:opacity-100"
-                    style={{
-                      filter: `drop-shadow(0 0 6px ${color}aa) drop-shadow(0 0 18px ${color}55)`,
-                    }}
-                  />
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <img
+                        src={`/tech/${slug}.svg`}
+                        alt={i < row.length ? name : ""}
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        className="size-10 object-contain opacity-90 transition-[opacity,filter] duration-300 hover:opacity-100"
+                        style={{
+                          filter: `drop-shadow(0 0 6px ${color}aa) drop-shadow(0 0 18px ${color}55)`,
+                        }}
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent sideOffset={6}>{name}</TooltipContent>
+                  </Tooltip>
                 </li>
               ))}
             </ul>
@@ -168,10 +173,10 @@ export function Hero({ ready = true }: { ready?: boolean }) {
 
       <div className="mt-16 grid w-full max-w-5xl gap-4 text-left perspective-[1400px] md:grid-cols-3">
         {CARDS.map(({ key, art: Art }, i) => (
-          <article
+          <Card
             key={key}
             onPointerMove={spotlight}
-            className={`beam group relative h-full rounded-3xl bg-white/[0.03] p-2 ring-1 ring-white/10 backdrop-blur-xl ${EASE} hover:bg-white/[0.05] hover:shadow-[0_0_60px_-12px_rgb(255_255_255/0.3)] ${ready ? "blur-none" : HIDDEN.tilt}`}
+            className={`beam group relative h-full gap-0 overflow-visible rounded-3xl bg-white/[0.03] p-2 ring-white/10 backdrop-blur-xl ${EASE} hover:bg-white/[0.05] hover:shadow-[0_0_60px_-12px_rgb(255_255_255/0.3)] ${ready ? "blur-none" : HIDDEN.tilt}`}
             style={{
               animationDelay: `${-i * 2.3}s`,
               transitionProperty:
@@ -192,15 +197,15 @@ export function Hero({ ready = true }: { ready?: boolean }) {
             <div className="h-48 overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,rgb(255_255_255/0.12),transparent_70%)] ring-1 ring-white/5">
               <Art />
             </div>
-            <div className="px-3 pt-4 pb-3">
+            <CardContent className="px-3 pt-4 pb-3">
               <h2 className="text-base font-semibold text-white">
                 {t(`services.${key}.title`)}
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-white/65">
                 {t(`services.${key}.desc`)}
               </p>
-            </div>
-          </article>
+            </CardContent>
+          </Card>
         ))}
       </div>
     </section>

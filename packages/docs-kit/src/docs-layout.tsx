@@ -1,3 +1,4 @@
+import { host, URLS } from "@defeat/ui/lib/brand";
 import { MDXProvider } from "@mdx-js/react";
 import type { MDXComponents } from "mdx/types";
 import { useState } from "react";
@@ -90,8 +91,8 @@ export function DocsLayout({ site, groups }: { site: Site; groups: Group[] }) {
             <img src="/defeat-logo.svg" alt="" width={20} height={20} className="size-5" />
             {site.name}
           </Link>
-          <a href="https://defeat.vn" className="ml-auto text-sm text-muted-foreground hover:text-foreground">
-            defeat.vn
+          <a href={URLS.main} className="ml-auto text-sm text-muted-foreground hover:text-foreground">
+            {host(URLS.main)}
           </a>
         </div>
       </header>
