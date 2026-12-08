@@ -1,19 +1,81 @@
 ---
-title: Biểu phí và nhóm thành viên
-description: Cấu hình phí, lãi và giới hạn theo kênh, theo nhóm khách.
-order: 21
+title: Biểu phí và lãi tự động
+description: Phí đổi thẻ theo nhóm, phí nhà cung cấp tham chiếu, đồng bộ phí NCC, lãi tự động, phạt sai mệnh giá và giá bán thẻ, nạp cước theo nhóm.
 ---
 
-<Placeholder />
+Mọi bảng giá đặt theo **nhóm thành viên**: mỗi nhóm một cột. Thêm, ẩn, sắp xếp nhóm ở **Người dùng › Nhóm người dùng** (xem [Nhóm thành viên](/defeat-softcard/member-groups)). Bài này đi qua từng dịch vụ.
 
-## Phí theo nhóm thành viên
+## Đổi thẻ: phí theo nhóm
 
-Bảng phí đổi thẻ đặt theo nhóm thành viên (Thành viên, Đồng, Bạc...) và từng mệnh giá, hiển thị công khai cho khách.
+Vào **Đổi thẻ cào › Loại thẻ & phí**, khung **Cấu hình phí đổi thẻ**. Chọn loại thẻ ở hàng tab, mỗi dòng là một mệnh giá, mỗi cột là một nhóm. Ô là **phí %** trừ vào mệnh giá:
 
-## Phí, lãi và giới hạn
+```text
+tiền khách nhận = mệnh giá × (100% − phí)
+```
 
-Cấu hình theo kênh, theo nhóm khách; có chế độ tự tính lãi theo phí nhà cung cấp. Chi tiết sẽ được bổ sung.
+- Phí 0% (hoặc từ 100%) là **bảo trì**: thẻ của mệnh giá đó bị từ chối. Mệnh giá mới thêm có phí 0% cho tới khi bạn đặt.
+- Chọn nhiều ô để dùng **Đặt %**, **Cộng / trừ**, **Bậc thang**, **Bảo trì**, **Sao chép**. Nút **Thiết lập nhanh** áp được cho nhiều loại thẻ, nhiều nhóm, tối đa 2.000 ô mỗi lần.
+- Ô của nhóm đang bật lãi tự động và mệnh giá đã có phí NCC bị khoá: phí tự tính, sửa lãi ở trang Lãi tự động.
 
-## Danh mục thẻ và mệnh giá
+## Phí NCC và đồng bộ
 
-Thêm hoặc tắt từng nhà mạng, nhà phát hành và mệnh giá trong trang quản trị. Chi tiết sẽ được bổ sung.
+Ở **Đổi thẻ cào › Nhà cung cấp**, nút **Bảng phí** mở bảng phí đọc được từ NCC (lệnh `getfee`), so với phí tham chiếu. Nút **Cập nhật bảng phí (kiểm tra kết nối)** đọc lại ngay. Nếu báo "Không có mức phí nào khớp loại thẻ", kiểm tra ô **Đổi mã nhà mạng** trong form sửa NCC.
+
+Đọc lại theo lịch bằng tác vụ **Cập nhật biểu phí NCC đổi thẻ** (`charging-provider-fees`, khuyên 10 phút) ở **Hệ thống › Tự động hoá**. Tác vụ này đọc bảng phí mọi NCC đổi thẻ đang bật, rồi chạy như nút **Tự chọn NCC theo phí**: tuỳ **Chế độ chọn nhà cung cấp** mà xếp lại chuỗi NCC hoặc chỉ cập nhật phí tham chiếu, sau đó tính lại phí cho nhóm bật lãi tự động. NCC đang tắt không được đọc lại.
+
+Mỗi kênh có một **phí NCC tham chiếu** (phí gốc để cộng lãi). Cách chọn phí tham chiếu khi kênh có nhiều NCC: xem [Nhà cung cấp và định tuyến](/defeat-softcard/providers-routing).
+
+## Lãi tự động và phạt sai mệnh giá
+
+Vào **Đổi thẻ cào › Lãi tự động**.
+
+<Shot name="softcard-chargings-profit" caption="Đổi thẻ cào › Lãi tự động: công tắc theo nhóm và bảng Lãi, Phạt theo mệnh giá" />
+
+1. Khung **Lãi tự động theo nhóm**: bật công tắc cho nhóm muốn phí tự tính. Nhóm tắt giữ phí cài tay ở trang Loại thẻ & phí.
+2. Khung **Lãi và phạt theo mệnh giá**: mỗi ô có **Lãi** và **Phạt** (%).
+
+Với nhóm bật lãi tự động:
+
+```text
+phí đổi thẻ = phí NCC tham chiếu + lãi   (giới hạn 0 đến 100%)
+```
+
+Lãi âm để giảm phí. Lưu lãi của nhóm đang bật mà mệnh giá đã có phí NCC thì phí đổi ngay. Nếu chưa có phí NCC, chạy **Tự chọn NCC theo phí** ở Kênh gạch thẻ hoặc chờ tác vụ đồng bộ.
+
+**Phạt sai mệnh giá** áp cho mọi nhóm: khi thẻ sai mệnh giá, tiền nhận tính theo mệnh giá thực, trừ phí của mệnh giá thực rồi trừ thêm phần phạt. Phạt lấy theo mệnh giá thực của nhóm (không có thì theo mệnh giá khai báo).
+
+```text
+tiền nhận = mệnh giá thực × (100% − phí) × (100% − phạt)
+```
+
+## Bán thẻ: chiết khấu theo nhóm
+
+Vào **Bán thẻ cào › Sản phẩm › Chiết khấu**.
+
+```text
+giá khách trả = mệnh giá × (100 − chiết khấu) / 100
+```
+
+Chiết khấu âm là bán cao hơn mệnh giá. Khách chưa đăng nhập dùng nhóm khách. Thẻ trong giỏ hàng được tính lại giá khi thanh toán. Các công cụ, đều có xem trước:
+
+- **Set lãi / CK nhanh**: áp cho mọi mệnh giá của một sản phẩm, chọn **Lãi tự động** hoặc **Chiết khấu cố định**.
+- **Chiết khấu hàng loạt**: đặt, cộng, trừ, chép nhóm, điền ô trống theo phạm vi.
+- **Giá bán tự động theo giá nhập**: tính giá bán từ giá nhập (của mệnh giá, NCC thấp nhất, cao nhất hoặc đầu chuỗi) cộng lãi từng nhóm, có làm tròn.
+- **Lãi tự động theo chiết khấu NCC**: chiết khấu khách = chiết khấu NCC − lãi, tự cập nhật khi giá nhập NCC đổi.
+
+Giá nhập NCC do tác vụ **Cập nhật giá nhập NCC mua thẻ** ghi: `giá nhập = mệnh giá × (100 − chiết khấu NCC)%`. Mệnh giá chưa có giá nhập thì chưa tính được lãi tự động.
+
+## Nạp cước/game: chiết khấu và phí theo nhóm
+
+```text
+giá khách trả = giá trị × (100 − chiết khấu + phí %) / 100 + phí cố định
+```
+
+- Đặt ở từng sản phẩm (khung **Thông số dịch vụ**) hoặc hàng loạt ở **Nạp cước/game › Cấu hình nhanh**. Ô phí của nhóm để trống thì dùng **Phí cố định mặc định** và **Phí mặc định (%)** của mệnh giá.
+- **Nạp cước/game › Lãi tự động**: chiết khấu bán = CK NCC − lãi của nhóm. Chỉ áp cho mệnh giá đã có CK NCC và sản phẩm, danh mục đang bật lãi tự động. Khung **Không cập nhật tự động** liệt kê phần đã loại ra.
+- Làm tròn chiết khấu theo **Bước làm tròn chiết khấu** và **Cách làm tròn** ở **Nạp cước/game › Cấu hình**.
+- CK NCC được ghi khi bấm **Đồng bộ bảng phí** ở trang Nhà cung cấp, hoặc theo lịch bằng tác vụ **Cập nhật bảng phí NCC nạp cước/game** (`recharge-provider-fees`, khuyên 10 phút; chỉ đọc NCC bật Cập nhật giá tự động).
+
+## Hạn mức
+
+Hạn mức số tiền mỗi đơn mua thẻ, rút, nạp, chuyển tiền theo nhóm đặt ở **Hệ thống › Hạn mức giao dịch**. Xem [Hạn mức và phí](/defeat-softcard/limits-fees).

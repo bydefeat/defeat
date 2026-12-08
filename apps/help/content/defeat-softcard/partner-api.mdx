@@ -1,19 +1,86 @@
 ---
-title: API đối tác
-description: Khách tự tạo kết nối API, điều kiện tự bật và Sandbox.
-order: 33
+title: API đối tác (Kết nối API)
+description: Khách tự tạo Partner ID, Partner Key để gọi API đổi thẻ, mua thẻ, nạp cước; cách bật kết nối, mở API tự động, sandbox và trang tài liệu.
 ---
 
-<Placeholder />
+Khách (shop game, shop dịch vụ) có thể gửi thẻ, mua thẻ, nạp cước qua API bằng Partner ID và Partner Key của riêng họ. Mỗi bộ khoá là một **kết nối API** (merchant). Quản trị viên quản lý ở **Người dùng › Kết nối API**.
 
-## Khách tạo kết nối API
+## Khách tạo kết nối
 
-Khách chọn dịch vụ (đổi thẻ, mua thẻ, nạp cước/game), Callback URL, kiểu GET/POST và giới hạn IP.
+Khách đăng nhập, vào trang **Đăng ký kết nối API** (`/application/merchants`), điền phần **Thêm mới**:
 
-## Tự bật kết nối mới
+| Trường                                | Ghi chú                                                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Loại API                              | Một hoặc nhiều: Đổi thẻ cào, Mua thẻ cào, Nạp cước/game.                                                                            |
+| Chọn ví giao dịch                     | Ví dùng để cộng, trừ tiền của kết nối.                                                                                              |
+| Kiểu                                  | GET hoặc POST, cách hệ thống gửi kết quả về Callback Url.                                                                           |
+| Đường dẫn nhận dữ liệu (Callback Url) | Địa chỉ công khai bắt đầu bằng `http://` hoặc `https://`, tối đa 255 ký tự. Không nhận localhost hay IP nội bộ. Có thể bổ sung sau. |
+| Địa chỉ IP (không bắt buộc)           | IP hoặc dải CIDR. Có nhập thì API chỉ nhận yêu cầu từ các IP này.                                                                   |
 
-Kết nối mới có thể tự bật sau thời gian cấu hình khi đủ điều kiện (có Callback, có IP). Chi tiết sẽ được bổ sung.
+Hệ thống tạo **Partner ID** (9 chữ số) và **Partner Key**. Mỗi khách tối đa 30 kết nối. **Kết nối mới ở trạng thái Đang tắt** cho tới khi quản trị viên bật hoặc tác vụ Mở API tự động bật.
 
-## Tài liệu API và Sandbox
+Muốn xem Partner Key, khách phải qua **Xác thực bảo mật** (mật khẩu cấp 2, mã xác thực hoặc mã email tuỳ tài khoản); trang thông tin chỉ mở trong 5 phút sau khi xác thực. Trang này có mục **Bắt đầu nhanh** với đường dẫn gửi thẻ, đường dẫn bảng phí và cách ký: `sign = md5(Partner Key + code + serial)`.
 
-Trang tài liệu API có mục lục, ví dụ, mã lỗi và Sandbox với thẻ mẫu cho từng tình huống.
+Khi khách sửa kết nối mà **thêm loại API mới** hoặc **xoá hết IP** (mở rộng quyền), kết nối bị tắt lại và chờ bật.
+
+## Quản trị viên duyệt và sửa
+
+Vào **Người dùng › Kết nối API**, tab **Kết nối API**.
+
+<Shot name="softcard-modules-merchants" caption="Người dùng › Kết nối API: thống kê Hoạt động, Đang tắt, Bị khoá" />
+
+- Bật, tắt từng kết nối bằng công tắc, hoặc chọn nhiều để **Bật**, **Tắt**, **Xoá**.
+- Bấm **Sửa** để đổi: Tên đối tác, Mô-đun (có thêm **Quỹ**, chỉ quản trị viên gán được), Kiểu gọi, **Json Post?** (chỉ khi kiểu gọi là POST), Callback URL, Địa chỉ IP, Mô tả về đối tác, **Kiểm tra chữ ký**, Trạng thái.
+- **Kiểm tra chữ ký** mặc định bật. Tắt thì API nhận cả yêu cầu sai chữ ký, nhưng kết nối phải khai danh sách IP, nếu không mọi yêu cầu bị từ chối. Chỉ tắt khi đối tác thật sự cần.
+- **Xuất Excel** xuất danh sách theo bộ lọc.
+
+Kết nối do quản trị viên tắt là **Bị khoá**: khách sửa thông tin hay tác vụ tự động đều không bật lại.
+
+### Khoá do spam thẻ sai
+
+Khi thẻ gửi qua API của một khách vượt **Thẻ thất bại tối đa · API** (ở **Đổi thẻ cào › Cấu hình › Chống spam thẻ**), kết nối bị tắt với lý do **Khoá do spam thẻ sai** và quản trị viên nhận thông báo. Kết nối này không tự bật lại; kiểm tra rồi bật tay nếu muốn.
+
+## Mở API tự động
+
+Tab **Cấu hình** của trang Kết nối API:
+
+| Tuỳ chọn                          | Ý nghĩa                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Mở API tự động                    | Bật thì tác vụ tự bật kết nối mới đủ điều kiện, thay cho bật tay.                                 |
+| Chỉ mở API tạo sau (phút)         | Chỉ tự bật kết nối tạo trong X phút gần nhất (1 đến 10.080, mặc định 2), tránh mở lại API đã tắt. |
+| Các Mô-đun API hỗ trợ tự động bật | Chỉ tự bật kết nối có ít nhất một mô-đun trong danh sách. Để trống là mọi mô-đun.                 |
+| Điều kiện bật API                 | **Có Callback**, **Có Địa chỉ IP**. Kết nối phải thoả tất cả điều kiện đã chọn.                   |
+
+Cần bật tác vụ **Mở API tự động** (`merchant-auto-enable`, khuyên mỗi phút) ở **Hệ thống › Tự động hoá**. Tác vụ không bao giờ bật lại kết nối do quản trị viên tắt hoặc bị khoá vì spam.
+
+## Đường dẫn API
+
+| Mục đích      | Đường dẫn                                            |
+| ------------- | ---------------------------------------------------- |
+| Đổi thẻ       | `/chargingws/v2` (bảng phí: `/chargingws/v2/getfee`) |
+| Mua thẻ       | `/api/cardws`, `/api/cardws/products`                |
+| Nạp cước/game | `/api/rechargews`                                    |
+
+Giới hạn số lần gọi mỗi IP mỗi phút: `/chargingws/v2` 300, `/chargingws/v2/getfee` 30, `/api/cardws` 120, `/api/cardws/products` 30, `/api/rechargews` 300. Vượt mức trả HTTP 429. `/api/cardws/products` chỉ trả danh sách cho IP nằm trong danh sách IP của kết nối.
+
+Nạp cước qua API chỉ nhận sản phẩm đang bật và bật **Callback (API)**. Mã sản phẩm và mệnh giá gửi cho đối tác lấy ở **Nạp cước/game › Key Connect**.
+
+<Callout type="warn" title="Cloudflare">
+  Nếu bật Bot Fight Mode hoặc thử thách JavaScript, thêm quy tắc bỏ qua cho các đường dẫn trên. Máy gọi API không giải được thử thách. Xem
+  [Cloudflare](/defeat-softcard/cloudflare-setup).
+</Callout>
+
+## Gửi kết quả về đối tác
+
+Khi thẻ API có kết quả, hệ thống gọi Callback URL của kết nối. Nếu đối tác báo chưa nhận, mở thẻ ở **Đổi thẻ cào › Lịch sử đổi thẻ**, mục **Callback đối tác**, bấm **Gọi lại callback**. Mỗi lần gọi được ghi ở tab **Log NCC** của thẻ.
+
+## Sandbox
+
+Đối tác test bằng **đúng các đường dẫn trên**, chỉ thay Partner ID và Partner Key bằng key sandbox (Partner ID bắt đầu bằng `sandbox_`). Sandbox không gọi nhà cung cấp, không đụng tiền thật; callback sandbox vẫn gửi thật tới Callback URL của đối tác, kèm trường `sandbox=1`.
+
+- Đối tác tạo key sandbox ở trang `/sandbox` trên **tên miền tài liệu API** (tối đa 3 kết nối sandbox mỗi tài khoản), cộng tiền thử ở đó.
+- Bật tác vụ **Dọn dẹp sandbox API** (`sandbox-maintenance`, khuyên 5 phút) để chốt đơn thử, gửi bù callback và xoá dữ liệu thử quá 30 ngày.
+
+## Trang tài liệu API
+
+Tài liệu API ở `/api-docs`. Nếu bạn cấu hình tên miền tài liệu riêng bằng biến `DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME` (ví dụ `docs.tenmiencuaban.com`), `/api-docs` chuyển hướng sang tên miền đó, và trang Sandbox chỉ có ở đó. Tên miền này phải là tên miền con của tên miền chính; sai thì app dừng lúc khởi động. Cần trỏ DNS, cấp chứng chỉ và tạo vhost proxy về app như tên miền chính. Nếu chưa tự làm được, <ContactLink>liên hệ DEFEAT</ContactLink>.

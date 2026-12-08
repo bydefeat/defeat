@@ -1,0 +1,102 @@
+---
+title: Thư viện tệp và kho lưu trữ
+description: "Quản lý ảnh, tệp tải lên và chọn nơi lưu: máy chủ, Cloudflare R2, Amazon S3, Cloudinary và các kho khác."
+---
+
+Mọi ảnh và tệp của website (logo, ảnh sản phẩm, banner, ảnh trong bài viết) nằm trong **Thư viện tệp**. Tệp có thể lưu ngay trên máy chủ hoặc ở kho đám mây như Cloudflare R2, Amazon S3. Vào **Nội dung › Thư viện tệp** (`/administrator/content/files`).
+
+<Shot name="softcard-content-files" caption="Nội dung › Thư viện tệp" />
+
+Trang có ba tab: **Thư viện**, **Kho lưu trữ**, **Cấu hình**.
+
+## Tab Thư viện
+
+- Sắp xếp tệp theo cây thư mục (tối đa 8 cấp). Bấm **Thư mục mới** để tạo, kéo thả để chuyển tệp.
+- Bấm **Tải lên** để thêm tệp, tối đa 20 tệp mỗi lần.
+- Lọc theo loại tệp, định dạng, kho. Tệp xoá sẽ vào **Thùng rác** trước.
+- Mỗi tệp là **Công khai** hoặc **Riêng tư**. Logo, favicon, ảnh chia sẻ chỉ chọn được ảnh công khai.
+- Ảnh (jpg, png, webp, avif, gif, tiff) đổi được kích thước ngay trong thư viện.
+
+## Tab Kho lưu trữ
+
+Thêm kho bằng **Thêm kho lưu trữ**, rồi đặt một kho làm **kho mặc định** cho tệp tải lên mới.
+
+| Nhóm                             | Kho                                                                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Máy chủ                          | Máy chủ này                                                                                                                                            |
+| Lưu trữ đối tượng tương thích S3 | Cloudflare R2, Amazon S3, Google Cloud Storage, Backblaze B2, Tigris, Oracle Cloud Object Storage, DigitalOcean Spaces, Wasabi, MinIO / S3 tương thích |
+| Dịch vụ media qua API            | Cloudinary, ImageKit, Uploadcare, ImgBB                                                                                                                |
+
+Kho S3 thì ứng dụng tự tạo ảnh thu nhỏ. Kho qua API thì dịch vụ tạo ảnh thu nhỏ.
+
+### Thông tin cần nhập cho từng kho
+
+| Kho                    | Ô cần nhập                                                                                         | Ghi chú                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Máy chủ này            | Không cần khoá                                                                                     | Lưu trong `storage/media` của ứng dụng                                           |
+| Cloudflare R2          | Access Key ID, Secret Access Key, Tên bucket; Cloudflare Account ID, Tên miền công khai (tuỳ chọn) | Tối đa 5 GB mỗi tệp                                                              |
+| Amazon S3              | Access Key ID, Secret Access Key, Tên bucket, Khu vực; Tên miền công khai (CloudFront) tuỳ chọn    | Chọn đúng region của bucket                                                      |
+| Google Cloud Storage   | HMAC Access Key (bắt đầu `GOOG1`), HMAC Secret, Tên bucket                                         | Qua Interoperability                                                             |
+| Backblaze B2           | keyID, applicationKey, Tên bucket, Khu vực                                                         | Region nằm trong endpoint `s3.<region>.backblazeb2.com`                          |
+| Tigris                 | Access Key ID, Secret Access Key, Tên bucket                                                       |                                                                                  |
+| Oracle Cloud           | Namespace, Khu vực, Access Key, Secret Key, Tên bucket                                             | Dùng Customer Secret Key                                                         |
+| DigitalOcean Spaces    | Khu vực, Spaces Access Key, Spaces Secret, Tên Space                                               | Bật CDN rồi dán địa chỉ CDN vào Tên miền công khai                               |
+| Wasabi                 | Khu vực, Access Key, Secret Key, Tên bucket                                                        |                                                                                  |
+| MinIO / S3 tương thích | Endpoint, Access Key ID, Secret Access Key, Tên bucket                                             | MinIO, Ceph, Garage, Supabase Storage…                                           |
+| Cloudinary             | Cloud name, API Key, API Secret                                                                    |                                                                                  |
+| ImageKit               | Private API Key                                                                                    | Public API Key, URL endpoint không bắt buộc                                      |
+| Uploadcare             | Public Key, Secret Key                                                                             |                                                                                  |
+| ImgBB                  | API Key                                                                                            | Chỉ nhận ảnh, tối đa 32 MB. Xoá tệp chỉ gỡ khỏi thư viện, ảnh vẫn còn trên ImgBB |
+
+Hộp thêm kho có khung **Hướng dẫn** ghi các bước lấy khoá của từng nhà cung cấp, kèm liên kết tài liệu.
+
+**Tên miền công khai**: để trống nếu bucket riêng tư, khi đó tệp được phát qua ứng dụng. Điền địa chỉ (CDN, r2.dev…) thì tệp công khai được phát thẳng từ địa chỉ đó, nhẹ cho máy chủ hơn.
+
+Phần **Nâng cao**:
+
+- **Thư mục gốc**: mọi tệp nằm trong thư mục này, ví dụ `softcard/media`.
+- **Giới hạn dung lượng**: 0 là không giới hạn. Đầy thì tải lên vào kho này báo lỗi.
+- **Endpoint tuỳ chỉnh**: chỉ dùng khi kết nối qua proxy hoặc máy chủ API riêng.
+- **Dùng địa chỉ dạng path-style**: MinIO, Oracle và đa số máy chủ tự dựng cần bật.
+
+Khoá truy cập được mã hoá trước khi lưu và không bao giờ gửi lại trình duyệt.
+
+### Ví dụ: dùng Cloudflare R2
+
+1. Đăng nhập Cloudflare, vào **R2**, tạo một bucket (ví dụ `softcard-media`).
+
+   <Shot name="softcard-r2-create-bucket" caption="Cloudflare › R2 › Create bucket" />
+
+2. Vào **R2 → Manage R2 API Tokens → Create API token**. Cấp quyền **Object Read & Write** cho đúng bucket vừa tạo.
+
+   <Shot name="softcard-r2-api-token" caption="Cloudflare › R2 › Manage R2 API Tokens › Create API token" />
+
+3. Sao chép **Access Key ID**, **Secret Access Key** và **Account ID** (Account ID có ở cột phải trang tổng quan R2). Secret chỉ hiện một lần.
+4. (Tuỳ chọn) Gắn tên miền riêng cho bucket hoặc bật địa chỉ `r2.dev` để phát ảnh công khai qua CDN.
+5. Trong trang quản trị: **Thư viện tệp › Kho lưu trữ › Thêm kho lưu trữ**, chọn **Cloudflare R2**.
+6. Nhập Account ID, Access Key ID, Secret Access Key, Tên bucket, và Tên miền công khai nếu có. Lưu.
+7. Bấm **Kiểm tra** ở dòng kho vừa thêm. Hệ thống ghi, đọc và xoá thử một tệp nhỏ.
+8. Kiểm tra thành công thì bấm **Đặt làm kho mặc định**.
+
+Tệp cũ vẫn nằm ở kho cũ và vẫn phát bình thường. Chỉ tệp tải lên sau đó mới vào R2.
+
+### Quy tắc của kho
+
+- Kho mặc định luôn bật. Phải bật kho trước khi đặt làm mặc định.
+- Tắt một kho để tạm dừng ghi tệp mới, tệp cũ vẫn phát bình thường.
+- Kho mặc định hoặc kho còn tệp không xoá được.
+- Xoá kho chỉ xoá cấu hình trong ứng dụng, dữ liệu trên nhà cung cấp giữ nguyên.
+
+<Callout type="warn" title="Sao lưu khi lưu trên máy chủ">
+Kho "Máy chủ này" lưu tệp trong thư mục `storage/media` của ứng dụng. Thư mục này nằm ngoài `public`, chỉ phát qua `/ingest/v1/public/media/file/<mã tệp>`; tệp riêng tư chỉ quản trị viên xem được. Nhớ sao lưu thư mục này cùng cơ sở dữ liệu. Khi chạy nhiều máy chủ, hãy dùng kho S3.
+</Callout>
+
+## Tab Cấu hình
+
+| Khối              | Cài đặt                                                                                                                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Giới hạn tải lên  | **Dung lượng tối đa mỗi tệp** từ 1 đến 5120 MB (mặc định 50). **Định dạng được phép**: chỉ nhận tệp có đuôi được chọn.                                                                                                  |
+| Thư mục & tên tệp | **Chia thư mục**: theo tháng tải lên, theo loại tệp, loại tệp rồi tới tháng, hoặc không chia. **Tên tệp trong kho**: tên gốc dạng slug, mã ngẫu nhiên, hoặc thời điểm tải lên. Chỉ áp dụng cho tệp tải lên sau khi lưu. |
+| Trùng lặp & cache | **Dùng lại tệp trùng nội dung**: tải lên tệp giống hệt vào cùng kho thì dùng lại tệp cũ. **Thời gian trình duyệt và CDN giữ cache**: mặc định 1 năm; tệp riêng tư không được cache.                                     |
+
+Nội dung tệp được đối chiếu với định dạng (không chỉ đuôi tên), và tệp SVG được lọc bỏ mã script trước khi lưu. Tệp lớn được giữ trong bộ nhớ máy chủ khi tải lên, nên đặt dung lượng tối đa vừa đủ dùng.

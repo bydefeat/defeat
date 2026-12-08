@@ -1,13 +1,13 @@
 ---
 title: Website con là gì
 description: Cho thành viên thuê website riêng trên tên miền của họ, dùng chung nhà cung cấp của bạn. Điều kiện trước khi bật.
-popular: true
 ---
 
 Website con cho phép thành viên thuê một website đổi thẻ, bán thẻ, nạp cước/game mang thương hiệu riêng, chạy trên tên miền của chính họ. Mọi website con chạy chung ứng dụng và cơ sở dữ liệu với web của bạn (web mẹ), phân biệt bằng tên miền, và dùng chung các nhà cung cấp bạn đã kết nối.
 
 <Callout type="warn" title="Tính năng chưa thử trên hạ tầng thật">
-  Tài liệu vận hành của DEFEAT ghi rõ: phần vhost nhận mọi tên miền, Cloudflare API và tường lửa **chưa được thử trên hạ tầng thật**. Hãy thử trên một VPS thử nghiệm trước khi bật trên web đang chạy.
+  Tài liệu vận hành của DEFEAT ghi rõ: phần vhost nhận mọi tên miền, Cloudflare API và tường lửa **chưa được thử trên hạ tầng thật**. Hãy
+  thử trên một VPS thử nghiệm trước khi bật trên web đang chạy.
 </Callout>
 
 ## Cách hoạt động
@@ -40,10 +40,10 @@ DEFEAT_PARENT_DOMAIN_ALIASES=tenmiencu1.com,tenmiencu2.com
 
 Khi bật cờ, ứng dụng mở thêm kết nối riêng cho từng site bằng 2 role PostgreSQL: `defeat_site_parent` (web mẹ) và `defeat_site` (web con). User trong `DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL` phải chuyển được sang 2 role này.
 
-| User trong URL | Cần làm |
-| --- | --- |
-| `postgres` (superuser) | Chạy được. Nên đổi sang user riêng vì superuser bỏ qua lớp tách dữ liệu giữa các site |
-| User riêng, là chủ các bảng, có quyền `CREATEROLE` | Không cần làm gì. Migration tự tạo 2 role |
+| User trong URL                                         | Cần làm                                                                                                              |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `postgres` (superuser)                                 | Chạy được. Nên đổi sang user riêng vì superuser bỏ qua lớp tách dữ liệu giữa các site                                |
+| User riêng, là chủ các bảng, có quyền `CREATEROLE`     | Không cần làm gì. Migration tự tạo 2 role                                                                            |
 | User riêng, là chủ các bảng, **không** có `CREATEROLE` | Nhờ người quản trị database chạy SQL bên dưới, rồi chạy lại `npm run db:migrate`. **Chưa làm thì không được bật cờ** |
 
 ```sql
@@ -65,7 +65,8 @@ psql -U postgres -c "ALTER SYSTEM SET max_connections = 200"
 ```
 
 <Callout type="error" title="Không dùng pgbouncer ở chế độ transaction">
-  Mỗi kết nối gắn với một site. Ở chế độ transaction, dữ liệu các site sẽ bị lẫn. Kết nối thẳng PostgreSQL, hoặc dùng pgbouncer ở chế độ **session**.
+  Mỗi kết nối gắn với một site. Ở chế độ transaction, dữ liệu các site sẽ bị lẫn. Kết nối thẳng PostgreSQL, hoặc dùng pgbouncer ở chế độ
+  **session**.
 </Callout>
 
 ### Máy chủ web và tường lửa
@@ -82,9 +83,9 @@ Cần một tài khoản Cloudflare để hệ thống tạo zone cho tên miề
 
 Menu **Website con** có 5 trang: Danh sách website, Gói thuê, Hoá đơn phí, Cấu hình, Tên miền & máy chủ.
 
-| Quyền | Cho phép |
-| --- | --- |
-| `websites.view` | Xem các trang Website con |
+| Quyền             | Cho phép                                                                      |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `websites.view`   | Xem các trang Website con                                                     |
 | `websites.manage` | Duyệt, khoá, gia hạn tay, xuất dữ liệu, xoá hẳn, sửa cấu hình, xem IP máy chủ |
 
 Super Admin có sẵn cả hai quyền. Vai trò khác phải cấp tay ở [Vai trò và phân quyền](/defeat-softcard/roles-permissions).
@@ -96,9 +97,9 @@ Super Admin có sẵn cả hai quyền. Vai trò khác phải cấp tay ở [Vai
 - Có lỗi thì đặt lại `DEFEAT_MULTI_SITE_ENABLED=0` và khởi động lại. Mọi tên miền quay về web mẹ, dữ liệu web con vẫn giữ trong database nhưng không phục vụ.
 
 <Callout type="info" title="Lưu ý khác">
-  - Đường quản trị của web con dùng chung tiền tố với web mẹ, nên chủ web con biết đường quản trị của bạn. Hãy bật 2FA và danh sách IP cho admin web mẹ. Xem [Bảo mật trang quản trị](/defeat-softcard/admin-security).
-  - Không khôi phục riêng được một web con, chỉ khôi phục được toàn bộ database.
-  - Không bao giờ chạy `npm run db:seed` trên web thật: lệnh này xoá sạch dữ liệu.
+  - Đường quản trị của web con dùng chung tiền tố với web mẹ, nên chủ web con biết đường quản trị của bạn. Hãy bật 2FA và danh sách IP cho
+  admin web mẹ. Xem [Bảo mật trang quản trị](/defeat-softcard/admin-security). - Không khôi phục riêng được một web con, chỉ khôi phục được
+  toàn bộ database. - Không bao giờ chạy `npm run db:seed` trên web thật: lệnh này xoá sạch dữ liệu.
 </Callout>
 
 ## Bước tiếp theo

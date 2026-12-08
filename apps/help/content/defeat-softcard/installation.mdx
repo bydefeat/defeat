@@ -12,21 +12,23 @@ Trước khi bắt đầu, chuẩn bị đủ [Yêu cầu hệ thống](/defeat-
 
 Chép `.env.example` thành `.env` trong thư mục ứng dụng, rồi điền:
 
-| Biến | Bắt buộc | Ý nghĩa |
-| --- | --- | --- |
-| `DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL` | Có | Địa chỉ database, dạng `postgres://user:mật-khẩu@localhost:5432/defeat_softcard`. |
-| `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` | Có | Khoá ký phiên đăng nhập, ít nhất 32 ký tự. Tạo bằng `openssl rand -base64 48`. |
-| `DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL` | Có | Địa chỉ website, ví dụ `https://tenmien.com`. |
-| `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` | Nên đặt | Đường vào trang quản trị, mặc định `/administrator`. Nên đổi thành đường khó đoán, ví dụ `/quan-tri-bi-mat`. |
-| `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL` | Không | Địa chỉ Valkey, ví dụ `valkey://:mat-khau@127.0.0.1:6379`. Không dùng thì xoá dòng này. |
-| `DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME` | Không | Tên miền riêng cho trang tài liệu API, ví dụ `docs.tenmien.com`. |
+| Biến                                               | Bắt buộc | Ý nghĩa                                                                                                      |
+| -------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL`  | Có       | Địa chỉ database, dạng `postgres://user:mật-khẩu@localhost:5432/defeat_softcard`.                            |
+| `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY`    | Có       | Khoá ký phiên đăng nhập, ít nhất 32 ký tự. Tạo bằng `openssl rand -base64 48`.                               |
+| `DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL`   | Có       | Địa chỉ website, ví dụ `https://tenmien.com`.                                                                |
+| `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` | Nên đặt  | Đường vào trang quản trị, mặc định `/administrator`. Nên đổi thành đường khó đoán, ví dụ `/quan-tri-bi-mat`. |
+| `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL`    | Không    | Địa chỉ Valkey, ví dụ `valkey://:mat-khau@127.0.0.1:6379`. Không dùng thì xoá dòng này.                      |
+| `DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME`        | Không    | Tên miền riêng cho trang tài liệu API, ví dụ `docs.tenmien.com`.                                             |
 
 <Callout type="warn" title="Đường quản trị được nung lúc build">
-`DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` được ghi vào bản build. Đổi giá trị này thì phải chạy lại `npm run build`. Đường chỉ gồm chữ, số, `-` và `_`, bắt đầu bằng `/`, không được trùng `/_next`, `/api`, `/ingest`.
+  `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` được ghi vào bản build. Đổi giá trị này thì phải chạy lại `npm run build`. Đường chỉ
+  gồm chữ, số, `-` và `_`, bắt đầu bằng `/`, không được trùng `/_next`, `/api`, `/ingest`.
 </Callout>
 
 <Callout type="warn" title="Đổi khoá ký phiên">
-Đổi `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` sau khi đã chạy thì mọi phiên đăng nhập hết hạn, và khoá cron đã lưu không giải mã được nữa. Khi đó phải tạo khoá cron mới, xem [Cài cron](/defeat-softcard/cron-setup).
+  Đổi `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` sau khi đã chạy thì mọi phiên đăng nhập hết hạn, và khoá cron đã lưu không giải mã
+  được nữa. Khi đó phải tạo khoá cron mới, xem [Cài cron](/defeat-softcard/cron-setup).
 </Callout>
 
 Trang cài đặt chỉ kiểm tra `.env`, không ghi vào tệp này. Sửa `.env` xong phải khởi động lại ứng dụng.
@@ -42,7 +44,8 @@ npm ci && npm run build && npm start
 `npm start` chạy ứng dụng ở `localhost:3000`. Đừng đổi sang `127.0.0.1`, lý do ở [nginx và aaPanel](/defeat-softcard/nginx-aapanel).
 
 <Callout type="error" title="Không dùng npm run dev">
-Luôn cài và chạy bằng bản production (`npm run build && npm start`). Chế độ `npm run dev` in dữ liệu gửi lên ra console, gồm cả token cài đặt và mật khẩu Super Admin.
+  Luôn cài và chạy bằng bản production (`npm run build && npm start`). Chế độ `npm run dev` in dữ liệu gửi lên ra console, gồm cả token cài
+  đặt và mật khẩu Super Admin.
 </Callout>
 
 Khi chưa cài, console in khung như sau:
@@ -87,7 +90,8 @@ Nếu user database không có quyền `CREATEROLE`, bước Cơ sở dữ liệ
 Tệp `storage/.installed` giúp ứng dụng biết mình đã cài khi database tạm thời không kết nối được: lúc đó ứng dụng báo lỗi database bình thường, không quay về trang cài đặt. Giữ thư mục `storage/` khi chuyển máy hay cập nhật.
 
 <Callout type="error" title="Không chạy db:seed trên máy thật">
-Lệnh `npm run db:seed` chỉ dành cho máy phát triển. Nó xoá sạch dữ liệu rồi nạp lại dữ liệu thử. Trên môi trường production lệnh này tự dừng, nhưng đừng thử.
+  Lệnh `npm run db:seed` chỉ dành cho máy phát triển. Nó xoá sạch dữ liệu rồi nạp lại dữ liệu thử. Trên môi trường production lệnh này tự
+  dừng, nhưng đừng thử.
 </Callout>
 
 ## Cập nhật bản mới

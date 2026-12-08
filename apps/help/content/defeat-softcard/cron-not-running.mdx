@@ -1,0 +1,102 @@
+---
+title: Cron không chạy
+description: Thẻ không tự cập nhật, nạp tiền không tự cộng? Kiểm tra khoá cron, công tắc tự động hoá, khoảng cách chạy và lịch sử chạy.
+---
+
+Các việc định kỳ (hỏi trạng thái thẻ, đồng bộ ngân hàng, huỷ đơn quá hạn, vòng đời website con…) chỉ chạy khi có cron gọi URL cron của website. Khi thấy thẻ chờ mãi, tiền chuyển khoản không tự cộng, hãy kiểm tra theo thứ tự trong bài này.
+
+<Shot name="softcard-settings-automation" caption="Hệ thống › Tự động hoá" />
+
+## Xem lịch sử chạy trước
+
+Vào **Hệ thống › Tự động hoá**:
+
+- Mỗi tác vụ có 3 ô: **Lần chạy gần nhất**, **Thành công gần nhất**, **Cron gọi gần nhất**. "Chưa có cron gọi" nghĩa là cron chưa từng gọi tới tác vụ này.
+- Cuối trang là **Lịch sử chạy**: lọc theo trạng thái (Thành công, Lỗi, Bỏ qua, Đang chạy), theo tác vụ, theo cách kích hoạt (Cron, Chạy tay). Bấm một dòng để xem **Chi tiết lần chạy** và **Chi tiết lỗi**. Hệ thống giữ 200 lần gần nhất của mỗi tác vụ.
+
+Không có dòng nào từ "Cron" thì cron chưa gọi được tới website: xem mục 403 và mục cron-job.org. Có dòng "Bỏ qua" hay "Lỗi" thì xem lý do ở các mục sau.
+
+## URL cron trả 403
+
+**Dấu hiệu:** Dịch vụ cron báo HTTP 403, nội dung `{"ok":false,"error":"Forbidden"}`.
+
+**Nguyên nhân:** Thiếu khoá cron, hoặc khoá sai. Khoá được nhận theo một trong ba cách: header `x-cron-key`, header `Authorization: Bearer <khoá>`, hoặc tham số `?key=` trên URL.
+
+**Cách xử lý:**
+
+1. Ở trang Tự động hoá, xem khoá ở ô **Khoá cron (tham số key trên URL)**. Chỉ Super Admin xem được khoá đầy đủ.
+2. Chép lại **URL cron tổng (khuyên dùng)** hoặc **Dòng crontab mẫu (gọi mỗi phút)** và dán vào crontab hoặc dịch vụ cron.
+3. Nếu ai đó vừa bấm **Tạo khoá mới**, khoá cũ hết hiệu lực ngay. Phải cập nhật lại mọi nơi đang gọi URL cron.
+
+Dòng crontab mẫu có dạng:
+
+```bash
+* * * * * curl -fsS -H "x-cron-key: <khoá cron>" "https://<tên miền>/ingest/v2/private/cron" >/dev/null
+```
+
+## Không giải mã được khoá cron
+
+**Dấu hiệu:** Trang Tự động hoá hiện cảnh báo đỏ "Không giải mã được khoá cron đã lưu (khoá ký phiên của máy chủ đã đổi). URL cron đang bị từ chối, hãy tạo khoá mới." Mọi lần gọi đều 403.
+
+**Nguyên nhân:** Biến `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` trong `.env` đã đổi (chép `.env` từ máy khác, tạo lại khoá…). Khoá cron cũ được mã hoá bằng giá trị cũ.
+
+**Cách xử lý:** Bấm **Tạo khoá**, rồi cập nhật URL / header mới vào crontab hoặc cron-job.org.
+
+## Dùng cron-job.org mà vẫn 403
+
+**Nguyên nhân thường gặp:** Đã bỏ `?key=` khỏi URL nhưng quên thêm header, hoặc tên header gõ sai.
+
+**Cách xử lý:**
+
+1. Trong cron-job.org, bấm **Create cronjob**, dán URL cron **không có** `?key=`.
+2. Mở **Advanced › Headers**, thêm header tên `x-cron-key`, giá trị là khoá cron.
+3. Chọn **Every 1 minute** (hoặc khoảng cách khuyên dùng của tác vụ), phương thức GET, bật thông báo khi lỗi.
+
+<Shot name="softcard-cronjob-org-headers" caption="cron-job.org › Advanced › Headers: thêm header x-cron-key" />
+
+Dùng `?key=` trên URL vẫn chạy được, nhưng khoá có thể lọt vào log truy cập của máy chủ, Cloudflare và dịch vụ cron. Nên gửi bằng header.
+
+## Lần chạy bị "Bỏ qua"
+
+| Lý do trong lịch sử                             | Nguyên nhân                                                                | Cách xử lý                                                                               |
+| ----------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Tự động hoá đang tắt                            | Công tắc **Bật tự động hoá** ở đầu trang đang tắt. Mọi URL cron trả bỏ qua | Bật công tắc rồi lưu                                                                     |
+| Tác vụ đang tắt                                 | Công tắc của riêng tác vụ đó đang tắt                                      | Bật công tắc của tác vụ                                                                  |
+| Chưa đủ khoảng cách tối thiểu từ lần chạy trước | Cron gọi dày hơn **Khoảng cách tối thiểu** của tác vụ                      | Bình thường, không cần sửa. Muốn chạy dày hơn thì giảm khoảng cách (0 là không giới hạn) |
+| Lần chạy trước chưa xong                        | Lần trước vẫn đang chạy, hệ thống không chạy chồng                         | Chờ lần trước xong. Lặp lại liên tục thì xem mục quá thời gian                           |
+
+Nút **Chạy ngay** bỏ qua công tắc và khoảng cách tối thiểu (vẫn không chạy chồng), dùng để thử một tác vụ ngay.
+
+## Quá thời gian chạy
+
+**Dấu hiệu:** Lần chạy "Lỗi" với lý do "Quá thời gian chạy (… giây), tác vụ vẫn chạy nốt ở máy chủ và giữ khoá tới khi xong".
+
+Mỗi tác vụ có giới hạn thời gian riêng, ví dụ:
+
+| Tác vụ                                                                                                                 | Giới hạn |
+| ---------------------------------------------------------------------------------------------------------------------- | -------- |
+| Đồng bộ giao dịch ngân hàng (`payment-bank-sync`)                                                                      | 240 giây |
+| Hỏi trạng thái thẻ đang chờ, Tải lại thẻ đang chờ nhà cung cấp, Hỏi trạng thái đơn nạp cước/game, Vòng đời website con | 300 giây |
+| Mở API tự động, Huỷ đơn mua thẻ quá hạn                                                                                | 60 giây  |
+
+**Cách xử lý:**
+
+- Kiểm tra nhà cung cấp hoặc API ngân hàng có đang chậm không ([Nhà cung cấp không phản hồi](/defeat-softcard/provider-errors)).
+- Khi có nhiều website con, `payment-bank-sync` chạy lần lượt từng site nên lâu hơn. Tăng **Khoảng cách tối thiểu** của tác vụ này cho phù hợp.
+
+**"Bị gián đoạn (máy chủ khởi động lại khi đang chạy)"**: lần chạy dừng vì ứng dụng khởi động lại. Lần gọi sau sẽ chạy lại, không cần làm gì.
+
+## Dịch vụ cron báo timeout hoặc "running"
+
+URL cron trả lời trong tối đa 25 giây. Tác vụ chạy lâu hơn được báo `running` và chạy nốt ở máy chủ; kết quả xem ở Lịch sử chạy. Đây không phải lỗi.
+
+Mã trả về của URL cron:
+
+| Mã  | Nghĩa                                    |
+| --- | ---------------------------------------- |
+| 200 | Chạy xong, bỏ qua hoặc vẫn đang chạy nền |
+| 500 | Có tác vụ lỗi                            |
+| 403 | Sai hoặc thiếu khoá                      |
+| 404 | Tên tác vụ trong URL riêng không tồn tại |
+
+Hướng dẫn cài cron từ đầu: [Cài đặt cron](/defeat-softcard/cron-setup). Danh sách tác vụ: [Tác vụ tự động](/defeat-softcard/automation).

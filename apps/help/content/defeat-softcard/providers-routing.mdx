@@ -1,25 +1,113 @@
 ---
 title: Nhà cung cấp và định tuyến
-description: Thêm nhà cung cấp, đồng bộ biểu phí và chọn cách chia đơn.
-order: 20
-popular: true
+description: Cách hệ thống chọn nhà cung cấp cho từng thẻ đổi, đơn mua thẻ và đơn nạp cước/game, kèm các tuỳ chỉnh chuỗi NCC.
 ---
 
-<Placeholder />
+Đổi thẻ, bán thẻ và nạp cước/game đều dùng cùng một ý tưởng: mỗi mệnh giá có một **chuỗi nhà cung cấp (NCC)** xếp theo thứ tự, cộng một **chiến lược** quyết định NCC nào nhận trước. Cách thêm NCC xem ở [Cài đặt đổi thẻ](/defeat-softcard/charging-setup), [Cài đặt bán thẻ](/defeat-softcard/softcard-setup), [Cài đặt nạp cước/game](/defeat-softcard/recharge-setup).
 
-## Thêm nhà cung cấp
+## Đổi thẻ: Kênh gạch thẻ
 
-Mỗi dịch vụ kết nối được nhiều nhà cung cấp. Hệ thống tự đồng bộ biểu phí định kỳ. Các bước chi tiết sẽ được bổ sung.
+Mỗi loại thẻ + mệnh giá là một kênh. Vào **Đổi thẻ cào › Kênh gạch thẻ**, bấm **Sửa** ở một kênh để kéo thả thứ tự NCC, thêm, gỡ NCC và tuỳ chỉnh.
 
-## Cách chia đơn
+<Shot name="softcard-chargings-channels" caption="Đổi thẻ cào › Kênh gạch thẻ: mỗi mệnh giá một chuỗi NCC" />
 
-| Cách chia            | Ý nghĩa                                                      |
-| -------------------- | ------------------------------------------------------------ |
-| Lần lượt theo thứ tự | Gửi cho nhà cung cấp đầu tiên, lỗi thì chuyển nhà tiếp theo. |
-| Chia theo tỉ lệ      | Chia đơn giữa các nhà cung cấp theo tỉ lệ đặt trước.         |
-| Phí thấp nhất trước  | Ưu tiên nhà cung cấp có phí thấp nhất.                       |
-| Xoay vòng            | Lần lượt chia đều cho các nhà cung cấp.                      |
+### Chiến lược chia thẻ
 
-## Khi nhà cung cấp lỗi
+Kênh để **Theo cấu hình chung** dùng **Chiến lược mặc định** ở **Đổi thẻ cào › Cấu hình › Chia thẻ cho nhà cung cấp**.
 
-Hệ thống tự chuyển sang nhà tiếp theo. Hết lựa chọn thì từ chối hoặc chuyển web tự xử lý.
+| Chiến lược           | Cách chạy                                                                                                |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| Lần lượt theo thứ tự | Gửi NCC số 1, không nhận được thì NCC số 2, cứ thế tới NCC cuối chuỗi.                                   |
+| Chia theo tỉ lệ      | Chia thẻ ngẫu nhiên theo trọng số từng NCC. Trọng số 0 chỉ làm dự phòng, NCC còn lại xếp theo thứ tự.    |
+| Phí thấp nhất trước  | Ưu tiên NCC có phí thấp nhất theo bảng phí đọc gần nhất; bằng phí thì theo thứ tự, chưa có phí xếp cuối. |
+| Xoay vòng            | Mỗi thẻ chuyển sang NCC kế tiếp trong chuỗi, NCC không nhận được thì bỏ qua.                             |
+
+### Khi nào một NCC bị bỏ qua
+
+Trước khi gửi thẻ, hệ thống loại khỏi chuỗi các NCC:
+
+- đã tắt trong chuỗi, hoặc NCC đang tắt ở trang Nhà cung cấp;
+- bật **Bỏ qua khi kiểm tra kết nối lỗi** và lần kiểm tra gần nhất (trong 10 phút) bị lỗi;
+- ngoài **Khung giờ nhận thẻ**;
+- đã đủ **Số thẻ chờ tối đa** (thẻ đang chờ kết quả ở NCC đó);
+- đã đủ **Số thẻ mỗi ngày** (đếm từ 0 giờ giờ Việt Nam, kể cả thẻ lỗi).
+
+Các tuỳ chỉnh trên mở bằng biểu tượng tuỳ chỉnh cạnh từng NCC trong chuỗi. Khung giờ để trống là cả ngày; giờ kết thúc sớm hơn giờ bắt đầu là khung qua đêm.
+
+### Gửi lỗi thì chuyển NCC kế
+
+Tuỳ chọn này **mặc định tắt**. Khi bật, thẻ được chuyển sang NCC kế nếu NCC hiện tại không kết nối được, trả lỗi HTTP hoặc báo bảo trì. Hết thời gian chờ thì **không** chuyển, vì NCC có thể đã nhận thẻ. Khi tắt, thẻ gửi lỗi giữ trạng thái chờ ở NCC đó và được tác vụ hỏi trạng thái xử lý tiếp.
+
+### Khi không NCC nào nhận được thẻ
+
+Mỗi kênh chọn một trong hai:
+
+- **Từ chối thẻ**: báo thành viên chưa có NCC hoạt động, không ghi thẻ.
+- **Chuyển web tự xử lý**: nhận thẻ và giữ chờ quản trị duyệt tay.
+
+Áp dụng khi mọi NCC trong chuỗi đang tắt, ngoài khung giờ hoặc đã đủ hạn mức. Kênh chưa từng được lưu chuỗi thì thẻ vào web tự xử lý.
+
+Trong cửa sổ sửa kênh, khung **Nếu có thẻ lúc này** cho biết NCC nào sẽ nhận thẻ và NCC nào đang bị bỏ qua, kèm lý do.
+
+### Phí NCC tham chiếu
+
+Dùng để tính phí tự động (phí NCC + lãi) khi một kênh có nhiều NCC phí khác nhau.
+
+| Lựa chọn                   | Lấy phí nào                                                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Theo cách chia thẻ         | Lần lượt: phí NCC đầu chuỗi. Phí thấp nhất trước: phí thấp nhất. Chia theo tỉ lệ, xoay vòng: phí cao nhất để lãi không âm. |
+| NCC đầu chuỗi              | Phí của NCC đầu tiên đang bật trong chuỗi.                                                                                 |
+| Phí cao nhất               | Thẻ vào NCC nào cũng không lỗ, phí khách cao hơn.                                                                          |
+| Phí thấp nhất              | Phí khách rẻ nhất, thẻ vào NCC đắt hơn có thể mất lãi.                                                                     |
+| Trung bình theo tỉ lệ chia | Bình quân phí các NCC theo trọng số (Chia theo tỉ lệ) hoặc chia đều.                                                       |
+
+<Shot name="softcard-chargings-settings-routing" caption="Đổi thẻ cào › Cấu hình › Chia thẻ cho nhà cung cấp" />
+
+### Tự chọn NCC theo phí
+
+Nút **Tự chọn NCC theo phí** ở Kênh gạch thẻ đọc bảng phí của các NCC đang bật có bật **Tham gia tự chọn NCC theo phí**, rồi làm theo **Chế độ chọn nhà cung cấp** ở **Cấu hình › Tự động chọn NCC & phí**:
+
+- **Lấy chiết khấu rẻ nhất của NCC**: xếp lại chuỗi mỗi kênh từ phí thấp đến cao, giữ số NCC đầu chuỗi bằng **Số NCC giữ trong chuỗi khi chọn theo phí** (mặc định 2: rẻ nhất đứng đầu, rẻ thứ hai dự phòng). Loại thẻ bỏ chọn ở **Loại thẻ được tự động chọn NCC rẻ nhất** giữ nguyên chuỗi.
+- **Tự chọn NCC**: giữ nguyên chuỗi đã cài, chỉ cập nhật bảng phí và phí tham chiếu. Nút đổi tên thành **Cập nhật phí theo NCC**.
+
+Kênh đang dùng **Chia theo tỉ lệ** hoặc **Xoay vòng** và đã có chuỗi thì không bị xếp lại. Tác vụ **Cập nhật biểu phí NCC đổi thẻ** chạy đúng việc này theo lịch.
+
+<Shot name="softcard-chargings-settings-auto-route" caption="Đổi thẻ cào › Cấu hình › Tự động chọn NCC & phí" />
+
+### Sửa nhiều kênh cùng lúc
+
+Chọn nhiều kênh ở Kênh gạch thẻ để dùng **Áp dụng chuỗi**, **Nhà cung cấp**, **Chiến lược**, **Chép từ kênh**, **Xoá chuỗi**. Hoặc dùng **Cấu hình NCC nhanh** ở trang Cấu hình để áp một chuỗi cho mọi mệnh giá của các loại thẻ đã chọn.
+
+## Bán thẻ: kho trước, NCC sau
+
+Đơn mua thẻ luôn lấy thẻ trong [kho nội bộ](/defeat-softcard/card-stock) trước. Kho thiếu mới mua theo chuỗi NCC của mệnh giá, đặt ở **Bán thẻ cào › Sản phẩm › Định tuyến NCC**. Mệnh giá không chọn chiến lược riêng dùng **Chiến lược chung** ở **Bán thẻ cào › Cấu hình**.
+
+| Chiến lược               | Cách chạy                                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Lần lượt theo thứ tự     | Mua ở NCC số 1, NCC từ chối rõ ràng (hết hàng, hết số dư, đang tắt) thì sang NCC số 2.                      |
+| Chia theo tỉ lệ          | Chia đơn ngẫu nhiên theo trọng số. Trọng số 0 chỉ làm dự phòng.                                             |
+| Giá nhập thấp nhất trước | Ưu tiên NCC có giá nhập thấp nhất (giá nhập riêng của NCC trong chuỗi, không có thì giá nhập của mệnh giá). |
+| Xoay vòng                | Mỗi đơn chuyển sang NCC kế tiếp, NCC không nhận được thì bỏ qua.                                            |
+
+Tuỳ chỉnh từng NCC trong chuỗi: **Giá nhập ở NCC này**, **Mã sản phẩm ở NCC** (gửi làm `service_code`), **Số thẻ chờ tối đa**, **Số thẻ mỗi ngày**, **Khung giờ mua**, **Bỏ qua khi kết nối lỗi**, **Bị từ chối thì mua ở NCC kế** (mặc định bật). Chỉ chuyển NCC khi NCC báo rõ không bán; hết thời gian chờ hoặc kết quả không rõ thì không chuyển để tránh mua trùng.
+
+Chuỗi trống nghĩa là hết kho thì đơn chờ quản trị viên giao thẻ (Tự xử lý). Không NCC nào trong chuỗi nhận được lúc này thì hệ thống tự thử lại.
+
+## Nạp cước/game: Định tuyến NCC
+
+Vào **Nạp cước/game › Định tuyến NCC**. Bốn chiến lược giống đổi thẻ, áp cho từng đơn:
+
+| Chiến lược           | Cách chạy                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| Lần lượt theo thứ tự | Gửi NCC số 1, bị từ chối thì NCC số 2 (nếu bật chuyển NCC kế).                            |
+| Chia theo tỉ lệ      | Chia đơn ngẫu nhiên theo trọng số. Trọng số 0 chỉ làm dự phòng.                           |
+| Phí thấp nhất trước  | Ưu tiên NCC có giá nhập rẻ nhất (chiết khấu NCC cao nhất) theo bảng phí đồng bộ gần nhất. |
+| Xoay vòng            | Mỗi đơn chuyển sang NCC kế tiếp, NCC không nhận được thì bỏ qua.                          |
+
+<Shot name="softcard-recharge-routing" caption="Nạp cước/game › Định tuyến NCC" />
+
+Tuỳ chỉnh từng NCC: trọng số, **Số đơn chờ tối đa**, **Số đơn mỗi ngày**, **Khung giờ nhận đơn**, **Bỏ qua khi kết nối lỗi** (NCC bật "Tự bỏ qua khi lỗi" luôn bị bỏ qua), **Bị từ chối thì chuyển NCC kế** (mặc định bật; lỗi mạng hoặc hết thời gian chờ không chuyển).
+
+Khi không NCC nào nhận đơn: **Chờ admin xử lý** (mặc định, giữ đơn chờ để nạp tay hoặc gửi lại) hoặc **Hủy và hoàn tiền** (hoàn tiền vào ví, đơn API trả lỗi cho đối tác).
+
+Chọn nhiều mệnh giá để gán hàng loạt: Thay toàn bộ chuỗi, Thêm NCC vào cuối chuỗi, Đưa NCC lên đầu chuỗi, Gỡ NCC khỏi chuỗi, Chỉ đổi chiến lược, Chỉ đổi khi không NCC nhận, Xoá chuỗi. Chuỗi NCC cũng nhập, xuất được bằng CSV ở **Cấu hình nhanh**.

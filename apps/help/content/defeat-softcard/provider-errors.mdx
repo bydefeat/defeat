@@ -1,15 +1,104 @@
 ---
-title: Nhà cung cấp không phản hồi
-description: Đơn bị từ chối hoặc chuyển xử lý tay khi nhà cung cấp lỗi.
-order: 41
+title: Lỗi nhà cung cấp
+description: "Nhà cung cấp không kết nối được, callback bị từ chối, sai chữ ký, số dư thấp, tự bỏ qua NCC lỗi: dấu hiệu, nguyên nhân, cách xử lý."
 ---
 
-<Placeholder />
+Bài này gom các lỗi khi web gọi nhà cung cấp (NCC) hoặc NCC gọi về web, cho cả đổi thẻ, bán thẻ và nạp cước/game. Nơi xem đầu tiên luôn là nhật ký: tab **Log NCC** của thẻ đổi, hoặc tab **Nhật ký gọi API** ở trang Nhà cung cấp của bán thẻ và nạp cước/game.
 
-## Hệ thống làm gì
+## Không kết nối được NCC
 
-Nhà cung cấp lỗi thì hệ thống tự chuyển sang nhà tiếp theo. Hết lựa chọn thì từ chối hoặc chuyển web tự xử lý.
+**Dấu hiệu**
 
-## Kiểm tra
+- Đổi thẻ: cột **Kiểm tra gần nhất** ở **Đổi thẻ cào › Nhà cung cấp** chấm đỏ, kèm "Gửi thẻ lỗi: …" hoặc "Lấy trạng thái thẻ lỗi: …". Thẻ có thông báo "Chưa gửi được thẻ sang nhà cung cấp: …".
+- Bán thẻ, nạp cước: NCC hiện ở bộ lọc **Kết nối lỗi**; nhật ký có kết quả "Lỗi kết nối".
 
-Nội dung sẽ được bổ sung.
+**Nguyên nhân**
+
+- Sai **URL API** (đổi thẻ cần đường dẫn đầy đủ như `https://…/chargingws/v2`; bán thẻ và nạp cước chỉ cần tên miền).
+- Sai Partner ID, Partner Key, hoặc số ví (bán thẻ).
+- Khoá đã lưu không giải mã được vì biến `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` đã đổi. Đổi thẻ báo "Không giải mã được Partner Key đã lưu của nhà cung cấp, hãy nhập lại khoá"; bán thẻ, nạp cước hiện cảnh báo trong form sửa NCC.
+- Nạp cước: đổi tên miền Post Url mà chưa nhập lại Partner Key.
+- NCC bảo trì hoặc chặn IP máy chủ của bạn.
+
+**Cách xử lý**
+
+1. Mở form sửa NCC, kiểm tra lại URL và khoá. Nhập lại Partner Key nếu được yêu cầu.
+2. Bấm nút kiểm tra: **Cập nhật bảng phí (kiểm tra kết nối)** (đổi thẻ), **Kiểm tra kết nối, xem sản phẩm của nhà cung cấp** (bán thẻ), **Lấy lại số dư (kiểm tra kết nối)** (nạp cước).
+3. Vẫn lỗi thì gửi nội dung nhật ký cho NCC.
+
+## Tự bỏ qua NCC đang lỗi
+
+Để thẻ, đơn không dồn vào NCC đang hỏng, bật bỏ qua NCC lỗi:
+
+| Dịch vụ       | Tuỳ chọn                                                                              | Dựa vào                                               |
+| ------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Đổi thẻ       | **Bỏ qua khi kiểm tra kết nối lỗi** ở từng NCC trong chuỗi kênh                       | Lần kiểm tra hoặc Tự chọn NCC gần nhất, trong 10 phút |
+| Bán thẻ       | **Tự bỏ qua khi kết nối lỗi** ở form NCC, hoặc **Bỏ qua khi kết nối lỗi** trong chuỗi | Lần gọi API gần nhất, trong 10 phút                   |
+| Nạp cước/game | **Tự bỏ qua khi lỗi** ở form NCC, hoặc **Bỏ qua khi kết nối lỗi** trong chuỗi         | Lần gọi gần nhất, trong 10 phút                       |
+
+Đổi thẻ còn có **Gửi lỗi thì chuyển NCC kế** (mặc định tắt): NCC không kết nối được, trả lỗi HTTP hoặc báo bảo trì thì gửi ngay NCC kế. Hết thời gian chờ thì không chuyển, vì NCC có thể đã nhận thẻ. Bán thẻ và nạp cước chuyển NCC kế chỉ khi NCC từ chối rõ ràng (mặc định bật). Xem [Nhà cung cấp và định tuyến](/defeat-softcard/providers-routing).
+
+## Callback đổi thẻ bị từ chối
+
+**Dấu hiệu:** NCC báo callback trả HTTP 403 với nội dung `INVALID_SIGN` hoặc `IP_NOT_ALLOWED`, hoặc 400 `INVALID_DATA`. Thẻ vẫn chờ dù NCC đã có kết quả.
+
+**Nguyên nhân**
+
+- `INVALID_SIGN`: chữ ký `callback_sign` không khớp `md5(Partner Key + code + serial)` của NCC đã giữ thẻ, thường do Partner Key lưu ở web khác với khoá NCC đang dùng; hoặc không tìm thấy thẻ theo `request_id`.
+- `IP_NOT_ALLOWED`: IP gọi callback không nằm trong **IP được gửi callback** của NCC.
+- `INVALID_DATA`: thiếu `request_id` hoặc `status`.
+
+**Cách xử lý**
+
+1. Nhập lại Partner Key đúng của NCC.
+2. Hỏi NCC danh sách IP gọi callback, khai đủ. Để trống ô này thì nhận mọi IP, chỉ kiểm chữ ký.
+3. Nếu web chạy sau Cloudflare mà IP ghi nhận là IP của Cloudflare, xem [IP khách sau Cloudflare](/defeat-softcard/cloudflare-client-ip).
+4. Trong lúc sửa, tác vụ **Hỏi trạng thái thẻ đang chờ** vẫn chốt được thẻ. Có thể bấm **Lấy trạng thái** ở từng thẻ.
+
+Callback hợp lệ thì hệ thống còn hỏi lại trạng thái thẻ ở NCC trước khi cộng tiền. Nếu log ghi "Callback hợp lệ nhưng chưa hỏi lại được trạng thái ở nhà cung cấp, thẻ chờ đối soát định kỳ", thẻ sẽ được tác vụ hỏi trạng thái xử lý tiếp.
+
+## Callback nạp cước/game bị từ chối
+
+**Dấu hiệu:** NCC báo callback nhận "Yêu cầu không hợp lệ"; đơn chỉ cập nhật sau mỗi lần tác vụ chạy.
+
+**Nguyên nhân:** ô **IP được gửi callback** của NCC trống, hoặc IP gọi không nằm trong danh sách. **Để trống là mọi callback bị từ chối.**
+
+**Cách xử lý:** khai IP hoặc dải CIDR của NCC. Bật tác vụ **Hỏi trạng thái đơn nạp cước/game** (mỗi phút) để đơn vẫn được cập nhật kể cả khi không có callback.
+
+## Số dư NCC thấp
+
+**Dấu hiệu**
+
+- Nạp cước/game: khách thấy "Dịch vụ đang tạm gián đoạn, vui lòng thử lại sau" khi thanh toán; đối tác API nhận mã 102 "SO DU NGUON THE KHONG DU, VUI LONG BAO ADMIN". Hệ thống lấy số dư NCC đầu chuỗi trước khi nhận tiền, thiếu thì không tạo đơn.
+- Bán thẻ: nhật ký có mã 102 "Số dư ví không đủ".
+
+**Cách xử lý**
+
+1. Nạp thêm tiền vào tài khoản ở NCC.
+2. Đặt ngưỡng cảnh báo để biết sớm: **Cảnh báo số dư dưới** (bán thẻ) và **Cảnh báo khi số dư dưới** (nạp cước). Cảnh báo gửi ở Thông báo quản trị (bán thẻ có thêm Telegram), tối đa 6 giờ một lần.
+3. Bán thẻ: bật tác vụ **Kiểm tra số dư NCC mua thẻ** (khuyên 10 phút) để số dư và cảnh báo được cập nhật theo lịch. Nạp cước: số dư cập nhật khi bấm **Lấy lại số dư** và mỗi lần kiểm tra trước khi nhận đơn; bộ lọc **Số dư thấp** liệt kê NCC dưới ngưỡng.
+
+## Mã lỗi của NCC mua thẻ
+
+| Mã  | Ý nghĩa                       |
+| --- | ----------------------------- |
+| 102 | Số dư ví không đủ             |
+| 109 | `request_id` đã tồn tại       |
+| 114 | Gọi sai IP đăng ký            |
+| 116 | Sai chữ ký sign               |
+| 118 | Sản phẩm đã hết               |
+| 129 | Đơn hàng không tồn tại        |
+| 130 | Lỗi lấy thẻ từ nguồn cung cấp |
+
+Mã 114 nghĩa là NCC chỉ nhận yêu cầu từ IP đã đăng ký: khai IP máy chủ của bạn ở trang NCC.
+
+## Đơn bán thẻ, nạp cước lỗi giữa chừng
+
+- **Bán thẻ**: NCC quá thời gian chờ thì đơn được giữ và tác vụ **Tải lại thẻ đang chờ nhà cung cấp** gửi lại cùng `request_id`. NCC trả thiếu thẻ hoặc kết quả không rõ thì đơn chuyển **Đợi hoàn tiền** để quản trị viên xử lý; hệ thống chỉ tự hoàn tiền khi NCC báo rõ không giao thẻ.
+- **Nạp cước/game**: thông báo "Chưa xác nhận được với nhà cung cấp, hệ thống sẽ kiểm tra lại" sẽ được tác vụ hỏi trạng thái xử lý. "Nhà cung cấp không nhận được đơn nạp, chờ admin gửi lại hoặc xử lý" và "Không nhà cung cấp nào nhận được đơn lúc này, chờ admin xử lý" cần quản trị viên mở đơn ở **Nạp cước/game › Đơn nạp** và chọn **Kiểm tra lại đơn**, **Gửi lại nhà cung cấp**, **Ép hoàn thành** hoặc **Hủy & hoàn tiền**.
+
+## Báo lỗ thẻ đổi
+
+Khi NCC trả cho một thẻ ít hơn số tiền khách đã nhận, quản trị viên nhận thông báo "Lỗ thẻ …" ở Thông báo quản trị và Telegram. Kiểm tra phí của nhóm và phí NCC ở [Biểu phí và lãi tự động](/defeat-softcard/fee-schedule).
+
+Thẻ đổi treo hoặc lỗi: xem [Thẻ chờ, thẻ lỗi, sai mệnh giá](/defeat-softcard/pending-failed-cards).

@@ -1,0 +1,82 @@
+---
+title: Nội dung chuyển khoản và hạn hoá đơn
+description: Đổi tiền tố nội dung chuyển khoản, bật nạp nhanh không cần hoá đơn và đặt thời gian hết hạn hoá đơn.
+---
+
+Hệ thống nhận ra khoản tiền khách chuyển vào là của hoá đơn nào nhờ nội dung chuyển khoản và số tiền. Các thiết lập này nằm ở **Hệ thống › Cài đặt chung › Bổ sung** (`/administrator/settings?tab=additional`).
+
+## Tiền tố nội dung chuyển khoản
+
+Mỗi loại giao dịch có một tiền tố riêng. Hệ thống tự nối thêm số đơn phía sau, ví dụ `defeat123456`.
+
+<Shot name="softcard-settings-transfer-content" caption="Cài đặt chung › Bổ sung › Nội dung chuyển khoản" />
+
+| Ô             | Mặc định        | Dùng cho                                   |
+| ------------- | --------------- | ------------------------------------------ |
+| Nạp tiền      | `defeat`        | Hoá đơn nạp tiền vào ví                    |
+| Rút tiền      | `ruttiendefeat` | Nội dung khi bạn chuyển tiền rút cho khách |
+| Mua thẻ       | `muathe`        | Đơn mua thẻ trả bằng chuyển khoản          |
+| Nạp cước/game | `napgame`       | Đơn nạp cước/game trả bằng chuyển khoản    |
+
+Quy tắc:
+
+- Viết liền, không dấu, chỉ gồm chữ và số. Tối đa 50 ký tự.
+- **Mua thẻ** phải khác **Nạp tiền**. **Nạp cước/game** phải khác cả **Nạp tiền** và **Mua thẻ**. Nếu trùng, hệ thống không cho lưu để tránh khớp nhầm giao dịch.
+
+<Callout type="warn" title="Nên đổi khác mặc định">
+  Nếu nhiều website dùng chung tiền tố mặc định, nội dung chuyển khoản dễ trùng nhau. Hãy đặt tiền tố riêng cho website của bạn, ví dụ theo
+  tên thương hiệu. Tiền tố mới chỉ áp dụng cho đơn tạo sau khi lưu; đơn cũ giữ nội dung cũ.
+</Callout>
+
+## Hệ thống khớp tiền vào như thế nào
+
+Khi lấy được một giao dịch tiền vào từ link API lịch sử (xem [Cổng thanh toán](/defeat-softcard/bank-payments)), hệ thống tìm hoá đơn thoả cả ba điều kiện:
+
+1. **Cùng cổng thanh toán** mà khách được hướng dẫn chuyển vào.
+2. **Đúng số tiền phải chuyển** của hoá đơn, tức số tiền nạp cộng phí nạp. Thiếu hoặc thừa một đồng cũng không khớp.
+3. **Nội dung chứa mã hoá đơn**, ví dụ `defeat123456`.
+
+Khi so nội dung, hệ thống bỏ dấu, bỏ khoảng trắng, ký tự đặc biệt và không phân biệt hoa thường. Vì vậy `DEFEAT 123456` hay `defeat-123456` vẫn khớp với `defeat123456`. Ngay sau mã không được là chữ số: `defeat1234567` không khớp hoá đơn `defeat123456`. Nội dung có thêm chữ khác phía trước hay phía sau vẫn khớp.
+
+Thứ tự hệ thống thử khớp:
+
+1. Hoá đơn nạp tiền đang chờ thanh toán.
+2. Hoá đơn nạp đã được quản trị viên duyệt tay trước đó (để gắn giao dịch vào, không cộng tiền lần hai).
+3. Đơn mua thẻ chuyển khoản.
+4. Đơn nạp cước/game chuyển khoản.
+5. Nạp nhanh theo tên đăng nhập, nếu đã bật (xem dưới).
+
+Giao dịch không khớp gì nằm ở **Thanh toán › Giao dịch ngân hàng**, lọc **Tiền vào chưa khớp**. Xem [Giao dịch ngân hàng chưa khớp](/defeat-softcard/unmatched-transactions).
+
+## Nạp nhanh không cần tạo hoá đơn
+
+<Shot name="softcard-settings-deposit-wallet" caption="Cài đặt chung › Bổ sung › Nạp tiền vào ví" />
+
+Bật **Nạp nhanh không cần tạo hoá đơn** thì trang nạp tiền hiện mã QR và nội dung `tên đăng nhập tk` của từng cổng nạp. Ví dụ khách `nguyenvana` chuyển với nội dung `nguyenvana tk`.
+
+- Khách chuyển bất kỳ số tiền nào. Hệ thống tìm tên đăng nhập đứng ngay trước chữ `tk` rồi cộng tiền, sau khi trừ phí nạp của cổng.
+- Chỉ cổng có link API lịch sử mới tự cộng.
+- Giao dịch vượt hạn mức nạp không tự cộng. Bạn kiểm tra và xử lý tay.
+- Mặc định tắt.
+
+## Thời gian hết hạn hoá đơn
+
+Ô **Thời gian hết hạn hoá đơn** tính bằng giây, từ 60 giây đến 86.400 giây (24 giờ). Mặc định và khuyến nghị là 900 giây (15 phút). Thời gian này áp dụng cho cả hoá đơn nạp tiền và đơn mua thẻ chuyển khoản.
+
+Hoá đơn quá hạn bị huỷ với lý do "Hết hạn thanh toán" khi tác vụ `payment-bank-sync` chạy. Khách phải tạo hoá đơn mới.
+
+<Callout type="info" title="Khách chuyển sát giờ hết hạn">
+  Nếu ngân hàng ghi nhận giao dịch trước giờ hết hạn nhưng hệ thống lấy lịch sử về muộn, hoá đơn đã bị huỷ vì hết hạn vẫn được khớp và cộng
+  tiền. Hệ thống dựa vào thời gian giao dịch do link API trả về. Hoá đơn bị quản trị viên huỷ tay thì không được khớp lại. Riêng đơn mua thẻ
+  và đơn nạp cước/game chỉ khớp khi đơn còn chưa thanh toán; đơn đã bị huỷ vì quá hạn thì không khớp nữa.
+</Callout>
+
+<Faq>
+  <FaqItem q="Khách quên ghi nội dung chuyển khoản thì sao?">
+    Giao dịch không khớp hoá đơn nào. Bạn xử lý tay theo hướng dẫn ở [Giao dịch ngân hàng chưa
+    khớp](/defeat-softcard/unmatched-transactions).
+  </FaqItem>
+  <FaqItem q="Một khách có thể tạo nhiều hoá đơn nạp cùng lúc không?">
+    Không. Mỗi khách chỉ có một hoá đơn nạp đang chờ thanh toán. Muốn tạo hoá đơn mới, khách phải huỷ hoá đơn cũ.
+  </FaqItem>
+</Faq>

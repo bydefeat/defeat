@@ -1,20 +1,92 @@
 ---
 title: Thẻ chờ, thẻ lỗi, sai mệnh giá
-description: Hệ thống xử lý thẻ treo và thẻ lỗi thế nào, khi nào cần can thiệp.
-order: 40
-popular: true
+description: Trạng thái thẻ đổi hoạt động thế nào, vì sao thẻ treo ở Thẻ chờ, và quản trị viên xử lý gì ở Lịch sử đổi thẻ.
 ---
 
-<Placeholder />
+Bài này giúp bạn xử lý thẻ đổi bị treo, thẻ lỗi và thẻ sai mệnh giá. Mọi thao tác làm ở **Đổi thẻ cào › Lịch sử đổi thẻ**: bấm biểu tượng **Chi tiết và xử lý** ở dòng thẻ để mở bảng chi tiết, tab **Log NCC** cho biết hệ thống đã gửi gì và nhà cung cấp (NCC) trả gì.
 
-## Thẻ đang chờ
+<Shot name="softcard-chargings-history" caption="Đổi thẻ cào › Lịch sử đổi thẻ: lọc theo trạng thái, nút Gửi lại thẻ chờ" />
 
-Hệ thống tự hỏi lại trạng thái thẻ treo và gửi lại khi nhà cung cấp báo không tìm thấy thẻ.
+## Các trạng thái
 
-## Thẻ lỗi và sai mệnh giá
+| Trạng thái   | Ý nghĩa                                                                     |
+| ------------ | --------------------------------------------------------------------------- |
+| Thẻ chờ      | Chưa chốt. Số tiền hiện là tiền dự kiến, chưa cộng vào ví.                  |
+| Thẻ đúng     | Đã cộng tiền theo mệnh giá khai báo.                                        |
+| Sai mệnh giá | Đã cộng tiền theo mệnh giá thực, trừ phí và phạt.                           |
+| Thẻ lỗi      | Khách không được cộng tiền.                                                 |
+| Bảo trì      | NCC báo bảo trì, hoặc quản trị viên bấm Bỏ qua. Khách không được cộng tiền. |
 
-Nội dung sẽ được bổ sung.
+Chỉ **Thẻ chờ** là chưa chốt; bốn trạng thái còn lại là đã chốt.
 
-## Khi nào cần liên hệ
+## Thẻ treo ở Thẻ chờ
 
-Nội dung sẽ được bổ sung.
+**Dấu hiệu:** thẻ đứng ở Thẻ chờ nhiều phút hoặc nhiều giờ.
+
+**Cách hệ thống tự xử lý:** tác vụ **Hỏi trạng thái thẻ đang chờ** chạy mỗi phút, lấy tối đa 10 thẻ chờ đã gửi NCC quá 30 giây (cũ nhất trước), hỏi trạng thái ở NCC rồi cộng tiền hoặc báo lỗi. NCC báo `CARD_NOT_EXISTED` thì hệ thống tự gửi lại thẻ, quá 3 lần thì chuyển Thẻ lỗi. **Không có tự động thất bại theo thời gian**: NCC cứ trả "đang xử lý" thì thẻ chờ mãi.
+
+**Nguyên nhân và cách xử lý:**
+
+| Nguyên nhân                                         | Cách nhận biết                                                                                  | Xử lý                                                                                              |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Tác vụ hỏi trạng thái chưa bật hoặc cron không chạy | Nhiều thẻ có NCC cùng treo                                                                      | Bật tác vụ ở **Hệ thống › Tự động hoá**. Xem [Cron không chạy](/defeat-softcard/cron-not-running). |
+| Thẻ ở web tự xử lý                                  | Cột NCC ghi "Web tự xử lý"                                                                      | Tác vụ không bao giờ hỏi thẻ này. Duyệt tay, hoặc chọn NCC rồi **Gửi lại thẻ**.                    |
+| Gửi sang NCC bị lỗi                                 | Thông báo "Chưa gửi được thẻ sang nhà cung cấp: …"                                              | Xem [Lỗi nhà cung cấp](/defeat-softcard/provider-errors), sau đó **Gửi lại thẻ**.                  |
+| NCC chưa có kết quả                                 | **Lấy trạng thái** trả "Thẻ vẫn đang xử lý ở nhà cung cấp"                                      | Chờ, hoặc liên hệ NCC với mã giao dịch.                                                            |
+| NCC chưa nhận thẻ                                   | **Lấy trạng thái** trả "Nhà cung cấp chưa nhận thẻ này, dùng Gửi lại thẻ để gửi lại"            | Bấm **Gửi lại thẻ**.                                                                               |
+| Thiếu dữ liệu để chốt                               | NCC báo sai mệnh giá nhưng thiếu giá trị thực, hoặc nhóm của khách không có phí cho mệnh giá đó | Kiểm tra bảng phí, duyệt tay.                                                                      |
+
+Thẻ vào web tự xử lý khi kênh chưa có NCC nhận được thẻ và kênh chọn **Chuyển web tự xử lý**, hoặc kênh chưa từng được gán chuỗi. Lúc đó quản trị viên nhận thông báo ở Thông báo quản trị và Telegram. Xem [Nhà cung cấp và định tuyến](/defeat-softcard/providers-routing).
+
+## Quản trị viên làm gì với một thẻ chờ
+
+Trong bảng chi tiết thẻ:
+
+**Duyệt tay** (có ô ghi chú, lưu vào log của thẻ):
+
+- **Thẻ đúng**: cộng tiền theo mệnh giá khai báo.
+- **Thẻ lỗi**: khách không được cộng tiền.
+- **Bỏ qua**: thẻ chuyển sang Bảo trì, khách không được cộng tiền.
+- **Sai mệnh giá**: chọn **Mệnh giá thực**, khách bị tính phí và phạt theo nhóm hiện tại ở mệnh giá thực.
+
+**Nhà cung cấp:**
+
+- **Gửi lại thẻ**: gửi lại cùng mã giao dịch sang NCC bạn chọn.
+- **Lấy trạng thái**: hỏi NCC đang giữ thẻ.
+
+Ở danh sách, chọn nhiều thẻ để **Thẻ đúng**, **Thẻ lỗi**, **Gửi lại**, **Gọi lại callback**, **Phục hồi**, **Xoá** (tối đa 100 thẻ mỗi lần). Nút **Gửi lại thẻ chờ** gửi lại tối đa 100 thẻ chờ mới nhất sang NCC đang giữ thẻ.
+
+## Thẻ lỗi
+
+**Dấu hiệu:** khách báo nạp thẻ thật mà bị Thẻ lỗi.
+
+**Nguyên nhân thường gặp:**
+
+- NCC trả trạng thái thẻ lỗi (thẻ sai hoặc đã dùng).
+- Lúc gửi, NCC báo mã thẻ, serial không hợp lệ, đã tồn tại, hoặc lỗi chữ ký: hệ thống chốt Thẻ lỗi ngay.
+- NCC báo thẻ không tồn tại 3 lần liên tiếp khi hỏi trạng thái.
+
+**Xử lý:** mở tab **Log NCC** xem phản hồi của NCC. Nếu NCC xác nhận thẻ đúng, dùng **Phục hồi thẻ** để đưa về Thẻ chờ, rồi duyệt lại.
+
+Một số thẻ bị chặn trước khi tới NCC và không được ghi vào lịch sử, ví dụ "Mã thẻ đã tồn tại trong hệ thống", "Độ dài mã thẻ không phù hợp", "Loại thẻ hoặc mệnh giá này đang bảo trì".
+
+## Sai mệnh giá
+
+**Dấu hiệu:** thẻ chốt ở Sai mệnh giá, khách nhận ít hơn mong đợi.
+
+**Nguyên nhân:** NCC xác nhận mệnh giá thực khác mệnh giá khách khai. Tiền nhận tính theo mệnh giá thực, trừ phí của mệnh giá thực, rồi trừ thêm **Phạt sai mệnh giá** cài ở **Đổi thẻ cào › Lãi tự động**. Xem [Biểu phí và lãi tự động](/defeat-softcard/fee-schedule).
+
+**Xử lý:** cột **Khai / Thực** trong chi tiết thẻ cho biết hai mệnh giá. Nếu NCC trả sai, dùng **Phục hồi thẻ** rồi duyệt tay đúng mệnh giá.
+
+## Phục hồi và xoá thẻ đã chốt
+
+- **Phục hồi thẻ**: đưa thẻ về Thẻ chờ. Thẻ đã cộng tiền sẽ bị **truy thu** từ ví khách; phí được tính lại theo nhóm hiện tại. Không phục hồi được khi ví khách (hoặc ví người giới thiệu, nếu đã trả hoa hồng) không đủ tiền, hoặc nhóm hiện tại không có phí cho mệnh giá.
+- **Xoá**: thẻ và log NCC bị xoá vĩnh viễn, khách có thể gửi lại mã thẻ này. Thẻ đã cộng tiền hoặc đã gửi NCC phải phục hồi hoặc chờ kết quả trước khi xoá.
+
+## Thẻ API: đối tác chưa nhận kết quả
+
+Mở thẻ, mục **Callback đối tác**, bấm **Gọi lại callback**. Thẻ còn chờ thì không gọi được. Kết nối chưa có Callback URL thì báo "Merchant chưa cấu hình URL callback". Xem [API đối tác](/defeat-softcard/partner-api).
+
+## Khi nào cần hỗ trợ
+
+Nếu thẻ treo hàng loạt dù tác vụ chạy đều và NCC xác nhận đã có kết quả, gửi cho chúng tôi mã đơn và nội dung tab Log NCC: <ContactLink>liên hệ DEFEAT</ContactLink>.

@@ -1,0 +1,110 @@
+---
+title: Cài đặt nạp cước/game
+description: Kết nối nhà cung cấp rechargews, khai Callback URL, tạo danh mục, sản phẩm, mệnh giá, định tuyến, giá và tác vụ tự động.
+---
+
+Nạp cước/game nhận đơn nạp điện thoại, game, hoá đơn và gửi sang nhà cung cấp (NCC) chuẩn **rechargews**. Mọi trang nằm trong **Dịch vụ › Nạp cước/game** của trang quản trị (mặc định `/administrator`).
+
+## 1. Thêm nhà cung cấp
+
+Vào **Nạp cước/game › Nhà cung cấp**, bấm **Thêm nhà cung cấp**.
+
+| Trường                  | Nhập gì                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Tên hiển thị, Mã        | Mã dùng trong file CSV (cột `providers`) và nhật ký; chỉ chữ thường, số, gạch ngang.                     |
+| Logo, Thứ tự, Ghi chú   | Không bắt buộc.                                                                                          |
+| Post Url                | Tên miền của NCC, ví dụ `https://doithevip.com`. Hệ thống gọi `POST <tên miền>/api/rechargews`.          |
+| Thời gian chờ           | Để trống là dùng mặc định.                                                                               |
+| Partner ID, Partner Key | Lấy ở NCC. Partner Key được mã hoá, không hiện lại. Đổi tên miền Post Url thì phải nhập lại Partner Key. |
+| IP được gửi callback    | Mỗi IP hoặc dải CIDR một dòng.                                                                           |
+| Cảnh báo khi số dư dưới | Gửi cảnh báo quản trị khi lấy số dư thấp hơn ngưỡng, tối đa 6 giờ một lần. Để trống là tắt.              |
+| Hoạt động               | Bật cần đủ Post Url, Partner ID, Partner Key.                                                            |
+| Cập nhật giá tự động    | Cho tác vụ tự động đọc bảng phí NCC định kỳ.                                                             |
+| Tự bỏ qua khi lỗi       | Mọi chuỗi bỏ qua NCC này khi lần gọi gần nhất (trong 10 phút) bị lỗi.                                    |
+
+<Callout type="warn" title="IP được gửi callback">
+  Để trống ô này thì **mọi callback của NCC bị từ chối**. Đơn khi đó chỉ được cập nhật qua tác vụ "Hỏi trạng thái đơn nạp cước/game". Hỏi
+  NCC danh sách IP họ dùng để gọi callback rồi khai vào đây.
+</Callout>
+
+Đầu trang có ô **Callback URL khai báo bên nhà cung cấp**. Bấm sao chép rồi dán vào trang NCC. Đường dẫn công khai tương đương là `https://<tên miền>/api/rechargews/callback`. Khi nhận callback, hệ thống kiểm IP rồi hỏi lại trạng thái đơn ở NCC trước khi cập nhật.
+
+<Shot name="softcard-recharge-providers" caption="Nạp cước/game › Nhà cung cấp: Callback URL, bộ lọc Kết nối lỗi và Số dư thấp" />
+
+Ở cột Thao tác: **Lấy lại số dư (kiểm tra kết nối)**, **Đồng bộ bảng phí** (lưu giá nhập từng mệnh giá, tính lại giá bán theo lãi tự động), và menu có **Sản phẩm của NCC** để nhập sản phẩm của NCC vào một danh mục.
+
+## 2. Danh mục
+
+**Nạp cước/game › Danh mục** gom sản phẩm thành từng khối ở trang Nạp cước/game. Mỗi danh mục có Tên, Slug (là đường dẫn trang nạp của khách), Hình ảnh, Mô tả, Sắp xếp, Trạng thái. Cột **Lãi tự động** cho phép loại cả danh mục khỏi lãi tự động. Danh mục còn sản phẩm thì không xoá được.
+
+## 3. Sản phẩm, mệnh giá, tuỳ chọn
+
+Vào **Nạp cước/game › Sản phẩm**, thêm sản phẩm:
+
+| Trường                           | Ý nghĩa                                                                                |
+| -------------------------------- | -------------------------------------------------------------------------------------- |
+| Tên                              | Tên hiện ở trang khách.                                                                |
+| Khóa mã                          | Mã dịch vụ gửi NCC và dùng cho API, ví dụ `VTT`, `GARENA`. Không đổi được sau khi tạo. |
+| Danh mục, Loại, Quốc gia         | Loại **Game** cho khách nhập số tiền bất kỳ.                                           |
+| Y/c đăng nhập                    | Bắt khách đăng nhập mới nạp được.                                                      |
+| Callback (API)                   | Bật thì sản phẩm nhận đơn qua API đối tác.                                             |
+| Nổi bật, Lãi tự động, Trạng thái | Lãi tự động tắt thì sản phẩm không bị tác vụ tính lại giá.                             |
+
+Trong trang sửa sản phẩm, khung **Thông số dịch vụ** chứa các mệnh giá: tên, giá trị, chiết khấu theo nhóm, phí cố định và phí % theo nhóm, cùng **Phí cố định mặc định** và **Phí mặc định (%)**. Chuỗi NCC đặt riêng cho từng mệnh giá ở đây hoặc ở tab Định tuyến NCC.
+
+Mục **Tùy chọn khách nhập** khai báo các trường khách phải điền khi nạp (số điện thoại, tài khoản game, máy chủ...): Khóa, Mô tả, Loại (Input/Select), Định dạng, Min, Max, Bội. Khoá `amount` là ô nhập số tiền cho sản phẩm game.
+
+## 4. Định tuyến NCC
+
+**Nạp cước/game › Định tuyến NCC**: mỗi mệnh giá có chuỗi NCC riêng, cách chia đơn, và cách xử lý khi không NCC nào nhận (**Chờ admin xử lý** hoặc **Hủy và hoàn tiền**). Chuỗi trống là đơn chờ admin xử lý tay. Chi tiết ở [Nhà cung cấp và định tuyến](/defeat-softcard/providers-routing).
+
+## 5. Giá và lãi tự động
+
+Giá khách trả của một mệnh giá:
+
+```text
+giá = giá trị × (100 − chiết khấu + phí %) / 100 + phí cố định
+```
+
+Chiết khấu, phí cố định, phí % đặt theo nhóm thành viên. Ô phí của nhóm để trống thì dùng phí mặc định của mệnh giá.
+
+**Nạp cước/game › Lãi tự động**: chiết khấu bán = CK NCC − lãi của nhóm. Chỉ áp cho mệnh giá đã có CK NCC (sau khi đồng bộ bảng phí) và sản phẩm, danh mục đang bật lãi tự động. Xem [Biểu phí và lãi tự động](/defeat-softcard/fee-schedule).
+
+## 6. Cấu hình nhanh và CSV
+
+**Nạp cước/game › Cấu hình nhanh** có hai tab:
+
+- **Chiết khấu & phí theo nhóm**: chọn phạm vi mệnh giá, nhóm, trường (Chiết khấu, Phí cố định, Phí %) và cách áp dụng (Đặt bằng, Cộng thêm, Trừ bớt, Chép từ nhóm, Điền ô trống, Xoá). Bấm **Xem trước** rồi áp dụng.
+- **Nhập / xuất CSV**: xuất bảng sản phẩm, mệnh giá, phí, chuỗi NCC và chiết khấu, phí theo nhóm; sửa bằng Excel hoặc Google Sheets rồi nhập lại.
+
+<Shot name="softcard-recharge-quick" caption="Nạp cước/game › Cấu hình nhanh › Chiết khấu & phí theo nhóm" />
+
+Quy tắc nhập CSV:
+
+- Bắt buộc có cột `service_code` và `value`. Các cột khác: `product_name`, `product_enabled`, `item_name`, `item_enabled`, `fee_fixed`, `fee_percent`, `strategy`, `when_unavailable`, `providers`, và theo nhóm `discount:<mã nhóm>`, `fee_fixed:<mã nhóm>`, `fee_percent:<mã nhóm>`.
+- Cột `providers` ghi chuỗi NCC theo mã, nối bằng dấu `>`.
+- Cột không có hoặc ô trống thì giữ nguyên. Nhập dấu `-` để xoá (chuỗi NCC, phí nhóm).
+- Chỉ cập nhật sản phẩm đã có; mệnh giá chưa có sẽ được thêm.
+- File tối đa 2 MB, 5.000 dòng.
+
+## 7. Cấu hình nạp cước/game
+
+**Nạp cước/game › Cấu hình**:
+
+| Khối                      | Tuỳ chọn                                                                                                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trạng thái                | **Đang nhận đơn nạp cước/game** (tắt thì khách không tạo được đơn mới trên web và API), **Cho phép nạp không đăng nhập** (khách nhập email, trả bằng chuyển khoản), **Cho phép nạp nhiều số**. |
+| Định tuyến và giá tự động | **Chiến lược chia đơn mặc định**, **Bước làm tròn chiết khấu**, **Cách làm tròn**.                                                                                                             |
+| Trang nạp cước/game       | **Meta Title** và **Mô tả về dịch vụ**.                                                                                                                                                        |
+
+Trang **Key Connect** (tiêu đề "Mã kết nối") liệt kê Khóa mã và giá trị nạp của từng sản phẩm đang bật để gửi cho đối tác gọi API `/api/rechargews`.
+
+## 8. Bật tác vụ tự động
+
+| Tác vụ                              | Khuyên dùng | Ghi chú                                                    |
+| ----------------------------------- | ----------- | ---------------------------------------------------------- |
+| Hỏi trạng thái đơn nạp cước/game    | 1 phút      | Bắt buộc nên bật, nhất là khi NCC không gọi callback được. |
+| Cập nhật bảng phí NCC nạp cước/game | 10 phút     | Chỉ đọc NCC bật Cập nhật giá tự động.                      |
+| Đồng bộ giao dịch ngân hàng         | 1 phút      | Khi khách trả bằng chuyển khoản.                           |
+
+Bật ở **Hệ thống › Tự động hoá**. Xem [Tác vụ tự động](/defeat-softcard/automation).

@@ -1,26 +1,49 @@
 ---
-title: Câu hỏi thường gặp về Softcard
-description: Vận hành, nhà cung cấp, thương hiệu, máy chủ và thanh toán.
-order: 50
+title: Câu hỏi thường gặp
+description: "Trả lời nhanh các câu hỏi hay gặp khi quản trị DEFEAT Softcard: đường quản trị, mật khẩu, bảo trì, cron, callback, sao lưu."
 ---
 
+Các câu hỏi admin hay gặp khi vận hành website. Mỗi câu trả lời có link tới bài chi tiết nếu cần làm nhiều bước.
+
 <Faq>
-  <FaqItem q="Tôi không biết lập trình có vận hành được không?">
-    Được. Mọi thao tác hằng ngày (chỉnh phí, thêm nhà cung cấp, duyệt rút tiền, quản lý nội dung) đều làm trên trang quản trị. DEFEAT cài
-    đặt và hướng dẫn khi bàn giao.
+  <FaqItem q="Đổi đường dẫn trang quản trị thế nào?">
+    Đường quản trị lấy từ biến `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` trong file `.env` (mặc định `/administrator`). Giá trị này được đóng vào bản build, nên sau khi sửa phải chạy lại `npm run build` rồi khởi động lại ứng dụng. Trang quản trị không có chỗ đổi. Nếu bạn cho thuê website con, đường quản trị của web con dùng chung tiền tố này. Xem thêm [Bảo mật trang quản trị](/defeat-softcard/admin-security).
   </FaqItem>
-  <FaqItem q="Kết nối được với nhà cung cấp thẻ nào?">
-    Các nhà cung cấp dùng chuẩn API đổi thẻ phổ biến (gửi thẻ, kiểm tra trạng thái, lấy biểu phí). Bạn thêm nhiều nhà cung cấp và hệ thống
-    tự chia đơn giữa các bên.
+  <FaqItem q="Quên mật khẩu tài khoản quản trị thì làm sao?">
+    Mở trang `/authentication/forgot-password` trên website, nhập email của tài khoản quản trị để nhận link đặt lại. Cách này cần website gửi được email. Email không gửi được thì xem [Không gửi được email](/defeat-softcard/email-not-sending), hoặc <ContactLink>liên hệ DEFEAT</ContactLink> để được hỗ trợ.
   </FaqItem>
-  <FaqItem q="Có đổi được giao diện và thương hiệu không?">
-    Logo, banner, menu, trang tĩnh, ngôn ngữ và SEO chỉnh trực tiếp trong quản trị. Tuỳ biến sâu về giao diện hoặc thêm tính năng riêng được
-    báo giá theo yêu cầu.
+  <FaqItem q="Bật chế độ bảo trì thế nào?">
+    Vào **Hệ thống › Cài đặt chung**, tab **Chung**, mục **Trạng thái website**. Tắt **Website đang hoạt động**, nhập **Thông báo bảo trì** rồi lưu. Mọi trang khách (trừ trang đăng nhập) hiện thông báo bảo trì. Quản trị viên vẫn xem được trang và khu quản trị vẫn hoạt động.
   </FaqItem>
-  <FaqItem q="Chạy trên hosting thường được không?">
-    Không. Hệ thống cần máy chủ riêng chạy Node.js, PostgreSQL và Valkey. DEFEAT tư vấn cấu hình máy chủ phù hợp với lưu lượng của bạn.
+  <FaqItem q="Đổi múi giờ của hệ thống được không?">
+    Không. Múi giờ được đặt cố định trong mã nguồn là `Asia/Ho_Chi_Minh` (giờ Việt Nam). Trang quản trị không có chỗ đổi.
   </FaqItem>
-  <FaqItem q="Thanh toán như thế nào?">
-    Chuyển khoản vào tài khoản chính thức của DEFEAT, <ContactLink>liên hệ DEFEAT</ContactLink> để nhận thông tin thanh toán.
+  <FaqItem q="Thẻ chờ mãi, chuyển khoản không tự cộng tiền?">
+    Hầu hết do cron chưa chạy. Vào **Hệ thống › Tự động hoá**, xem ô **Cron gọi gần nhất** và **Lịch sử chạy**. Cron trả 403, tự động hoá đang tắt hay tác vụ bị tắt đều làm các việc này dừng. Xem [Cron không chạy](/defeat-softcard/cron-not-running).
+  </FaqItem>
+  <FaqItem q="Vì sao không nhận được callback của nhà cung cấp?">
+    Kiểm tra lần lượt:
+    - Cloudflare đang bật Bot Fight Mode hoặc thử thách JavaScript cho đường dẫn callback (`/chargingws/provider/callback`, `/api/rechargews/callback`). Máy gọi không vượt qua được, hãy thêm quy tắc bỏ qua.
+    - Callback nạp cước/game chỉ nhận từ IP đã khai ở ô **IP được gửi callback** của nhà cung cấp. Để trống thì mọi callback bị từ chối, đơn chỉ cập nhật qua tác vụ hỏi trạng thái định kỳ.
+    - Callback đổi thẻ phải đúng chữ ký. Nếu đã khai **IP được gửi callback** thì chỉ nhận từ các IP đó.
+    - Gọi quá nhiều trong một phút sẽ bị trả HTTP 429.
+
+    Xem thêm [Nhà cung cấp không phản hồi](/defeat-softcard/provider-errors).
+
+  </FaqItem>
+  <FaqItem q="Sao lưu dữ liệu thế nào?">
+    Trang quản trị không có chức năng sao lưu. Trang **Hệ thống › Cơ sở dữ liệu** chỉ để xem dung lượng bảng. Toàn bộ dữ liệu nằm trong PostgreSQL, nên hãy sao lưu database định kỳ ở máy chủ. Không bao giờ chạy `npm run db:seed` trên website đang chạy: lệnh này xoá sạch dữ liệu. Nếu có website con, không khôi phục riêng được một web con, chỉ khôi phục được toàn bộ database.
+  </FaqItem>
+  <FaqItem q="Đổi khoá DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY có sao không?">
+    Mọi phiên đăng nhập hết hạn, mọi người phải đăng nhập lại. Các khoá đã lưu mã hoá bằng giá trị cũ không đọc được nữa: phải tạo lại khoá cron ở **Hệ thống › Tự động hoá** và nhập lại mật khẩu SMTP ở **Hệ thống › Cấu hình email**. Chỉ đổi khi thật cần, ví dụ nghi lộ khoá.
+  </FaqItem>
+  <FaqItem q="Deploy xong thì đường quản trị trả 404?">
+    Kiểm tra lệnh chạy ứng dụng. Phải chạy bằng `npm start` (nghe trên `localhost`). Đặt `-H 127.0.0.1` hoặc `HOSTNAME=127.0.0.1` làm hỏng định tuyến nội bộ: đường quản trị ẩn không vào được, tên miền tài liệu API trả 404. Xem [Cài đặt](/defeat-softcard/installation).
+  </FaqItem>
+  <FaqItem q="Cho thành viên thuê website riêng được không?">
+    Được, bằng tính năng Website con: thành viên thuê website mang thương hiệu riêng trên tên miền của họ, dùng chung nhà cung cấp của bạn. Tính năng mặc định tắt và cần chuẩn bị máy chủ, database, Cloudflare trước khi bật. Xem [Website con là gì](/defeat-softcard/sub-sites-overview).
+  </FaqItem>
+  <FaqItem q="Khách không nhận được email OTP, quên mật khẩu?">
+    Vào **Hệ thống › Cấu hình email**, bấm **Kiểm tra kết nối** rồi **Gửi thư thử** để xem lỗi. Lỗi hay gặp nhất là dùng mật khẩu Gmail thay cho Mật khẩu ứng dụng, hoặc chọn sai cặp cổng và kiểu bảo mật. Xem [Không gửi được email](/defeat-softcard/email-not-sending).
   </FaqItem>
 </Faq>

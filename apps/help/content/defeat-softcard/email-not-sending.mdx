@@ -1,0 +1,116 @@
+---
+title: Không gửi được email
+description: Khách không nhận được mã OTP, link quên mật khẩu hay mã thẻ. Đọc thông báo lỗi SMTP và cách sửa từng lỗi.
+---
+
+Mọi email của website (xác thực đăng ký, quên mật khẩu, mã OTP, mã thẻ đã mua) đi qua máy chủ SMTP bạn nhập ở **Hệ thống › Cấu hình email**. Khi email không tới, hãy dùng chính trang này để tìm lỗi.
+
+<Shot name="softcard-settings-mail-smtp" caption="Hệ thống › Cấu hình email" />
+
+## Cách tìm lỗi
+
+1. Vào **Hệ thống › Cấu hình email**, lưu cấu hình nếu còn thay đổi.
+2. Bấm **Kiểm tra kết nối**. Hệ thống kết nối và đăng nhập máy chủ SMTP, rồi hiện kết quả kèm gợi ý.
+3. Kết nối được thì **Gửi thư thử** tới một hộp thư của bạn. Thư thử giới hạn 1 lần mỗi 30 giây, 20 lần mỗi giờ.
+4. Đối chiếu thông báo với các mục bên dưới.
+
+Kiểm tra kết nối và gửi thử vẫn dùng được khi đang tắt gửi email, để bạn thử trước rồi mới bật.
+
+## Gửi email đang tắt
+
+**Dấu hiệu:** "Gửi email đang tắt ở Cấu hình email" hoặc "Chưa cấu hình máy chủ SMTP và địa chỉ gửi ở Cấu hình email". Khách bấm quên mật khẩu, lấy OTP đều báo chưa cấu hình.
+
+**Cách xử lý:** Nhập đủ máy chủ, địa chỉ gửi, thử thành công rồi bật công tắc **Bật gửi email** ở mục Trạng thái.
+
+Nếu bạn bật **Xác minh email khi đăng ký** ở [Cài đặt người dùng](/defeat-softcard/user-settings) mà email không gửi được, thành viên mới không nhận được link kích hoạt và không đăng nhập được. Sửa email trước, hoặc tạm tắt tuỳ chọn này.
+
+## Sai tên đăng nhập hoặc mật khẩu
+
+**Dấu hiệu:** "Máy chủ từ chối đăng nhập: sai tên đăng nhập hoặc mật khẩu SMTP".
+
+**Nguyên nhân thường gặp:**
+
+| Dịch vụ                 | Yêu cầu                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| Gmail                   | Chỉ nhận **Mật khẩu ứng dụng** 16 ký tự (cần bật Xác minh 2 bước), không nhận mật khẩu đăng nhập Gmail |
+| Outlook / Microsoft 365 | Hộp thư phải bật SMTP AUTH. Từ chối khi đang bật Security defaults hoặc cần mật khẩu ứng dụng          |
+| Yahoo, Yandex, iCloud   | Chỉ nhận mật khẩu ứng dụng                                                                             |
+| Zoho                    | Sai máy chủ theo khu vực tài khoản, hoặc bật 2 bước mà chưa dùng Mật khẩu ứng dụng                     |
+| SendGrid                | Tên đăng nhập là `apikey`, mật khẩu là API Key có quyền Mail Send                                      |
+| Brevo                   | Dùng SMTP login và SMTP key, không phải email đăng nhập hay API key                                    |
+| Amazon SES              | Dùng SMTP username / password tạo trong SES đúng vùng, không dùng Access Key IAM                       |
+
+**Cách xử lý với Gmail:**
+
+1. Bật Xác minh 2 bước cho tài khoản Google.
+2. Mở trang Mật khẩu ứng dụng của Google (`myaccount.google.com/apppasswords`), đặt tên rồi bấm Tạo.
+3. Dán mật khẩu 16 ký tự vào ô **Mật khẩu ứng dụng** (dấu cách được tự bỏ), lưu và kiểm tra lại.
+
+<Shot name="softcard-gmail-app-password" caption="Google › Mật khẩu ứng dụng: tạo mật khẩu 16 ký tự cho SMTP" />
+
+Chi tiết từng dịch vụ có trong [Cấu hình SMTP gửi email](/defeat-softcard/smtp-email).
+
+## Sai cổng hoặc kiểu bảo mật
+
+**Dấu hiệu:**
+
+- "Hết thời gian chờ máy chủ SMTP phản hồi: kiểm tra cổng, kiểu bảo mật (465 dùng SSL/TLS, 587 dùng STARTTLS) hoặc nhà mạng đang chặn cổng"
+- "Sai kiểu bảo mật: cổng … không dùng SSL/TLS trực tiếp, hãy chọn STARTTLS (thường là cổng 587)"
+- "Máy chủ không hỗ trợ STARTTLS ở cổng này, hãy chọn SSL/TLS (cổng 465) hoặc kiểm tra lại cổng"
+- "Máy chủ từ chối kết nối ở cổng này, kiểm tra lại cổng hoặc tường lửa"
+
+**Cách xử lý:** Đi đúng cặp:
+
+| Bảo mật      | Cổng                                   |
+| ------------ | -------------------------------------- |
+| SSL/TLS      | 465                                    |
+| STARTTLS     | 587                                    |
+| Không mã hoá | 25, chỉ cho máy chủ chuyển tiếp nội bộ |
+
+Nhiều nhà mạng và VPS chặn cổng 25. Dùng 587 hoặc 465. Chọn lại nhà cung cấp trong ô **Dịch vụ email** để điền sẵn máy chủ, cổng, kiểu bảo mật đúng.
+
+## Lỗi chứng chỉ TLS
+
+**Dấu hiệu:** "Chứng chỉ TLS của máy chủ SMTP không hợp lệ (tự ký, hết hạn hoặc không khớp tên máy chủ)" hoặc "Máy chủ SMTP chỉ hỗ trợ phiên bản TLS cũ (dưới 1.2), không an toàn để dùng".
+
+**Cách xử lý:** Nhập đúng tên máy chủ trên chứng chỉ (ví dụ `smtp.gmail.com`, không nhập IP). Máy chủ chỉ có TLS cũ thì đổi sang dịch vụ khác.
+
+## Máy chủ bị từ chối vì là địa chỉ nội bộ
+
+**Dấu hiệu:** "Máy chủ SMTP phải là máy chủ công khai: không dùng localhost, IP nội bộ hay tên máy trong mạng nội bộ".
+
+**Nguyên nhân:** `localhost`, `127.0.0.1`, IP mạng nội bộ (10.x, 172.16–31.x, 192.168.x), tên máy một nhãn hay đuôi `.local`, `.internal` đều bị chặn, kể cả tên miền trỏ về địa chỉ nội bộ.
+
+**Cách xử lý:** Dùng dịch vụ SMTP bên ngoài (Gmail, SendGrid, SES…), hoặc cho relay của bạn nghe trên tên miền / IP công khai có TLS và xác thực.
+
+## Máy chủ từ chối người gửi, người nhận hoặc nội dung
+
+| Thông báo                                                                    | Cách xử lý                                                                         |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Máy chủ không cho gửi từ địa chỉ người gửi này                               | **Địa chỉ gửi** phải là chính tài khoản đăng nhập hoặc bí danh đã được cấp quyền   |
+| Máy chủ từ chối địa chỉ người nhận                                           | Kiểm tra địa chỉ nhận. Amazon SES ở chế độ sandbox chỉ gửi tới địa chỉ đã xác minh |
+| Máy chủ từ chối nội dung email (bị coi là thư rác hoặc quá dung lượng)       | Địa chỉ gửi nên thuộc tên miền có bản ghi SPF, DKIM hợp lệ                         |
+| Máy chủ đang tạm từ chối (giới hạn số thư hoặc quá tải), thử lại sau ít phút | Đã chạm hạn mức gửi. Gmail thường khoảng 500 thư mỗi ngày, Google Workspace 2.000  |
+
+Thư vào mục Thư rác: đánh dấu Không phải thư rác và kiểm tra bản ghi SPF, DKIM của tên miền gửi.
+
+## Mật khẩu SMTP không giải mã được
+
+**Dấu hiệu:** Ô mật khẩu hiện "Không giải mã được, hãy nhập lại".
+
+**Nguyên nhân:** Biến `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` trong `.env` đã đổi. Mọi khoá đã mã hoá bằng giá trị cũ không đọc được nữa.
+
+**Cách xử lý:** Nhập lại mật khẩu SMTP và lưu. Đổi máy chủ hoặc tên đăng nhập cũng phải nhập lại mật khẩu.
+
+## Kiểm tra được nhưng khách vẫn không nhận
+
+Khi có Valkey (`DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL`), thư quên mật khẩu và thư báo đổi mật khẩu được đưa vào hàng đợi rồi gửi nền. Lỗi tạm thời được gửi lại sau 10 giây, 1 phút, 5 phút. Quá 4 lần hoặc lỗi vĩnh viễn thì thư bị bỏ.
+
+- Xem log ứng dụng, tìm các dòng bắt đầu bằng `[mail]` (ví dụ `[mail] Bỏ thư sau nhiều lần gửi lỗi`).
+- Thư bị bỏ được giữ ở `defeat:mail:failed` (500 thư gần nhất). Xem ở **Hệ thống › Bộ nhớ đệm**, nhóm **Hàng đợi email**. Đừng xoá nhóm này: sẽ mất email chưa gửi.
+- Valkey không chạy thì hàng đợi không chạy. Kiểm tra Valkey trước.
+
+## Website con
+
+- Web con chưa có SMTP riêng sẽ gửi qua SMTP web mẹ: tên người gửi là tên web con, địa chỉ gửi của web mẹ. Trang Cấu hình email của web con hiện "Website chưa có SMTP riêng".
+- Ở web con, lỗi kết nối chỉ hiện câu chung "Không kết nối được máy chủ SMTP, kiểm tra lại máy chủ, cổng và kiểu bảo mật". Lý do thật nằm trong log `[mail]` của máy chủ web mẹ.

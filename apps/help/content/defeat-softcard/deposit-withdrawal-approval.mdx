@@ -1,19 +1,99 @@
 ---
-title: Nạp, rút và đối soát
-description: Xử lý yêu cầu nạp/rút, theo dõi biến động số dư và báo cáo.
-order: 32
+title: Duyệt nạp, rút tiền và quản lý ví
+description: Xử lý đơn nạp và đơn rút, duyệt tài khoản ngân hàng của khách, khoá ví và cộng trừ tiền thủ công.
 ---
 
-<Placeholder />
+Bài này hướng dẫn xử lý tiền vào và tiền ra của khách: đơn nạp tiền vào ví, đơn rút tiền về ngân hàng, tài khoản nhận tiền của khách và ví thành viên. Các trang nằm trong menu **Ví & giao dịch** và **Thanh toán**.
 
-## Yêu cầu nạp và rút
+## Đơn nạp tiền
 
-Nội dung sẽ được bổ sung.
+Khi khách nạp tiền vào ví bằng chuyển khoản, hệ thống tạo một hoá đơn gồm số tiền phải chuyển (số tiền nạp cộng phí nạp), tài khoản nhận và nội dung chuyển khoản. Mỗi khách chỉ có một hoá đơn đang chờ thanh toán. Số tiền nạp tối thiểu là 1.000đ.
 
-## Biến động số dư
+Cổng có link API lịch sử giao dịch sẽ tự khớp và cộng tiền, bạn không cần làm gì. Cổng hiện "Duyệt tay" thì bạn phải tự duyệt. Xem [Cổng thanh toán](/defeat-softcard/bank-payments).
 
-Nội dung sẽ được bổ sung.
+### Duyệt tay một đơn nạp
 
-## Báo cáo
+1. Vào **Ví & giao dịch › Yêu cầu nạp tiền**.
+2. Lọc **Chờ thanh toán**, bấm **Xử lý** ở đơn cần duyệt.
+3. Mở ứng dụng ngân hàng, kiểm tra đã nhận **đúng số tiền cần thanh toán** với **đúng nội dung chuyển khoản**.
+4. Bấm **Hoàn thành, cộng tiền**. Khách được cộng ngay số tiền nạp vào ví.
 
-Báo cáo tổng hợp, đổi thẻ, bán thẻ, nạp cước, kho thẻ, ví, top khách; xuất Excel.
+Nếu sau đó link API mới lấy về đúng giao dịch này (trong vòng 3 ngày), hệ thống gắn giao dịch vào đơn đã duyệt và không cộng tiền lần hai.
+
+Giới hạn khi duyệt tay:
+
+- Không tự duyệt đơn nạp của chính mình.
+- Đơn nạp của tài khoản quản trị chỉ Super Admin duyệt tay được.
+- Chỉ duyệt được đơn đang chờ thanh toán.
+
+### Huỷ và xoá đơn nạp
+
+- **Huỷ đơn**: có ô lý do (không bắt buộc). Khách không được cộng tiền. Nếu khách vẫn chuyển khoản sau khi huỷ, giao dịch nằm ở **Giao dịch ngân hàng** dạng chưa khớp.
+- **Xoá đơn**: chỉ xoá được đơn đã huỷ và chưa phát sinh tiền.
+
+Trang **Thanh toán › Hoá đơn** cũng liệt kê các hoá đơn này, kèm giao dịch ngân hàng đã khớp, và cho huỷ hoá đơn đang chờ.
+
+Hoá đơn quá hạn tự bị huỷ với lý do "Hết hạn thanh toán". Đặt thời hạn ở [Nội dung chuyển khoản và hạn hoá đơn](/defeat-softcard/transfer-content).
+
+## Đơn rút tiền
+
+Tiền đã bị trừ khỏi ví ngay khi khách tạo đơn rút, gồm số tiền rút và phí rút của cổng. Hệ thống không tự chuyển tiền cho khách. Bạn chuyển khoản thủ công rồi cập nhật đơn.
+
+Vào **Ví & giao dịch › Yêu cầu rút tiền**, mở đơn và chọn:
+
+| Nút                                                | Kết quả                                                                                             |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Hoàn thành** (trên website con là **Đã chuyển**) | Xác nhận bạn đã chuyển đủ tiền vào tài khoản của khách. Số dư ví không đổi                          |
+| **Tạm giữ**                                        | Đơn chuyển sang Tạm giữ để kiểm tra, tiền vẫn đang bị trừ khỏi ví                                   |
+| **Bỏ tạm giữ**                                     | Đơn quay lại Chờ xử lý                                                                              |
+| **Huỷ và hoàn tiền**                               | Đơn bị huỷ, số tiền đã trừ (gồm phí) được cộng lại vào ví khách                                     |
+| **Huỷ không hoàn**                                 | Đơn bị huỷ và khách KHÔNG được trả lại tiền. Chỉ dùng khi đơn gian lận hoặc đã xử lý ngoài hệ thống |
+
+Đơn rút vượt mức **Duyệt thủ công khi vượt** trong [Hạn mức giao dịch](/defeat-softcard/limits-fees) được tạo ở trạng thái **Tạm giữ**, chờ bạn kiểm tra.
+
+Khi chuyển tiền cho khách, nên ghi nội dung chuyển khoản của đơn (tiền tố **Rút tiền** cộng số đơn, ví dụ `ruttiendefeat123`) để dễ đối soát sau này.
+
+<Callout type="warn" title="Chỉ bấm Hoàn thành sau khi đã chuyển">
+  Bấm **Hoàn thành** trước khi chuyển tiền thì đơn đóng lại mà khách chưa nhận tiền. Nếu chưa chắc, dùng **Tạm giữ**.
+</Callout>
+
+## Tài khoản ngân hàng của khách
+
+Khách thêm tài khoản ngân hàng hoặc ví điện tử ở trang tài khoản để rút tiền về. Danh sách nằm ở **Thanh toán › Tài khoản ngân hàng**.
+
+- **Bỏ duyệt**: khách không rút được về tài khoản này nữa. Bấm **Duyệt** để cho phép lại.
+- **Xoá**: khách phải thêm lại nếu muốn rút về tài khoản này.
+
+Khách chỉ chọn được tài khoản đang bật và đã duyệt khi rút tiền.
+
+## Ví thành viên
+
+**Ví & giao dịch › Ví người dùng** liệt kê ví của từng thành viên: địa chỉ ví, số dư, trạng thái.
+
+### Khoá ví
+
+Gạt công tắc khoá ở dòng của ví. Ví đang bị khoá thì khách không nạp, rút, chuyển tiền được.
+
+### Cộng, trừ tiền thủ công
+
+1. Vào **Người dùng › Tất cả người dùng**.
+2. Bấm nút ví ở dòng thành viên, hoặc mở chi tiết thành viên rồi bấm **Cộng / trừ tiền**.
+3. Chọn **Hình thức**: **Cộng tiền (nạp)** hoặc **Trừ tiền (rút)**.
+4. Nhập **Số tiền** và **Nội dung giao dịch**. Khách thấy nội dung này trong lịch sử quỹ.
+5. Nếu tài khoản của bạn đã bật xác thực 2 bước, nhập **Mã Google Authenticator của bạn**.
+
+Không thao tác tiền trên ví của tài khoản quản trị ở đây. Mọi thay đổi số dư đều ghi vào sổ quỹ, xem ở **Ví & giao dịch › Biến động số dư**.
+
+<Callout type="info" title="Bật 2FA trước khi thao tác tiền">
+  Tài khoản chưa bật xác thực 2 bước thì thao tác tiền không cần mã. Nên bật 2FA ở trang Tài khoản & bảo mật. Xem [Bảo mật trang quản
+  trị](/defeat-softcard/admin-security).
+</Callout>
+
+## Website con
+
+Trên web mẹ, đơn nạp, đơn rút và ví của khách website con chỉ xem được. Admin website con tự xử lý. Với đơn rút, admin web con có thể chuyển khoản thủ công hoặc bấm **Đẩy về web mẹ**: web mẹ trừ ví của chủ website con (gồm phí rút web mẹ) và web mẹ chuyển tiền cho khách. Web mẹ xử lý lệnh này bằng **Đã chuyển** hoặc **Từ chối**.
+
+<Cards>
+  <Card title="Giao dịch ngân hàng chưa khớp" href="/defeat-softcard/unmatched-transactions" />
+  <Card title="Hạn mức và phí" href="/defeat-softcard/limits-fees" />
+</Cards>

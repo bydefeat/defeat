@@ -1,15 +1,96 @@
 ---
 title: Giao dịch ngân hàng chưa khớp
-description: Tiền đã chuyển nhưng hoá đơn nạp hoặc đơn mua thẻ chưa hoàn tất.
-order: 42
+description: Khách đã chuyển tiền nhưng hoá đơn nạp, đơn mua thẻ hoặc đơn nạp cước/game chưa hoàn tất. Nguyên nhân và cách xử lý.
 ---
 
-<Placeholder />
+Hệ thống chỉ tự cộng tiền khi giao dịch tiền vào khớp đúng cổng, đúng số tiền và đúng nội dung chuyển khoản của một hoá đơn. Giao dịch không khớp được giữ lại để bạn xử lý tay. Cách khớp chi tiết xem ở [Nội dung chuyển khoản và hạn hoá đơn](/defeat-softcard/transfer-content).
 
-## Cách hệ thống khớp giao dịch
+## Tìm giao dịch chưa khớp
 
-Giao dịch ngân hàng được khớp với hoá đơn theo nội dung chuyển khoản. Hoá đơn quá hạn bị huỷ tự động.
+1. Vào **Thanh toán › Giao dịch ngân hàng**.
+2. Chọn bộ lọc **Tiền vào chưa khớp**. Thẻ **Chưa khớp hôm nay** cho biết số giao dịch chưa khớp trong ngày.
+3. Tìm theo nội dung, mã giao dịch, số tài khoản. Có thể lọc theo cổng và khoảng ngày.
+4. Cột **Hoá đơn / đơn thẻ** để trống nghĩa là chưa khớp đơn nào.
 
-## Kiểm tra
+<Shot name="softcard-payments-bank-history" caption="Thanh toán › Giao dịch ngân hàng, bộ lọc Tiền vào chưa khớp" />
 
-Nội dung sẽ được bổ sung.
+<Callout type="info" title="Lịch sử từ API có thể thiếu">
+  Lịch sử này lấy từ API của nhà cung cấp nên có thể không đủ 100%. Khi đối soát, kiểm tra thêm trên ứng dụng ngân hàng hoặc trang web của
+  nhà cung cấp.
+</Callout>
+
+## Dấu hiệu: khách báo đã chuyển nhưng không có giao dịch trong danh sách
+
+**Nguyên nhân**
+
+- Tác vụ `payment-bank-sync` không chạy, nên chưa lấy lịch sử mới.
+- Link API lịch sử giao dịch lỗi hoặc trả sai định dạng.
+- Cổng đang tắt, hoặc không bật **Nạp** lẫn **Cho thanh toán**, hoặc chưa có link API.
+
+**Cách xử lý**
+
+1. Bấm **Đồng bộ ngay**. Nếu có cổng lỗi, thông báo ghi rõ mã cổng và lỗi.
+2. Mở cổng ở **Thanh toán › Cổng thanh toán**, bấm **Kiểm tra ngay** trong khung **Kiểm tra lấy lịch sử**. Xem [Cổng thanh toán](/defeat-softcard/bank-payments).
+3. Kiểm tra cron theo [Cron không chạy](/defeat-softcard/cron-not-running).
+
+## Dấu hiệu: giao dịch có trong danh sách nhưng chưa khớp
+
+### Sai hoặc thiếu nội dung chuyển khoản
+
+**Nguyên nhân**: khách không ghi mã hoá đơn, ghi sai mã, hoặc ghi mã có thêm chữ số liền sau (ví dụ `defeat1234567` thay vì `defeat123456`). Một số ứng dụng ngân hàng tự cắt bớt nội dung dài.
+
+**Cách xử lý**: đối chiếu số tiền, thời gian và tên khách để tìm hoá đơn đúng, rồi xử lý theo bảng ở cuối bài.
+
+### Sai số tiền
+
+**Nguyên nhân**: khách chuyển số tiền nạp mà quên phí nạp, làm tròn số, hoặc chuyển hai lần cho một hoá đơn. Hệ thống chỉ khớp khi số tiền nhận bằng đúng **số tiền cần thanh toán** của hoá đơn.
+
+**Cách xử lý**: xem bảng ở cuối bài. Khi cộng tay, cộng đúng số tiền thực nhận (trừ phí nếu có), không cộng theo số tiền trên hoá đơn.
+
+### Hoá đơn đã huỷ hoặc quá hạn
+
+**Nguyên nhân**
+
+- Hoá đơn nạp bị huỷ tay thì không bao giờ được khớp lại.
+- Hoá đơn nạp bị huỷ vì hết hạn chỉ được khớp nếu thời gian giao dịch ngân hàng không muộn hơn giờ hết hạn.
+- Đơn mua thẻ và đơn nạp cước/game chỉ khớp khi còn chưa thanh toán. Đơn đã bị huỷ vì quá hạn thì không khớp.
+
+**Cách xử lý**: nếu thời hạn quá ngắn, tăng **Thời gian hết hạn hoá đơn** ở **Cài đặt chung › Bổ sung**. Với giao dịch đã lỡ, xem bảng ở cuối bài.
+
+### Chuyển nhầm sang tài khoản của cổng khác
+
+**Nguyên nhân**: hoá đơn tạo cho cổng A nhưng khách chuyển vào tài khoản của cổng B. Hệ thống chỉ so hoá đơn cùng cổng.
+
+**Cách xử lý**: như giao dịch sai nội dung.
+
+### Nạp nhanh không tự cộng
+
+**Nguyên nhân**: chưa bật **Nạp nhanh không cần tạo hoá đơn**; nội dung không có dạng `tên đăng nhập tk`; tên đăng nhập sai; hoặc số tiền vượt hạn mức nạp của nhóm.
+
+**Cách xử lý**: kiểm tra đúng tài khoản khách rồi cộng tay.
+
+### Có cảnh báo "đã cộng tiền ở nơi khác"
+
+**Nguyên nhân**: cùng một giao dịch ngân hàng đã được cộng tiền ở website khác hoặc cổng khác. Hệ thống không cộng lần hai và tạo cảnh báo ở **Quản trị & bảo mật › Cảnh báo hệ thống**.
+
+**Cách xử lý**: kiểm tra xem tài khoản ngân hàng có đang khai báo ở nhiều nơi không. Không cộng tay thêm.
+
+## Xử lý tay theo từng loại đơn
+
+| Tình huống                                             | Cách xử lý                                                                                                                                   |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hoá đơn nạp còn **Chờ thanh toán**                     | **Ví & giao dịch › Yêu cầu nạp tiền**, mở đơn, bấm **Hoàn thành, cộng tiền**                                                                 |
+| Hoá đơn nạp đã huỷ, hoặc khách chuyển không có hoá đơn | **Người dùng › Tất cả người dùng**, bấm **Cộng / trừ tiền**, chọn **Cộng tiền (nạp)**, ghi mã giao dịch ngân hàng vào **Nội dung giao dịch** |
+| Đơn mua thẻ hoặc nạp cước/game đã huỷ vì quá hạn       | Cộng số tiền thực nhận vào ví khách bằng **Cộng / trừ tiền** để khách mua lại, hoặc chuyển trả khách ngoài hệ thống                          |
+
+<Callout type="warn" title="Tránh cộng tiền hai lần">
+  Nếu hoá đơn nạp vẫn đang **Chờ thanh toán**, hãy dùng **Hoàn thành, cộng tiền** thay vì **Cộng / trừ tiền**. Nếu bạn cộng tay vào ví trong
+  khi hoá đơn còn chờ, lần đồng bộ sau có thể khớp hoá đơn và cộng thêm một lần nữa. Nếu đã cộng tay, hãy huỷ hoá đơn đó.
+</Callout>
+
+Trước khi cộng tay, luôn kiểm tra lại trên ứng dụng ngân hàng rằng tiền đã thực sự vào tài khoản.
+
+<Cards>
+  <Card title="Duyệt nạp, rút tiền" href="/defeat-softcard/deposit-withdrawal-approval" />
+  <Card title="Cổng thanh toán" href="/defeat-softcard/bank-payments" />
+</Cards>

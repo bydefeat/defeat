@@ -7,28 +7,31 @@ Softcard có một nhóm tác vụ chạy định kỳ qua URL cron. Mỗi tác 
 
 Muốn tác vụ chạy được, phải bật tự động hoá và đặt cron trước. Xem [Cài cron](/defeat-softcard/cron-setup).
 
-<Shot name="softcard-settings-automation" caption="Hệ thống › Tự động hoá: mỗi tác vụ có công tắc, khoảng cách tối thiểu và thời điểm chạy gần nhất" />
+<Shot
+  name="softcard-settings-automation"
+  caption="Hệ thống › Tự động hoá: mỗi tác vụ có công tắc, khoảng cách tối thiểu và thời điểm chạy gần nhất"
+/>
 
 ## Danh sách tác vụ
 
 Mọi tác vụ mặc định **tắt**. Bật những tác vụ ứng với dịch vụ bạn dùng.
 
-| Tác vụ | Làm gì | Khuyên dùng | Ghi chú |
-| --- | --- | --- | --- |
-| Cập nhật biểu phí NCC đổi thẻ | Đọc lại bảng phí của các nhà cung cấp đổi thẻ đang bật, rồi xếp lại chuỗi NCC theo phí hoặc chỉ cập nhật phí tham chiếu, tuỳ chế độ. Nhóm bật lãi tự động được tính lại phí. | 10 phút | |
-| Hỏi trạng thái thẻ đang chờ | Lấy tối đa 10 thẻ chờ đã gửi nhà cung cấp quá 30 giây, hỏi trạng thái rồi cộng tiền hoặc báo lỗi. Nhà cung cấp báo thẻ không tồn tại thì gửi lại, quá 3 lần thì chuyển thẻ lỗi. | 1 phút | Nên bật nếu bán dịch vụ đổi thẻ. |
-| Mở API tự động | Bật kết nối API mới tạo của khách khi đủ điều kiện (có Callback, có địa chỉ IP). Không bật lại kết nối do quản trị viên tắt hoặc bị khoá vì spam thẻ sai. | 1 phút | Chạy cho web mẹ và từng website con. |
-| Thanh toán hoa hồng giới thiệu | Xử lý tối đa 200 hoa hồng đã quá số ngày chờ: đơn gốc thành công thì cộng ví người giới thiệu, đơn gốc thất bại thì huỷ. | 10 phút | Bỏ qua khi tắt chức năng hoa hồng. |
-| Đồng bộ giao dịch ngân hàng | Lấy lịch sử giao dịch của các cổng đang bật có link API lịch sử, khớp tiền vào với hoá đơn nạp và đơn mua thẻ chuyển khoản (đúng nội dung, đúng số tiền), giao thẻ cho đơn vừa nhận tiền, huỷ hoá đơn quá hạn. | 1 phút | Nên bật nếu nhận tiền qua ngân hàng. |
-| Huỷ đơn mua thẻ quá hạn | Huỷ đơn mua thẻ chưa thanh toán sau thời gian hết hạn hoá đơn. Đơn đã thanh toán không bị huỷ. | 5 phút | |
-| Cộng tiền thẻ bảo lưu đã bán | Hết thời gian giam tiền thì cộng tiền (mệnh giá trừ phí) cho người gửi thẻ bảo lưu và chuyển thẻ sang Thẻ đúng. Mỗi thẻ chỉ cộng một lần. | 5 phút | Chỉ web mẹ. |
-| Tải lại thẻ đang chờ nhà cung cấp | Lấy tối đa 50 dòng mua thẻ còn chờ nhà cung cấp, gửi lại để lấy thẻ. Đủ thẻ thì giao, thiếu hoặc không rõ thì chuyển đơn lỗi, nhà cung cấp từ chối rõ thì mua ở NCC kế tiếp trong chuỗi. | 1 phút | Chỉ hoàn tiền khi nhà cung cấp báo rõ không giao thẻ. |
-| Kiểm tra số dư NCC mua thẻ | Lấy số dư của các nhà cung cấp mua thẻ đang bật, cập nhật tình trạng kết nối, báo Thông báo quản trị và Telegram khi số dư dưới ngưỡng cảnh báo. | 10 phút | |
-| Cập nhật giá nhập NCC mua thẻ | Đọc chiết khấu nhà cung cấp báo cho từng mệnh giá rồi ghi giá nhập vào chuỗi NCC. Giá nhập dùng để chọn NCC rẻ nhất, đặt giá bán và tính lãi. | 10 phút | Mệnh giá không có báo giá thì giữ giá cũ. |
-| Hỏi trạng thái đơn nạp cước/game | Lấy tối đa 100 đơn đã gửi nhà cung cấp quá 30 giây, hỏi trạng thái: thành công thì hoàn thành, nhà cung cấp huỷ thì hoàn tiền vào ví, báo lỗi thì chuyển đơn lỗi. | 1 phút | Nên bật nếu bán nạp cước/game. |
-| Cập nhật bảng phí NCC nạp cước/game | Đọc bảng phí của các nhà cung cấp đang bật Cập nhật giá tự động, rồi tính chiết khấu nhóm = chiết khấu NCC − lãi tự động. | 10 phút | Bỏ qua danh mục, sản phẩm đã loại khỏi lãi tự động. |
-| Dọn dẹp sandbox API | Chốt đơn sandbox tới hạn, gửi bù callback sandbox còn sót, xoá đơn thử và lịch sử tiền thử quá 30 ngày. Không gọi nhà cung cấp, không đụng tiền thật. | 5 phút | Chỉ cần khi đối tác dùng key sandbox. |
-| Vòng đời website con | Kiểm tra tên miền chờ trỏ, tự huỷ khi quá hạn trỏ DNS, tự gia hạn, chuyển ân hạn, tạm khoá, lưu trữ, nhắc gia hạn. | 10 phút | Chỉ cần khi dùng website con. |
+| Tác vụ                              | Làm gì                                                                                                                                                                                                         | Khuyên dùng | Ghi chú                                               |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------------------------- |
+| Cập nhật biểu phí NCC đổi thẻ       | Đọc lại bảng phí của các nhà cung cấp đổi thẻ đang bật, rồi xếp lại chuỗi NCC theo phí hoặc chỉ cập nhật phí tham chiếu, tuỳ chế độ. Nhóm bật lãi tự động được tính lại phí.                                   | 10 phút     |                                                       |
+| Hỏi trạng thái thẻ đang chờ         | Lấy tối đa 10 thẻ chờ đã gửi nhà cung cấp quá 30 giây, hỏi trạng thái rồi cộng tiền hoặc báo lỗi. Nhà cung cấp báo thẻ không tồn tại thì gửi lại, quá 3 lần thì chuyển thẻ lỗi.                                | 1 phút      | Nên bật nếu bán dịch vụ đổi thẻ.                      |
+| Mở API tự động                      | Bật kết nối API mới tạo của khách khi đủ điều kiện (có Callback, có địa chỉ IP). Không bật lại kết nối do quản trị viên tắt hoặc bị khoá vì spam thẻ sai.                                                      | 1 phút      | Chạy cho web mẹ và từng website con.                  |
+| Thanh toán hoa hồng giới thiệu      | Xử lý tối đa 200 hoa hồng đã quá số ngày chờ: đơn gốc thành công thì cộng ví người giới thiệu, đơn gốc thất bại thì huỷ.                                                                                       | 10 phút     | Bỏ qua khi tắt chức năng hoa hồng.                    |
+| Đồng bộ giao dịch ngân hàng         | Lấy lịch sử giao dịch của các cổng đang bật có link API lịch sử, khớp tiền vào với hoá đơn nạp và đơn mua thẻ chuyển khoản (đúng nội dung, đúng số tiền), giao thẻ cho đơn vừa nhận tiền, huỷ hoá đơn quá hạn. | 1 phút      | Nên bật nếu nhận tiền qua ngân hàng.                  |
+| Huỷ đơn mua thẻ quá hạn             | Huỷ đơn mua thẻ chưa thanh toán sau thời gian hết hạn hoá đơn. Đơn đã thanh toán không bị huỷ.                                                                                                                 | 5 phút      |                                                       |
+| Cộng tiền thẻ bảo lưu đã bán        | Hết thời gian giam tiền thì cộng tiền (mệnh giá trừ phí) cho người gửi thẻ bảo lưu và chuyển thẻ sang Thẻ đúng. Mỗi thẻ chỉ cộng một lần.                                                                      | 5 phút      | Chỉ web mẹ.                                           |
+| Tải lại thẻ đang chờ nhà cung cấp   | Lấy tối đa 50 dòng mua thẻ còn chờ nhà cung cấp, gửi lại để lấy thẻ. Đủ thẻ thì giao, thiếu hoặc không rõ thì chuyển đơn lỗi, nhà cung cấp từ chối rõ thì mua ở NCC kế tiếp trong chuỗi.                       | 1 phút      | Chỉ hoàn tiền khi nhà cung cấp báo rõ không giao thẻ. |
+| Kiểm tra số dư NCC mua thẻ          | Lấy số dư của các nhà cung cấp mua thẻ đang bật, cập nhật tình trạng kết nối, báo Thông báo quản trị và Telegram khi số dư dưới ngưỡng cảnh báo.                                                               | 10 phút     |                                                       |
+| Cập nhật giá nhập NCC mua thẻ       | Đọc chiết khấu nhà cung cấp báo cho từng mệnh giá rồi ghi giá nhập vào chuỗi NCC. Giá nhập dùng để chọn NCC rẻ nhất, đặt giá bán và tính lãi.                                                                  | 10 phút     | Mệnh giá không có báo giá thì giữ giá cũ.             |
+| Hỏi trạng thái đơn nạp cước/game    | Lấy tối đa 100 đơn đã gửi nhà cung cấp quá 30 giây, hỏi trạng thái: thành công thì hoàn thành, nhà cung cấp huỷ thì hoàn tiền vào ví, báo lỗi thì chuyển đơn lỗi.                                              | 1 phút      | Nên bật nếu bán nạp cước/game.                        |
+| Cập nhật bảng phí NCC nạp cước/game | Đọc bảng phí của các nhà cung cấp đang bật Cập nhật giá tự động, rồi tính chiết khấu nhóm = chiết khấu NCC − lãi tự động.                                                                                      | 10 phút     | Bỏ qua danh mục, sản phẩm đã loại khỏi lãi tự động.   |
+| Dọn dẹp sandbox API                 | Chốt đơn sandbox tới hạn, gửi bù callback sandbox còn sót, xoá đơn thử và lịch sử tiền thử quá 30 ngày. Không gọi nhà cung cấp, không đụng tiền thật.                                                          | 5 phút      | Chỉ cần khi đối tác dùng key sandbox.                 |
+| Vòng đời website con                | Kiểm tra tên miền chờ trỏ, tự huỷ khi quá hạn trỏ DNS, tự gia hạn, chuyển ân hạn, tạm khoá, lưu trữ, nhắc gia hạn.                                                                                             | 10 phút     | Chỉ cần khi dùng website con.                         |
 
 ## Bật, tắt và khoảng cách tối thiểu
 
@@ -48,12 +51,12 @@ Nút **Chạy ngay** chạy tác vụ ngay, bỏ qua công tắc và khoảng c�
 
 Mỗi tác vụ hiện **Lần chạy gần nhất**, **Thành công gần nhất** và **Cron gọi gần nhất**. Bấm **Xem lịch sử** để mở bảng **Lịch sử chạy**, lọc theo tác vụ, cách kích hoạt (Cron / Chạy tay) và trạng thái.
 
-| Trạng thái | Ý nghĩa |
-| --- | --- |
-| Thành công | Tác vụ chạy xong. |
-| Lỗi | Tác vụ lỗi, quá thời gian chạy, hoặc bị gián đoạn vì máy chủ khởi động lại. Mở chi tiết để xem lý do. |
-| Bỏ qua | Tự động hoá đang tắt, tác vụ đang tắt, chưa đủ khoảng cách tối thiểu, lần trước chưa xong, hoặc không có gì cần xử lý. |
-| Đang chạy | Tác vụ chưa xong. |
+| Trạng thái | Ý nghĩa                                                                                                                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Thành công | Tác vụ chạy xong.                                                                                                      |
+| Lỗi        | Tác vụ lỗi, quá thời gian chạy, hoặc bị gián đoạn vì máy chủ khởi động lại. Mở chi tiết để xem lý do.                  |
+| Bỏ qua     | Tự động hoá đang tắt, tác vụ đang tắt, chưa đủ khoảng cách tối thiểu, lần trước chưa xong, hoặc không có gì cần xử lý. |
+| Đang chạy  | Tác vụ chưa xong.                                                                                                      |
 
 Hệ thống giữ 200 lần gần nhất của mỗi tác vụ. Khi xoá lịch sử, lần chạy gần nhất và lần thành công gần nhất của mỗi tác vụ được giữ lại vì cron dùng mốc đó để tính khoảng cách.
 

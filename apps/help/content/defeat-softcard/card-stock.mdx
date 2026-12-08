@@ -1,15 +1,81 @@
 ---
-title: Kho thẻ và đơn bán thẻ
-description: Nhập kho thẻ, theo dõi đơn và hoàn tiền khi đơn lỗi.
-order: 31
+title: Kho thẻ và thẻ bảo lưu
+description: Nhập mã thẻ có sẵn vào kho để bán, thứ tự xuất kho, mã hoá, và cách thẻ bảo lưu (thu thẻ chậm) đi vào kho rồi được cộng tiền.
 ---
 
-<Placeholder />
+Đơn mua thẻ luôn lấy thẻ trong kho nội bộ trước, kho thiếu mới mua ở nhà cung cấp. Kho có hai nguồn: thẻ bạn nhập tay và thẻ khách gửi ở trang Thu thẻ chậm (thẻ bảo lưu).
 
-## Nhập kho thẻ
+## Kho thẻ
 
-Thẻ được lấy từ kho thẻ nhập sẵn (nhập Excel) hoặc mua tức thì từ nhà cung cấp. Các bước nhập sẽ được bổ sung.
+Vào **Bán thẻ cào › Kho thẻ**.
 
-## Đơn bán thẻ
+<Shot name="softcard-softcard-stock-cards" caption="Bán thẻ cào › Kho thẻ: nút Nhập thẻ vào kho, Xuất Excel, Hiện mã thẻ" />
 
-Đơn chuyển khoản được giao thẻ ngay khi hệ thống khớp được tiền vào; đơn lỗi được hoàn tiền tự động.
+Mã thẻ và serial được **mã hoá** khi lưu. Trong danh sách, serial chỉ hiện 4 số cuối, mã thẻ bị ẩn. Bấm **Hiện mã thẻ** để giải mã các thẻ trên trang; mỗi lần hiện hoặc xuất mã đều ghi vào **Nhật ký hiện và xuất mã thẻ** (người xem, hành động, số thẻ, IP).
+
+### Nhập thẻ vào kho
+
+Bấm **Nhập thẻ vào kho**, chọn một trong hai cách:
+
+**Nhập thẻ từ TEXT**
+
+1. Chọn sản phẩm và mệnh giá.
+2. Dán thẻ, mỗi dòng một thẻ theo cú pháp `Serial Mã_thẻ` (cách nhau bằng dấu cách).
+3. Chọn **Hạn dùng** nếu có (áp chung cho mọi thẻ của lần nhập).
+
+**Nhập thẻ từ EXCEL**
+
+1. Bấm **Tải mẫu về** để lấy file mẫu.
+2. Điền các cột bắt buộc `service_code` (mã dịch vụ của sản phẩm), `value` (mệnh giá), `serial`, `code`. Cột `expired_at` (dd/mm/yyyy) không bắt buộc.
+3. Bấm **Chọn file Excel / CSV**. File `.xlsx` hoặc `.csv`, tối đa 2 MB.
+
+Cả hai cách đều có ô **Ưu tiên bán trước** và **Ghi chú** (ví dụ lô nhập ngày, nguồn thẻ). Bấm xem trước: dòng lỗi được liệt kê theo số dòng; thẻ đã có trong kho sẽ bị bỏ qua. Bấm xác nhận để lưu. Mỗi lần nhập tối đa 500 thẻ.
+
+### Thứ tự xuất kho
+
+Khi giao thẻ cho đơn, hệ thống chọn thẻ **Chưa bán** của đúng mệnh giá theo thứ tự:
+
+1. Thẻ được đánh dấu ưu tiên trước.
+2. Trong cùng mức ưu tiên, thẻ nhập trước bán trước.
+3. Thẻ đã quá hạn dùng bị bỏ qua.
+
+Kho không đủ thì phần thiếu mua theo chuỗi nhà cung cấp của mệnh giá; chuỗi trống thì đơn chờ quản trị viên giao. Xem [Nhà cung cấp và định tuyến](/defeat-softcard/providers-routing).
+
+### Quản lý thẻ trong kho
+
+Lọc theo trạng thái **Chưa bán**, **Đã bán**, **Đã hủy**, theo sản phẩm, mệnh giá, ngày nhập. Chọn nhiều thẻ để: **Ưu tiên**, **Bỏ ưu tiên**, **Huỷ thẻ**, **Khôi phục** (thẻ đã huỷ), **Xoá** (chỉ thẻ chưa bán; thẻ đã bán hoặc đang gắn đơn không xoá được).
+
+**Xuất Excel** xuất danh sách không có mã; **Xuất kèm mã thẻ** xuất cả mã, cần quyền riêng và được ghi nhật ký.
+
+Muốn được báo khi kho sắp hết, đặt **Cảnh báo sắp hết kho** trong form sản phẩm (xem [Cài đặt bán thẻ](/defeat-softcard/softcard-setup)). Thống kê tồn kho xem ở tab **Thống kê & tồn kho** của trang Sản phẩm hoặc **Báo cáo › Tồn kho thẻ**.
+
+## Thẻ bảo lưu (thu thẻ chậm)
+
+Khách gửi thẻ ở trang **Thu thẻ chậm** (`/slow-cards`) để được trả tiền sau. Quản lý ở **Bán thẻ cào › Thẻ bảo lưu**, gồm 4 tab: Thẻ bảo lưu, Bảng giá, Loại thẻ bảo lưu, Cấu hình. Chức năng này chỉ có ở web mẹ.
+
+<Shot name="softcard-softcard-card-hold" caption="Bán thẻ cào › Thẻ bảo lưu" />
+
+### Cài đặt
+
+1. **Loại thẻ bảo lưu**: thêm loại khách chọn khi gửi, ví dụ "Thẻ 1 - 5 ngày", "Trên 5 ngày". Mỗi loại có phí riêng.
+2. **Bảng giá**: chọn sản phẩm (lấy từ **Bán thẻ cào › Sản phẩm**). Mỗi mệnh giá có công tắc **Tự vào kho** và một ô phí cho từng loại thẻ bảo lưu.
+3. **Cấu hình**:
+   - **Số dư tối thiểu để úp thẻ**: khách phải có số dư này mới được gửi thẻ. Mặc định 100.000đ; để 0 là không yêu cầu.
+   - **Số giờ giam tiền**: mặc định 48 giờ, tối đa 720. Để 0 là cộng ở lần chạy tác vụ kế tiếp.
+
+Mỗi khách có tối đa 50 thẻ bảo lưu đang chờ cùng lúc.
+
+### Thẻ đi đâu sau khi khách gửi
+
+| Tự vào kho | Điều gì xảy ra                                                                                                                                                                                                                                                               |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tắt        | Thẻ ở trạng thái **Chờ xử lý** để quản trị duyệt tay: **Thẻ đúng**, **Sai mệnh giá**, **Thẻ lỗi** hoặc **Huỷ thẻ**.                                                                                                                                                          |
+| Bật        | Thẻ vào thẳng kho bán thẻ (ghi chú "Từ thẻ bảo lưu …"). Khi thẻ được bán cho khách mua, thẻ bảo lưu chuyển sang **Đã bán (giam tiền)**. Hết số giờ giam, tác vụ **Cộng tiền thẻ bảo lưu đã bán** cộng tiền (mệnh giá trừ phí) cho người gửi và chuyển thẻ sang **Thẻ đúng**. |
+
+Thời gian giam tiền để khách mua kịp báo thẻ lỗi trước khi người gửi nhận tiền. Mỗi thẻ chỉ được cộng một lần.
+
+Bật tác vụ **Cộng tiền thẻ bảo lưu đã bán** (`slow-card-release`, khuyên 5 phút) ở **Hệ thống › Tự động hoá**, nếu không thẻ đã bán sẽ nằm mãi ở trạng thái giam tiền.
+
+### Xử lý hàng loạt
+
+Ở tab Thẻ bảo lưu, chọn nhiều thẻ để **Thẻ đúng**, **Thẻ lỗi**, **Huỷ thẻ**, **Phục hồi**, **Xoá**. Nút **Xuất Excel** xuất danh sách theo bộ lọc.

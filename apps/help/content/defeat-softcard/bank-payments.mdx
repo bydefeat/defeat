@@ -1,19 +1,135 @@
 ---
-title: Ví, ngân hàng và cổng thanh toán
-description: Kết nối ngân hàng, ví điện tử và giới hạn số tiền theo ngày.
-order: 22
+title: Cổng thanh toán ngân hàng và ví điện tử
+description: Thêm tài khoản ngân hàng, ví điện tử để khách nạp, rút, trả đơn và bật tự cộng tiền qua link API lịch sử giao dịch.
 ---
 
-<Placeholder />
+Cổng thanh toán là tài khoản ngân hàng hoặc ví điện tử mà khách dùng để nạp tiền vào ví, rút tiền và trả đơn mua thẻ, nạp cước/game bằng chuyển khoản. Mọi cổng nằm ở **Thanh toán › Cổng thanh toán** (`/administrator/settings/payment-gateways`; đường dẫn có thể khác nếu bạn đổi `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX`).
 
-## Cổng thanh toán
+<Shot name="softcard-payment-gateways" caption="Thanh toán › Cổng thanh toán" />
 
-Hỗ trợ ngân hàng nội địa (VCB, MB, ACB, TCB...) và ví điện tử (MoMo, ZaloPay, ViettelPay). Các bước kết nối sẽ được bổ sung.
+## Hai loại cổng
 
-## Tự khớp giao dịch ngân hàng
+| Loại              | Mã cổng          | Ví dụ                     |
+| ----------------- | ---------------- | ------------------------- |
+| Ngân hàng nội địa | `Localbank_<MÃ>` | VCB, MB, ACB, TCB         |
+| Ví điện tử        | `Ewallet_<MÃ>`   | MOMO, ZALOPAY, VIETTELPAY |
 
-Hệ thống khớp giao dịch ngân hàng với hoá đơn nạp và đơn mua thẻ theo nội dung chuyển khoản, tự huỷ hoá đơn quá hạn.
+Ngoài ra có sẵn cổng **Wallet_VND**: đây là số dư ví trên website, dùng để khách trả đơn hàng bằng số dư. Cổng này không xoá được, luôn tắt nạp và rút, không sửa được tài khoản nhận tiền, nạp tự động, phí và nhóm.
 
-## Giới hạn theo ngày
+## Thêm cổng mới
 
-Đặt giới hạn số tiền theo ngày cho mua thẻ, nạp, rút, chuyển tiền. Chi tiết sẽ được bổ sung.
+1. Bấm **Thêm cổng thanh toán**.
+2. Chọn **Loại cổng**: Ngân hàng nội địa hoặc Ví điện tử.
+3. Với ngân hàng, chọn ở ô **Ngân hàng** để điền sẵn mã ngân hàng, tên và mã liên ngân hàng (BIN) dùng tạo mã QR.
+4. Kiểm tra **Mã ngân hàng** và **Tên cổng thanh toán**. Màn hình hiện trước dòng "Mã cổng sẽ tạo".
+5. Bấm **Thêm và cấu hình**. Trang sửa cổng mở ra để bạn điền tiếp.
+
+<Callout type="warn" title="Mã cổng không đổi được">
+  Mã cổng (ví dụ `Localbank_VCB`) cố định từ lúc tạo. Cổng mới ở trạng thái tắt, mọi nhóm thành viên được dùng với phí 0đ.
+</Callout>
+
+## Điền thông tin cổng
+
+Ở trang sửa cổng:
+
+- **Tên cổng thanh toán**: tên khách thấy ở trang nạp, rút và thanh toán.
+- **Mã liên ngân hàng (BIN)**: dùng tạo mã VietQR. Thiếu BIN thì khách không có mã QR để quét. Danh sách đủ ở tab **Mã liên ngân hàng**.
+- **Logo cổng**: hiện cạnh tên cổng. Nên dùng PNG nền trong, vuông (ví dụ 256×256).
+- **Tài khoản nhận tiền**: **Tên ngân hàng**, **Số tài khoản**, **Tên chủ tài khoản** (viết in hoa, không dấu, ví dụ `NGUYEN VAN A`). Bắt buộc trước khi bật nạp tiền.
+- **Số dư quỹ**: số dư tham khảo của tài khoản, bạn tự cập nhật tay.
+
+<Callout type="warn" title="Mỗi tài khoản ngân hàng chỉ dùng ở một website">
+  Nếu số tài khoản đã được một website khác (ví dụ một website con) dùng, hệ thống báo "Tài khoản ngân hàng này đang được một website khác
+  sử dụng". Hãy dùng tài khoản khác.
+</Callout>
+
+## Bật các chức năng của cổng
+
+Trong danh sách cổng có các công tắc:
+
+| Công tắc       | Tác dụng                                                                |
+| -------------- | ----------------------------------------------------------------------- |
+| Trạng thái     | Tắt thì khách không thấy cổng này ở mọi chức năng                       |
+| Nạp            | Hiện ở trang nạp tiền vào ví                                            |
+| Rút            | Khách chọn được cổng này khi rút tiền                                   |
+| Cho thanh toán | Khách trả tiền đơn hàng (mua thẻ, nạp cước/game) trực tiếp qua cổng này |
+
+## Nạp tự động: link API lịch sử giao dịch
+
+Hệ thống không đăng nhập vào tài khoản ngân hàng của bạn. Nó gọi một link API lịch sử giao dịch (do nhà cung cấp dịch vụ lấy lịch sử ngân hàng cấp) theo lịch, rồi tự khớp tiền vào với hoá đơn theo nội dung chuyển khoản và số tiền.
+
+1. Ở trang sửa cổng, dán link vào ô **Link API lịch sử giao dịch**. Dán nguyên link đầy đủ, đã gồm token. Link được mã hoá, không gửi xuống trình duyệt.
+2. Bấm lưu.
+3. Ở khung **Kiểm tra lấy lịch sử**, bấm **Kiểm tra ngay**.
+
+Cổng chưa có link hiện "Duyệt tay" ở cột **Nạp tự động**: bạn phải tự kiểm tra sao kê và duyệt từng đơn nạp.
+
+### Định dạng link phải trả về
+
+Link được gọi bằng GET và phải trả về JSON có `status` là `"success"` và danh sách `transactions`. Mỗi giao dịch cần mã giao dịch, số tiền, nội dung, thời gian và loại tiền vào/ra:
+
+```json
+{
+  "status": "success",
+  "transactions": [
+    {
+      "transactionID": "FT25123456789",
+      "amount": 100000,
+      "description": "NAP123456 chuyen tien",
+      "transactionDate": "25/10/2026 14:30:00",
+      "type": "IN"
+    }
+  ]
+}
+```
+
+Hệ thống cũng nhận các tên trường tương đương:
+
+- Mã giao dịch: `transactionId`, `refNo`, `id`.
+- Nội dung: `content`, `remark`.
+- Thời gian: `date`, `time`.
+- Loại: `IN`/`OUT`, `CREDIT`/`DEBIT`, hoặc số tiền âm là tiền ra.
+
+Sai định dạng thì lần kiểm tra báo lỗi và không có hoá đơn nào được khớp.
+
+### Kiểm tra lấy lịch sử chỉ là chạy thử
+
+**Kiểm tra ngay** gọi link đã lưu rồi báo số giao dịch nhận được, số tiền vào, thời gian phản hồi và 10 giao dịch gần nhất. Lần kiểm tra không ghi vào **Giao dịch ngân hàng** và không khớp hoá đơn. Nút này chỉ bấm được sau khi đã lưu link.
+
+### Đồng bộ thật chạy bằng cron
+
+Đồng bộ thật do tác vụ tự động `payment-bank-sync` (Đồng bộ giao dịch ngân hàng) chạy, khuyến nghị mỗi 1 phút. Tác vụ này:
+
+1. Lấy lịch sử của các cổng đang bật, có bật nạp tiền hoặc cho thanh toán, và có link API.
+2. Khớp tiền vào với hoá đơn nạp, đơn mua thẻ và đơn nạp cước/game chuyển khoản (đúng nội dung, đúng số tiền).
+3. Huỷ hoá đơn và đơn quá hạn.
+
+Muốn lấy ngay, vào **Thanh toán › Giao dịch ngân hàng** và bấm **Đồng bộ ngay**. Xem cách cài cron ở [Cài đặt cron](/defeat-softcard/cron-setup) và [Tự động hoá](/defeat-softcard/automation).
+
+## Phí và nhóm được dùng cổng
+
+Khung **Phí và nhóm khách hàng được dùng** trên trang sửa cổng có một cột cho mỗi nhóm thành viên đang bật:
+
+| Mục                      | Ý nghĩa                                                                    |
+| ------------------------ | -------------------------------------------------------------------------- |
+| Được dùng cổng này       | Nhóm có được dùng cổng không                                               |
+| Nạp tiền › Phí cố định   | Cộng vào số tiền khách phải chuyển                                         |
+| Nạp tiền › Phí phần trăm | Tính trên số tiền nạp, tối đa 4 chữ số thập phân                           |
+| Nạp không tính phí từ    | Nạp từ mức này trở lên thì miễn cả hai loại phí. Để trống là luôn tính phí |
+| Rút tiền › Phí cố định   | Trừ thêm khi khách rút về cổng này                                         |
+| Rút tiền › Phí phần trăm | Tính trên số tiền rút                                                      |
+| Rút không tính phí từ    | Để trống là luôn tính phí                                                  |
+
+Muốn sửa nhiều cổng một lúc, tích chọn các cổng rồi dùng **Cấu hình nhanh**. Ô để trống và lựa chọn "Giữ nguyên" thì không đổi. Nhập 0 ở ô "miễn phí từ" để bỏ ngưỡng miễn phí.
+
+Khi tạo nhóm thành viên mới, bấm **Thêm nhóm vào cổng** để cho nhóm đó dùng mọi cổng hiện có. Có thể chọn **Lấy phí cổng từ nhóm** để chép phí của một nhóm sẵn có. Không chọn thì nhóm mới có phí 0đ. Xem thêm [Nhóm thành viên](/defeat-softcard/member-groups).
+
+## Xoá cổng
+
+Cổng còn hoá đơn chờ thanh toán thì không xoá được. Cổng Wallet_VND không bao giờ xoá được.
+
+<Cards>
+  <Card title="Nội dung chuyển khoản" href="/defeat-softcard/transfer-content" />
+  <Card title="Duyệt nạp, rút tiền" href="/defeat-softcard/deposit-withdrawal-approval" />
+  <Card title="Giao dịch ngân hàng chưa khớp" href="/defeat-softcard/unmatched-transactions" />
+</Cards>

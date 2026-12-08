@@ -12,7 +12,7 @@ Vào trang quản lý tên miền trên Cloudflare › **DNS › Records**. Tạ
 <Shot name="softcard-cloudflare-dns-proxied" caption="Cloudflare › DNS › Records: bản ghi A bật proxy (mây cam)" />
 
 <Callout type="warn" title="Tên miền con dùng chung cookie">
-Mọi tên miền con của tên miền chính đều nhận cookie đăng nhập. Không để tên miền con nào trỏ sang dịch vụ bên thứ ba.
+  Mọi tên miền con của tên miền chính đều nhận cookie đăng nhập. Không để tên miền con nào trỏ sang dịch vụ bên thứ ba.
 </Callout>
 
 ## 2. SSL
@@ -31,40 +31,47 @@ Bật tính năng này để máy chủ chỉ nhận kết nối do Cloudflare c
 1. Trên Cloudflare: **SSL/TLS › Origin Server**, bật **Authenticated Origin Pulls** (dùng chứng chỉ riêng cho tên miền).
 2. Trên nginx: cấu hình chứng chỉ client của Cloudflare và bật `ssl_verify_client on`.
 
-<Shot name="softcard-cloudflare-authenticated-origin-pulls" caption="Cloudflare › SSL/TLS › Origin Server: bật Authenticated Origin Pulls" />
+<Shot
+  name="softcard-cloudflare-authenticated-origin-pulls"
+  caption="Cloudflare › SSL/TLS › Origin Server: bật Authenticated Origin Pulls"
+/>
 
 ## 4. Chỉ nhận kết nối từ Cloudflare
 
 Trên máy chủ, chặn truy cập thẳng vào IP gốc. Chỉ mở cổng 80 và 443 cho dải IP Cloudflare (danh sách ở https://www.cloudflare.com/ips), bằng tường lửa máy chủ hoặc `allow` / `deny` trong nginx.
 
 <Callout type="error" title="Vì sao bắt buộc">
-Nếu ai cũng kết nối thẳng được tới máy chủ gốc, họ tự khai IP tuỳ ý. Khi đó mọi lớp chặn theo IP đều bị vượt: danh sách IP quản trị, IP đối tác và callback, IP được phép / bị chặn, giới hạn tốc độ, khoá đăng nhập, IP trong nhật ký đăng nhập.
+  Nếu ai cũng kết nối thẳng được tới máy chủ gốc, họ tự khai IP tuỳ ý. Khi đó mọi lớp chặn theo IP đều bị vượt: danh sách IP quản trị, IP
+  đối tác và callback, IP được phép / bị chặn, giới hạn tốc độ, khoá đăng nhập, IP trong nhật ký đăng nhập.
 </Callout>
 
 ## 5. Bỏ qua thử thách cho API đối tác
 
 Đối tác và nhà cung cấp gọi API bằng máy, không giải được thử thách JavaScript. Nếu bật **Bot Fight Mode** hoặc thử thách, thêm quy tắc bỏ qua (Security › WAF › Custom rules, hành động Skip) cho các đường:
 
-| Mục đích | Đường dẫn |
-| --- | --- |
-| Đối tác đổi thẻ | `/chargingws/v2` |
-| Đối tác mua thẻ | `/api/cardws`, `/api/cardws/products` |
-| Đối tác nạp topup | `/api/rechargews` |
-| Nhà cung cấp đổi thẻ gọi callback | `/chargingws/provider/callback` |
-| Nhà cung cấp nạp topup gọi callback | `/api/rechargews/callback` |
+| Mục đích                            | Đường dẫn                             |
+| ----------------------------------- | ------------------------------------- |
+| Đối tác đổi thẻ                     | `/chargingws/v2`                      |
+| Đối tác mua thẻ                     | `/api/cardws`, `/api/cardws/products` |
+| Đối tác nạp topup                   | `/api/rechargews`                     |
+| Nhà cung cấp đổi thẻ gọi callback   | `/chargingws/provider/callback`       |
+| Nhà cung cấp nạp topup gọi callback | `/api/rechargews/callback`            |
 
 URL cron `/ingest/v2/private/cron` cũng do máy gọi, không bật thử thách cho đường này.
 
-<Shot name="softcard-cloudflare-waf-skip-partner" caption="Cloudflare › Security › WAF › Custom rules: quy tắc Skip cho đường API đối tác" />
+<Shot
+  name="softcard-cloudflare-waf-skip-partner"
+  caption="Cloudflare › Security › WAF › Custom rules: quy tắc Skip cho đường API đối tác"
+/>
 
 ## 6. Rate limit ở Cloudflare (nên bật)
 
 Ứng dụng đã tự giới hạn số lần gọi mỗi IP, nhưng chỉ sau khi request tới máy chủ. Thêm lớp chặn sớm ở **Security › WAF › Rate limiting rules**:
 
-| Quy tắc | Biểu thức | Mức gợi ý | Hành động |
-| --- | --- | --- | --- |
-| API đối tác và callback | `starts_with(http.request.uri.path, "/ingest/") or starts_with(http.request.uri.path, "/chargingws/") or starts_with(http.request.uri.path, "/api/cardws") or starts_with(http.request.uri.path, "/api/rechargews")` | 600 request / 1 phút mỗi IP | Block 1 phút |
-| Đăng nhập, quên mật khẩu | `starts_with(http.request.uri.path, "/ingest/v1/public/auth/")` | 30 request / 1 phút mỗi IP | Managed Challenge hoặc Block |
+| Quy tắc                  | Biểu thức                                                                                                                                                                                                            | Mức gợi ý                   | Hành động                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------- |
+| API đối tác và callback  | `starts_with(http.request.uri.path, "/ingest/") or starts_with(http.request.uri.path, "/chargingws/") or starts_with(http.request.uri.path, "/api/cardws") or starts_with(http.request.uri.path, "/api/rechargews")` | 600 request / 1 phút mỗi IP | Block 1 phút                 |
+| Đăng nhập, quên mật khẩu | `starts_with(http.request.uri.path, "/ingest/v1/public/auth/")`                                                                                                                                                      | 30 request / 1 phút mỗi IP  | Managed Challenge hoặc Block |
 
 Đặt mức ở Cloudflare cao hơn mức trong ứng dụng để đối tác bình thường không bị chặn. Cloudflare chỉ nên cắt các đợt gọi dồn dập rõ ràng.
 
