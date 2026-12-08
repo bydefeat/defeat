@@ -1,12 +1,12 @@
-import { Button } from "@defeat/ui/components/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@defeat/ui/components/card";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
-import { DocsLayout } from "fumadocs-ui/layouts/docs";
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
+import { DocsLayout } from "fumadocs-ui/layouts/spacious";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle, MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
 import { use } from "react";
 import { Link } from "react-router";
+import { Feedback } from "~/components/feedback";
 import { useMDXComponents } from "~/components/mdx";
-import { links, site } from "~/config/site";
+import { site } from "~/config/site";
 import { baseOptions } from "~/lib/layout.shared";
 import { groupFolder, type OverviewGroup } from "~/lib/overview";
 import { docs, source } from "~/lib/source";
@@ -30,6 +30,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   return {
     path: page.path,
+    markdownUrl: `/llms.mdx${page.url}.md`,
     title: page.data.title,
     description: page.data.description,
     overview,
@@ -70,23 +71,7 @@ function Overview({ groups }: { groups: OverviewGroup[] }) {
   );
 }
 
-function Support() {
-  return (
-    <Card className="not-prose mt-12">
-      <CardHeader className="sm:flex sm:items-center sm:justify-between">
-        <div>
-          <CardTitle>Chưa tìm thấy câu trả lời?</CardTitle>
-          <CardDescription>Đội ngũ DEFEAT phản hồi qua Zalo, Telegram hoặc email.</CardDescription>
-        </div>
-        <Button asChild className="mt-3 sm:mt-0">
-          <a href={links.contact}>Liên hệ hỗ trợ</a>
-        </Button>
-      </CardHeader>
-    </Card>
-  );
-}
-
-function Content({ path, overview }: { path: string; overview: OverviewGroup[] }) {
+function Content({ path, overview, markdownUrl }: { path: string; overview: OverviewGroup[]; markdownUrl: string }) {
   const page = docs.getPage(path);
   if (!page) throw new Error(`unknown page: ${path}`);
   const { toc } = use(page.load());
@@ -95,20 +80,24 @@ function Content({ path, overview }: { path: string; overview: OverviewGroup[] }
     <DocsPage toc={toc}>
       <DocsTitle>{page.title}</DocsTitle>
       <DocsDescription>{page.description}</DocsDescription>
+      <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
+        <MarkdownCopyButton markdownUrl={markdownUrl} />
+        <ViewOptionsPopover markdownUrl={markdownUrl} />
+      </div>
       <DocsBody>
         <Mdx components={useMDXComponents()} />
         {overview.length > 0 && <Overview groups={overview} />}
-        <Support />
+        <Feedback path={path} />
       </DocsBody>
     </DocsPage>
   );
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { pageTree, path, overview, products } = useFumadocsLoader(loaderData);
+  const { pageTree, path, overview, products, markdownUrl } = useFumadocsLoader(loaderData);
   return (
     <DocsLayout {...baseOptions()} tree={pageTree} tabs={{ transform: (tab) => (products.includes(tab.url) ? tab : null) }}>
-      <Content path={path} overview={overview} />
+      <Content path={path} overview={overview} markdownUrl={markdownUrl} />
     </DocsLayout>
   );
 }
