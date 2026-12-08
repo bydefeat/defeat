@@ -64,7 +64,7 @@ function ContactTable() {
 
 const SHOTS = import.meta.glob<string>("../../shots/*.webp", { eager: true, import: "default", query: "?url" });
 
-const THEMED = new Set(["codex", "openai"]);
+const THEMED = new Set(["codex", "openai", "github"]);
 const TECH_IMG = "not-prose m-0 me-1.5 inline-block size-[1.1em] align-[-0.2em] object-contain";
 
 function Tech({ icon, children }: { icon: string; children: ReactNode }) {
