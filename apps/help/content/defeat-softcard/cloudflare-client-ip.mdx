@@ -1,15 +1,69 @@
 ---
 title: Sai IP khách khi chạy sau Cloudflare
-description: Giới hạn IP hoặc nhật ký ghi sai địa chỉ của khách.
-order: 43
+description: Mọi khách cùng một IP, chặn IP hoặc giới hạn tốc độ sai khi chạy sau Cloudflare và nginx.
 ---
 
-<Placeholder />
+Softcard lấy IP khách từ header `X-Forwarded-For`, đọc từ phải sang trái và bỏ qua các IP thuộc dải Cloudflare. IP đầu tiên không thuộc Cloudflare là IP thật. Cấu hình proxy sai thì ứng dụng nhận sai IP, kéo theo nhiều lỗi khó hiểu.
 
-## Bối cảnh
+## Dấu hiệu
 
-Softcard nhận đúng IP thật của khách khi chạy sau Cloudflare và chống giả IP để lọt giới hạn.
+- **Quản trị & bảo mật › Nhật ký đăng nhập** ghi cùng một IP cho mọi người, hoặc toàn IP của Cloudflare.
+- Ở **Quản trị & bảo mật › IP được phép**, không bật được giới hạn IP quản trị: báo "Không xác định được IP của bạn…" hoặc báo IP hiện tại chưa nằm trong danh sách dù bạn đã thêm IP của mình.
+- **IP bị chặn** chặn nhầm hàng loạt khách, hoặc chặn một IP mà khách đó vẫn vào được.
+- Đối tác API báo bị từ chối dù đã khai đúng IP trong kết nối API. Callback của nhà cung cấp bị từ chối.
+- Khách bị lỗi 429 (quá nhiều yêu cầu) hoặc bị khoá đăng nhập dù chỉ thao tác vài lần, vì cả website bị tính chung một IP.
 
-## Kiểm tra
+## Nguyên nhân
 
-Nội dung sẽ được bổ sung.
+1. **nginx ghi đè `X-Forwarded-For`.** Cấu hình có `proxy_set_header X-Forwarded-For $remote_addr;` làm chuỗi chỉ còn IP Cloudflare.
+2. **Thiếu header.** Khối `location` không chuyển `X-Forwarded-For`, hoặc có thêm một lớp proxy khác giữa Cloudflare và nginx.
+3. **Dải IP Cloudflare đã thay đổi** mà bản cài chưa cập nhật.
+
+## Cách xử lý
+
+### 1. Sửa cấu hình nginx
+
+Khối `location` chuyển tới ứng dụng phải **nối** IP vào cuối chuỗi:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+Xoá mọi dòng `proxy_set_header X-Forwarded-For $remote_addr;`. Có thể dùng thêm module `real_ip` (`set_real_ip_from <dải Cloudflare>; real_ip_header CF-Connecting-IP;`), kết quả vẫn đúng.
+
+Kiểm tra rồi nạp lại nginx:
+
+```bash
+nginx -t && nginx -s reload
+```
+
+Trên aaPanel, sửa trong cấu hình của site rồi lưu. Chi tiết ở [nginx và aaPanel](/defeat-softcard/nginx-aapanel).
+
+### 2. Cập nhật dải IP Cloudflare
+
+Dải IP Cloudflare lấy từ https://www.cloudflare.com/ips. Khi Cloudflare đổi dải, danh sách `CLOUDFLARE_IP_RANGES` trong `src/shared/constants/server.constant.ts` cần sửa theo rồi build lại. Nếu không tự làm được, <ContactLink>liên hệ DEFEAT</ContactLink>.
+
+### 3. Kiểm tra lại
+
+Đăng xuất, đăng nhập lại, rồi mở **Nhật ký đăng nhập**. Dòng mới nhất phải là IP thật của bạn, giống IP mà một trang tra cứu IP báo cho bạn.
+
+## Đừng để giả được IP
+
+Sửa xong việc đọc IP, kiểm tra thêm ba điều sau. Thiếu một trong ba, kẻ xấu tự khai `X-Forwarded-For` tuỳ ý và vượt được mọi lớp chặn theo IP.
+
+<Callout type="error" title="Bắt buộc">
+- Ứng dụng chỉ nghe trên `localhost` (chạy bằng `npm start`), cổng 3000 không mở ra ngoài. Kiểm bằng `ss -ltnp | grep 3000`, phải thấy `127.0.0.1:3000`.
+- Máy chủ chỉ nhận cổng 80/443 từ dải IP Cloudflare.
+- Bật Authenticated Origin Pulls trên Cloudflare và `ssl_verify_client on` ở nginx.
+</Callout>
+
+<Cards>
+  <Card title="Cấu hình Cloudflare" href="/defeat-softcard/cloudflare-setup" />
+  <Card title="Bảo mật trang quản trị" href="/defeat-softcard/admin-security" />
+</Cards>

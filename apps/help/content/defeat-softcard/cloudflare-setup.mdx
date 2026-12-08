@@ -1,0 +1,86 @@
+---
+title: Cấu hình Cloudflare
+description: DNS, SSL, Authenticated Origin Pulls, rate limit và quy tắc bỏ qua cho API đối tác khi chạy Softcard sau Cloudflare.
+---
+
+Softcard được thiết kế để chạy sau Cloudflare. Ứng dụng tin IP mà Cloudflare chuyển tới, nên máy chủ gốc phải chỉ nhận kết nối từ Cloudflare của chính tên miền bạn. Làm đủ các bước dưới đây trước khi mở cho khách.
+
+## 1. DNS
+
+Vào trang quản lý tên miền trên Cloudflare › **DNS › Records**. Tạo bản ghi `A` trỏ về IP máy chủ và **bật proxy (mây cam)** cho mọi tên miền của Softcard: tên miền chính, tên miền tài liệu API (nếu có), website con (nếu có).
+
+<Shot name="softcard-cloudflare-dns-proxied" caption="Cloudflare › DNS › Records: bản ghi A bật proxy (mây cam)" />
+
+<Callout type="warn" title="Tên miền con dùng chung cookie">
+Mọi tên miền con của tên miền chính đều nhận cookie đăng nhập. Không để tên miền con nào trỏ sang dịch vụ bên thứ ba.
+</Callout>
+
+## 2. SSL
+
+1. Vào **SSL/TLS › Overview**, chọn **Full (strict)**.
+2. Vào **SSL/TLS › Origin Server**, tạo chứng chỉ Origin CA cho tên miền, cài chứng chỉ và khoá vào vhost trên máy chủ.
+
+Nếu chưa có chứng chỉ trên máy chủ thì tạm dùng **Full**, nhưng nên chuyển sang Full (strict) càng sớm càng tốt.
+
+<Shot name="softcard-cloudflare-ssl-full-strict" caption="Cloudflare › SSL/TLS › Overview: chế độ Full (strict)" />
+
+## 3. Authenticated Origin Pulls
+
+Bật tính năng này để máy chủ chỉ nhận kết nối do Cloudflare của chính tên miền bạn gửi tới. Không bật thì một tên miền Cloudflare khác hoặc Cloudflare Workers trỏ vào IP máy chủ vẫn đi từ IP Cloudflare và tự khai được IP giả.
+
+1. Trên Cloudflare: **SSL/TLS › Origin Server**, bật **Authenticated Origin Pulls** (dùng chứng chỉ riêng cho tên miền).
+2. Trên nginx: cấu hình chứng chỉ client của Cloudflare và bật `ssl_verify_client on`.
+
+<Shot name="softcard-cloudflare-authenticated-origin-pulls" caption="Cloudflare › SSL/TLS › Origin Server: bật Authenticated Origin Pulls" />
+
+## 4. Chỉ nhận kết nối từ Cloudflare
+
+Trên máy chủ, chặn truy cập thẳng vào IP gốc. Chỉ mở cổng 80 và 443 cho dải IP Cloudflare (danh sách ở https://www.cloudflare.com/ips), bằng tường lửa máy chủ hoặc `allow` / `deny` trong nginx.
+
+<Callout type="error" title="Vì sao bắt buộc">
+Nếu ai cũng kết nối thẳng được tới máy chủ gốc, họ tự khai IP tuỳ ý. Khi đó mọi lớp chặn theo IP đều bị vượt: danh sách IP quản trị, IP đối tác và callback, IP được phép / bị chặn, giới hạn tốc độ, khoá đăng nhập, IP trong nhật ký đăng nhập.
+</Callout>
+
+## 5. Bỏ qua thử thách cho API đối tác
+
+Đối tác và nhà cung cấp gọi API bằng máy, không giải được thử thách JavaScript. Nếu bật **Bot Fight Mode** hoặc thử thách, thêm quy tắc bỏ qua (Security › WAF › Custom rules, hành động Skip) cho các đường:
+
+| Mục đích | Đường dẫn |
+| --- | --- |
+| Đối tác đổi thẻ | `/chargingws/v2` |
+| Đối tác mua thẻ | `/api/cardws`, `/api/cardws/products` |
+| Đối tác nạp topup | `/api/rechargews` |
+| Nhà cung cấp đổi thẻ gọi callback | `/chargingws/provider/callback` |
+| Nhà cung cấp nạp topup gọi callback | `/api/rechargews/callback` |
+
+URL cron `/ingest/v2/private/cron` cũng do máy gọi, không bật thử thách cho đường này.
+
+<Shot name="softcard-cloudflare-waf-skip-partner" caption="Cloudflare › Security › WAF › Custom rules: quy tắc Skip cho đường API đối tác" />
+
+## 6. Rate limit ở Cloudflare (nên bật)
+
+Ứng dụng đã tự giới hạn số lần gọi mỗi IP, nhưng chỉ sau khi request tới máy chủ. Thêm lớp chặn sớm ở **Security › WAF › Rate limiting rules**:
+
+| Quy tắc | Biểu thức | Mức gợi ý | Hành động |
+| --- | --- | --- | --- |
+| API đối tác và callback | `starts_with(http.request.uri.path, "/ingest/") or starts_with(http.request.uri.path, "/chargingws/") or starts_with(http.request.uri.path, "/api/cardws") or starts_with(http.request.uri.path, "/api/rechargews")` | 600 request / 1 phút mỗi IP | Block 1 phút |
+| Đăng nhập, quên mật khẩu | `starts_with(http.request.uri.path, "/ingest/v1/public/auth/")` | 30 request / 1 phút mỗi IP | Managed Challenge hoặc Block |
+
+Đặt mức ở Cloudflare cao hơn mức trong ứng dụng để đối tác bình thường không bị chặn. Cloudflare chỉ nên cắt các đợt gọi dồn dập rõ ràng.
+
+<Shot name="softcard-cloudflare-rate-limit" caption="Cloudflare › Security › WAF › Rate limiting rules" />
+
+## 7. Máy chủ phải gọi được chính tên miền
+
+Một số chức năng (ví dụ AI Agent) để máy chủ tự gọi lại tên miền công khai của mình qua Cloudflare. Đừng chặn chiều đi này.
+
+## Kiểm tra
+
+- Mở website qua tên miền: trang hiện bình thường, có khoá SSL.
+- Mở thẳng `https://<IP máy chủ>` từ máy ngoài: phải bị từ chối.
+- Đăng nhập rồi xem **Quản trị & bảo mật › Nhật ký đăng nhập**: IP phải là IP thật của bạn, không phải IP Cloudflare. Nếu sai, xem [Sai IP khách khi chạy sau Cloudflare](/defeat-softcard/cloudflare-client-ip).
+
+<Cards>
+  <Card title="nginx và aaPanel" href="/defeat-softcard/nginx-aapanel" />
+  <Card title="Cài cron" href="/defeat-softcard/cron-setup" />
+</Cards>

@@ -1,0 +1,97 @@
+---
+title: Duyệt và vận hành website con
+description: Từ lúc thành viên đăng ký tới khi website chạy, và các thao tác khoá, gia hạn tay, xuất dữ liệu, xoá hẳn.
+---
+
+Bài này đi theo một website con từ lúc thành viên đăng ký tới khi chạy thật, rồi tới các thao tác quản trị hằng ngày ở **Website con › Danh sách website**. Bấm **Chi tiết** ở một dòng để mở bảng thao tác của website đó.
+
+## Trạng thái của website con
+
+| Trạng thái | Ý nghĩa |
+| --- | --- |
+| Chờ duyệt | Thành viên đã thanh toán, chờ duyệt |
+| Chờ trỏ DNS | Đã tạo zone Cloudflare, chờ chủ web đổi nameserver |
+| Hoạt động | Website đang chạy |
+| Tạm khoá | Quá hạn hoặc bị quản trị khoá. Khách thấy trang tạm khoá, thẻ và đơn mới bị từ chối, giao dịch đang dở vẫn chạy tới xong |
+| Lưu trữ | Tạm khoá quá lâu. Dữ liệu giữ nguyên, tên miền vẫn bị giữ |
+
+## Từ đăng ký tới khi chạy
+
+1. **Thành viên đăng ký.** Ở trang **Tạo website con** (`/application/websites`), thành viên nhập tên miền, bấm **Kiểm tra**, chọn gói, đồng ý điều khoản và thanh toán bằng ví. Tên miền trùng web mẹ, trùng hoặc lồng với website khác sẽ bị từ chối.
+2. **Duyệt.** Nếu bật tự duyệt, hệ thống duyệt ngay. Nếu không, bạn nhận cảnh báo "Website con chờ duyệt" trên chuông. Mở Chi tiết, bấm **Duyệt**. Hệ thống tạo zone Cloudflare và gửi 2 nameserver cho chủ web. Muốn từ chối thì bấm **Từ chối và hoàn tiền**, nhập lý do: phí hoàn đủ vào ví, tên miền được giải phóng.
+3. **Chủ web đổi nameserver** tại nơi mua tên miền sang 2 nameserver được cấp. Tên miền đang ở một tài khoản Cloudflare khác thì phải xoá khỏi đó trước.
+4. **Kích hoạt.** Tác vụ tự động **Vòng đời website con** (`website-lifecycle`, khuyên chạy 10 phút một lần) kiểm tra nameserver và tự kích hoạt khi zone đã active. Bạn cũng có thể bấm **Kiểm tra lại** trong Chi tiết để kiểm tra ngay. Khi kích hoạt, hạn dùng bắt đầu tính, web con nhận bảng phí, giá bán khởi tạo, và chủ web nhận thông báo kèm email.
+5. **Tạo link cài đặt.** Chủ web vào Chi tiết website ở trang Tạo website con, bấm **Tạo link cài đặt**. Link chỉ tạo được khi `https://<tên miền>/installation` trả về 200, tức tên miền đã trỏ đúng và Cloudflare đã cấp SSL. Link dùng một lần, hết hạn sau 24 giờ, tạo link mới thì link cũ mất hiệu lực.
+6. **Cài đặt.** Chủ web mở link trên tên miền web con, nhập tên website, hotline, tài khoản quản trị (họ tên, tên đăng nhập, email, số điện thoại, mật khẩu) rồi bấm **Hoàn tất cài đặt**. Từ đây chủ web tự đặt phí, giá bán, cổng nạp và nội dung trong trang quản trị web con.
+
+Bị kẹt ở bước 3–5? Xem [Website con không kích hoạt hoặc chưa có SSL](/defeat-softcard/sub-site-ssl-pending).
+
+<Callout type="info" title="Kích hoạt tay">
+  Ở Chờ duyệt hoặc Chờ trỏ DNS có nút **Kích hoạt tay**. Hệ thống không tạo zone Cloudflare (zone đã tạo trước đó sẽ bị xoá) và kích hoạt ngay, hạn dùng tính từ lúc đó. Dùng cho tên miền con (ví dụ `child.tenmien.vn`) hoặc DNS bạn tự quản: bạn phải tự trỏ bản ghi A của tên miền và `developer.<tên miền>` về máy chủ, tự cấp SSL.
+</Callout>
+
+## Chủ web còn làm được gì trước khi kích hoạt
+
+Khi website chưa kích hoạt, chủ web tự **Đổi tên miền** (tên miền mới được kiểm tra lại và cấp lại nameserver) hoặc **Huỷ và hoàn tiền**. Website đã kích hoạt thì không huỷ, không hoàn phí thuê.
+
+Bạn cũng có nút **Huỷ và hoàn tiền** ở trạng thái Chờ trỏ DNS: zone Cloudflare bị xoá, phí hoàn đủ vào ví chủ web.
+
+## Hạn dùng và tự gia hạn
+
+Tác vụ **Vòng đời website con** xử lý theo các mốc ở **Website con › Cấu hình › Thời hạn**:
+
+- Website bật tự gia hạn: tới hạn thì trừ ví chủ web theo giá gói hiện tại (tối đa 1 kỳ mỗi 24 giờ). Ví thiếu thì nhắc chủ web và báo bạn.
+- Website không tự gia hạn: nhắc mỗi ngày một lần trước ngày hết hạn, kèm email nếu bật.
+- Hết hạn: chạy tiếp trong số ngày ân hạn, rồi **Tạm khoá**. Tạm khoá quá số ngày cấu hình thì chuyển **Lưu trữ**.
+- Chờ trỏ tên miền quá hạn: tự huỷ, hoàn đủ phí, xoá zone.
+
+Khi cờ website con đang tắt, tác vụ này báo "Bỏ qua" và không làm gì.
+
+## Thao tác quản trị
+
+| Nút | Có ở | Tác dụng |
+| --- | --- | --- |
+| **Khoá website** | Hoạt động | Bắt nhập lý do (gửi cho chủ web qua thông báo và email). Khách web con thấy trang tạm khoá. Chủ web gia hạn **không** tự mở khoá loại này |
+| **Mở khoá** | Tạm khoá do bạn khoá | Website hoạt động lại ngay. Website khoá do quá hạn thì phải gia hạn |
+| **Gia hạn tay** | Hoạt động, Tạm khoá | Cộng 1–36 tháng, không trừ ví, không tạo hoá đơn. Còn hạn thì cộng nối tiếp, đã quá hạn thì tính từ bây giờ. Website khoá do quá hạn mở lại ngay |
+| **Xuất dữ liệu** | Hoạt động, Tạm khoá, Lưu trữ | Tải file `website-<tên miền>-<ngày>.ndjson.gz` |
+| **Khôi phục** | Lưu trữ | Đưa website về Tạm khoá với dữ liệu cũ để chủ web gia hạn |
+| **Xoá hẳn** | Lưu trữ | Xoá vĩnh viễn, xem bên dưới |
+| **Gửi link đặt lại mật khẩu admin** | Hoạt động, Tạm khoá (đã cài đặt) | Gửi email đặt lại mật khẩu tới admin web con |
+
+Bạn có thể ghi chú riêng cho từng website (chỉ quản trị web mẹ thấy) và bấm **Lưu ghi chú**.
+
+### Xuất dữ liệu
+
+- File nén gzip, giải nén ra NDJSON (mỗi dòng một JSON). Dòng cuối là `done`; thiếu dòng này là file tải dở, tải lại.
+- Gồm mọi bảng dữ liệu và cấu hình của web con. Mật khẩu, token, khoá API, bí mật 2FA, mã thẻ đã bị che, nên file **không dùng để khôi phục đăng nhập**, chỉ để lưu trữ, đối soát hoặc giao cho chủ web. Không gồm file media.
+- Mỗi lần tải ghi vào **Nhật ký đăng nhập** (loại "Dọn dẹp dữ liệu").
+- Website lớn tải lâu. Nếu đứng sau Cloudflare hoặc nginx, tăng thời gian chờ đọc của proxy cho đường `/ingest/v2/private/websites/`.
+
+### Xoá hẳn
+
+Chỉ dùng cho website đã **Lưu trữ**. Điều kiện:
+
+1. Đã bấm **Xuất dữ liệu** và tải **trọn** file trong 7 ngày gần nhất (tải lỗi hoặc huỷ giữa chừng không tính).
+2. Không còn thẻ đang chờ, đơn đang xử lý hay lệnh rút đã đẩy về web mẹ chưa xong. Còn thì chờ xử lý xong rồi xoá.
+3. Còn ví khách có số dư, lệnh rút chưa đẩy hoặc khoản phải trả khách: nhập **Ghi chú xử lý tiền còn lại** (10–500 ký tự), ghi vào nhật ký.
+4. Gõ đúng tên miền để xác nhận.
+
+Hệ thống xoá toàn bộ thành viên, ví, giao dịch, cấu hình, nội dung của web con trong một lần, xoá zone Cloudflare, giải phóng tên miền. Không khôi phục được. Tệp media dưới `sites/<id>/` trên kho lưu trữ không tự xoá.
+
+### Admin web con quên mật khẩu
+
+Admin web con tự dùng "Quên mật khẩu" trên tên miền web con trước. Nếu không vào được email:
+
+- Chủ web bấm **Gửi link đặt lại mật khẩu** ở Chi tiết website trên trang Tạo website con: link hiện một lần cho chủ web và gửi email cho admin.
+- Bạn bấm **Gửi link đặt lại mật khẩu admin** ở Chi tiết: chỉ gửi email, bạn không thấy link.
+
+Link dùng một lần, hạn 60 phút, tối đa 3 lần mỗi giờ cho mỗi web con. Đặt mật khẩu xong, mọi phiên của admin đó bị đăng xuất.
+
+## Hoá đơn phí
+
+**Website con › Hoá đơn phí** liệt kê tiền thu khi thành viên tạo mới, gia hạn website con và các khoản đã hoàn khi từ chối hoặc huỷ trước khi kích hoạt. Loại hoá đơn: Tạo mới, Gia hạn, Hoàn tiền.
+
+## Email của web con
+
+Web con chưa cấu hình SMTP riêng sẽ gửi email qua SMTP của web mẹ: tên người gửi là tên web con, địa chỉ gửi là của web mẹ. Nên khuyên chủ web con tự cấu hình SMTP. Xem [Không gửi được email](/defeat-softcard/email-not-sending).

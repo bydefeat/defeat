@@ -1,0 +1,67 @@
+---
+title: Cài đặt người dùng
+description: Bắt buộc đăng nhập, quy tắc đăng ký, xác minh email, thông tin bắt buộc, nhóm thành viên và chuyển số dư.
+---
+
+Tab **Người dùng** quy định cách khách đăng ký, đăng nhập và những gì khách phải khai báo trước khi giao dịch. Vào **Hệ thống › Cài đặt chung**, tab **Người dùng** (`/administrator/settings?tab=user`).
+
+## Truy cập website
+
+- **Bắt buộc đăng nhập khi vào website**: khách chưa đăng nhập mở bất kỳ trang nào (trừ trang đăng nhập) sẽ được chuyển tới trang đăng nhập.
+- **Bắt buộc đăng nhập với các mô-đun**: chọn **Mua thẻ cào** và/hoặc **Nạp cước/game**. Khách chưa đăng nhập mở trang của mô-đun đã chọn sẽ được chuyển tới trang đăng nhập và không đặt đơn được, kể cả khi mô-đun đó cho phép mua không cần đăng nhập.
+
+## Đăng ký tài khoản
+
+<Shot name="softcard-settings-user-registration" caption="Cài đặt chung › Người dùng › Đăng ký tài khoản" />
+
+| Mục | Tác dụng |
+| --- | --- |
+| Cho phép đăng ký tài khoản | Tắt thì trang đăng ký báo tạm ngừng và ẩn liên kết Đăng ký ở trang đăng nhập. Đăng ký bằng mạng xã hội cũng bị chặn. |
+| Xác minh email khi đăng ký | Tài khoản mới phải bấm liên kết kích hoạt gửi qua email (hiệu lực 24 giờ) mới đăng nhập được. Đăng nhập khi chưa xác minh sẽ được gửi lại liên kết. |
+| Cho phép dùng tên đăng nhập | Hiện ô Tên đăng nhập ở trang đăng ký. Tắt thì khách đăng ký và đăng nhập bằng email. |
+| Bắt buộc mật khẩu cấp 2 khi đăng ký | Hiện ô Mật khẩu cấp 2 ở trang đăng ký. Tắt thì khách cài sau trong tài khoản. |
+| Số tài khoản tối đa mỗi IP | Chặn tạo hàng loạt tài khoản từ cùng một IP. Mặc định 5, để 0 là không giới hạn. |
+
+<Callout type="warn" title="Xác minh email cần SMTP">
+Chỉ bật **Xác minh email khi đăng ký** sau khi đã cấu hình và gửi thử email thành công ở [Cấu hình email (SMTP)](/defeat-softcard/smtp-email). Nếu email không gửi được, khách mới sẽ không kích hoạt được tài khoản.
+</Callout>
+
+Số tài khoản mỗi IP dựa vào IP thật của khách. Nếu website chạy sau Cloudflare mà IP sai, mọi người có thể bị tính chung một IP. Xem [IP khách sai khi dùng Cloudflare](/defeat-softcard/cloudflare-client-ip).
+
+## Thông tin & bảo mật bắt buộc
+
+- **Bắt cập nhật số điện thoại**: khách phải khai báo số điện thoại trước khi dùng các trang tài khoản.
+- **Bắt cập nhật số CCCD**: khách phải khai báo số căn cước công dân.
+- **Bắt buộc cài bảo mật**: khách phải bật một phương thức xác thực trước khi dùng các trang tài khoản.
+- **Các phương thức xác thực tài khoản**: chọn ít nhất một trong **Mã OTP qua email**, **Google Authenticator (2FA)**, **Mật khẩu cấp 2**. Khách chọn trong các phương thức này khi cài bảo mật và xác nhận giao dịch.
+
+Nếu bật **Mã OTP qua email**, website cũng cần SMTP hoạt động.
+
+## Nhóm thành viên
+
+<Shot name="softcard-settings-user-groups" caption="Cài đặt chung › Người dùng › Nhóm thành viên" />
+
+Nhóm quyết định phí đổi thẻ và giá mua thẻ.
+
+- **Nhóm của khách chưa đăng nhập**: giá nạp game, mua thẻ cho khách vãng lai. Để trống thì dùng nhóm mặc định.
+- **Nhóm sau khi xác thực số điện thoại**: tự chuyển khách vào nhóm này khi xác thực số điện thoại qua Telegram thành công. Để trống thì giữ nguyên nhóm. Xem [Bot xác thực số điện thoại](/defeat-softcard/phone-verification-bot).
+- **Nhóm mặc định khi đăng ký**: không đổi ở đây. Đổi bằng cờ "Mặc định" ở **Người dùng › Nhóm người dùng** (xem [Nhóm thành viên](/defeat-softcard/member-groups)).
+
+Chỉ chọn được nhóm đang bật. Nhóm đã chọn bị xoá hoặc tắt thì lưu sẽ báo lỗi.
+
+## Ví
+
+**Cho phép chuyển số dư**: thành viên chuyển tiền trong ví cho thành viên khác. Phí chuyển đặt ở **Ví & giao dịch › Phí chuyển tiền**.
+
+## Đăng nhập & phiên
+
+Khối này chỉ để xem. Các giới hạn sau nằm trong mã nguồn, không đổi trong trang quản trị:
+
+- Khoá tạm thời khi nhập sai mật khẩu nhiều lần (số lần và thời gian hiện ngay trong khối).
+- Sai mã 2FA 10 lần thì khoá xác thực 2 bước 15 phút.
+- Thời gian lưu phiên và thời gian ghi nhớ đăng nhập. Quản trị viên phải xác thực lại 2 bước theo chu kỳ.
+
+<Cards>
+  <Card title="Cấu hình email (SMTP)" href="/defeat-softcard/smtp-email" />
+  <Card title="Đăng nhập mạng xã hội" href="/defeat-softcard/social-login" />
+</Cards>

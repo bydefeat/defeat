@@ -1,0 +1,114 @@
+---
+title: Đăng nhập mạng xã hội
+description: Cho khách đăng nhập, đăng ký bằng Google, GitHub, GitLab, Discord, Facebook, Microsoft.
+---
+
+Khách có thể đăng nhập và đăng ký bằng tài khoản Google, GitHub, GitLab, Discord, Facebook hoặc Microsoft. Mỗi phương thức cần một ứng dụng OAuth tạo ở trang nhà cung cấp, cho bạn **Client ID** và **Client Secret**.
+
+Vào **Hệ thống › Đăng nhập OAuth** (`/administrator/settings/oauth`).
+
+<Shot name="softcard-settings-oauth" caption="Hệ thống › Đăng nhập OAuth" />
+
+## Các bước chung
+
+1. Bấm biểu tượng bút ở dòng phương thức muốn bật.
+2. Sao chép **Callback (Redirect) URL** trong hộp sửa. Mỗi phương thức có URL riêng, dạng:
+
+   ```
+   https://tenmien-cua-ban/ingest/v1/public/auth/callback/google
+   ```
+
+3. Mở trang nhà cung cấp (bảng dưới), tạo ứng dụng OAuth, dán Callback URL vào mục redirect URI.
+4. Sao chép **Client ID** và **Client Secret** của ứng dụng, dán vào hộp sửa, bấm **Lưu thay đổi**.
+5. Bật công tắc ở cột **Trạng thái**. Phải có đủ Client ID và Client Secret mới bật được.
+6. Mở trang đăng nhập ở cửa sổ ẩn danh, thử nút đăng nhập mới.
+
+| Phương thức | Nơi tạo ứng dụng | Quyền yêu cầu (scope) |
+| --- | --- | --- |
+| Google | [Google Cloud Console › APIs & Services › Credentials](https://console.cloud.google.com/apis/credentials) | openid, email, profile |
+| GitHub | [GitHub › Settings › Developer settings › OAuth Apps](https://github.com/settings/developers) | read:user, user:email |
+| GitLab | [GitLab › Preferences › Applications](https://gitlab.com/-/user_settings/applications) | read_user |
+| Discord | [Discord Developer Portal › OAuth2](https://discord.com/developers/applications) | identify, email |
+| Facebook | [Meta for Developers › Facebook Login](https://developers.facebook.com/apps) | email, public_profile |
+| Microsoft | [Microsoft Entra › App registrations](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade) | openid, profile, email, User.Read |
+
+Quyền yêu cầu được gắn cố định trong mã nguồn, không sửa trong trang quản trị. Khi tạo ứng dụng, chỉ cấp đúng các quyền này.
+
+<Callout type="info" title="Đổi tên miền thì cập nhật Callback URL">
+Callback URL theo tên miền website. Đổi tên miền thì sao chép lại Callback URL mới và cập nhật ở trang nhà cung cấp, nếu không khách sẽ bị báo lỗi redirect.
+</Callout>
+
+## Google
+
+1. Mở Google Cloud Console, chọn hoặc tạo một project.
+2. Nếu được hỏi, cấu hình màn hình đồng ý OAuth (OAuth consent screen): tên ứng dụng, email hỗ trợ, tên miền website.
+3. Vào **Credentials › Create credentials › OAuth client ID**, chọn loại **Web application**.
+4. Ở **Authorized redirect URIs**, dán Callback URL của Google.
+5. Bấm Create, sao chép **Client ID** và **Client secret**.
+
+<Shot name="softcard-oauth-google" caption="Google Cloud Console: tạo OAuth client ID loại Web application" />
+
+## GitHub
+
+1. Mở GitHub › Settings › Developer settings › OAuth Apps, bấm **New OAuth App**.
+2. Nhập tên, **Homepage URL** là địa chỉ website, **Authorization callback URL** là Callback URL của GitHub.
+3. Tạo xong, sao chép **Client ID**, bấm **Generate a new client secret** rồi sao chép secret.
+
+<Shot name="softcard-oauth-github" caption="GitHub: tạo OAuth App" />
+
+## GitLab
+
+1. Mở GitLab › Preferences › Applications, thêm ứng dụng mới.
+2. Dán Callback URL vào **Redirect URI**, tích scope **read_user**.
+3. Lưu, sao chép **Application ID** (Client ID) và **Secret**.
+
+<Shot name="softcard-oauth-gitlab" caption="GitLab: tạo Application với scope read_user" />
+
+## Discord
+
+1. Mở Discord Developer Portal, bấm **New Application**.
+2. Vào mục **OAuth2**, thêm Callback URL vào **Redirects**, lưu.
+3. Sao chép **Client ID**, bấm **Reset Secret** để lấy **Client Secret**.
+
+<Shot name="softcard-oauth-discord" caption="Discord Developer Portal › OAuth2" />
+
+## Facebook
+
+1. Mở Meta for Developers, tạo ứng dụng mới và thêm sản phẩm **Facebook Login**.
+2. Trong cài đặt Facebook Login, dán Callback URL vào **Valid OAuth Redirect URIs**.
+3. Vào **App settings › Basic**, sao chép **App ID** (Client ID) và **App secret** (Client Secret).
+4. Chuyển ứng dụng sang chế độ hoạt động (Live) để khách ngoài đăng nhập được.
+
+<Shot name="softcard-oauth-facebook" caption="Meta for Developers › Facebook Login › Valid OAuth Redirect URIs" />
+
+## Microsoft
+
+1. Mở Microsoft Entra › App registrations, bấm **New registration**.
+2. Chọn loại tài khoản được phép đăng nhập. Ở **Redirect URI** chọn nền tảng **Web**, dán Callback URL của Microsoft.
+3. Sao chép **Application (client) ID**.
+4. Vào **Certificates & secrets**, tạo **New client secret**, sao chép **Value** (không phải Secret ID).
+
+<Shot name="softcard-oauth-microsoft" caption="Microsoft Entra › App registrations › New registration" />
+
+Giao diện trang nhà cung cấp có thể thay đổi theo thời gian. Nếu không thấy đúng tên nút, tìm mục tạo ứng dụng OAuth và mục redirect URI.
+
+## Thứ tự nút đăng nhập
+
+Kéo biểu tượng ⠿ ở đầu mỗi dòng để sắp xếp. Thứ tự trong bảng là thứ tự các nút đăng nhập hiện cho khách.
+
+## Quy tắc khi khách đăng nhập bằng mạng xã hội
+
+- **Tài khoản quản trị** chỉ đăng nhập bằng mật khẩu. Đăng nhập bằng mạng xã hội sẽ bị từ chối.
+- **Tài khoản đã bật xác thực 2 bước** phải đăng nhập bằng mật khẩu để nhập mã xác thực.
+- **Nút ở trang đăng nhập không tạo tài khoản mới.** Nếu chưa có tài khoản khớp, khách được nhắc chuyển sang trang đăng ký. Tạo tài khoản mới bằng mạng xã hội chỉ làm ở trang đăng ký.
+- Khi tạo tài khoản mới bằng mạng xã hội:
+  - Phải đang bật **Cho phép đăng ký tài khoản** (xem [Cài đặt người dùng](/defeat-softcard/user-settings)).
+  - Email của tài khoản mạng xã hội phải đã được nhà cung cấp xác minh.
+  - Vẫn bị giới hạn **Số tài khoản tối đa mỗi IP**.
+- Khách đã có tài khoản có thể liên kết hoặc gỡ liên kết mạng xã hội trong trang tài khoản. Mỗi lần thay đổi, khách nhận email "Thay đổi liên kết đăng nhập" (nếu mẫu này đang bật ở [Mẫu email](/defeat-softcard/email-templates)).
+
+## Bảo mật Client Secret
+
+- Client Secret được mã hoá khi lưu và không gửi xuống trình duyệt. Bảng chỉ hiện 4 ký tự cuối.
+- Để trống ô secret khi lưu là giữ secret cũ.
+- Đổi Client ID thì phải nhập lại Client Secret của ứng dụng mới.

@@ -1,15 +1,163 @@
 ---
 title: Quản trị bằng AI Agent (MCP)
-description: Kết nối website với AI Agent qua chuẩn MCP.
-order: 34
+description: Cho Claude, ChatGPT, Codex, Gemini kết nối vào trang quản trị qua MCP, với vai trò giới hạn, duyệt thao tác và nhật ký.
 ---
 
-<Placeholder />
+Website có sẵn một máy chủ MCP để ứng dụng AI bên ngoài (Claude Code, claude.ai, ChatGPT, Codex, Gemini CLI) đọc và thao tác dữ liệu quản trị thay bạn. Website không có khung chat riêng và không chứa key AI nào. Ứng dụng AI đăng nhập bằng OAuth 2.1, không dùng key tĩnh.
 
-## Kết nối
+Trang quản lý ở **Hệ thống › AI Agent**, gồm 4 tab: **Kết nối**, **Hàng chờ duyệt**, **Nhật ký**, **Công cụ**.
 
-Quản trị viên thêm website vào Claude, ChatGPT... đăng nhập một lần rồi ra lệnh bằng lời. Các bước sẽ được bổ sung.
+<Shot name="softcard-modules-agents" caption="Hệ thống › AI Agent, tab Kết nối" />
 
-## Quyền và nhật ký
+## Chuẩn bị máy chủ
 
-Quyền của agent theo đúng vai trò được cấp, mọi thao tác đều ghi nhật ký.
+Làm một lần trước khi bật:
+
+1. Hai đường dẫn metadata OAuth phải tới được ứng dụng, không bị web server chặn hay trả 404:
+   - `/.well-known/oauth-protected-resource`
+   - `/.well-known/oauth-authorization-server`
+
+   Nếu web server đang chặn cả thư mục `/.well-known/` (thường để phục vụ chứng chỉ SSL), hãy cho riêng 2 đường dẫn này đi vào ứng dụng. `/.well-known/acme-challenge` giữ nguyên.
+2. Máy chủ phải gọi được chính tên miền của mình (qua Cloudflare nếu có). Ứng dụng tự đọc khoá công khai tại `https://<tên-miền>/ingest/v1/public/auth/jwks` để kiểm token.
+3. Kiểm tra bằng lệnh:
+
+```bash
+curl -s https://<tên-miền>/.well-known/oauth-protected-resource/ingest/v2/private/mcp
+curl -s https://<tên-miền>/.well-known/oauth-authorization-server/ingest/v1/public/auth
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<tên-miền>/ingest/v2/private/mcp
+```
+
+Hai lệnh đầu trả JSON, lệnh cuối trả `401` là đúng.
+
+<Callout type="info" title="Chỉ web mẹ">
+MCP chỉ chạy trên website chính. Website con không có máy chủ MCP.
+</Callout>
+
+## Bật AI Agent
+
+Ở tab **Kết nối**:
+
+- **Công tắc tổng**: mặc định tắt. Tắt là mọi kết nối ngừng ngay, dùng khi có sự cố.
+- **Hạn mức tiền mỗi ngày**: tổng tiền AI được xin duyệt trong ngày, tính cả yêu cầu đang chờ. Mặc định **0**, tức chặn mọi thao tác về tiền. Nhập số rồi bấm **Lưu**.
+
+## Tạo kết nối
+
+Kết nối quyết định AI được làm gì. Bạn phải bật [xác thực 2 bước](/defeat-softcard/admin-security) cho tài khoản của mình trước, nếu không nút **Tạo kết nối** bị khoá và trang báo "Bạn cần bật xác thực 2 bước trước khi dùng kết nối AI".
+
+Bấm **Tạo kết nối** và điền:
+
+| Ô | Ghi chú |
+|---|---|
+| Tên kết nối | Tối đa 80 ký tự, ví dụ tên máy hoặc ứng dụng AI |
+| Vai trò | Tối đa 5 vai trò. Kết nối có hợp quyền các vai trò đã chọn, nhưng không vượt quyền của bạn. Không chọn được Super Admin |
+| Hạn dùng | Bắt buộc, tối đa 90 ngày. Kết nối sắp hết hạn được đánh dấu trên bảng |
+| IP được phép | Mỗi dòng một IP hoặc dải CIDR, tối đa 20. Để trống là không giới hạn |
+
+Mỗi người tối đa 5 kết nối. Sửa, tắt hay xoá kết nối có hiệu lực từ lần gọi kế tiếp, kể cả khi token của AI còn hạn. Xoá kết nối thì mọi client đang gắn ngừng hoạt động, nhật ký vẫn giữ.
+
+Kết nối cũng ngừng nếu chủ kết nối bị khoá, mất quyền vào trang quản trị hoặc tắt 2FA.
+
+### Vai trò mẫu
+
+Hệ thống tạo sẵn 3 vai trò nhỏ cho AI, sửa được ở [Vai trò & quyền](/defeat-softcard/roles-permissions):
+
+| Vai trò | Quyền |
+|---|---|
+| AI Xem báo cáo | Xem tổng quan, thống kê |
+| AI Viết bài | Quản lý tin tức, trang tĩnh, xem thư viện tệp |
+| AI Vận hành | Xử lý lịch sử đổi thẻ, xem nhà cung cấp |
+
+Không có vai trò "toàn quyền cho AI". Cần nhiều việc thì chọn nhiều vai trò nhỏ trên một kết nối.
+
+## Thêm vào ứng dụng AI
+
+URL MCP có dạng:
+
+```
+https://<tên-miền>/ingest/v2/private/mcp
+```
+
+URL chính xác và lệnh mẫu cho từng ứng dụng nằm ở khối **Cách thêm vào ứng dụng AI** cuối tab Kết nối, có nút sao chép. Không cần sao chép khoá nào.
+
+**Claude Code** (dòng lệnh):
+
+```bash
+claude mcp add --transport http <tên> https://<tên-miền>/ingest/v2/private/mcp
+```
+
+Sau đó gõ `/mcp` trong Claude Code để đăng nhập.
+
+**Codex**: thêm vào `config.toml`:
+
+```toml
+[mcp_servers.<tên>]
+url = "https://<tên-miền>/ingest/v2/private/mcp"
+```
+
+**Gemini CLI**: thêm vào `settings.json`:
+
+```json
+"<tên>": { "httpUrl": "https://<tên-miền>/ingest/v2/private/mcp" }
+```
+
+**claude.ai** và **ChatGPT**: vào phần thêm connector, dán URL MCP.
+
+<Shot name="softcard-mcp-claude-connector" caption="claude.ai: thêm custom connector bằng URL MCP" />
+
+<Shot name="softcard-mcp-chatgpt-connector" caption="ChatGPT: thêm connector bằng URL MCP" />
+
+### Đăng nhập và đồng ý
+
+Khi thêm, ứng dụng AI mở trình duyệt:
+
+1. Đăng nhập tài khoản quản trị, nhập mã 2FA.
+2. Trang đồng ý hiện tên ứng dụng và nơi nó sẽ nhận token. Nếu ứng dụng chỉ chạy trên máy cục bộ, trang cảnh báo: chỉ tiếp tục nếu chính bạn vừa kết nối từ máy này.
+3. Chọn kết nối sẽ gắn ở **Gắn vào kết nối**, bỏ bớt quyền nếu muốn, rồi xác nhận.
+
+Chỉ chủ kết nối mới gắn được ứng dụng vào kết nối của mình. Muốn gỡ một ứng dụng, bấm **Ngắt** ở client đó: ứng dụng phải đăng nhập lại mới dùng được.
+
+<Callout type="warn" title="Danh sách IP quản trị">
+Nếu bạn đang bật [IP được phép cho trang quản trị](/defeat-softcard/admin-security), ứng dụng AI bản web (claude.ai, ChatGPT) gọi từ IP của hãng nên sẽ bị chặn. Ứng dụng chạy trên máy của bạn thì không ảnh hưởng.
+</Callout>
+
+## Duyệt thao tác nguy hiểm
+
+Công cụ chia 3 tầng: **Đọc**, **Ghi**, **Nguy hiểm**. Mọi thao tác về tiền và thay đổi nội dung công khai thuộc tầng Nguy hiểm. AI không chạy được ngay, chỉ tạo yêu cầu và gửi báo Telegram cho quản trị viên.
+
+Ở tab **Hàng chờ duyệt**:
+
+1. Bấm **Duyệt** ở yêu cầu đang chờ.
+2. Xem tóm tắt do hệ thống tự sinh từ dữ liệu thật, trạng thái hiện tại và tham số AI gửi.
+3. Nhập mã xác thực 2 bước nếu được hỏi, rồi duyệt hoặc từ chối.
+
+Lưu ý:
+
+- Yêu cầu hết hạn sau **10 phút**.
+- Người duyệt cần quyền `agents.approvals.manage` và cả quyền của chính thao tác đó.
+- Không duyệt được qua AI, chỉ duyệt trên web.
+- Nếu dữ liệu đã đổi sau khi AI tạo yêu cầu, hệ thống từ chối chạy.
+- Mỗi kết nối tối đa 20 yêu cầu đang chờ.
+- Tắt công tắc tổng, tắt, xoá kết nối hay ngắt client thì yêu cầu đang chờ bị huỷ.
+
+## Nhật ký và công cụ
+
+- **Nhật ký**: mỗi lần AI gọi công cụ được ghi lại, lọc theo trạng thái (Thành công, Lỗi, Bị chặn), công cụ, kết nối. Dọn nhật ký cũ ở [Dọn dẹp dữ liệu](/defeat-softcard/data-cleanup-cache).
+- **Công cụ**: danh sách mọi công cụ AI dùng được, kèm tầng và quyền cần có, để biết vai trò nào làm được gì.
+
+Mỗi kết nối được gọi tối đa 120 lần đọc và 30 lần ghi mỗi phút. Mỗi công cụ chạy tối đa 25 giây.
+
+## An toàn khi dùng
+
+- Mỗi người, mỗi ứng dụng một kết nối. Chọn vai trò nhỏ nhất đủ dùng.
+- Bật giới hạn IP khi ứng dụng chạy trên máy cố định.
+- Ứng dụng bản web giữ token ở phía hãng, chỉ gắn vào kết nối có vai trò nhỏ.
+- Dữ liệu AI đọc được sẽ gửi sang hãng AI. Không bật công cụ mạng khác trong ứng dụng AI khi kết nối đang đọc dữ liệu khách.
+- Có sự cố: tắt **Công tắc tổng**.
+
+## Quyền liên quan
+
+| Quyền | Cho phép |
+|---|---|
+| `agents.view` | Xem kết nối, nhật ký, danh sách công cụ |
+| `agents.manage` | Bật/tắt AI Agent, tạo kết nối của mình, tắt hoặc xoá kết nối khi có sự cố |
+| `agents.approvals.manage` | Duyệt hoặc từ chối thao tác nguy hiểm |

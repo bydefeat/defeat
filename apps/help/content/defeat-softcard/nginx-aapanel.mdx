@@ -1,0 +1,99 @@
+---
+title: nginx và aaPanel
+description: Cấu hình nginx hoặc Apache (aaPanel) làm proxy trước Softcard, giữ đúng Host và IP thật của khách.
+---
+
+Softcard chạy ở `localhost:3000` và cần một web server đứng trước làm proxy. Bài này nêu các dòng cấu hình bắt buộc cho nginx và Apache, gồm cả máy chủ dùng aaPanel.
+
+## Ứng dụng chỉ nghe trên localhost
+
+Chạy ứng dụng bằng `npm start`. Lệnh này đã đặt `next start -H localhost`, nên ứng dụng chỉ nghe trên máy chủ, không mở ra ngoài.
+
+- **Không** đổi thành `-H 127.0.0.1` hay `HOSTNAME=127.0.0.1`. Với `127.0.0.1`, đường quản trị ẩn không vào được, tên miền tài liệu trả 404, trang website con hiện nội dung web mẹ.
+- **Không** mở cổng 3000 ra Internet. Ai gọi thẳng cổng này đều tự khai được IP giả.
+
+Kiểm tra sau mỗi lần deploy:
+
+```bash
+ss -ltnp | grep 3000
+```
+
+Kết quả phải thấy `127.0.0.1:3000`. Nếu máy chủ của bạn ra `::1` thay vì `127.0.0.1`, đổi `127.0.0.1` thành `localhost` trong các cấu hình bên dưới.
+
+## nginx
+
+Khối `location` chuyển tới ứng dụng:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+}
+```
+
+Hai dòng quan trọng nhất:
+
+- `proxy_set_header Host $host;` giữ nguyên tên miền khách gõ. Website con và tên miền tài liệu dựa vào giá trị này.
+- `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` **nối** IP vào cuối chuỗi. Không được đặt `X-Forwarded-For $remote_addr`: chuỗi khi đó chỉ còn IP Cloudflare, ứng dụng không biết IP thật của khách.
+
+Có thể dùng thêm module `real_ip` của nginx (`set_real_ip_from <dải Cloudflare>; real_ip_header CF-Connecting-IP;`), kết quả vẫn đúng.
+
+## aaPanel (nginx)
+
+aaPanel bật `proxy_cache cache_one` chung cho mọi site trong `/www/server/nginx/conf/proxy.conf`. Với Softcard phải tắt, nếu không mỗi lần deploy lại trang vẫn nhận CSS / JS cũ và mất giao diện.
+
+Thêm vào khối `location /` của site:
+
+```nginx
+proxy_cache off;
+```
+
+<Callout type="warn" title="Đừng sửa proxy.conf chung">
+Chỉ thêm `proxy_cache off;` trong vhost của Softcard. Sửa tệp chung sẽ ảnh hưởng mọi site khác trên máy.
+</Callout>
+
+## Apache
+
+Bật giữ nguyên Host và chuyển mọi đường về ứng dụng:
+
+```apache
+ProxyPreserveHost On
+ProxyPass / http://127.0.0.1:3000/
+```
+
+## Nhiều tên miền trên một ứng dụng
+
+Nếu dùng website con hoặc tên miền tài liệu API, cho một vhost nhận tất cả tên miền đó (hoặc dùng vhost mặc định), proxy về cùng ứng dụng và giữ nguyên Host. Ứng dụng tự trả trang 404 "Website không tồn tại" cho tên miền lạ.
+
+Trên vhost của tên miền tài liệu, chỉ mở các đường `/ingest/` cần thiết (Apache):
+
+```apache
+<LocationMatch "^/ingest/(?!v1/public/(auth|media|mdx-icons)/)">
+    Require all denied
+</LocationMatch>
+```
+
+## AI Agent (MCP) và /.well-known
+
+Nếu bật **Hệ thống › AI Agent**, ứng dụng AI cần đọc hai đường `/.well-known/oauth-protected-resource` và `/.well-known/oauth-authorization-server`. Nếu vhost Apache đang có `ProxyPass /.well-known/ !`, thêm hai dòng này **trước** dòng đó, ở cả cổng 80 và 443:
+
+```apache
+ProxyPass /.well-known/oauth-protected-resource http://127.0.0.1:3000/.well-known/oauth-protected-resource
+ProxyPass /.well-known/oauth-authorization-server http://127.0.0.1:3000/.well-known/oauth-authorization-server
+```
+
+Thay `3000` bằng cổng ứng dụng nếu bạn chạy cổng khác. Xem thêm [AI Agent (MCP)](/defeat-softcard/ai-agent-mcp).
+
+## Chỉ nhận kết nối từ Cloudflare
+
+Web server chỉ nên nhận kết nối từ dải IP Cloudflare, bằng tường lửa máy chủ hoặc `allow` / `deny` trong nginx, và bật Authenticated Origin Pulls. Cách làm ở [Cấu hình Cloudflare](/defeat-softcard/cloudflare-setup).
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="Cấu hình Cloudflare" href="/defeat-softcard/cloudflare-setup" />
+  <Card title="Sai IP khách khi chạy sau Cloudflare" href="/defeat-softcard/cloudflare-client-ip" />
+</Cards>

@@ -61,6 +61,19 @@ function ContactTable() {
   );
 }
 
+const SHOTS = import.meta.glob<string>("../../shots/*.webp", { eager: true, import: "default", query: "?url" });
+
+function Shot({ name, caption }: { name: string; caption: string }) {
+  const src = SHOTS[`../../shots/${name}.webp`];
+  if (!src) return null;
+  return (
+    <figure className="not-prose my-6">
+      <img src={src} alt={caption} loading="lazy" className="w-full rounded-xl border" />
+      <figcaption className="mt-2 text-center text-sm text-fd-muted-foreground">{caption}</figcaption>
+    </figure>
+  );
+}
+
 function Faq({ children }: { children: ReactNode }) {
   return (
     <Accordion type="multiple" className="not-prose my-6 rounded-xl border px-4">
@@ -79,7 +92,7 @@ function FaqItem({ q, children }: { q: string; children: ReactNode }) {
 }
 
 export function useMDXComponents(components?: MDXComponents) {
-  return { ...defaultMdxComponents, ContactLink, Placeholder, ContactTable, Faq, FaqItem, ...components } satisfies MDXComponents;
+  return { ...defaultMdxComponents, ContactLink, Placeholder, ContactTable, Faq, FaqItem, Shot, ...components } satisfies MDXComponents;
 }
 
 declare global {

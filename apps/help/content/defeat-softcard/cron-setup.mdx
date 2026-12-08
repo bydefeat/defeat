@@ -1,0 +1,86 @@
+---
+title: Cài cron
+description: Bật tự động hoá, tạo khoá cron và đặt crontab hoặc cron-job.org gọi URL cron mỗi phút.
+---
+
+Các tác vụ định kỳ của Softcard (hỏi trạng thái thẻ chờ, đồng bộ ngân hàng, huỷ đơn quá hạn…) chỉ chạy khi có cron gọi vào một URL của website. Bài này hướng dẫn bật tự động hoá và đặt cron. Danh sách tác vụ ở [Tác vụ tự động](/defeat-softcard/automation).
+
+## 1. Bật tự động hoá và tạo khoá
+
+1. Vào **Hệ thống › Tự động hoá** (`/administrator/settings/automation` nếu bạn giữ đường quản trị mặc định).
+2. Ở khối **Tự động hoá bằng cron**, bật công tắc.
+3. Bấm **Tạo khoá** rồi xác nhận. Nếu bỏ qua bước này, hệ thống tự tạo khoá khi bạn bật tự động hoá rồi lưu.
+4. Bấm **Lưu thay đổi** ở thanh dưới cùng.
+
+Chỉ Super Admin được xem hoặc tạo lại khoá cron. Vai trò khác chỉ thấy 4 ký tự cuối.
+
+<Shot name="softcard-settings-automation" caption="Hệ thống › Tự động hoá: công tắc, khoá cron, URL cron tổng và dòng crontab mẫu" />
+
+## 2. URL cron tổng
+
+Dùng một URL duy nhất cho mọi tác vụ:
+
+```
+https://<tên miền>/ingest/v2/private/cron
+```
+
+Mỗi lần gọi, tác vụ nào đang bật và đã đủ khoảng cách tối thiểu thì chạy. Thêm tác vụ mới sau này không cần sửa cron. URL nhận cả GET và POST.
+
+Khoá gửi kèm bằng header `x-cron-key` (hoặc `Authorization: Bearer <khoá>`).
+
+Mỗi tác vụ cũng có **URL riêng của tác vụ** dạng `/ingest/v2/private/cron/<tác vụ>`, dùng khi muốn đặt lịch riêng. Thường không cần.
+
+## 3a. Dùng crontab trên máy chủ
+
+Bấm nút sao chép ở ô **Dòng crontab mẫu (gọi mỗi phút)**. Dòng có dạng:
+
+```bash
+* * * * * curl -fsS -H "x-cron-key: <khoá cron>" "https://<tên miền>/ingest/v2/private/cron" >/dev/null
+```
+
+Trên máy chủ chạy `crontab -e`, dán dòng đó vào cuối tệp rồi lưu.
+
+## 3b. Dùng cron-job.org
+
+1. Đăng nhập cron-job.org, chọn **Create cronjob**.
+2. Dán URL cron tổng, **bỏ phần `?key=...`** ở cuối.
+3. Chọn **Every 1 minute**.
+4. Mở **Advanced › Headers**, thêm header tên `x-cron-key`, giá trị là khoá cron.
+5. Phương thức **GET**, bật thông báo khi lỗi, rồi lưu.
+
+<Shot name="softcard-cronjob-org-create" caption="cron-job.org: Create cronjob, dán URL cron và chọn Every 1 minute" />
+
+<Shot name="softcard-cronjob-org-headers" caption="cron-job.org: Advanced › Headers, thêm header x-cron-key" />
+
+## Mã phản hồi
+
+URL cron trả lời trong tối đa 25 giây.
+
+| Mã | Ý nghĩa |
+| --- | --- |
+| 200 | Chạy xong, bỏ qua (chưa tới hạn, đang tắt) hoặc vẫn đang chạy nền. |
+| 500 | Có tác vụ lỗi. Xem chi tiết ở **Lịch sử chạy**. |
+| 403 | Sai hoặc thiếu khoá cron. |
+| 404 | Đúng khoá nhưng tên tác vụ trong URL riêng không tồn tại. |
+
+Tác vụ chạy quá 25 giây được báo `running` và chạy nốt ở máy chủ. Khi website chưa cài xong, cron không chạy.
+
+## Kiểm tra cron đã chạy
+
+Sau vài phút, mỗi tác vụ hiện thời điểm ở ô **Cron gọi gần nhất**. Nếu vẫn ghi "Chưa có cron gọi", xem [Cron không chạy](/defeat-softcard/cron-not-running).
+
+## Bảo vệ khoá cron
+
+<Callout type="warn" title="Đừng để khoá nằm trên URL">
+Ô **URL cron tổng** trong trang quản trị có dạng `...?key=<khoá>` để dùng cho dịch vụ không đặt được header. Khoá trên URL lọt vào log truy cập của web server, Cloudflare và dịch vụ cron. Chỉ dùng `?key=` khi thật sự không đặt được header. Khi nhận khoá qua `?key=`, ứng dụng ghi một dòng cảnh báo vào log máy chủ.
+</Callout>
+
+- Ai có khoá là chạy được tác vụ. Đừng chia sẻ URL có khoá.
+- Nghi lộ khoá: bấm **Tạo khoá mới**. Khoá cũ hết tác dụng ngay, nhớ cập nhật lại crontab hoặc cron-job.org.
+- Nếu đổi `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` trong `.env`, khoá đã lưu không giải mã được nữa. Trang Tự động hoá báo lỗi và URL cron bị từ chối. Bấm **Tạo khoá mới** rồi cập nhật cron.
+- URL cron không bị tường lửa IP của ứng dụng chặn.
+
+<Cards>
+  <Card title="Tác vụ tự động" href="/defeat-softcard/automation" />
+  <Card title="Cron không chạy" href="/defeat-softcard/cron-not-running" />
+</Cards>

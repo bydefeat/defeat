@@ -1,22 +1,104 @@
 ---
 title: Quy trình cài đặt
-description: Các bước DEFEAT cài đặt Softcard lên máy chủ của bạn.
-order: 11
+description: Điền .env, build, lấy token cài đặt và làm 6 bước ở trang /installation.
+popular: true
 ---
 
-<Placeholder />
+Cài Softcard gồm ba phần: điền tệp `.env`, build và chạy ứng dụng, rồi làm theo trình cài đặt trên trình duyệt. Bạn không cần chạy migration hay nạp dữ liệu bằng tay, trình cài đặt làm hết.
 
-## Trước khi cài đặt
+Trước khi bắt đầu, chuẩn bị đủ [Yêu cầu hệ thống](/defeat-softcard/system-requirements), nhất là database PostgreSQL 18 trống với locale UTF-8.
 
-Chuẩn bị đủ những mục trong [Yêu cầu hệ thống](/defeat-softcard/system-requirements).
+## 1. Điền tệp .env
 
-## Các bước cài đặt
+Chép `.env.example` thành `.env` trong thư mục ứng dụng, rồi điền:
 
-1. Chuẩn bị máy chủ: sẽ được bổ sung.
-2. Cài đặt ứng dụng và cơ sở dữ liệu: sẽ được bổ sung.
-3. Cấu hình tên miền, Cloudflare và nginx: sẽ được bổ sung.
-4. Cấu hình email và cổng thanh toán: sẽ được bổ sung.
+| Biến | Bắt buộc | Ý nghĩa |
+| --- | --- | --- |
+| `DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL` | Có | Địa chỉ database, dạng `postgres://user:mật-khẩu@localhost:5432/defeat_softcard`. |
+| `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` | Có | Khoá ký phiên đăng nhập, ít nhất 32 ký tự. Tạo bằng `openssl rand -base64 48`. |
+| `DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL` | Có | Địa chỉ website, ví dụ `https://tenmien.com`. |
+| `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` | Nên đặt | Đường vào trang quản trị, mặc định `/administrator`. Nên đổi thành đường khó đoán, ví dụ `/quan-tri-bi-mat`. |
+| `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL` | Không | Địa chỉ Valkey, ví dụ `valkey://:mat-khau@127.0.0.1:6379`. Không dùng thì xoá dòng này. |
+| `DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME` | Không | Tên miền riêng cho trang tài liệu API, ví dụ `docs.tenmien.com`. |
 
-## Kiểm tra sau cài đặt
+<Callout type="warn" title="Đường quản trị được nung lúc build">
+`DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` được ghi vào bản build. Đổi giá trị này thì phải chạy lại `npm run build`. Đường chỉ gồm chữ, số, `-` và `_`, bắt đầu bằng `/`, không được trùng `/_next`, `/api`, `/ingest`.
+</Callout>
 
-Nội dung sẽ được bổ sung.
+<Callout type="warn" title="Đổi khoá ký phiên">
+Đổi `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` sau khi đã chạy thì mọi phiên đăng nhập hết hạn, và khoá cron đã lưu không giải mã được nữa. Khi đó phải tạo khoá cron mới, xem [Cài cron](/defeat-softcard/cron-setup).
+</Callout>
+
+Trang cài đặt chỉ kiểm tra `.env`, không ghi vào tệp này. Sửa `.env` xong phải khởi động lại ứng dụng.
+
+## 2. Build và chạy
+
+Trong thư mục ứng dụng:
+
+```bash
+npm ci && npm run build && npm start
+```
+
+`npm start` chạy ứng dụng ở `localhost:3000`. Đừng đổi sang `127.0.0.1`, lý do ở [nginx và aaPanel](/defeat-softcard/nginx-aapanel).
+
+<Callout type="error" title="Không dùng npm run dev">
+Luôn cài và chạy bằng bản production (`npm run build && npm start`). Chế độ `npm run dev` in dữ liệu gửi lên ra console, gồm cả token cài đặt và mật khẩu Super Admin.
+</Callout>
+
+Khi chưa cài, console in khung như sau:
+
+```
+  DEFEAT SOFTCARD CHƯA ĐƯỢC CÀI ĐẶT
+  Mở trang cài đặt: https://<tên miền>/installation
+  Token cài đặt:    XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX
+```
+
+## 3. Lấy token cài đặt
+
+Token in ở log lúc khởi động. Nếu chạy bằng PM2 hoặc systemd mà không xem được log, chạy trong thư mục ứng dụng:
+
+```bash
+npm run installation:token
+```
+
+- Lệnh in token mới. Token cũ và phiên cài đặt đang mở mất hiệu lực ngay.
+- Token dùng được 24 giờ. Khởi động lại trong 24 giờ đó vẫn giữ token cũ.
+- Nhập sai quá nhiều lần thì phải chờ 15 phút mới thử lại được.
+
+## 4. Làm 6 bước ở /installation
+
+Mở `https://<tên miền>/installation` và nhập token. Khi chưa cài, mọi trang khác tự chuyển về đây, API trả lỗi 503 và cron không chạy.
+
+1. **Giới thiệu**: tóm tắt các bước.
+2. **Kiểm tra môi trường**: kiểm Node.js, `.env`, đường dẫn quản trị, kết nối database, phiên bản PostgreSQL, locale, quyền user database, `max_connections`, Valkey, thư mục `storage`, bản build. Mục báo lỗi phải sửa xong mới đi tiếp được.
+3. **Cơ sở dữ liệu**: chạy migration và nạp dữ liệu khởi tạo bắt buộc. Có tuỳ chọn **Nạp thêm dữ liệu mẫu (demo)** gồm bảng phí, sản phẩm thẻ, banner, trang mẫu. Chỉ chọn khi muốn dùng thử.
+4. **Tài khoản quản trị**: tạo tài khoản Super Admin (họ tên, tên đăng nhập, email, mật khẩu đủ mạnh).
+5. **Cài đặt cấu hình**: tên website, thương hiệu / công ty, email và hotline hỗ trợ, ngôn ngữ mặc định, múi giờ. Phần còn lại chỉnh sau trong trang quản trị.
+6. **Hoàn tất**: bấm **Hoàn tất cài đặt**.
+
+Nếu user database không có quyền `CREATEROLE`, bước Cơ sở dữ liệu hiện đoạn SQL để người quản trị database chạy. Chạy xong, bấm chạy lại migration là đủ.
+
+## 5. Sau khi hoàn tất
+
+- Trang `/installation` trả 404 vĩnh viễn, tệp token bị xoá.
+- Ứng dụng ghi tệp đánh dấu `storage/.installed`.
+- Đăng nhập quản trị tại `/authentication/sign-in`.
+
+Tệp `storage/.installed` giúp ứng dụng biết mình đã cài khi database tạm thời không kết nối được: lúc đó ứng dụng báo lỗi database bình thường, không quay về trang cài đặt. Giữ thư mục `storage/` khi chuyển máy hay cập nhật.
+
+<Callout type="error" title="Không chạy db:seed trên máy thật">
+Lệnh `npm run db:seed` chỉ dành cho máy phát triển. Nó xoá sạch dữ liệu rồi nạp lại dữ liệu thử. Trên môi trường production lệnh này tự dừng, nhưng đừng thử.
+</Callout>
+
+## Cập nhật bản mới
+
+Khi nhận bản cập nhật: build lại, chạy `npm run db:migrate`, rồi khởi động lại ứng dụng. Nếu bản mới có thêm tác vụ tự động, vào **Hệ thống › Tự động hoá** để bật nó, xem [Tác vụ tự động](/defeat-softcard/automation).
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="nginx và aaPanel" href="/defeat-softcard/nginx-aapanel" />
+  <Card title="Cấu hình Cloudflare" href="/defeat-softcard/cloudflare-setup" />
+  <Card title="Cài cron" href="/defeat-softcard/cron-setup" />
+  <Card title="Bắt đầu với Softcard" href="/defeat-softcard/getting-started" />
+</Cards>

@@ -1,0 +1,70 @@
+---
+title: Captcha chống bot
+description: Bật Cloudflare Turnstile, Google reCAPTCHA v3 hoặc hCaptcha cho trang đăng nhập, đăng ký và quên mật khẩu.
+---
+
+Captcha chặn bot dò mật khẩu và tạo tài khoản hàng loạt. Website hỗ trợ ba loại: Cloudflare Turnstile, Google reCAPTCHA v3 và hCaptcha. Captcha chạy ở trang **đăng nhập**, **đăng ký** và **quên mật khẩu**.
+
+Vào **Hệ thống › Cài đặt chung**, tab **Kết nối**, khối **Captcha** (`/administrator/settings?tab=connection`).
+
+<Shot name="softcard-settings-captcha" caption="Cài đặt chung › Kết nối › Captcha" />
+
+## Chọn loại captcha
+
+| Loại | Khách thấy gì | Lấy khoá ở đâu |
+| --- | --- | --- |
+| Cloudflare Turnstile | Ô kiểm tra nhỏ, thường tự qua | Cloudflare › Turnstile › Add site |
+| Google reCAPTCHA v3 | Không có ô, chạy ngầm và chấm điểm | google.com/recaptcha/admin, chọn loại v3 |
+| hCaptcha | Ô kiểm tra, đôi khi yêu cầu chọn ảnh | dashboard.hcaptcha.com › Sites |
+
+Nếu website đã dùng Cloudflare, Turnstile là lựa chọn đơn giản nhất.
+
+## Các bước bật
+
+1. Lấy **Site Key** và **Secret Key** của loại captcha muốn dùng (hướng dẫn bên dưới).
+2. Ở **Loại captcha đang dùng**, chọn loại đó.
+3. Dán **Site Key** và **Secret Key** vào hai ô hiện ra.
+4. Bấm **Lưu thay đổi**.
+5. Mở trang đăng nhập ở cửa sổ ẩn danh, thử đăng nhập để chắc captcha hoạt động.
+
+Đã chọn một loại captcha thì phải nhập đủ cả hai khoá, nếu không sẽ không lưu được.
+
+## Lấy khoá Cloudflare Turnstile
+
+1. Đăng nhập Cloudflare, mở **Turnstile**, bấm **Add site**.
+2. Đặt tên, thêm tên miền website (cả tên miền web con nếu có).
+3. Tạo xong, sao chép **Site Key** và **Secret Key**.
+
+<Shot name="softcard-turnstile-keys" caption="Cloudflare › Turnstile: Site Key và Secret Key" />
+
+## Lấy khoá Google reCAPTCHA v3
+
+1. Mở google.com/recaptcha/admin, tạo site mới.
+2. Chọn loại **reCAPTCHA v3**. Khoá v2 không dùng được.
+3. Thêm tên miền website, gửi đi rồi sao chép **Site Key** và **Secret Key**.
+
+<Shot name="softcard-recaptcha-keys" caption="Google reCAPTCHA admin: tạo khoá v3" />
+
+reCAPTCHA v3 không hiện ô cho khách bấm. Hệ thống chỉ cho qua khi Google chấm điểm từ 0.5 trở lên.
+
+## Lấy khoá hCaptcha
+
+1. Đăng nhập dashboard.hcaptcha.com, mở **Sites**, thêm site mới với tên miền website.
+2. Sao chép **Site Key** của site.
+3. **Secret Key** nằm ở mục **Settings** của tài khoản.
+
+<Shot name="softcard-hcaptcha-keys" caption="hCaptcha dashboard: Site Key và Secret Key" />
+
+## Bảo mật khoá
+
+- **Site Key** là khoá công khai, được gửi xuống trình duyệt.
+- **Secret Key** được mã hoá khi lưu và không bao giờ gửi xuống trình duyệt. Ô chỉ hiện 4 ký tự cuối. Để trống ô khi lưu là giữ khoá cũ.
+- Đổi sang loại captcha khác thì khoá của các loại cũ vẫn được giữ. Bạn chuyển qua lại mà không phải nhập lại.
+
+## Tắt captcha
+
+Chọn **Tắt captcha** rồi lưu. Nên tắt tạm nếu khách báo không đăng nhập được do captcha, rồi kiểm tra lại tên miền đã khai ở trang của nhà cung cấp.
+
+<Callout type="warn" title="Khoá sai tên miền">
+Nếu tên miền website chưa được thêm vào trang quản lý captcha, khách sẽ bị báo "Xác thực captcha thất bại" và không đăng nhập được. Khi thêm tên miền mới hoặc website con, nhớ thêm tên miền đó ở nhà cung cấp captcha.
+</Callout>

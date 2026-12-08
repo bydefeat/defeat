@@ -1,0 +1,79 @@
+---
+title: Bot xác thực số điện thoại
+description: Cho khách xác minh số điện thoại qua bot Telegram, tự chuyển nhóm sau khi xác thực.
+---
+
+Khách xác minh số điện thoại bằng cách nhắn cho bot Telegram của website và bấm chia sẻ số. Số Telegram trùng với số trên hồ sơ thì tài khoản được xác minh. Nếu bạn đã chọn nhóm, khách được chuyển sang nhóm đó (ví dụ nhóm phí tốt hơn).
+
+Bot này **khác** [bot Telegram quản trị](/defeat-softcard/telegram-bot). Nên tạo một bot riêng cho việc xác thực.
+
+Vào **Hệ thống › Cài đặt chung**, tab **Kết nối**, khối **Bot xác thực số điện thoại** (`/administrator/settings?tab=connection`).
+
+<Shot name="softcard-settings-telegram-verify" caption="Cài đặt chung › Kết nối › Bot xác thực số điện thoại" />
+
+## Yêu cầu
+
+- Website chạy **HTTPS** trên tên miền thật, truy cập được từ Internet. Telegram chỉ nhận webhook `https://`.
+- Một bot Telegram riêng, tạo bằng @BotFather (cách tạo giống [bot quản trị](/defeat-softcard/telegram-bot#bước-1-tạo-bot-và-lấy-token)).
+
+## Các ô cần nhập
+
+| Ô | Nhập gì |
+| --- | --- |
+| Token bot xác thực số điện thoại | Token do @BotFather cấp, dạng `123456789:AAE...` |
+| Tên bot xác thực | Tên người dùng của bot, **kết thúc bằng `bot`**, 5–32 ký tự chữ, số, dấu `_`. Không cần gõ `@`. Trang của khách mở `t.me/<tên bot>`. |
+| Tiền tố lệnh | Chỉ chữ và số, không dấu, không khoảng trắng. Mặc định `DEFEAT`. Lệnh khách gửi sẽ là `NS <TIỀN TỐ> XT`, ví dụ `NS DEFEAT XT`. |
+| Webhook Secret | Chuỗi bí mật chỉ gồm chữ, số, `-` và `_`. Bấm **Tạo ngẫu nhiên** để tạo. Để trống thì hệ thống tự tạo khi đăng ký webhook. |
+
+Token và Webhook Secret được mã hoá khi lưu, chỉ hiện 4 ký tự cuối.
+
+## Các bước bật
+
+1. Nhập token, tên bot, tiền tố lệnh và (nếu muốn) Webhook Secret.
+2. Bật **Bật xác thực số điện thoại qua Telegram**.
+3. Bấm **Lưu thay đổi**. Khi bật, bắt buộc phải có token và tên bot.
+4. Ở khung **Webhook của bot xác thực**, kiểm tra địa chỉ hiện ra có dạng:
+
+   ```
+   https://tenmien-cua-ban/ingest/v1/public/telegram/verify-phone
+   ```
+
+5. Bấm **Đăng ký webhook**, xác nhận. Hệ thống báo thành công là xong.
+6. Muốn khách xác thực xong được chuyển nhóm, vào tab **Người dùng**, chọn **Nhóm sau khi xác thực số điện thoại** (xem [Cài đặt người dùng](/defeat-softcard/user-settings#nhóm-thành-viên)).
+
+<Callout type="warn" title="Đổi secret hoặc đổi bot thì đăng ký lại">
+Mỗi lần đổi **Webhook Secret**, đổi token bot hoặc đổi tên miền, phải bấm **Đăng ký webhook** lại. Nếu không, Telegram vẫn gửi secret cũ và website sẽ từ chối mọi tin nhắn của khách.
+</Callout>
+
+Lỗi hay gặp khi đăng ký webhook:
+
+- **Telegram chỉ nhận webhook HTTPS…**: website đang chạy `http://`. Cài SSL, mở trang quản trị bằng `https://` rồi thử lại.
+- **Nhập và lưu token bot xác thực…**: chưa lưu token.
+- **Đăng ký webhook thất bại: …**: Telegram từ chối, thường do token sai hoặc tên miền chưa truy cập được từ Internet.
+
+## Khách xác thực thế nào
+
+1. Khách khai báo số điện thoại trong hồ sơ, rồi mở trang xác thực số điện thoại trong tài khoản (`/application/verify/phone`).
+2. Trang hiện tên bot, nút mở bot và lệnh cần gửi, ví dụ `NS DEFEAT XT`.
+3. Khách nhắn riêng cho bot đúng lệnh đó. Bot trả lời kèm nút **📱 Chia sẻ số điện thoại**.
+4. Khách bấm nút trong vòng 15 phút. Telegram gửi số điện thoại của chính tài khoản Telegram đó.
+5. Số trùng với đúng một tài khoản trên website thì bot báo **Xác thực thành công!**, tài khoản được đánh dấu đã xác minh và chuyển nhóm nếu có cài.
+
+Nếu khách gửi tin khác, bot trả lại danh sách lệnh dùng được.
+
+## Khi khách báo không xác thực được
+
+| Bot trả lời | Nguyên nhân | Cách xử lý |
+| --- | --- | --- |
+| Vui lòng nhắn riêng cho bot để tiếp tục. | Khách gửi lệnh trong nhóm | Nhắn riêng cho bot. |
+| Bạn phải gửi chính số điện thoại Telegram của mình. | Khách chia sẻ danh bạ người khác | Bấm đúng nút chia sẻ số của bot. |
+| Phiên yêu cầu đã hết hạn. Hãy gửi lại lệnh. | Quá 15 phút từ lúc gửi lệnh | Gửi lại lệnh. |
+| Số điện thoại chưa được khai báo hoặc đang trùng nhiều tài khoản trên website. | Số trên hồ sơ khác số Telegram, hoặc nhiều tài khoản cùng số | Khách sửa số trong hồ sơ cho đúng số Telegram. Trùng nhiều tài khoản thì quản trị viên kiểm tra và sửa. |
+| Bot không trả lời gì | Chưa đăng ký webhook, secret lệch, hoặc tính năng đang tắt | Kiểm tra công tắc, bấm **Đăng ký webhook** lại. |
+
+Khi tính năng đang tắt, trang xác thực của khách báo tạm tắt và bot không trả lời.
+
+<Cards>
+  <Card title="Cài đặt người dùng" href="/defeat-softcard/user-settings" />
+  <Card title="Nhóm thành viên" href="/defeat-softcard/member-groups" />
+</Cards>

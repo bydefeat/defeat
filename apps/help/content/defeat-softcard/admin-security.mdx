@@ -1,19 +1,110 @@
 ---
 title: Bảo mật trang quản trị
-description: Xác thực 2 bước, phân quyền, tường lửa IP và nhật ký đăng nhập.
-order: 23
+description: Bật 2FA cho quản trị viên, giới hạn IP vào trang quản trị, chặn IP dò mật khẩu và khoá đăng nhập sai.
 ---
 
-<Placeholder />
+Trang quản trị giữ tiền và dữ liệu khách, nên cần nhiều lớp bảo vệ hơn một mật khẩu. Bài này đi qua từng lớp theo thứ tự nên làm: 2FA, đường dẫn quản trị riêng, giới hạn IP và tự chặn IP.
 
-## Xác thực 2 bước
+## Xác thực 2 bước (2FA) cho quản trị viên
 
-OTP email, Google Authenticator hoặc mật khẩu cấp 2 cho thao tác quan trọng.
+Khi tài khoản quản trị chưa bật 2FA, **Bảng quản trị** hiện cảnh báo vàng kèm nút **Bật 2FA**.
 
-## Phân quyền
+<Shot name="softcard-dashboard-2fa-warning" caption="Bảng quản trị nhắc bật 2FA" />
 
-Phân quyền theo vai trò (RBAC) cho quản trị viên. Chi tiết sẽ được bổ sung.
+Cách bật:
 
-## Tường lửa IP
+1. Cài một ứng dụng xác thực trên điện thoại: Google Authenticator, Microsoft Authenticator hoặc Authy.
+2. Bấm **Bật 2FA** trên cảnh báo, hoặc vào **Tài khoản & bảo mật** (menu tài khoản), bấm **Bật xác thực 2 bước**.
+3. Nhập mật khẩu đăng nhập hiện tại.
+4. Mở ứng dụng xác thực, thêm tài khoản rồi quét mã QR. Không quét được thì nhập khoá thiết lập.
+5. Nhập mã 6 số để xác nhận.
+6. Lưu 10 mã dự phòng ở nơi an toàn. Mã chỉ hiện một lần. Mất điện thoại thì dùng một mã để đăng nhập, mỗi mã dùng được một lần.
 
-Danh sách IP trắng/đen có thời hạn; đường dẫn quản trị bí mật. Chi tiết sẽ được bổ sung.
+Sau khi bật:
+
+- Mỗi lần đăng nhập cần mã trong ứng dụng sau mật khẩu. Quản trị viên phải nhập lại mã sau mỗi 8 giờ.
+- Cộng / trừ tiền ví thành viên cần mã Google Authenticator của người thao tác.
+- Nhập sai mã 2FA quá nhiều lần thì xác thực 2 bước tạm khoá 15 phút.
+- Kết nối [AI Agent](/defeat-softcard/ai-agent-mcp) yêu cầu chủ kết nối đã bật 2FA.
+
+Nhân viên mất điện thoại: Super Admin (hoặc người có quyền cao hơn) vào **Quản trị & bảo mật › Quản trị viên**, menu **…** của tài khoản đó, chọn **Gỡ xác thực 2 bước**. Tài khoản đăng nhập lại bằng mật khẩu rồi bật 2FA lại. Lọc **Chưa bật 2FA** ở trang này để xem ai còn thiếu.
+
+## Đường dẫn quản trị riêng
+
+Trang quản trị mặc định ở `/administrator`. Đổi bằng biến `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` trong `.env`. Giá trị này được nạp lúc build, đổi xong phải build lại. Thành viên thường mở đường dẫn quản trị chỉ thấy trang 404.
+
+## Khoá đăng nhập khi sai mật khẩu
+
+Hệ thống tự khoá, không cần cấu hình:
+
+- Sai mật khẩu 5 lần trong 15 phút từ cùng một IP thì tài khoản bị tạm khoá 15 phút với IP đó. Hết hạn tự mở.
+- Lần đăng nhập trong lúc bị khoá ghi sự kiện "Đăng nhập khi đang bị tạm khoá".
+- Phiên đăng nhập kéo dài 12 giờ, hoặc 30 ngày nếu chọn ghi nhớ đăng nhập.
+
+Mọi lượt sai, bị khoá đều hiện ở **Quản trị & bảo mật › Nhật ký đăng nhập**, tab **Thất bại** và **Bị chặn, bị khoá**. Xem [Vai trò, quyền và quản trị viên](/defeat-softcard/roles-permissions).
+
+## IP được phép: chỉ cho IP tin cậy vào trang quản trị
+
+Vào **Quản trị & bảo mật › IP được phép**.
+
+<Shot name="softcard-ip-whitelist" caption="Quản trị & bảo mật › IP được phép" />
+
+1. Bấm **Thêm IP của tôi** để thêm IP bạn đang dùng. Thêm các IP khác bằng **Thêm IP**: nhập IP hoặc dải IP (ví dụ `203.113.10.25` hoặc `14.161.0.0/16`), mỗi dòng một mục, tối đa 500 mục mỗi lần. Đặt **Thời hạn** nếu cần (1 giờ, 1 ngày, 7 ngày, 30 ngày, đến ngày giờ chọn hoặc vô thời hạn).
+2. Bật công tắc **Giới hạn IP vào trang quản trị**.
+
+Khi bật, IP ngoài danh sách thấy trang 404 ở đường dẫn quản trị, kể cả khi đã đăng nhập. IP trong danh sách này cũng không bao giờ bị chặn bởi danh sách IP bị chặn.
+
+Các chốt chống tự khoá:
+
+- Không bật được giới hạn nếu IP bạn đang dùng chưa có trong danh sách đang áp dụng.
+- Khi đang giới hạn, không xoá, tắt hay sửa được mục nếu sau đó IP của bạn không còn được vào.
+- Không xoá hay tắt được IP cho phép cuối cùng. Phải tắt giới hạn trước.
+- Danh sách trống hoặc mọi mục đã hết hạn thì không giới hạn, để không ai bị khoá.
+
+<Callout type="error" title="Tự khoá mình vì IP đổi">
+IP văn phòng hoặc nhà mạng đổi thì bạn có thể mất quyền vào trang quản trị. Người quản trị máy chủ chạy lệnh SQL sau trên database rồi chờ tối đa 15 giây (hoặc khởi động lại ứng dụng):
+
+```sql
+UPDATE firewall_settings SET admin_allowlist_enabled = false;
+```
+</Callout>
+
+## IP bị chặn và tự động chặn
+
+Vào **Quản trị & bảo mật › IP bị chặn**. IP bị chặn nhận trang 403 cho mọi trang của web và không gọi được API đăng nhập.
+
+<Shot name="softcard-ip-blacklist" caption="Quản trị & bảo mật › IP bị chặn" />
+
+**Chặn tay:** bấm **Chặn IP**, nhập IP hoặc dải IP, lý do và thời hạn. Từ **Nhật ký đăng nhập** có nút chặn nhanh một IP. Không chặn được IP bạn đang dùng.
+
+**Tự động chặn IP đăng nhập sai nhiều lần:** đếm lần đăng nhập sai mật khẩu, đăng nhập khi tài khoản đang tạm khoá và nhập sai mã 2FA từ cùng một IP (IPv6 tính theo dải /64). Đủ số lần trong khoảng thời gian thì IP bị chặn toàn trang web.
+
+| Trường | Mặc định | Cho phép |
+| --- | --- | --- |
+| **Bật tự động chặn** | Tắt | |
+| **Số lần sai** | 10 lần | 3–100 |
+| **Trong vòng** | 15 phút | 1–1440 phút |
+| **Chặn trong** | 1 ngày | 1 giờ, 6 giờ, 1 ngày, 7 ngày, 30 ngày |
+
+Bật công tắc, chỉnh số liệu rồi bấm **Lưu**. IP cho phép và IP nội bộ của máy chủ (127.0.0.1, ::1) không bao giờ bị tự chặn. Mục tự chặn có nguồn **Tự động chặn**, lọc được ở ô **Mọi nguồn**.
+
+Gỡ chặn: tắt hoặc xoá mục trong danh sách. Bị chặn nhầm cả trang web mà không vào được để gỡ, người quản trị máy chủ chạy:
+
+```sql
+UPDATE firewall_rules SET is_enabled = false WHERE network >>= '<ip>'::inet AND type = 'block';
+```
+
+## Mọi thứ phụ thuộc IP thật của khách
+
+2FA hoạt động độc lập, nhưng giới hạn IP, chặn IP, khoá đăng nhập theo IP và IP trong nhật ký đều dựa vào IP khách đúng. Chạy sau Cloudflare mà nginx cấu hình sai thì mọi khách bị coi là cùng một IP: chặn nhầm hàng loạt, hoặc bật **Giới hạn IP vào trang quản trị** thì tự khoá mình. Hệ thống từ chối bật giới hạn khi không xác định được IP của bạn.
+
+Kiểm tra trước khi bật: ô **IP của bạn** ở trang **IP được phép** phải là IP thật của bạn, không phải IP Cloudflare hay `127.0.0.1`. Nếu sai, làm theo [Sai IP khách khi chạy sau Cloudflare](/defeat-softcard/cloudflare-client-ip).
+
+## Bảo mật giao dịch của khách
+
+Phía khách có mã OTP qua email, Google Authenticator và mật khẩu cấp 2 để xác nhận giao dịch. Bật, tắt và bắt buộc ở **Hệ thống › Cài đặt chung**, tab **Người dùng**. Xem [Cài đặt người dùng](/defeat-softcard/user-settings).
+
+<Cards>
+  <Card title="Vai trò, quyền và quản trị viên" href="/defeat-softcard/roles-permissions" />
+  <Card title="Sai IP khách khi chạy sau Cloudflare" href="/defeat-softcard/cloudflare-client-ip" />
+</Cards>
