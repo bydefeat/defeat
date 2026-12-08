@@ -33,6 +33,10 @@ export async function loader({ params }: Route.LoaderArgs) {
     title: page.data.title,
     description: page.data.description,
     overview,
+    products: source
+      .getPages()
+      .filter((p) => p.slugs.length === 1 && p.data.kind === "product")
+      .map((p) => p.url),
     pageTree: await source.serializePageTree(source.getPageTree()),
   };
 }
@@ -101,9 +105,9 @@ function Content({ path, overview }: { path: string; overview: OverviewGroup[] }
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
-  const { pageTree, path, overview } = useFumadocsLoader(loaderData);
+  const { pageTree, path, overview, products } = useFumadocsLoader(loaderData);
   return (
-    <DocsLayout {...baseOptions()} tree={pageTree}>
+    <DocsLayout {...baseOptions()} tree={pageTree} tabs={{ transform: (tab) => (products.includes(tab.url) ? tab : null) }}>
       <Content path={path} overview={overview} />
     </DocsLayout>
   );

@@ -113,6 +113,7 @@ export function useMDXComponents(components?: MDXComponents) {
     Faq,
     FaqItem,
     Shot,
+    Tech,
     ...components,
   } satisfies MDXComponents;
 }
