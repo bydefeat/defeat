@@ -25,10 +25,20 @@ export function Feedback({ path }: { path: string }) {
         <p className="pe-2 text-sm font-medium">Bài viết có hữu ích không?</p>
         {(
           [
-            ["good", ThumbsUp, "Có"],
-            ["bad", ThumbsDown, "Không"],
+            [
+              "good",
+              ThumbsUp,
+              "Có",
+              "aria-pressed:border-green-500/40 aria-pressed:bg-green-500/10 aria-pressed:text-green-600 dark:aria-pressed:text-green-400",
+            ],
+            [
+              "bad",
+              ThumbsDown,
+              "Không",
+              "aria-pressed:border-red-500/40 aria-pressed:bg-red-500/10 aria-pressed:text-red-600 dark:aria-pressed:text-red-400",
+            ],
           ] as const
-        ).map(([value, Icon, label]) => (
+        ).map(([value, Icon, label, tone]) => (
           <Button
             key={value}
             variant="outline"
@@ -36,7 +46,7 @@ export function Feedback({ path }: { path: string }) {
             disabled={opinion !== null}
             aria-pressed={opinion === value}
             onClick={() => choose(value)}
-            className="rounded-full aria-pressed:bg-fd-accent aria-pressed:text-fd-accent-foreground disabled:opacity-100"
+            className={`rounded-full disabled:opacity-100 ${tone}`}
           >
             <Icon className="size-4" />
             {label}
