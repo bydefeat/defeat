@@ -41,55 +41,106 @@ Quyền yêu cầu được gắn cố định trong mã nguồn, không sửa t
 
 ## <Tech icon="google">Google</Tech>
 
-1. Mở Google Cloud Console, chọn hoặc tạo một project.
-2. Nếu được hỏi, cấu hình màn hình đồng ý OAuth (OAuth consent screen): tên ứng dụng, email hỗ trợ, tên miền website.
-3. Vào **Credentials › Create credentials › OAuth client ID**, chọn loại **Web application**.
-4. Ở **Authorized redirect URIs**, dán Callback URL của Google.
-5. Bấm Create, sao chép **Client ID** và **Client secret**.
+Mở [console.cloud.google.com](https://console.cloud.google.com) bằng tài khoản Google của bạn.
 
-<Shot name="softcard-oauth-google" caption="Google Cloud Console: tạo OAuth client ID loại Web application" />
+1. Ở thanh trên cùng, bấm ô chọn project › **New project**, đặt tên (ví dụ tên website) rồi **Create**. Đã có project thì chọn project đó.
+2. Mở [Google Auth Platform › Branding](https://console.cloud.google.com/auth/branding) (tên cũ: **OAuth consent screen**). Lần đầu sẽ có nút **Get started**:
+   - **App name**: tên website. **User support email**: email của bạn.
+   - **Audience**: chọn **External** để mọi tài khoản Google đều đăng nhập được.
+   - **Contact information**: email nhận thông báo từ Google. Đồng ý điều khoản rồi **Create**.
+3. Ở **Branding**, thêm tên miền website vào **Authorized domains** (ví dụ `tenweb.vn`), điền link trang chủ, chính sách, điều khoản nếu có.
+4. Mở [Clients](https://console.cloud.google.com/auth/clients) › **Create client** (hoặc [Credentials](https://console.cloud.google.com/apis/credentials) › **Create credentials › OAuth client ID**).
+5. **Application type**: chọn **Web application**. **Name**: tên tuỳ ý.
+6. **Authorized JavaScript origins**: thêm `https://tenweb.vn`.
+7. **Authorized redirect URIs**: bấm **Add URI**, dán Callback URL của Google lấy ở trang quản trị.
+8. Bấm **Create**. Hộp thoại hiện **Client ID** và **Client secret**. Sao chép cả hai, hoặc bấm **Download JSON** để lưu lại.
+9. Vào [Audience](https://console.cloud.google.com/auth/audience), bấm **Publish app** để chuyển từ **Testing** sang **In production**. Ở chế độ Testing, chỉ email nằm trong danh sách **Test users** mới đăng nhập được.
+
+<Shot name="softcard-oauth-google" caption="Google Cloud Console: tạo OAuth client loại Web application" />
+
+Các quyền website dùng (`openid`, `email`, `profile`) là quyền cơ bản, Google không yêu cầu xét duyệt ứng dụng.
 
 ## <Tech icon="github">GitHub</Tech>
 
-1. Mở GitHub › Settings › Developer settings › OAuth Apps, bấm **New OAuth App**.
-2. Nhập tên, **Homepage URL** là địa chỉ website, **Authorization callback URL** là Callback URL của GitHub.
-3. Tạo xong, sao chép **Client ID**, bấm **Generate a new client secret** rồi sao chép secret.
+1. Mở [github.com/settings/developers](https://github.com/settings/developers), tab **OAuth Apps**, bấm **New OAuth App**. Muốn ứng dụng thuộc tổ chức thì vào trang Settings của tổ chức › **Developer settings › OAuth Apps**.
+2. Điền:
+   - **Application name**: tên website, khách sẽ thấy khi đồng ý.
+   - **Homepage URL**: `https://tenweb.vn`.
+   - **Authorization callback URL**: dán Callback URL của GitHub.
+   - Không tích **Enable Device Flow**.
+3. Bấm **Register application**.
+4. Sao chép **Client ID**.
+5. Bấm **Generate a new client secret**, xác nhận mật khẩu GitHub nếu được hỏi, rồi sao chép secret ngay. GitHub chỉ hiện secret một lần.
+6. Tuỳ chọn: tải logo website lên mục **Application logo** cho khách dễ nhận ra.
 
-<Shot name="softcard-oauth-github" caption="GitHub: tạo OAuth App" />
+<Shot name="softcard-oauth-github" caption="GitHub: Register a new OAuth application" />
+
+Email riêng tư trên GitHub vẫn đọc được nhờ quyền `user:email`.
 
 ## <Tech icon="gitlab">GitLab</Tech>
 
-1. Mở GitLab › Preferences › Applications, thêm ứng dụng mới.
-2. Dán Callback URL vào **Redirect URI**, tích scope **read_user**.
-3. Lưu, sao chép **Application ID** (Client ID) và **Secret**.
+1. Mở [gitlab.com/-/user_settings/applications](https://gitlab.com/-/user_settings/applications) (avatar › **Edit profile › Applications**), bấm **Add new application**.
+2. Điền:
+   - **Name**: tên website.
+   - **Redirect URI**: dán Callback URL của GitLab.
+   - Giữ tích **Confidential**.
+   - **Scopes**: chỉ tích **read_user**.
+3. Bấm **Save application**.
+4. Sao chép **Application ID** (là Client ID) và **Secret** (bấm biểu tượng sao chép). Secret chỉ hiện đầy đủ ngay sau khi tạo.
 
 <Shot name="softcard-oauth-gitlab" caption="GitLab: tạo Application với scope read_user" />
 
+Website kết nối với gitlab.com. Ứng dụng tạo trên máy chủ GitLab tự dựng không dùng được.
+
 ## <Tech icon="discord">Discord</Tech>
 
-1. Mở Discord Developer Portal, bấm **New Application**.
-2. Vào mục **OAuth2**, thêm Callback URL vào **Redirects**, lưu.
-3. Sao chép **Client ID**, bấm **Reset Secret** để lấy **Client Secret**.
+1. Mở [discord.com/developers/applications](https://discord.com/developers/applications), bấm **New Application**, đặt tên website, đồng ý điều khoản rồi **Create**.
+2. Mở mục **OAuth2** ở menu trái.
+3. Ở **Redirects**, bấm **Add Redirect**, dán Callback URL của Discord, bấm **Save Changes**.
+4. Sao chép **Client ID**.
+5. Ở **Client Secret**, bấm **Reset Secret**, xác nhận, rồi sao chép secret mới. Discord chỉ hiện secret một lần.
+6. Tuỳ chọn: ở mục **General Information**, tải ảnh **App Icon** cho khách dễ nhận ra.
 
-<Shot name="softcard-oauth-discord" caption="Discord Developer Portal › OAuth2" />
+<Shot name="softcard-oauth-discord" caption="Discord Developer Portal › OAuth2 › Redirects" />
+
+Không cần tạo bot hay bật Public Bot. Chỉ cần OAuth2.
 
 ## <Tech icon="facebook">Facebook</Tech>
 
-1. Mở Meta for Developers, tạo ứng dụng mới và thêm sản phẩm **Facebook Login**.
-2. Trong cài đặt Facebook Login, dán Callback URL vào **Valid OAuth Redirect URIs**.
-3. Vào **App settings › Basic**, sao chép **App ID** (Client ID) và **App secret** (Client Secret).
-4. Chuyển ứng dụng sang chế độ hoạt động (Live) để khách ngoài đăng nhập được.
+1. Mở [developers.facebook.com/apps](https://developers.facebook.com/apps), bấm **Create App**. Lần đầu dùng, Meta yêu cầu đăng ký tài khoản nhà phát triển.
+2. Đặt tên ứng dụng, nhập email liên hệ.
+3. Ở bước chọn trường hợp sử dụng, chọn **Authenticate and request data from users with Facebook Login**, rồi tạo ứng dụng.
+4. Vào **Use cases › Authentication and account creation › Customize**:
+   - Ở **Permissions**, bấm **Add** cho quyền **email** (quyền **public_profile** có sẵn).
+   - Mở **Settings** của Facebook Login, dán Callback URL vào **Valid OAuth Redirect URIs**, bấm **Save changes**.
+5. Vào **App settings › Basic**:
+   - Sao chép **App ID** (là Client ID).
+   - Bấm **Show** ở **App secret**, nhập mật khẩu Facebook rồi sao chép (là Client Secret).
+   - Điền **Privacy Policy URL**, **Terms of Service URL**, **App icon** và **Category**. Thiếu các mục này sẽ không chuyển được sang Live.
+6. Ở thanh trên cùng, chuyển **App Mode** từ **Development** sang **Live**. Ở chế độ Development, chỉ tài khoản có vai trò trong ứng dụng mới đăng nhập được.
 
 <Shot name="softcard-oauth-facebook" caption="Meta for Developers › Facebook Login › Valid OAuth Redirect URIs" />
 
+Quyền `email` và `public_profile` không cần gửi Meta xét duyệt (App Review).
+
 ## <Tech icon="microsoft">Microsoft</Tech>
 
-1. Mở Microsoft Entra › App registrations, bấm **New registration**.
-2. Chọn loại tài khoản được phép đăng nhập. Ở **Redirect URI** chọn nền tảng **Web**, dán Callback URL của Microsoft.
-3. Sao chép **Application (client) ID**.
-4. Vào **Certificates & secrets**, tạo **New client secret**, sao chép **Value** (không phải Secret ID).
+1. Mở [entra.microsoft.com](https://entra.microsoft.com) › **Identity › Applications › App registrations** ([mở thẳng](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)), bấm **New registration**. Tài khoản Microsoft cá nhân (Outlook, Hotmail) cũng vào được.
+2. Điền:
+   - **Name**: tên website.
+   - **Supported account types**: chọn **Accounts in any organizational directory and personal Microsoft accounts**. Website đăng nhập qua điểm chung `common` nên cần cả tài khoản cá nhân lẫn tổ chức.
+   - **Redirect URI**: chọn nền tảng **Web**, dán Callback URL của Microsoft.
+3. Bấm **Register**. Ở trang **Overview**, sao chép **Application (client) ID**.
+4. Mở **Certificates & secrets › Client secrets › New client secret**, đặt mô tả, chọn thời hạn (tối đa 24 tháng), bấm **Add**.
+5. Sao chép cột **Value** ngay (không phải **Secret ID**). Rời trang là không xem lại được.
+6. Mở **API permissions**, kiểm tra đã có **Microsoft Graph › User.Read**. Không cần bấm grant admin consent.
 
 <Shot name="softcard-oauth-microsoft" caption="Microsoft Entra › App registrations › New registration" />
+
+<Callout type="warn" title="Client secret của Microsoft có hạn">
+  Secret hết hạn thì khách không đăng nhập bằng Microsoft được nữa. Ghi lại ngày hết hạn, tạo secret mới trước hạn và nhập lại ở trang quản
+  trị.
+</Callout>
 
 Giao diện trang nhà cung cấp có thể thay đổi theo thời gian. Nếu không thấy đúng tên nút, tìm mục tạo ứng dụng OAuth và mục redirect URI.
 

@@ -77,7 +77,7 @@ function Tech({ icon, children }: { icon: string; children: ReactNode }) {
             <img src={`/tech/${i}-dark.svg`} alt="" width={18} height={18} className={`${TECH_IMG} hidden dark:inline-block`} />
           </span>
         ) : (
-          <img key={i} src={`/tech/${i}.svg`} alt="" width={18} height={18} className={TECH_IMG} />
+          <img key={i} src={`/tech/${i.includes(".") ? i : `${i}.svg`}`} alt="" width={18} height={18} className={TECH_IMG} />
         ),
       )}
       {children}

@@ -11,61 +11,106 @@ Vào **Hệ thống › Cài đặt chung**, tab **Kết nối**, khối **Captc
 
 ## Chọn loại captcha
 
-| Loại                                                | Khách thấy gì                        | Lấy khoá ở đâu                           |
-| --------------------------------------------------- | ------------------------------------ | ---------------------------------------- |
-| <Tech icon="cloudflare">Cloudflare Turnstile</Tech> | Ô kiểm tra nhỏ, thường tự qua        | Cloudflare › Turnstile › Add site        |
-| <Tech icon="recaptcha">Google reCAPTCHA v3</Tech>   | Không có ô, chạy ngầm và chấm điểm   | google.com/recaptcha/admin, chọn loại v3 |
-| <Tech icon="hcaptcha">hCaptcha</Tech>               | Ô kiểm tra, đôi khi yêu cầu chọn ảnh | dashboard.hcaptcha.com › Sites           |
+| Loại                                                           | Khách thấy gì                        | Chi phí                | Trang lấy khoá                                                                         |
+| -------------------------------------------------------------- | ------------------------------------ | ---------------------- | -------------------------------------------------------------------------------------- |
+| <Tech icon="captcha-turnstile.png">Cloudflare Turnstile</Tech> | Ô kiểm tra nhỏ, thường tự qua        | Miễn phí               | [dash.cloudflare.com › Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile) |
+| <Tech icon="captcha-recaptcha.png">Google reCAPTCHA v3</Tech>  | Không có ô, chạy ngầm và chấm điểm   | Miễn phí trong hạn mức | [google.com/recaptcha/admin](https://www.google.com/recaptcha/admin/create)            |
+| <Tech icon="captcha-hcaptcha.png">hCaptcha</Tech>              | Ô kiểm tra, đôi khi yêu cầu chọn ảnh | Có gói miễn phí        | [dashboard.hcaptcha.com](https://dashboard.hcaptcha.com/sites)                         |
 
-Nếu website đã dùng Cloudflare, Turnstile là lựa chọn đơn giản nhất.
+Nên chọn **Turnstile**: miễn phí, ít làm phiền khách và hợp nhất khi website đã chạy sau Cloudflare. Cả ba loại đều không bắt buộc website phải dùng Cloudflare.
 
-## Các bước bật
+## Các bước bật trong trang quản trị
 
-1. Lấy **Site Key** và **Secret Key** của loại captcha muốn dùng (hướng dẫn bên dưới).
+1. Lấy **Site Key** và **Secret Key** của loại captcha muốn dùng (hướng dẫn chi tiết bên dưới).
 2. Ở **Loại captcha đang dùng**, chọn loại đó.
-3. Dán **Site Key** và **Secret Key** vào hai ô hiện ra.
+3. Dán khoá vào hai ô **Site Key** và **Secret Key** vừa hiện ra.
 4. Bấm **Lưu thay đổi**.
-5. Mở trang đăng nhập ở cửa sổ ẩn danh, thử đăng nhập để chắc captcha hoạt động.
+5. Mở trang đăng nhập bằng cửa sổ ẩn danh và đăng nhập thử. Nếu đăng nhập được, captcha đã chạy đúng.
 
-Đã chọn một loại captcha thì phải nhập đủ cả hai khoá, nếu không sẽ không lưu được.
+Đã chọn một loại captcha thì phải nhập đủ cả hai khoá, thiếu khoá nào cũng không lưu được.
 
-## Lấy khoá <Tech icon="cloudflare">Cloudflare Turnstile</Tech>
+## Lấy khoá <Tech icon="captcha-turnstile.png">Cloudflare Turnstile</Tech>
 
-1. Đăng nhập Cloudflare, mở **Turnstile**, bấm **Add site**.
-2. Đặt tên, thêm tên miền website (cả tên miền web con nếu có).
-3. Tạo xong, sao chép **Site Key** và **Secret Key**.
+Cần một tài khoản Cloudflare (miễn phí). Tên miền không bắt buộc phải nằm trên Cloudflare.
 
-<Shot name="softcard-turnstile-keys" caption="Cloudflare › Turnstile: Site Key và Secret Key" />
+1. Đăng nhập [dash.cloudflare.com](https://dash.cloudflare.com), chọn tài khoản, mở mục **Turnstile** ở menu bên trái. Hoặc vào thẳng [trang Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile).
+2. Bấm **Add widget**.
+3. **Widget name**: đặt tên dễ nhớ, ví dụ tên website.
+4. **Hostnames**: bấm **Add hostnames**, nhập tên miền website, không có `https://`, ví dụ `tenweb.vn`. Có website con thì thêm cả tên miền của web con.
+5. **Widget mode**: chọn **Managed**. Cloudflare tự quyết khi nào cần khách bấm ô kiểm tra.
+6. Mục hỏi về **pre-clearance**: chọn **No**.
+7. Bấm **Create**. Trang kết quả hiện **Site Key** và **Secret Key**. Sao chép cả hai.
 
-## Lấy khoá <Tech icon="recaptcha">Google reCAPTCHA v3</Tech>
+<Shot name="softcard-turnstile-keys" caption="Cloudflare › Turnstile: Site Key và Secret Key sau khi tạo widget" />
 
-1. Mở google.com/recaptcha/admin, tạo site mới.
-2. Chọn loại **reCAPTCHA v3**. Khoá v2 không dùng được.
-3. Thêm tên miền website, gửi đi rồi sao chép **Site Key** và **Secret Key**.
+Site Key của Turnstile thường bắt đầu bằng `0x4AAAAAAA`. Quên Secret Key thì mở lại widget trong danh sách Turnstile, bấm **Settings** để xem hoặc xoay khoá.
 
-<Shot name="softcard-recaptcha-keys" caption="Google reCAPTCHA admin: tạo khoá v3" />
+Tài liệu gốc: [Cloudflare Turnstile – Get started](https://developers.cloudflare.com/turnstile/get-started/).
 
-reCAPTCHA v3 không hiện ô cho khách bấm. Hệ thống chỉ cho qua khi Google chấm điểm từ 0.5 trở lên.
+## Lấy khoá <Tech icon="captcha-recaptcha.png">Google reCAPTCHA v3</Tech>
 
-## Lấy khoá <Tech icon="hcaptcha">hCaptcha</Tech>
+Cần một tài khoản Google.
 
-1. Đăng nhập dashboard.hcaptcha.com, mở **Sites**, thêm site mới với tên miền website.
-2. Sao chép **Site Key** của site.
-3. **Secret Key** nằm ở mục **Settings** của tài khoản.
+1. Mở [google.com/recaptcha/admin/create](https://www.google.com/recaptcha/admin/create).
+2. **Label**: đặt tên dễ nhớ.
+3. **reCAPTCHA type**: chọn **Score based (v3)**. Không chọn **Challenge (v2)**, khoá v2 không dùng được.
+4. **Domains**: nhập tên miền website, không có `https://` và đường dẫn, ví dụ `tenweb.vn`. Có website con thì thêm từng tên miền.
+5. Chọn hoặc tạo **Google Cloud project** nếu trang hỏi, rồi bấm **Submit**.
+6. Trang kết quả hiện **Site key** và **Secret key**. Sao chép cả hai.
+
+<Shot name="softcard-recaptcha-keys" caption="Google reCAPTCHA admin: tạo khoá Score based (v3)" />
+
+Muốn xem lại khoá, vào [google.com/recaptcha/admin](https://www.google.com/recaptcha/admin), chọn site, bấm biểu tượng bánh răng **Settings**, mở **reCAPTCHA keys**.
+
+reCAPTCHA v3 không hiện ô cho khách bấm. Google chấm điểm từ 0.0 đến 1.0, website chỉ cho qua khi điểm từ **0.5** trở lên. Khách dùng VPN hoặc trình duyệt chặn theo dõi có thể bị điểm thấp. Nếu khách hay báo lỗi, chuyển sang Turnstile.
+
+Tài liệu gốc: [reCAPTCHA v3](https://developers.google.com/recaptcha/docs/v3).
+
+## Lấy khoá <Tech icon="captcha-hcaptcha.png">hCaptcha</Tech>
+
+Cần một tài khoản hCaptcha (đăng ký miễn phí ở [hcaptcha.com](https://www.hcaptcha.com/signup-interstitial)).
+
+1. Đăng nhập [dashboard.hcaptcha.com](https://dashboard.hcaptcha.com), mở tab **Sites**.
+2. Bấm **Add New Site** (hoặc mở site có sẵn).
+3. Ở **Hostnames**, thêm tên miền website, ví dụ `tenweb.vn`, rồi **Save**.
+4. Sao chép **Site Key** hiện ở danh sách Sites.
+5. Mở **Settings** của tài khoản (biểu tượng hồ sơ › Settings), tab **Secrets** hoặc vào [dashboard.hcaptcha.com/settings/secrets](https://dashboard.hcaptcha.com/settings/secrets). Sao chép **Secret Key**. Chưa có thì bấm tạo mới.
 
 <Shot name="softcard-hcaptcha-keys" caption="hCaptcha dashboard: Site Key và Secret Key" />
+
+Site Key của hCaptcha có dạng `10000000-ffff-ffff-ffff-000000000001`. Secret Key dùng chung cho mọi site trong tài khoản.
+
+Tài liệu gốc: [hCaptcha – Developer Guide](https://docs.hcaptcha.com/).
 
 ## Bảo mật khoá
 
 - **Site Key** là khoá công khai, được gửi xuống trình duyệt.
 - **Secret Key** được mã hoá khi lưu và không bao giờ gửi xuống trình duyệt. Ô chỉ hiện 4 ký tự cuối. Để trống ô khi lưu là giữ khoá cũ.
 - Đổi sang loại captcha khác thì khoá của các loại cũ vẫn được giữ. Bạn chuyển qua lại mà không phải nhập lại.
+- Lộ Secret Key thì tạo khoá mới ở trang của nhà cung cấp, nhập lại và lưu.
 
 ## Tắt captcha
 
-Chọn **Tắt captcha** rồi lưu. Nên tắt tạm nếu khách báo không đăng nhập được do captcha, rồi kiểm tra lại tên miền đã khai ở trang của nhà cung cấp.
+Chọn **Tắt captcha** rồi lưu. Nên tắt tạm khi khách báo không đăng nhập được vì captcha, sau đó kiểm tra lại tên miền đã khai ở trang của nhà cung cấp.
 
 <Callout type="warn" title="Khoá sai tên miền">
-  Nếu tên miền website chưa được thêm vào trang quản lý captcha, khách sẽ bị báo "Xác thực captcha thất bại" và không đăng nhập được. Khi
-  thêm tên miền mới hoặc website con, nhớ thêm tên miền đó ở nhà cung cấp captcha.
+  Nếu tên miền website chưa được thêm ở trang quản lý captcha, khách sẽ bị báo "Xác thực captcha thất bại" và không đăng nhập được. Khi thêm
+  tên miền mới hoặc website con, nhớ thêm tên miền đó ở nhà cung cấp captcha.
 </Callout>
+
+## Câu hỏi thường gặp
+
+<Faq>
+  <FaqItem q="Thử trên máy (localhost) có được không?">
+    Được nếu bạn thêm `localhost` vào danh sách tên miền ở trang của nhà cung cấp. Nên dùng một bộ khoá riêng cho máy thử, không dùng chung
+    với website thật.
+  </FaqItem>
+  <FaqItem q="Trang đăng nhập không hiện ô captcha?">
+    Với reCAPTCHA v3 thì đúng vậy, nó chạy ngầm. Với Turnstile và hCaptcha, kiểm tra đã lưu đủ hai khoá chưa và trình duyệt có đang chặn
+    `challenges.cloudflare.com` hoặc `js.hcaptcha.com` không (trình chặn quảng cáo).
+  </FaqItem>
+  <FaqItem q="Captcha có chạy ở trang quản trị không?">
+    Captcha chạy ở trang đăng nhập, đăng ký và quên mật khẩu của website. Bảo vệ trang quản trị xem [Bảo mật trang quản
+    trị](/defeat-softcard/admin-security).
+  </FaqItem>
+</Faq>
