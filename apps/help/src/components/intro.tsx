@@ -24,9 +24,9 @@ export function HelpLogo() {
   const done = useContext(IntroContext);
   return (
     <>
-      <BrandMark data-intro-target className={`h-8 w-auto text-white ${done ? "" : "invisible"}`} />
+      <BrandMark data-intro-target className={`h-8 w-auto text-fd-foreground ${done ? "" : "invisible"}`} />
       <span className="sr-only">DEFEAT</span>
-      <BrandWordmark shown={done} className="h-8 w-auto overflow-visible text-white" />
+      <BrandWordmark shown={done} className="h-8 w-auto overflow-visible text-fd-foreground" />
     </>
   );
 }

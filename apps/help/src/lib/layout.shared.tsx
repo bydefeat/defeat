@@ -8,7 +8,6 @@ export function baseOptions(): BaseLayoutProps {
       title: <HelpLogo />,
       url: "/",
     },
-    themeSwitch: { enabled: false },
     links: [{ text: "Liên hệ hỗ trợ", url: links.contact, external: true }],
   };
 }

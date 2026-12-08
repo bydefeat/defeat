@@ -57,7 +57,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body className="flex min-h-screen flex-col antialiased">
         <RootProvider
           search={{ SearchDialog: HelpSearch }}
-          theme={{ forcedTheme: "dark", defaultTheme: "dark", hotKey: false }}
+          theme={{ defaultTheme: "dark", hotKey: false }}
           i18n={{ locale: "vi", translations }}
         >
           <IntroProvider>{children}</IntroProvider>

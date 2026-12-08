@@ -8,17 +8,14 @@ import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
 import { SearchIcon } from "lucide-react";
 import { Link } from "react-router";
-import { links, site } from "~/config/site";
+import { Footer } from "~/components/footer";
+import { site } from "~/config/site";
 import { baseOptions } from "~/lib/layout.shared";
 import { folderUrl, text } from "~/lib/overview";
 import { source } from "~/lib/source";
 import type { Route } from "./+types/home";
 
-const KINDS = [
-  ["product", "Sản phẩm"],
-  ["service", "Dịch vụ"],
-  ["general", "Chủ đề chung"],
-] as const;
+const KINDS = [["product", "Sản phẩm"]] as const;
 
 export async function loader() {
   const pages = source.getPages();
@@ -86,7 +83,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           <p className="max-w-2xl text-fd-muted-foreground">{site.description}</p>
           <SearchButton />
         </section>
-
         {KINDS.map(([k, label]) => {
           const list = folders.filter((f) => kind[folderUrl(f) ?? ""] === k);
           if (!list.length) return null;
@@ -101,7 +97,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             </section>
           );
         })}
-
         {popular.length > 0 && (
           <section className="mt-12">
             <h2 className="mb-4 text-lg font-semibold">Bài viết phổ biến</h2>
@@ -119,20 +114,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               ))}
             </div>
           </section>
-        )}
-
-        <Card className="mt-16">
-          <CardHeader className="sm:flex sm:items-center sm:justify-between">
-            <div>
-              <CardTitle>Cần người hỗ trợ trực tiếp?</CardTitle>
-              <CardDescription>Nhắn DEFEAT qua Zalo, Telegram hoặc email.</CardDescription>
-            </div>
-            <Button asChild className="mt-3 sm:mt-0">
-              <a href={links.contact}>Liên hệ hỗ trợ</a>
-            </Button>
-          </CardHeader>
-        </Card>
+        )}{" "}
       </main>
+      <Footer />
     </HomeLayout>
   );
 }
