@@ -64,12 +64,22 @@ function ContactTable() {
 
 const SHOTS = import.meta.glob<string>("../../shots/*.webp", { eager: true, import: "default", query: "?url" });
 
+const THEMED = new Set(["codex", "openai"]);
+const TECH_IMG = "not-prose m-0 me-1.5 inline-block size-[1.1em] align-[-0.2em] object-contain";
+
 function Tech({ icon, children }: { icon: string; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 whitespace-nowrap">
-      {icon.split(" ").map((i) => (
-        <img key={i} src={`/tech/${i}.svg`} alt="" width={18} height={18} className="not-prose m-0 size-4.5 shrink-0 object-contain" />
-      ))}
+    <span className="whitespace-nowrap">
+      {icon.split(" ").map((i) =>
+        THEMED.has(i) ? (
+          <span key={i} className="contents">
+            <img src={`/tech/${i}.svg`} alt="" width={18} height={18} className={`${TECH_IMG} dark:hidden`} />
+            <img src={`/tech/${i}-dark.svg`} alt="" width={18} height={18} className={`${TECH_IMG} hidden dark:inline-block`} />
+          </span>
+        ) : (
+          <img key={i} src={`/tech/${i}.svg`} alt="" width={18} height={18} className={TECH_IMG} />
+        ),
+      )}
       {children}
     </span>
   );
