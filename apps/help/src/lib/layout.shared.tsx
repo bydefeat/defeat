@@ -9,9 +9,6 @@ export function baseOptions(): BaseLayoutProps {
       url: "/",
     },
     themeSwitch: { enabled: false },
-    links: [
-      { text: "defeat.vn", url: links.home, external: true },
-      { text: "Liên hệ hỗ trợ", url: links.contact, external: true },
-    ],
+    links: [{ text: "Liên hệ hỗ trợ", url: links.contact, external: true }],
   };
 }
