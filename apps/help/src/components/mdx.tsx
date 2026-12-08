@@ -1,6 +1,7 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@defeat/ui/components/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@defeat/ui/components/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@defeat/ui/components/table";
+import { ImageZoom } from "fumadocs-ui/components/image-zoom";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { ReactNode } from "react";
@@ -68,7 +69,7 @@ function Shot({ name, caption }: { name: string; caption: string }) {
   if (!src) return null;
   return (
     <figure className="not-prose my-6">
-      <img src={src} alt={caption} loading="lazy" className="w-full rounded-xl border" />
+      <ImageZoom src={src} alt={caption} caption={caption} loading="lazy" className="w-full cursor-zoom-in rounded-xl border" />
       <figcaption className="mt-2 text-center text-sm text-fd-muted-foreground">{caption}</figcaption>
     </figure>
   );
@@ -92,7 +93,17 @@ function FaqItem({ q, children }: { q: string; children: ReactNode }) {
 }
 
 export function useMDXComponents(components?: MDXComponents) {
-  return { ...defaultMdxComponents, ContactLink, Placeholder, ContactTable, Faq, FaqItem, Shot, ...components } satisfies MDXComponents;
+  return {
+    ...defaultMdxComponents,
+    img: ImageZoom,
+    ContactLink,
+    Placeholder,
+    ContactTable,
+    Faq,
+    FaqItem,
+    Shot,
+    ...components,
+  } satisfies MDXComponents;
 }
 
 declare global {

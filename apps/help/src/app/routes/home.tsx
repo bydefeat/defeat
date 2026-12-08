@@ -10,7 +10,7 @@ import { SearchIcon } from "lucide-react";
 import { Link } from "react-router";
 import { links, site } from "~/config/site";
 import { baseOptions } from "~/lib/layout.shared";
-import { text } from "~/lib/overview";
+import { folderUrl, text } from "~/lib/overview";
 import { source } from "~/lib/source";
 import type { Route } from "./+types/home";
 
@@ -24,7 +24,7 @@ export async function loader() {
   const pages = source.getPages();
   const kind = Object.fromEntries(pages.filter((p) => p.slugs.length === 1).map((p) => [p.url, p.data.kind ?? "general"]));
   const count = (url: string) => pages.filter((p) => p.url.startsWith(`${url}/`)).length;
-  const spaceName = (url: string) => source.getPageTree().children.find((n) => n.type === "folder" && n.index?.url === url)?.name;
+  const spaceName = (url: string) => source.getPageTree().children.find((n) => n.type === "folder" && folderUrl(n) === url)?.name;
   return {
     tree: await source.serializePageTree(source.getPageTree()),
     kind,
@@ -56,7 +56,7 @@ function SearchButton() {
 
 function SpaceCard({ folder, count }: { folder: Folder; count: number }) {
   return (
-    <Link to={folder.index?.url ?? "/"} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-fd-ring">
+    <Link to={folderUrl(folder) ?? "/"} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-fd-ring">
       <Card className="h-full transition-colors hover:bg-fd-accent">
         <CardHeader>
           <div className="flex items-center gap-3">
@@ -88,14 +88,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
 
         {KINDS.map(([k, label]) => {
-          const list = folders.filter((f) => f.index && kind[f.index.url] === k);
+          const list = folders.filter((f) => kind[folderUrl(f) ?? ""] === k);
           if (!list.length) return null;
           return (
             <section key={k} className="mt-12">
               <h2 className="mb-4 text-lg font-semibold">{label}</h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((f) => (
-                  <SpaceCard key={f.$id ?? f.index!.url} folder={f} count={counts[f.index!.url] ?? 0} />
+                  <SpaceCard key={folderUrl(f)} folder={f} count={counts[folderUrl(f) ?? ""] ?? 0} />
                 ))}
               </div>
             </section>

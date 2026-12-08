@@ -1,7 +1,10 @@
-import type { Folder, Node } from "fumadocs-core/page-tree";
+import type { Folder, Item, Node } from "fumadocs-core/page-tree";
 import type { ReactNode } from "react";
 
 export const text = (n: ReactNode) => (typeof n === "string" ? n : "");
+
+export const folderUrl = (f: Folder) =>
+  f.index?.url ?? f.children.find((c): c is Item => c.type === "page" && c.url.split("/").length === 2)?.url;
 
 export type OverviewPage = { name: string; url: string; description?: string };
 export type OverviewGroup = { title: string; pages: OverviewPage[] };
