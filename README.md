@@ -90,9 +90,9 @@ apps/help/content/
 ├── defeat-softcard/          # một space = một sản phẩm, dịch vụ hoặc chủ đề chung
 │   ├── meta.json             # title, description, root: true, icon, pages
 │   ├── index.mdx             # trang Tổng quan: title, description, kind: product|service|general, order, logo?
-│   ├── yeu-cau-he-thong.mdx  # title, description, popular?
+│   ├── system-requirements.mdx # title, description, popular?
 │   └── ...
-└── chung/                    # tài khoản, thanh toán, hỗ trợ
+└── general/                  # tài khoản, thanh toán, hỗ trợ
 ```
 
 - **Thêm sản phẩm/dịch vụ:** tạo thư mục có `meta.json` (`"root": true` để thành một tab trong menu chọn space) và `index.mdx`, rồi thêm tên thư mục vào `content/meta.json`.
