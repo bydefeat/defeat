@@ -64,6 +64,17 @@ function ContactTable() {
 
 const SHOTS = import.meta.glob<string>("../../shots/*.webp", { eager: true, import: "default", query: "?url" });
 
+function Tech({ icon, children }: { icon: string; children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
+      {icon.split(" ").map((i) => (
+        <img key={i} src={`/tech/${i}.svg`} alt="" width={18} height={18} className="not-prose m-0 size-4.5 shrink-0 object-contain" />
+      ))}
+      {children}
+    </span>
+  );
+}
+
 function Shot({ name, caption }: { name: string; caption: string }) {
   const src = SHOTS[`../../shots/${name}.webp`];
   if (!src) return null;
