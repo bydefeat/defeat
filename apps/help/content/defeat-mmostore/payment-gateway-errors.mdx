@@ -1,0 +1,135 @@
+---
+title: Lỗi cổng thanh toán
+description: Cổng chưa cấu hình, khách không tạo được hoá đơn, callback bị từ chối, hoá đơn không tự cộng, lỗi Binance Pay và cách xử lý.
+---
+
+Bài này gom các lỗi thường gặp với cổng nạp tiền. Lỗi chuyển khoản ngân hàng không khớp xem ở [Giao dịch ngân hàng chưa khớp](/defeat-mmostore/unmatched-transactions).
+
+Ba nơi nên xem đầu tiên:
+
+- **Tài chính › Cổng thanh toán**: cột **Trạng thái** và **Callback gần nhất** (chữ đỏ là lỗi).
+- Trang cấu hình cổng: thẻ **Trạng thái** ở đầu trang, rê chuột để xem lý do.
+- **Email & thông báo › Trung tâm cảnh báo**: cảnh báo "Callback cổng … bị từ chối".
+
+## Cổng hiện "Chưa cấu hình"
+
+**Nguyên nhân**: thiếu khoá bắt buộc hoặc tỷ giá. Lý do cụ thể hiện ở thẻ **Trạng thái**, ví dụ:
+
+| Lý do                                              | Cổng                       |
+| -------------------------------------------------- | -------------------------- |
+| "Nhập Client ID và Client Secret"                  | PayPal                     |
+| "Nhập API Key" / "Nhập IPN Secret"                 | NOWPayments                |
+| "Nhập Merchant UUID và Payment API Key"            | Cryptomus, Heleket         |
+| "Bấm kiểm tra kết nối để lấy Binance ID"           | Binance Pay                |
+| "Tải bảng phí và bật ít nhất một mệnh giá"         | Nạp thẻ cào                |
+| "Nhập tỷ giá …"                                    | Hầu hết cổng               |
+| "Số tiền nạp tối đa phải lớn hơn tối thiểu"        | Cổng có hạn mức            |
+
+**Cách xử lý**: điền đủ mục được nhắc, bấm **Lưu thay đổi**. Bật công tắc khi còn thiếu sẽ báo "… trước khi bật cổng" và không lưu được. Cổng **Chưa cấu hình** không hiện cho khách và không được tác vụ hỏi trạng thái kiểm tra.
+
+## Khách báo lỗi khi tạo hoá đơn
+
+| Thông báo khách thấy                                                         | Nguyên nhân                                                         | Cách xử lý                                                    |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- |
+| "Chức năng này đang được bảo trì"                                            | Cổng đang tắt                                                        | Bật cổng nếu muốn nhận                                         |
+| "Chức năng này chưa được cấu hình, vui lòng liên hệ Admin"                    | Cổng đang bật nhưng thiếu khoá hoặc tỷ giá                           | Xem mục **Cổng hiện "Chưa cấu hình"**                         |
+| "Bạn tạo hóa đơn nạp tiền quá nhiều lần, vui lòng thử lại sau 5 phút"        | Vượt **Giới hạn tạo hoá đơn** theo IP hoặc thành viên                | Đợi, hoặc nới giới hạn ở **Cấu hình chuyển khoản**             |
+| "Bạn đang có nhiều hóa đơn chưa thanh toán"                                  | Chuyển khoản: đã có 10 hoá đơn chờ, hoặc 3 hoá đơn cùng số tiền      | Khách thanh toán hoặc đợi hoá đơn cũ hết hạn                    |
+| "Vui lòng không spam!"                                                       | Binance Pay: đã có 3 hoá đơn đang chờ                                | Như trên                                                       |
+| "Đang có quá nhiều hoá đơn cùng số tiền, vui lòng nhập số khác"              | Binance Pay: hết số lẻ trống cho mức tiền này                        | Khách nhập số tiền khác                                         |
+| "Cổng nạp này cần email của bạn…"                                            | Cổng cần email của khách (TriPay, Korapay, MoneyMotion, Squad, PocketFi, DSocioPay, PaymentPoint) mà tài khoản chưa có email hợp lệ | Khách cập nhật email, hoặc sửa ở trang chi tiết khách           |
+| "Ví của bạn đang bị khoá, vui lòng liên hệ quản trị viên"                    | Ví bị khoá                                                           | Mở khoá ở [Ví khách hàng](/defeat-mmostore/wallets)             |
+| "Tạo hóa đơn thất bại" hoặc lỗi do cổng trả về                               | Cổng từ chối: sai khoá, sai môi trường, IP bị chặn, cổng bảo trì      | Xem mục tiếp theo                                              |
+
+## Cổng từ chối khi tạo thanh toán
+
+**Nguyên nhân thường gặp**
+
+- Dán khoá **sandbox** nhưng tắt **Sandbox Mode** (hoặc ngược lại). Khoá thử nghiệm và khoá thật khác nhau.
+- Khoá đã bị thu hồi hoặc tạo lại trên trang đối tác.
+- Cổng chặn IP máy chủ: **PayWay** cần whitelist IP và tên miền; **Korapay** có thể chặn IP, khi đó nhập **Proxy** dạng `IP:PORT` hoặc `IP:PORT:USER:PASS`.
+- Loại tiền hoặc phương thức chưa được cổng bật cho tài khoản (ví dụ WeChat Pay, Alipay trên PayWay chỉ USD và cần PayWay bật QR API).
+
+**Cách xử lý**
+
+1. Bấm **Kiểm tra kết nối** ở trang cấu hình cổng (nếu cổng có nút này) và đọc thông báo.
+2. Kiểm tra lại môi trường, dán lại khoá, **Lưu thay đổi**.
+3. Tạo thử một hoá đơn nhỏ bằng tài khoản khách.
+
+## Không nhận được callback nào
+
+**Dấu hiệu**: cột **Callback gần nhất** ghi "Chưa có", hoá đơn trả xong vẫn **Chưa thanh toán**.
+
+**Nguyên nhân**
+
+- Website đang chạy ở `localhost`, IP nội bộ hoặc chưa có HTTPS. Cổng không gọi được về. WeChat Pay bắt buộc HTTPS.
+- Chưa khai báo Callback URL / Webhook URL / Notify URL ở trang đối tác với cổng cần khai báo (PayPal, MoneyMotion, Payssion, TriPay, OpenPix, Squad, PocketFi, DSocioPay, PaymentPoint, Nạp thẻ cào).
+- Dán URL của tên miền khác hoặc thiếu đuôi `/<mã cổng>`.
+- Tường lửa hoặc chế độ chống bot ở Cloudflare chặn yêu cầu từ máy chủ của cổng trước khi tới website.
+
+**Cách xử lý**
+
+1. Sao chép lại URL ở trang cấu hình cổng, dán đúng chỗ trên trang đối tác. Đổi tên miền thì phải cập nhật lại.
+2. Nếu dùng Cloudflare, cho phép đường dẫn `/ingest/v1/public/payments/` đi qua quy tắc chống bot. Xem [Cài Cloudflare](/defeat-mmostore/cloudflare-setup).
+3. Với cổng có API tra cứu, hoá đơn vẫn được tác vụ **Hỏi cổng thanh toán về hoá đơn chờ** kiểm tra định kỳ dù thiếu callback.
+
+## Callback bị từ chối
+
+**Dấu hiệu**: cột **Callback gần nhất** chữ đỏ, có cảnh báo "Callback cổng … bị từ chối". Ví dụ nội dung: "Webhook MoneyMotion sai chữ ký", "Webhook DSocioPay sai secret", "IPN NOWPayments: chưa nhập IPN Secret", "Callback thẻ cào sai…".
+
+**Nguyên nhân**
+
+- Secret / khoá kiểm chữ ký trên website khác với trên trang đối tác (đã tạo lại khoá ở một bên).
+- Chưa nhập Webhook Secret / IPN Secret / HMAC key, trong khi cổng bắt buộc.
+- DSocioPay: URL trên DSocioPay chưa có `?secret=` hoặc secret cũ.
+- Cổng gửi webhook từ môi trường sandbox về cấu hình live, hoặc ngược lại.
+
+**Cách xử lý**: lấy lại secret trên trang đối tác, dán vào website, **Lưu thay đổi**. Callback đã xác thực đến muộn vẫn được cộng, nên các lần gửi lại của cổng sau khi sửa sẽ xử lý bình thường.
+
+## Hoá đơn không tự cộng dù cổng báo đã trả
+
+**Nguyên nhân**
+
+- Tác vụ **Hỏi cổng thanh toán về hoá đơn chờ** (`payment-gateway-poll`) tắt hoặc worker dừng. Cổng không có callback (Binance Pay, Bakong, PromptPay, THESIEURE) phụ thuộc hoàn toàn vào tác vụ này.
+- Cổng đang **tắt**: tác vụ chỉ hỏi trạng thái cho cổng đang bật.
+- Hoá đơn đã quá thời gian hỏi lại của cổng (thường 2 ngày).
+- Khách trả thiếu, sai loại tiền, hoặc trả sau khi hoá đơn hết hạn.
+
+**Cách xử lý**
+
+1. Kiểm tra [Tác vụ tự động](/defeat-mmostore/automation) và [Worker không chạy](/defeat-mmostore/worker-not-running).
+2. Xác nhận giao dịch thành công trên trang quản trị của cổng, rồi **Duyệt, cộng tiền** ở [Hoá đơn nạp tiền](/defeat-mmostore/deposit-invoices) (trừ thẻ cào, DSocioPay, PaymentPoint, THESIEURE).
+
+## Lỗi riêng của Binance Pay
+
+| Thông báo                                                               | Nguyên nhân                                                                                      | Cách xử lý                                                                     |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| "Nhập API Key và Secret Key trước khi kiểm tra"                         | Chưa dán khoá                                                                                    | Dán đủ hai khoá                                                                |
+| "Binance từ chối: Invalid API-key, IP, or permissions for action"       | Sai khoá, key đã xoá, IP máy chủ không nằm trong danh sách IP tin cậy, hoặc chưa bật Enable Reading | Kiểm tra key ở [API Management](https://www.binance.com/en/my/settings/api-management), cập nhật IP |
+| "Binance từ chối: Timestamp for this request is outside of the recvWindow" | Giờ máy chủ lệch quá 10 giây                                                                  | Bật đồng bộ giờ NTP trên máy chủ                                               |
+| "Binance từ chối: … restricted location" (HTTP 451)                     | Máy chủ đặt ở khu vực Binance không phục vụ                                                      | Chạy website trên máy chủ ở khu vực khác                                       |
+| "Không đọc được lịch sử Binance Pay: …"                                 | Key đọc được tài khoản nhưng không đọc được lịch sử Pay                                          | Tạo lại key loại **System generated** với **Enable Reading**                   |
+| "Binance không trả Binance ID"                                          | Phản hồi bất thường từ Binance                                                                   | Thử lại sau ít phút                                                            |
+
+Khách chuyển đúng mà không cộng: kiểm tra khách chuyển **đúng số tiền lẻ**, **đúng loại tiền**, bằng **Binance Pay** (không phải nạp on-chain). Xem [Binance Pay tài khoản cá nhân](/defeat-mmostore/binance-pay).
+
+## Lỗi ví THESIEURE
+
+| Thông báo                                       | Cách xử lý                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------------- |
+| "Không kết nối được API THESIEURE: …"           | Kiểm tra **Domain API**, mạng máy chủ                                         |
+| "Lấy dữ liệu thất bại từ API Thesieure…"        | Token Web2M sai hoặc hết hạn: lấy token mới, dán vào **API Token**            |
+
+Thông báo này hiện ở khung "Lần lấy lịch sử gần nhất bị lỗi" trong trang cấu hình cổng.
+
+## Duyệt tay báo lỗi
+
+| Thông báo                                                          | Ý nghĩa                                                                |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| "Không tự duyệt hoá đơn nạp tiền của chính mình"                   | Nhờ quản trị viên khác duyệt                                            |
+| "Hoá đơn của tài khoản quản trị chỉ Super Admin duyệt tay được"    | Đăng nhập Super Admin để duyệt                                          |
+| "Cổng này không duyệt tay được, chờ đối tác trả kết quả"           | Thẻ cào, DSocioPay, PaymentPoint, THESIEURE                             |
+| "Chỉ xử lý được hoá đơn chưa thanh toán hoặc đã hết hạn"           | Hoá đơn đã thanh toán hoặc thất bại                                     |
+| "Mã hoá đơn đã có trong sổ quỹ, không cộng lại"                    | Hoá đơn này đã được cộng trước đó                                       |
+
+Vẫn không xử lý được thì <ContactLink>liên hệ DEFEAT</ContactLink>, gửi kèm tên cổng, mã hoá đơn và nội dung ở cột **Callback gần nhất**.

@@ -1,0 +1,117 @@
+---
+title: Chuyển khoản ngân hàng
+description: Thêm tài khoản ngân hàng nhận tiền, đặt nội dung chuyển khoản, hạn hoá đơn, khuyến mãi và nối Web2M để tự cộng tiền.
+---
+
+Khách nạp tiền bằng chuyển khoản vào tài khoản ngân hàng hoặc ví điện tử của bạn. Mỗi lần nạp sinh một hoá đơn có nội dung chuyển khoản riêng; khi tiền về khớp đúng nội dung và số tiền, hệ thống tự cộng ví khách.
+
+Vào **Tài chính › Cổng thanh toán**, bấm dòng **Chuyển khoản ngân hàng** (`/administrator/payments/gateways/bank`). Trang có hai tab: **Tài khoản nhận tiền** và **Cấu hình chuyển khoản**.
+
+## Tab Tài khoản nhận tiền
+
+<Shot name="mmostore-payments-bank-accounts" caption="Cổng thanh toán › Chuyển khoản ngân hàng › Tài khoản nhận tiền" />
+
+Bản cài đặt có sẵn danh sách cổng ngân hàng, tất cả chưa có số tài khoản. Bạn chỉ cần điền tài khoản cho ngân hàng mình dùng.
+
+| Cột                    | Ý nghĩa                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| **Tài khoản nhận tiền** | Số tài khoản và chủ tài khoản. "Chưa có số tài khoản" thì khách không chọn được             |
+| **Nạp tự động**        | Kết quả lấy lịch sử gần nhất. **Duyệt tay** nghĩa là chưa có link API lịch sử               |
+| **Bật cổng**           | Tắt thì cổng không hiện cho khách                                                           |
+| **Nhận nạp**           | Tắt thì khách không tạo được hoá đơn nạp mới qua tài khoản này, cổng vẫn giữ               |
+| **Cho phép rút**       | Ngân hàng này hiện trong danh sách khách chọn khi rút hoa hồng tiếp thị liên kết            |
+
+Khách chỉ thấy tài khoản khi **Bật cổng** và **Nhận nạp** cùng bật, và đã có số tài khoản, chủ tài khoản. Kéo biểu tượng ở đầu dòng để đổi thứ tự hiển thị. Chọn nhiều dòng để bật / tắt hoặc xoá hàng loạt.
+
+### Thêm hoặc sửa tài khoản
+
+1. Bấm **Thêm cổng** nếu ngân hàng chưa có trong danh sách. Chọn **Loại cổng** (**Ngân hàng nội địa** hoặc **Ví điện tử**), nhập **Mã ngân hàng** (ví dụ `VCB`, `MB`, `ACB`; ví: `MOMO`, `ZALOPAY`), **Tên hiển thị**, bấm **Thêm cổng**. Mã cổng sẽ là `Localbank_<mã>` hoặc `Ewallet_<mã>`. Cổng mới luôn tắt.
+2. Bấm biểu tượng bút ở dòng ngân hàng để mở trang sửa.
+3. Khối **Tài khoản nhận tiền**: nhập **Tên hiển thị**, **Tên ngân hàng**, **Số tài khoản** (chỉ chữ số và chữ cái, không dấu cách), **Chủ tài khoản** (viết hoa không dấu như trên app ngân hàng). Chọn **Ngân hàng (cho mã QR)** để trang nạp hiện mã QR đúng ngân hàng. Chọn **Logo cổng** nếu muốn.
+4. Khối **Trạng thái**: bật **Bật cổng** và **Nhận nạp tiền**.
+5. Khối **Nạp tự động**: dán **Link API lịch sử giao dịch** (xem mục dưới). Để trống thì hoá đơn qua tài khoản này phải duyệt tay.
+6. Bấm **Lưu thay đổi**, sau đó bấm **Kiểm tra kết nối** để thử link.
+
+Mỗi tài khoản ngân hàng chỉ dùng được ở một website. Nhập số tài khoản đang dùng ở website khác sẽ báo lỗi. Sửa số tài khoản khi còn hoá đơn chờ thì hoá đơn cũ giữ số tài khoản cũ. Không xoá được cổng còn hoá đơn chờ thanh toán.
+
+## Nối Web2M để tự cộng tiền
+
+Website không đăng nhập vào ngân hàng của bạn. Nó nhận giao dịch từ một dịch vụ đọc lịch sử ngân hàng như [Web2M](https://web2m.com) theo hai đường, nên dùng cả hai:
+
+- **Link API lịch sử giao dịch** của từng tài khoản: tác vụ **Đồng bộ giao dịch ngân hàng** gọi mỗi phút.
+- **Webhook Web2M**: Web2M báo tiền về ngay khi có giao dịch.
+
+### Lấy link API lịch sử
+
+1. Đăng ký và đăng nhập dịch vụ lịch sử ngân hàng (ví dụ Web2M), thêm tài khoản ngân hàng nhận tiền theo hướng dẫn của dịch vụ.
+2. Lấy link API lịch sử giao dịch của tài khoản đó. Link Web2M có dạng:
+
+   ```
+   https://api.web2m.com/historyapivcbv3/MatKhau/SoTaiKhoan/Token
+   ```
+
+   Phần đường dẫn đổi theo ngân hàng; mật khẩu, số tài khoản, token là của bạn.
+
+3. Dán nguyên link vào ô **Link API lịch sử giao dịch** ở trang sửa tài khoản, bấm **Lưu thay đổi**, rồi **Kiểm tra kết nối**.
+
+<Shot name="mmostore-web2m-history-api" caption="Web2M: link API lịch sử giao dịch của tài khoản ngân hàng" />
+
+Link chứa mật khẩu và token nên được mã hoá khi lưu; ô chỉ hiện dạng che. Muốn bỏ tự động, tích **Xoá link, chuyển sang duyệt tay** rồi lưu. Dùng dịch vụ khác Web2M thì link phải trả JSON đúng mẫu ở mục **Định dạng dữ liệu link cần trả về** (các trường `transactionID`, `amount`, `description`, `transactionDate`, `type`).
+
+### Bật webhook Web2M
+
+1. Mở tab **Cấu hình chuyển khoản**, khối **Kết nối tự động › Webhook Web2M**.
+2. Bấm **Tạo mới** ở ô **Access Token** để sinh token, bấm biểu tượng sao chép, rồi **Lưu thay đổi**. Token chỉ hiện đầy đủ lúc vừa tạo; sau khi lưu chỉ còn vài ký tự cuối.
+3. Sao chép **Địa chỉ webhook** (dạng `https://<tên miền>/ingest/v1/public/payments/bank-webhook`).
+4. Trong trang quản lý Web2M, ở phần cấu hình webhook, dán địa chỉ webhook và Access Token vừa tạo. Web2M gửi token trong header `Authorization: Bearer <token>`.
+5. Bấm **Dữ liệu mẫu Web2M gửi** để xem mẫu dữ liệu. Trường `bank` dùng để chọn tài khoản theo mã hoặc tên ngân hàng.
+
+<Shot name="mmostore-payments-bank-webhook" caption="Cấu hình chuyển khoản › Webhook Web2M" />
+
+Chưa có token thì webhook bị từ chối, chỉ còn đồng bộ mỗi phút. Tích **Xoá token, tắt webhook** để tắt.
+
+## Tab Cấu hình chuyển khoản
+
+<Shot name="mmostore-payments-bank-settings" caption="Chuyển khoản ngân hàng › Cấu hình chuyển khoản" />
+
+Công tắc ở góc khối **Nạp qua chuyển khoản ngân hàng** bật / tắt toàn bộ nạp bằng chuyển khoản. Tắt thì khách không tạo được hoá đơn mới, hoá đơn đã tạo vẫn được khớp và cộng tiền.
+
+| Mục                          | Ý nghĩa                                                                                          | Mặc định            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ | ------------------- |
+| **Số tiền mỗi hoá đơn**      | **Tối thiểu**, **Tối đa** một lần nạp. Khuyến mãi không tính vào giới hạn                        | Tối thiểu 10.000đ   |
+| **Nội dung chuyển khoản**    | **Tiền tố** + **Phần ngẫu nhiên** (chỉ số, chuỗi chữ, chữ + số) với **Độ dài** 6–12 ký tự        | `naptien` + 6 số    |
+| **Hạn hoá đơn**              | **Hết hạn sau** bao nhiêu giây, từ 60 giây đến 24 giờ. Có nút chọn nhanh 10 phút, 15 phút, 30 phút, 1 giờ | 900 giây (15 phút) |
+| **Giới hạn tạo hoá đơn**     | **Số hoá đơn tối đa** (1–100) **Trong khoảng** (1–60 phút), tính theo IP hoặc thành viên         | 5 hoá đơn / 5 phút  |
+| **Lưu ý cho khách**          | Hiện cạnh form nạp. Để trống thì hiện 3 lưu ý mặc định                                           |                     |
+
+<Shot name="mmostore-payments-bank-note" caption="Nội dung chuyển khoản: dòng Khách sẽ ghi cho xem trước nội dung" />
+
+Dòng **Khách sẽ ghi** cho xem trước nội dung, ví dụ `naptien444444`. Nên đổi tiền tố khác mặc định. Khi khớp, hệ thống không phân biệt hoa thường và bỏ qua dấu cách trong nội dung.
+
+**Giới hạn tạo hoá đơn** áp dụng cho cả cổng thanh toán tự động và tạo tài khoản nạp riêng. Ngoài ra mỗi khách có tối đa 10 hoá đơn chuyển khoản đang chờ, trong đó tối đa 3 hoá đơn cùng số tiền.
+
+### Khuyến mãi nạp tiền
+
+Khối **Khuyến mãi nạp tiền** có hai danh sách, mỗi danh sách tối đa 20 mục:
+
+- **Chương trình**: có tên (khách thấy), thời gian bắt đầu / kết thúc, công tắc bật, **Mức thưởng** theo `%` hoặc số tiền `đ`, **Thưởng tối đa mỗi đơn** (cho kiểu %), **Áp dụng cho đơn từ**. Các chương trình đang chạy cộng dồn với nhau.
+- **Mốc nạp**: luôn áp dụng; nạp từ mức nào thì thưởng mức đó, chỉ tính mốc cao nhất đạt được.
+
+Thưởng = tổng các chương trình đang chạy + mốc nạp, chốt vào hoá đơn lúc tạo. Ô **Thử tính: khách chuyển** cho xem trước số tiền thưởng. Khuyến mãi được ghi thành một dòng riêng trong sổ giao dịch ví.
+
+Bấm **Lưu thay đổi** ở thanh dưới cùng sau khi sửa.
+
+## Khách nạp như thế nào
+
+1. Khách vào trang nạp tiền, chọn **Ngân hàng**, chọn tài khoản nhận và nhập số tiền.
+2. Hệ thống tạo hoá đơn với nội dung chuyển khoản riêng, số tài khoản, mã QR và hạn thanh toán.
+3. Khách chuyển **đúng số tiền** và **ghi đúng nội dung**.
+4. Khi giao dịch về (webhook hoặc đồng bộ mỗi phút), giao dịch có nội dung chứa mã hoá đơn, đúng số tiền, đúng tài khoản và không muộn hơn hạn hoá đơn thì được cộng tiền. Hoá đơn hết hạn tự nhiên vẫn được cộng nếu tiền chuyển trong hạn mà ngân hàng báo trễ.
+
+Giao dịch không khớp nằm ở **Tài chính › Đối soát ngân hàng**, xử lý theo [Giao dịch ngân hàng chưa khớp](/defeat-mmostore/unmatched-transactions).
+
+<Cards>
+  <Card title="Hoá đơn nạp tiền" href="/defeat-mmostore/deposit-invoices" />
+  <Card title="Giao dịch ngân hàng chưa khớp" href="/defeat-mmostore/unmatched-transactions" />
+  <Card title="Tác vụ tự động" href="/defeat-mmostore/automation" />
+</Cards>

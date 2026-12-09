@@ -1,0 +1,65 @@
+---
+title: Tài khoản nạp riêng
+description: Cấp số tài khoản ảo hoặc mã nạp riêng cho từng khách qua DSocioPay, PaymentPoint và ví THESIEURE.
+---
+
+Ba cổng cấp cho mỗi khách một tài khoản nạp riêng thay vì tạo hoá đơn cho từng lần nạp: <Tech icon="pay-dsociopay">DSocioPay</Tech>, <Tech icon="pay-paymentpoint">PaymentPoint</Tech> và <Tech icon="pay-thesieure">Ví THESIEURE</Tech>. Khách chuyển tiền vào tài khoản của mình bất cứ lúc nào, hệ thống tự tạo hoá đơn đã thanh toán và cộng ví.
+
+Cấu hình từng cổng ở **Tài chính › Cổng thanh toán**. Danh sách tài khoản đã cấp ở **Tài chính › Tài khoản nạp riêng** (`/administrator/payments/gateways/virtual-accounts`).
+
+## So sánh ba cổng
+
+| Cổng                                               | Khách nhận gì                                         | Cách báo tiền về                          | Điều kiện                 |
+| -------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------- | ------------------------- |
+| <Tech icon="pay-dsociopay">DSocioPay</Tech>         | Một tài khoản ngân hàng ảo                            | Webhook `payment_received` có secret       | Khách có email hợp lệ     |
+| <Tech icon="pay-paymentpoint">PaymentPoint</Tech>   | Một tài khoản ở mỗi ngân hàng đang bật (PalmPay, OPay) | Webhook ký HMAC-SHA256                     | Khách có email hợp lệ     |
+| <Tech icon="pay-thesieure">Ví THESIEURE</Tech>      | Mã nạp riêng 8 chữ số, chuyển vào ví THESIEURE của bạn | Tự lấy lịch sử qua Web2M mỗi phút          | Không                     |
+
+Với DSocioPay và PaymentPoint, khách bấm **Tạo tài khoản nạp tiền** ở trang nạp để được cấp tài khoản. Với THESIEURE, mã nạp tự cấp khi khách mở trang nạp THESIEURE. Tạo tài khoản nạp tính vào **Giới hạn tạo hoá đơn** ở [Chuyển khoản ngân hàng](/defeat-mmostore/bank-transfer).
+
+Hoá đơn của ba cổng này không duyệt tay được: tiền chỉ được cộng theo dữ liệu cổng gửi về. Mỗi giao dịch của cổng chỉ được cộng một lần.
+
+## <Tech icon="pay-dsociopay">DSocioPay</Tech>
+
+1. Đăng nhập [DSocioPay](https://dsociopay.com), lấy **Private Key** trong Dashboard.
+2. Mở **Tài chính › Cổng thanh toán › DSocioPay**, khối **Tài khoản ảo DSocioPay**.
+3. Dán **Private Key**. Ở **Webhook Secret**, nhập một chuỗi ngẫu nhiên dài (ví dụ 32 ký tự). Ô này **bắt buộc**: thiếu secret thì mọi webhook bị từ chối.
+4. Bấm **Lưu thay đổi**. Ô **Webhook URL** lúc này đã gắn `?secret=<Webhook Secret>`; nếu chưa, thay `<Webhook Secret>` trong URL bằng secret đã lưu.
+5. Trong DSocioPay Dashboard, khai báo Webhook URL đó cho sự kiện `payment_received`.
+6. Khối **Tiền tệ và tỷ giá**: nhập **Mã tiền tệ** (ví dụ `NGN`) và **1 NGN =** bao nhiêu đồng. Thêm khuyến mãi nếu muốn, bật cổng, **Lưu thay đổi**.
+
+Đổi Webhook Secret thì phải cập nhật lại URL trên DSocioPay.
+
+## <Tech icon="pay-paymentpoint">PaymentPoint</Tech>
+
+1. Đăng nhập [PaymentPoint](https://paymentpoint.co) Dashboard, lấy **API Secret**, **API Key**, **Business ID** và **Security Key** của webhook.
+2. Mở **Tài chính › Cổng thanh toán › PaymentPoint**, dán các khoá vào khối **Tài khoản ảo PaymentPoint**. Security Key dán vào ô **Webhook Security Key**.
+3. Sao chép **Webhook URL** và dán vào mục Webhook trên PaymentPoint.
+4. Mục **Ngân hàng cấp tài khoản**: bật **Cấp tài khoản PalmPay (20946)** và / hoặc **Cấp tài khoản OPay (20897)**. Bật ít nhất một. Mỗi khách được cấp một tài khoản ở từng ngân hàng đang bật.
+5. Nhập mã tiền tệ, tỷ giá, khuyến mãi, bật cổng, **Lưu thay đổi**.
+
+PaymentPoint xử lý bằng Naira Nigeria và tự khấu trừ phí khi quyết toán với bạn.
+
+## <Tech icon="pay-thesieure">Ví THESIEURE</Tech>
+
+Khách chuyển tiền từ ví THESIEURE của họ sang ví THESIEURE của bạn, ghi nội dung là **tiền tố + mã nạp 8 chữ số** của họ. Tiền tố lấy từ ô **Tiền tố** ở [Chuyển khoản ngân hàng](/defeat-mmostore/bank-transfer) › **Cấu hình chuyển khoản** (mặc định `naptien`), ví dụ `naptien40855400`.
+
+1. Đăng ký [Web2M](https://web2m.com), thêm ví THESIEURE nhận tiền và lấy **token API lịch sử giao dịch ví THESIEURE**.
+2. Mở **Tài chính › Cổng thanh toán › Ví THESIEURE**, khối **Kết nối Web2M**: dán **API Token**. Giữ **Domain API** mặc định `https://api.web2m.com` trừ khi Web2M hướng dẫn khác.
+3. Khối **Ví nhận tiền**: nhập **Số điện thoại**, **Email**, **Tên tài khoản** của ví THESIEURE. Thông tin này hiện ở trang nạp để khách chuyển đúng ví.
+4. Thêm khuyến mãi theo mốc nếu muốn (ví dụ `500000|10` là nạp từ 500.000đ thưởng thêm 10%), bật cổng, **Lưu thay đổi**.
+
+Tác vụ **Hỏi cổng thanh toán về hoá đơn chờ** lấy lịch sử ví mỗi phút và cộng các giao dịch có nội dung đúng. Lần lấy lịch sử lỗi sẽ hiện khung "Lần lấy lịch sử gần nhất bị lỗi" ở đầu trang cấu hình. Cổng này không có callback.
+
+## Danh sách tài khoản đã cấp
+
+<Shot name="mmostore-payments-virtual-accounts" caption="Tài chính › Tài khoản nạp riêng" />
+
+Bảng liệt kê **Thành viên**, **Cổng**, **Tài khoản nạp** (số tài khoản hoặc mã nạp, ngân hàng, tên) và **Ngày cấp**. Lọc theo cổng ở ô **Mọi cổng**, tìm theo thành viên, email hoặc số tài khoản. Dùng trang này khi khách báo đã chuyển: tìm số tài khoản người gửi chuyển vào để biết là của ai.
+
+Lịch sử các lần nạp xem ở **Tài chính › Hoá đơn nạp tiền**, lọc theo cổng. Xem [Hoá đơn nạp tiền](/defeat-mmostore/deposit-invoices).
+
+<Cards>
+  <Card title="Cổng thanh toán" href="/defeat-mmostore/payment-gateways" />
+  <Card title="Lỗi cổng thanh toán" href="/defeat-mmostore/payment-gateway-errors" />
+</Cards>

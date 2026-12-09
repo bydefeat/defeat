@@ -1,0 +1,96 @@
+---
+title: Khoá API khách hàng
+description: Cho khách dùng API key để web bán lại, bot hay phần mềm tự mua hàng bằng số dư ví, giới hạn tần suất, sandbox và tài liệu API.
+---
+
+Khách có thể tạo API key để web bán lại, bot Telegram hay phần mềm của họ tự mua hàng bằng số dư ví. Bạn bật tắt tính năng, đặt giới hạn tần suất, khoá key bất thường và xem nhật ký từng request.
+
+Vào **Khách hàng › Khoá API khách hàng** (`/administrator/merchants`). Trang có ba tab: **API key**, **Nhật ký request**, **Cấu hình**.
+
+## Hai bộ API
+
+Mỗi API key dùng được cho cả hai bộ API:
+
+| API | Cách xác thực | Địa chỉ gọi |
+| --- | --- | --- |
+| **ShopKey API** | Hai header `X-API-Key` (`sk_live_…`) và `X-API-Secret` (`sk_secret_…`) | `https://<tên-miền>/api/v1/…` |
+| **Defeat MMOS API** | Một header `Authorization: Bearer <token>` | `https://<tên-miền>/ingest/v3/public/…` |
+
+ShopKey API dùng cho các shop và tool đã quen chuẩn SHOPKEY. Defeat MMOS API là bộ REST mới, có webhook báo đơn hàng, số dư, nạp tiền và tồn kho. Shop khác chạy DEFEAT MMO Store có thể kết nối vào cửa hàng của bạn như một nhà cung cấp loại SHOPKEY.
+
+## Trang tài liệu API
+
+Khách đọc hướng dẫn gọi API ở cổng nhà phát triển: giới thiệu, ShopKey API, mã lỗi, **Sandbox & Playground** (gửi request thử ngay trên trình duyệt), Defeat MMOS API, Webhook, Affiliate API.
+
+- Mặc định cổng nằm ở `https://<tên-miền>/api-docs`.
+- Muốn đặt ở tên miền riêng, ví dụ `developer.tenweb.vn`, thêm vào tệp `.env` rồi khởi động lại website:
+
+  ```bash
+  DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME=developer.tenweb.vn
+  ```
+
+  Tên miền này phải là tên miền con của tên miền chính (hoặc cùng cấp, ví dụ `developer.tenweb.vn` khi web chạy ở `shop.tenweb.vn`), không được trùng tên miền chính. Trỏ DNS tên miền đó về cùng máy chủ và thêm vào cấu hình web server, SSL như tên miền chính. Khi đã đặt, đường dẫn `/api-docs` tự chuyển sang tên miền mới.
+
+Website con có cổng tài liệu riêng ở `developer.<tên-miền-web-con>`.
+
+## Khách tạo API key
+
+Khách vào trang tài khoản, mục **API Keys** (`/application/api-keys`), bấm **Tạo API key**:
+
+1. **Tên API key**: ví dụ "Web bán lẻ", "Bot Telegram".
+2. **Môi trường**: **Live** (đơn thật, trừ tiền ví thật và kho thật) hoặc **Sandbox** (đơn giả, số dư ảo, không đụng kho). Không đổi được sau khi tạo.
+3. **IP được phép**: IP hoặc dải CIDR, cách nhau bằng dấu phẩy, tối đa 20. Để trống là mọi IP.
+4. **Hạn dùng**: key ngừng hoạt động sau 23:59 ngày này (giờ Việt Nam). Để trống là không hết hạn.
+5. Bấm tạo. Hộp thoại hiện **API Key**, **API Secret** và **token Defeat MMOS**. Chỉ hiện một lần, hệ thống chỉ giữ mã băm. Mất thì phải tạo lại secret.
+
+Key khách tự tạo nhận đủ quyền khách hàng: xem tài khoản và số dư, xem danh mục và sản phẩm, xem đơn, tạo đơn trừ tiền ví, quản lý webhook. Mỗi khách tạo tối đa 30 key.
+
+**Tạo lại secret**: secret ShopKey cũ ngừng ngay, token Defeat MMOS cũ còn chạy thêm 24 giờ để khách kịp đổi. Bấm **Thu hồi ngay** nếu token bị lộ.
+
+## Tab API key
+
+Đầu trang có **Key đang hoạt động**, **Request hôm nay**, **Request lỗi hôm nay** (sai khoá, bị chặn, lỗi tham số). Lọc theo trạng thái (**Đang hoạt động**, **Khách tắt**, **Bị khoá**, **Hết hạn**) và môi trường.
+
+Mở một key để xem tiền tố key, quyền, IP được phép, lần dùng cuối, thống kê hôm nay / 7 ngày / 30 ngày, tỷ lệ thành công. Các thao tác:
+
+- **Lưu giới hạn**: chỉnh **Request mỗi phút** và **Request mỗi ngày** riêng cho key này.
+- **Khoá**: mọi request dùng key bị từ chối, khách không tự bật lại được. Nhập **Lý do khoá (khách thấy)**, ví dụ "Gọi API bất thường, liên hệ hỗ trợ".
+- **Mở khoá**.
+- **Tạo lại** secret: secret và token mới chỉ hiện một lần, gửi cho khách qua kênh an toàn.
+- **Thu hồi token cũ**.
+- **Xoá**: key bị xoá vĩnh viễn, nhật ký request vẫn giữ.
+- Key sandbox: nạp thêm hoặc đặt lại số dư ảo (mặc định 10.000.000đ).
+
+### Tạo key cho khách
+
+Bấm **Tạo API key** ở tab **API key**, chọn **Khách hàng**, chọn quyền, giới hạn **Request mỗi phút** (1 đến 1.000) và **Request mỗi ngày**. Admin tạo key thì chọn được quyền hẹp hơn, ví dụ chỉ đọc sản phẩm.
+
+Hai quyền quản trị **Nhập kho cho gói giao ngay** và **Xem và cập nhật trạng thái đơn hàng** chỉ dùng được khi chủ key là nhân viên có quyền quản lý kho hoặc đơn hàng tương ứng. Dùng cho phần mềm nội bộ nhập kho, xử lý đơn, xem khối **Gọi bằng API** ở [Quản lý đơn hàng](/defeat-mmostore/orders).
+
+## Tab Nhật ký request
+
+Mỗi lần gọi API (cả lỗi xác thực) được ghi lại, đã che khoá và tài khoản đã giao. Lọc theo **Thành công**, **Lỗi**, **Bị chặn**, theo API key. Tìm theo endpoint, IP, tiền tố key, mã lỗi.
+
+<Shot name="mmostore-customer-api-logs" caption="Khoá API khách hàng › Nhật ký request" />
+
+Khi khách báo gọi API lỗi, tìm theo tiền tố key của khách, xem cột **Mã lỗi**. Ví dụ `INVALID_API_KEY`: key sai, thiếu header, hoặc dùng key sandbox (`sk_test_`) lẫn với live. Bảng mã lỗi đầy đủ có ở trang tài liệu API, mục **Mã lỗi**.
+
+## Tab Cấu hình
+
+<Shot name="mmostore-customer-api-settings" caption="Khoá API khách hàng › Cấu hình" />
+
+- **API cho người dùng** › **Cho phép gọi API**: tắt thì mọi request bằng API key bị từ chối (`api_disabled`) và khách không tạo được key mới.
+- **Giới hạn mặc định**: áp cho key khách tạo mới. **Request mỗi phút** 1 đến 1.000 (mặc định 60), **Request mỗi ngày** 100 đến 1.000.000 (mặc định 10.000). Chỉnh riêng từng key ở tab **API key**.
+- **Sandbox** › **Giữ đơn sandbox (ngày)**: 1 đến 365, mặc định 30. Tác vụ tự động **Dọn đơn sandbox của API key** xoá đơn sandbox cũ hơn số ngày này. Xem [Tác vụ tự động](/defeat-mmostore/automation).
+
+## Đơn từ API
+
+Đơn khách đặt qua API hiện ở [Quản lý đơn hàng](/defeat-mmostore/orders) với nguồn **Đặt qua API** và mã đơn API của khách. Lọc **Loại đơn** › **Đơn từ API** để xem riêng. Báo cáo theo kênh ở **Báo cáo & phân tích › Kênh bán hàng**.
+
+Khi tắt **Đang bán hàng** ở [Cài đặt bán hàng](/defeat-mmostore/store-settings), đơn qua API cũng bị từ chối.
+
+<Cards>
+  <Card title="Quản lý đơn hàng" href="/defeat-mmostore/orders" />
+  <Card title="Nhà cung cấp nguồn hàng" href="/defeat-mmostore/providers" />
+  <Card title="Ví khách hàng" href="/defeat-mmostore/wallets" />
+</Cards>

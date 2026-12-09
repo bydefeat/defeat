@@ -1,0 +1,113 @@
+---
+title: Đơn chờ, lỗi và hoàn tiền
+description: Xử lý đơn làm tay đang chờ, đơn nhà cung cấp kẹt, tài khoản khách báo lỗi, khách không đặt được đơn và hoàn tiền.
+---
+
+Bài này gom các tình huống đơn hàng hay gặp và cách xử lý. Các nút thao tác nằm trong bảng chi tiết dòng đơn ở **Kinh doanh › Quản lý đơn hàng**, xem [Quản lý đơn hàng](/defeat-mmostore/orders).
+
+## Bắt đầu từ Hàng chờ xử lý
+
+Mở **Hàng chờ xử lý** ở đầu menu quản trị (`/administrator/queue`). Trang gom mọi việc đang chờ, cũ nhất lên trước, tự làm mới khi có việc mới. Bật **Âm báo khi có việc mới** nếu muốn nghe báo.
+
+<Shot name="mmostore-queue" caption="Hàng chờ xử lý" />
+
+Các mục liên quan đơn hàng:
+
+- **Đơn giao tay chờ xử lý**: dòng đơn gói làm tay chưa giao.
+- **Phiếu hỗ trợ chờ trả lời**: khách báo lỗi tài khoản, hỏi đơn.
+- **Gói sắp hết hoặc hết hàng**: gói giao ngay cần nhập kho.
+- **Nhà cung cấp đang lỗi**: nhà cung cấp kiểm tra kết nối thất bại.
+- **Đánh giá chờ kiểm duyệt**.
+
+Bấm **Xem tất cả** để mở trang quản lý tương ứng.
+
+## Đơn làm tay chờ lâu
+
+**Dấu hiệu**: dòng đơn **Chờ xử lý**, khách hỏi bao giờ xong.
+
+**Nguyên nhân**: gói **Làm tay** cần nhân viên (hoặc CTV chủ hàng) xử lý rồi giao, hệ thống không tự giao.
+
+**Cách xử lý**:
+
+1. Mở dòng đơn, xem trường khách nhập (email, ID…).
+2. Bấm **Nhận xử lý** để dòng chuyển **Đang xử lý**, khách biết đơn đang được làm.
+3. Làm xong, bấm **Giao tay**. Dán tài khoản (mỗi dòng một tài khoản) hoặc để trống, nhập **Ghi chú gửi khách**, ví dụ "đã nâng cấp xong, đăng nhập lại để dùng".
+4. Không làm được thì bấm **Huỷ và hoàn tiền**, ghi lý do khách thấy.
+
+## Đơn nhà cung cấp đứng ở Đang xử lý
+
+**Dấu hiệu**: dòng đơn gói lấy từ nhà cung cấp ở **Đang xử lý** lâu, hoặc hiện **Nhà cung cấp báo lỗi**.
+
+**Nguyên nhân**:
+
+- Nhà cung cấp nhận đơn nhưng xử lý chậm. Hệ thống tự hỏi trạng thái trong 7 ngày.
+- Kết quả mua chưa rõ (mất kết nối sau khi gửi yêu cầu).
+- Worker nền không chạy nên không ai mua hộ.
+
+**Cách xử lý**: xem [Lỗi nhà cung cấp](/defeat-mmostore/provider-errors), mục "Đơn chưa rõ kết quả". Nếu mọi đơn nhà cung cấp đều đứng, kiểm tra [Worker không chạy](/defeat-mmostore/worker-not-running).
+
+## Khách báo tài khoản lỗi
+
+**Dấu hiệu**: khách báo lỗi tài khoản từ trang đơn hàng, tạo phiếu hỗ trợ. Mỗi tài khoản chỉ báo lỗi được một lần khi phiếu còn mở.
+
+**Cách xử lý** (mở phiếu ở **Khách hàng › Phiếu hỗ trợ**, khối **Đơn hàng liên quan** hiện **Tài khoản khách báo lỗi**):
+
+- Còn hàng cùng gói: bấm **Thay tài khoản**. Tài khoản cũ bị đánh dấu chết, khách nhận tài khoản mới từ kho và một tin nhắn báo đã thay.
+- Hết hàng hoặc không bảo hành nữa: hoàn tiền tài khoản lỗi ngay trong phiếu, lý do mặc định "Hoàn tiền tài khoản lỗi theo phiếu #…".
+
+Cũng làm được từ bảng chi tiết dòng đơn: nút **Thay tài khoản** trên từng tài khoản đã giao, hoặc **Huỷ và hoàn tiền** chọn **Đánh dấu chết, không bán lại**. Xem thêm [Phiếu hỗ trợ](/defeat-mmostore/support-tickets).
+
+## Khách chưa nhận email đơn hàng
+
+**Dấu hiệu**: khách nói không thấy email có tài khoản.
+
+**Nguyên nhân**: email nằm ở thư rác, chưa bật **Gửi email khi giao hàng**, hoặc cấu hình gửi email lỗi.
+
+**Cách xử lý**:
+
+1. Khách luôn xem được tài khoản ở trang đơn hàng của họ, hướng dẫn khách vào đó.
+2. Mở dòng đơn, bấm **Gửi lại email**.
+3. Kiểm tra [Cài đặt bán hàng](/defeat-mmostore/store-settings) và [Email không gửi được](/defeat-mmostore/email-not-sending).
+
+## Khách không đặt được đơn
+
+| Khách thấy | Nguyên nhân | Cách xử lý |
+| --- | --- | --- |
+| Cửa hàng đang tạm ngưng bán hàng | **Đang bán hàng** đang tắt. | Bật lại ở [Cài đặt bán hàng](/defeat-mmostore/store-settings). |
+| Số dư không đủ. Vui lòng nạp thêm tiền | Ví không đủ tiền. | Khách nạp thêm, xem [Ví khách hàng](/defeat-mmostore/wallets). |
+| Gói này đã hết hàng / Kho không đủ số lượng yêu cầu | Kho gói giao ngay hết hoặc thiếu. | Nhập thêm ở [Kho hàng](/defeat-mmostore/stock). |
+| Gói không tồn tại hoặc đã ngừng bán | Gói hoặc sản phẩm đang tắt, hoặc gói nhà cung cấp tự tắt. | Kiểm tra gói. Gói nhà cung cấp xem [Lỗi nhà cung cấp](/defeat-mmostore/provider-errors). |
+| Thao tác quá nhanh, vui lòng chờ | Đặt đơn trong **Thời gian chờ giữa hai đơn**. | Giảm thời gian chờ nếu quá dài. |
+| Giá sản phẩm vừa thay đổi, vui lòng kiểm tra lại giỏ hàng | Giá gói thay đổi trong lúc khách đang mua. | Khách tải lại giỏ hàng. |
+| Tài khoản bị khoá / Ví bị khoá | Tài khoản hoặc ví khách đang bị khoá. | Kiểm tra ở [Danh sách khách hàng](/defeat-mmostore/customers). |
+| Tài khoản quản trị không mua hàng ở cửa hàng | Đang đăng nhập bằng tài khoản quản trị. | Dùng tài khoản thành viên để mua thử. |
+
+Lỗi mã giảm giá xem [Khuyến mãi và mã giảm giá](/defeat-mmostore/promotions).
+
+## Hoàn tiền
+
+Mọi khoản hoàn đều vào **ví khách**, ghi một dòng trong sổ giao dịch ví kèm lý do.
+
+| Cách | Dùng khi |
+| --- | --- |
+| **Huỷ và hoàn tiền**, **Hoàn toàn bộ** | Hoàn theo số lượng. Phần chưa giao hoàn trước, rồi tới tài khoản giao gần nhất. Tài khoản thu hồi chọn đánh dấu chết hoặc trả về kho. |
+| **Huỷ và hoàn tiền**, **Hoàn theo số tiền** | Bồi thường một phần, khách giữ tài khoản. Chỉ cho dòng đã hoàn thành có số lượng 1. |
+| **Huỷ không hoàn** | Đơn gian lận hoặc đã xử lý ngoài hệ thống. Khách KHÔNG được trả tiền. |
+| **Huỷ cả combo** | Huỷ mọi dòng thành phần chưa giao của một combo. |
+
+Hệ thống tự hoàn, không cần làm tay, khi:
+
+- Nhà cung cấp từ chối, hết hàng, giao thiếu, huỷ đơn.
+- Nhà cung cấp bị tắt hoặc bị xoá khi đơn đang chờ mua.
+
+Một dòng chỉ hoàn được tới hết số tiền khách đã trả. Lượt dùng mã giảm giá không trả lại.
+
+<Callout type="info" title="Mọi thao tác đều có nhật ký">
+Nhận xử lý, giao tay, hoàn tiền, huỷ, mua lại đều ghi vào Nhật ký hoạt động kèm người làm. Xem [Nhật ký hoạt động](/defeat-mmostore/activity-logs).
+</Callout>
+
+<Cards>
+  <Card title="Quản lý đơn hàng" href="/defeat-mmostore/orders" />
+  <Card title="Lỗi nhà cung cấp" href="/defeat-mmostore/provider-errors" />
+  <Card title="Phiếu hỗ trợ" href="/defeat-mmostore/support-tickets" />
+</Cards>

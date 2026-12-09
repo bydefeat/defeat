@@ -1,0 +1,86 @@
+---
+title: Dọn dẹp dữ liệu
+description: Xoá đơn hàng, hoá đơn, nhật ký và phiên cũ theo từng loại, đếm trước khi xoá và bật dọn dẹp tự động hằng ngày.
+---
+
+Lâu ngày, database đầy đơn hàng đã xong, hoá đơn hết hạn, nhật ký và phiên đăng nhập cũ. Trang **Hệ thống › Dọn dẹp dữ liệu** cho xoá từng loại theo tuổi dữ liệu, đếm trước để biết sẽ xoá bao nhiêu, và bật dọn tự động mỗi ngày.
+
+<Shot name="mmostore-maintenance" caption="Hệ thống › Dọn dẹp dữ liệu" />
+
+<Callout type="error" title="Dữ liệu đã xoá không thể khôi phục">
+  Sao lưu database trước khi dọn dẹp (ví dụ `pg_dump -Fc`). Chỉ Super Admin được xoá hoặc bật dọn dẹp tự động. Vai trò khác chỉ bấm được
+  **Đếm trước**.
+</Callout>
+
+## Cách dùng một công cụ
+
+Mỗi loại dữ liệu là một thẻ riêng:
+
+1. **Chọn thời gian muốn xoá**, ví dụ **Cũ hơn 6 tháng**. Một số loại chỉ cho chọn từ một mốc tối thiểu trở lên.
+2. Chọn bộ lọc nếu thẻ có, ví dụ trạng thái đơn hoặc trạng thái hoá đơn.
+3. Bấm **Đếm trước** để xem sẽ xoá bao nhiêu bản ghi ở từng bảng.
+4. Bấm **Xoá**, gõ `XOA` để xác nhận.
+
+Mỗi lần xoá chạy trong một giao dịch, tối đa 50.000 bản ghi chính. Còn thì bấm **Xoá** thêm lần nữa. Lỗi giữa chừng thì không bản ghi nào bị xoá. Mọi lần xoá được ghi vào **Bảo mật & phân quyền › Nhật ký hoạt động**, và dòng **lần chạy gần nhất** trên thẻ cập nhật.
+
+## Dọn dẹp tự động
+
+Bật công tắc **Tự động hằng ngày** trên thẻ, rồi bấm **Lưu**. Quy tắc dùng đúng thời gian và bộ lọc đang chọn trên thẻ lúc lưu.
+
+Quy tắc chạy qua tác vụ **Dọn dẹp dữ liệu tự động** ở **Hệ thống › Tác vụ tự động** (khuyên dùng mỗi ngày một lần), cho web mẹ và mọi website con. Tác vụ đó phải đang bật và tiến trình nền phải chạy. Xem [Tác vụ tự động](/defeat-mmostore/automation).
+
+## Các loại dữ liệu
+
+### Dữ liệu giao dịch
+
+Bản ghi đang chờ hoặc đang xử lý không bao giờ bị xoá.
+
+| Công cụ                            | Xoá gì                                                                                     | Giữ lại                                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Xoá đơn hàng đã kết thúc           | Đơn hoàn thành, đã huỷ, thất bại cùng dòng đơn và tài khoản đã giao. Sổ quỹ ví không đổi.   | Đơn còn dòng chờ, đơn có đánh giá, đơn dùng mã giảm giá, đơn có phiếu hỗ trợ chưa đóng.                    |
+| Xoá hoá đơn nạp tiền               | Hoá đơn đã thanh toán, hết hạn hoặc lỗi. Tiền đã cộng vào ví vẫn nằm trong sổ quỹ.          | Hoá đơn đang chờ thanh toán.                                                                               |
+| Xoá lịch sử giao dịch ngân hàng    | Giao dịch đọc từ API lịch sử hoặc webhook. Hoá đơn đã khớp giữ nguyên.                      | Giao dịch trong 30 ngày gần nhất, để API ngân hàng không trả lại và khớp lần nữa.                          |
+| Xoá kho tài khoản đã bán           | Tài khoản trong kho đã bán quá số ngày. Khách vẫn xem được tài khoản đã mua.                | Dòng kho chưa bán. Lưu ý: hoàn tiền sau đó không trả được các dòng đã xoá về kho.                          |
+| Xoá phiếu hỗ trợ đã đóng           | Phiếu đã đóng cùng tin nhắn.                                                               | Phiếu đang mở, chờ hoặc đã trả lời.                                                                        |
+
+<Callout type="warn" title="Khách mất lịch sử đơn đã xoá">
+  Xoá đơn hàng thì khách không xem lại được tài khoản của đơn đó. Chọn mốc thời gian đủ dài so với thời gian bảo hành bạn cam kết với khách.
+</Callout>
+
+### Nhật ký hệ thống
+
+| Công cụ                                 | Ghi chú                                                                                   |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Xoá người nhận chiến dịch email         | Chỉ chiến dịch đã hoàn thành hoặc đã huỷ. Chiến dịch giữ tên, nội dung, số liệu tổng.      |
+| Xoá nhật ký thao tác                    | Lần dọn tự ghi một dòng nhật ký mới.                                                      |
+| Xoá nhật ký đăng nhập                   | Lọc theo nhóm: đăng nhập thành công, sai mật khẩu / mã, bị chặn, thay đổi bảo mật.         |
+| Xoá cảnh báo quản trị                   | Mặc định chỉ xoá cảnh báo đã đọc.                                                         |
+| Xoá nhật ký AI Agent                    | Nên giữ tối thiểu 90 ngày. Yêu cầu đang chờ hoặc đang chạy không bị xoá.                   |
+| Xoá client AI không dùng                | Client đang gắn kết nối AI Agent không bị xoá.                                            |
+| Xoá lịch sử tự động hoá                 | Giữ lần đang chạy, lần chạy và lần thành công gần nhất của mỗi tác vụ.                    |
+| Xoá nhật ký API nhà cung cấp            | Giữ nhật ký của dòng đơn còn chờ nhà cung cấp.                                            |
+| Xoá nhật ký API đối tác                 | Nhật ký request của khoá API khách.                                                       |
+| Xoá email đã gửi trong hàng đợi         | Không xoá thư đang chờ hoặc đang gửi. Tác vụ gửi email cũng tự dọn thư quá 30 ngày.       |
+| Xoá sự kiện webhook API                 | Khách không xem và gửi lại được sự kiện đã xoá.                                           |
+| Xoá lượt nhấp giới thiệu                | Hoa hồng không đổi, thống kê lượt nhấp các ngày đã xoá về 0.                              |
+| Xoá nhật ký API tiếp thị liên kết       | Nhật ký request của khoá `aff_…`.                                                         |
+
+### Phiên và mã tạm đã hết hạn
+
+| Công cụ                              | Ghi chú                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| Xoá phiên đăng nhập hết hạn          | Chỉ phiên đã quá hạn. Phiên đang dùng không ảnh hưởng.                      |
+| Xoá mã và bộ đếm tạm đã hết hạn      | Mã 2FA, đặt lại mật khẩu, xác minh email đã hết hạn. Tài khoản đang bị tạm khoá giữ nguyên. |
+
+Hai loại này an toàn để bật **Tự động hằng ngày** ngay.
+
+## Gợi ý bắt đầu
+
+- Bật tự động cho phiên và mã tạm hết hạn, lịch sử tự động hoá, email đã gửi trong hàng đợi.
+- Với đơn hàng, hoá đơn và kho đã bán, chạy tay vài lần bằng **Đếm trước** để quen số lượng, rồi mới bật tự động.
+- Xem dung lượng từng bảng ở [Cơ sở dữ liệu và bộ nhớ đệm](/defeat-mmostore/datastore-cache) để biết loại nào chiếm nhiều chỗ.
+
+<Cards>
+  <Card title="Tác vụ tự động" href="/defeat-mmostore/automation" />
+  <Card title="Cơ sở dữ liệu và bộ nhớ đệm" href="/defeat-mmostore/datastore-cache" />
+</Cards>

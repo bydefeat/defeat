@@ -1,0 +1,86 @@
+---
+title: Hoá đơn nạp tiền
+description: Theo dõi hoá đơn nạp qua ngân hàng và các cổng, duyệt tay khi đã thấy tiền về, huỷ hoá đơn và các giới hạn khi duyệt.
+---
+
+Mỗi lần khách nạp tiền, hệ thống tạo một hoá đơn. Hoá đơn tự chuyển **Đã thanh toán** khi khớp giao dịch ngân hàng hoặc khi cổng gửi kết quả hợp lệ. Hoá đơn chưa khớp có thể duyệt tay sau khi bạn tự kiểm tra, hoặc huỷ.
+
+Có hai trang dùng chung một bảng:
+
+- **Tài chính › Hoá đơn nạp tiền** (`/administrator/payments/invoices`): mọi hoá đơn, mặc định tab **Tất cả**.
+- **Tài chính › Duyệt nạp tiền** (`/administrator/wallets/deposits`): mở sẵn tab **Chưa thanh toán** để xử lý nhanh.
+
+<Shot name="mmostore-payments-invoices" caption="Tài chính › Hoá đơn nạp tiền" />
+
+## Đọc bảng hoá đơn
+
+Ba thẻ trên cùng: **Hoá đơn chờ thanh toán** (toàn bộ hoá đơn chưa thanh toán), **Đã thanh toán hôm nay** (tổng tiền và số hoá đơn), **Kết quả lọc**.
+
+| Trạng thái           | Ý nghĩa                                                                         |
+| -------------------- | ------------------------------------------------------------------------------- |
+| **Chưa thanh toán**  | Đang chờ tiền về hoặc chờ cổng trả kết quả                                      |
+| **Đã thanh toán**    | Đã cộng tiền vào ví khách. Không đổi được trạng thái nữa                        |
+| **Hết hạn**          | Quá hạn thanh toán, hoặc bị huỷ tay                                             |
+| **Thất bại**         | Cổng báo giao dịch thất bại                                                     |
+
+Hoá đơn có dòng "Quá hạn, chờ tác vụ huỷ" là đã qua hạn nhưng tác vụ **Đồng bộ giao dịch ngân hàng** chưa chạy để chuyển sang **Hết hạn**.
+
+Bộ lọc: **Mọi cổng nạp**, **Mọi khách hàng**, **Khoảng ngày**, ô tìm theo mã hoá đơn, khách hàng, số tài khoản, IP. Từ trang cấu hình một cổng, bấm liên kết ở thẻ **Hoá đơn đang chờ** để mở sẵn bộ lọc của cổng đó.
+
+## Xem chi tiết hoá đơn
+
+Bấm vào một hoá đơn để mở khung chi tiết:
+
+- **Số tiền nạp**, **Thực nhận** (gồm khuyến mãi), **Khách trả** (với cổng ngoại tệ: số tiền, loại tiền, tỷ giá).
+- **Nội dung chuyển khoản** và **Số tài khoản nhận** (chuyển khoản), hoặc **Mã giao dịch của cổng** (cổng khác).
+- **Hết hạn** ("Chờ cổng trả kết quả" nếu cổng không đặt hạn), **Giao dịch ngân hàng** đã khớp, **Lý do huỷ** / **Lý do thất bại**, **IP tạo hoá đơn**.
+- Phần chi tiết riêng của cổng, **Đã cộng ví**, **Người duyệt tay**.
+- **Lịch sử ví gần nhất** của khách.
+
+## Duyệt tay
+
+Dùng khi khách đã trả nhưng hoá đơn không tự cộng (sai nội dung, sai số lẻ, trả sau khi hết hạn, cổng không gọi về…).
+
+1. **Kiểm tra trước**: với chuyển khoản, xem sao kê ngân hàng hoặc **Tài chính › Đối soát ngân hàng**; với cổng khác, xem giao dịch thành công trong trang quản trị của cổng (PayPal, Binance, NOWPayments…).
+2. Mở hoá đơn ở trạng thái **Chưa thanh toán** hoặc **Hết hạn**.
+3. Bấm **Duyệt, cộng tiền**, xác nhận. Hệ thống cộng số tiền **Thực nhận** (gồm khuyến mãi) vào ví khách.
+
+Giới hạn khi duyệt tay:
+
+- Không duyệt được hoá đơn nạp tiền của chính mình.
+- Hoá đơn của tài khoản quản trị chỉ **Super Admin** duyệt tay được.
+- Không duyệt được hoá đơn **Nạp thẻ cào**, **DSocioPay**, **PaymentPoint**, **Ví THESIEURE**: các cổng này chỉ cộng theo kết quả đối tác trả về. Khung chi tiết sẽ ghi "Cổng này chỉ cộng tiền theo kết quả đối tác trả về, không duyệt tay được."
+- Mã hoá đơn đã có trong sổ giao dịch ví thì không cộng lại.
+- Hoá đơn ở website con không xử lý được từ khung xem của web mẹ.
+
+Duyệt tay được ghi vào [Nhật ký hoạt động](/defeat-mmostore/activity-logs).
+
+<Callout type="warn" title="Chỉ duyệt khi đã thấy tiền thật">
+  Khách có thể gửi ảnh chụp giả. Luôn kiểm tra trong sao kê ngân hàng hoặc trang quản trị của cổng, đúng số tiền và thời gian, rồi mới
+  duyệt.
+</Callout>
+
+## Huỷ hoá đơn
+
+1. Mở hoá đơn **Chưa thanh toán** hoặc **Hết hạn**.
+2. Bấm **Huỷ hoá đơn**, nhập lý do nếu muốn (khách thấy lý do), xác nhận.
+
+Hoá đơn chuyển **Hết hạn**. Tiền về sau đó **không** được cộng cho hoá đơn này nữa, kể cả khi đúng nội dung. Chỉ huỷ khi chắc khách không chuyển.
+
+## Hạn hoá đơn theo cổng
+
+| Cổng                                         | Hạn                                                       |
+| -------------------------------------------- | --------------------------------------------------------- |
+| Chuyển khoản ngân hàng                       | Theo **Hết hạn sau** ở Cấu hình chuyển khoản (mặc định 15 phút) |
+| Binance Pay                                  | 30 phút                                                   |
+| Cryptomus, Heleket                           | 12 giờ trên website; trang thanh toán của cổng hết hạn theo **Hoá đơn hết hạn sau** (5–720 phút) |
+| Crypto USDT, NOWPayments, PromptPay          | 24 giờ                                                    |
+| Các cổng còn lại                             | Website không đặt hạn, chờ cổng trả kết quả. Một số cổng tự đặt hạn ở phía họ (OxaPay, PayWay) |
+
+Với cổng có API tra cứu, tác vụ **Hỏi cổng thanh toán về hoá đơn chờ** hỏi lại các hoá đơn chưa thanh toán trong 2 ngày gần nhất (Bakong 30 ngày, Korapay, PocketFi, PayWay 7 ngày, PromptPay 1 ngày). Callback hợp lệ đến muộn vẫn được cộng nếu hoá đơn còn chờ hoặc hết hạn tự nhiên.
+
+<Cards>
+  <Card title="Giao dịch ngân hàng chưa khớp" href="/defeat-mmostore/unmatched-transactions" />
+  <Card title="Ví khách hàng" href="/defeat-mmostore/wallets" />
+  <Card title="Lỗi cổng thanh toán" href="/defeat-mmostore/payment-gateway-errors" />
+</Cards>

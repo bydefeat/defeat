@@ -1,0 +1,171 @@
+---
+title: Cổng thanh toán
+description: Danh sách cổng nạp tiền có sẵn, cách bật một cổng, Callback URL và hướng dẫn lấy khoá cho các cổng phổ biến.
+popular: true
+---
+
+Cổng thanh toán là các cách khách nạp tiền vào ví trên website. Bật cổng nào thì khách thấy cổng đó ở trang nạp tiền. Mọi cổng nằm ở **Tài chính › Cổng thanh toán** (`/administrator/payments/gateways`; đường dẫn có thể khác nếu bạn đổi `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX`).
+
+<Shot name="mmostore-payments-gateways" caption="Tài chính › Cổng thanh toán" />
+
+Dòng đầu bảng là **Chuyển khoản ngân hàng**, bấm vào để quản lý tài khoản ngân hàng nhận tiền (xem [Chuyển khoản ngân hàng](/defeat-mmostore/bank-transfer)). Các dòng sau là cổng của đối tác, bấm tên cổng hoặc biểu tượng bút để mở trang cấu hình `/administrator/payments/gateways/<mã cổng>`.
+
+## Trạng thái và cột trong bảng
+
+| Hiển thị                 | Ý nghĩa                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------- |
+| **Đang nhận nạp**        | Cổng đã cấu hình đủ và đang bật, khách thấy ở trang nạp                                      |
+| **Sẵn sàng, đang tắt**   | Cấu hình đủ nhưng công tắc đang tắt                                                          |
+| **Chưa cấu hình**        | Thiếu khoá hoặc tỷ giá. Lý do cụ thể hiện ở trang cấu hình cổng                              |
+| **Chưa có tài khoản nhận** | Chỉ ở dòng ngân hàng: chưa có tài khoản nào bật nhận nạp                                   |
+| **Callback gần nhất**    | Lần gần nhất cổng gọi về website (hoặc lần lấy lịch sử gần nhất), chữ đỏ là bị từ chối       |
+| **Bật cổng**             | Công tắc bật / tắt nhanh                                                                     |
+
+## Các cổng có sẵn
+
+| Cổng                                                   | Khu vực / cách trả                 | Khoá cần nhập                                               | Báo kết quả về website                                   |
+| ------------------------------------------------------ | ---------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------- |
+| <Tech icon="pay-bank">Chuyển khoản ngân hàng</Tech>    | Ngân hàng, ví điện tử Việt Nam     | Link API lịch sử giao dịch, Access Token webhook            | Webhook Web2M và lấy lịch sử mỗi phút                    |
+| <Tech icon="pay-card">Nạp thẻ cào</Tech>               | Thẻ cào điện thoại, thẻ game VN    | Partner ID, Partner Key                                     | Callback, khai báo ở trang đối tác                       |
+| <Tech icon="pay-crypto">Crypto USDT</Tech>             | Cổng theo chuẩn API FPAYMENT       | Merchant ID, Api Key                                        | Callback gửi kèm hoá đơn                                 |
+| <Tech icon="pay-binancepay">Binance Pay</Tech>         | USDT, USDC, FDUSD qua Binance      | API Key, Secret Key (chỉ đọc)                               | Tự đọc lịch sử mỗi phút, không webhook                   |
+| <Tech icon="pay-cryptomus">Cryptomus</Tech>            | Tiền điện tử                       | Merchant UUID, Payment API Key                              | Webhook gửi kèm hoá đơn                                  |
+| <Tech icon="pay-heleket">Heleket</Tech>                | Tiền điện tử                       | Merchant UUID, Payment API Key                              | Webhook gửi kèm hoá đơn                                  |
+| <Tech icon="pay-oxapay">OxaPay</Tech>                  | Tiền điện tử                       | Merchant API Key                                            | Callback gửi kèm hoá đơn                                 |
+| <Tech icon="pay-nowpayments">NOWPayments</Tech>        | Hơn 300 loại tiền điện tử          | API Key, IPN Secret                                         | IPN gửi kèm hoá đơn                                      |
+| <Tech icon="pay-gatenoc">GateNOC</Tech>                | Tiền điện tử                       | Payment API Key, Webhook Secret                             | Webhook gửi kèm checkout                                 |
+| <Tech icon="pay-paypal">PayPal</Tech>                  | Quốc tế                            | Client ID, Client Secret, Webhook ID (tuỳ chọn)             | Webhook khai báo trên PayPal, hoặc tự hỏi trạng thái     |
+| <Tech icon="pay-moneymotion">MoneyMotion</Tech>        | Thẻ Credit / Debit                 | API Key, Webhook Secret                                     | Webhook khai báo trên MoneyMotion                        |
+| <Tech icon="pay-payssion">Payssion</Tech>              | Nhiều phương thức quốc tế          | API Key, Secret Key, danh sách PM ID                        | Notify URL khai báo trên Payssion                        |
+| <Tech icon="pay-zen">ZEN.COM</Tech>                    | Thẻ và ví                          | Terminal UUID, Paywall Secret, IPN Secret                   | IPN gửi kèm thanh toán                                   |
+| <Tech icon="pay-ziina">Ziina</Tech>                    | UAE: thẻ, Apple Pay, Google Pay    | API Key, Webhook Secret                                     | Bấm **Đăng ký webhook** trong trang cấu hình             |
+| <Tech icon="pay-alipay">Alipay</Tech>                  | Ví Alipay qua Antom                | Client ID, Merchant Private Key, Antom Public Key           | Webhook gửi kèm đơn                                      |
+| <Tech icon="pay-wechatpay">WeChat Pay</Tech>           | WeChat Pay Global                  | AppID, Merchant ID, Serial chứng chỉ, Private Key, APIv3 Key | Thông báo gửi kèm đơn (HTTPS)                            |
+| <Tech icon="pay-payway">PayWay Cambodia</Tech>         | ABA KHQR, WeChat Pay, Alipay       | Merchant ID, API Key                                        | Callback gửi kèm, IP và domain phải được PayWay whitelist |
+| <Tech icon="pay-bakong">Bakong Wallet Cambodia</Tech>  | Bakong KHQR qua RaksmeyPay         | Profile ID, Profile Key                                     | Không callback, tự hỏi trạng thái                        |
+| <Tech icon="pay-tmweasyapi">PromptPay Thailand</Tech>  | QR PromptPay qua TMWeasy           | Username, Password, con_id                                  | Không callback, tự hỏi trạng thái 24 giờ                 |
+| <Tech icon="pay-tripay">TriPay Indonesia</Tech>        | VA, QRIS, E-Wallet                 | API Key, Private Key, Merchant Code                         | Callback URL khai báo trên TriPay                        |
+| <Tech icon="pay-openpix">OpenPix Brazil</Tech>         | Pix                                | Api Key (AppID), 2 khoá HMAC                                | 2 webhook khai báo trên OpenPix                          |
+| <Tech icon="pay-korapay">Korapay Africa</Tech>         | Châu Phi (NGN, KES, GHS, ZAR, USD) | Secret Key, Proxy (tuỳ chọn)                                | Callback gửi kèm giao dịch                               |
+| <Tech icon="pay-squadco">Squadco</Tech>                | Nigeria                            | Secret Key                                                  | Webhook URL khai báo trên Squad                          |
+| <Tech icon="pay-pocketfi">PocketFi</Tech>              | Naira Nigeria                      | Bearer Token API, Business ID                               | Webhook khai báo trên PocketFi                           |
+| <Tech icon="pay-dsociopay">DSocioPay</Tech>            | Tài khoản ngân hàng ảo riêng       | Private Key, Webhook Secret                                 | Webhook khai báo trên DSocioPay                          |
+| <Tech icon="pay-paymentpoint">PaymentPoint</Tech>      | Tài khoản ảo PalmPay, OPay         | API Secret, API Key, Business ID, Webhook Security Key      | Webhook khai báo trên PaymentPoint                       |
+| <Tech icon="pay-thesieure">Ví THESIEURE</Tech>         | Ví THESIEURE                       | API Token Web2M                                             | Tự lấy lịch sử mỗi phút                                  |
+
+DSocioPay, PaymentPoint và THESIEURE cấp tài khoản nạp riêng cho từng khách, xem [Tài khoản nạp riêng](/defeat-mmostore/virtual-accounts). Binance Pay có bài riêng: [Binance Pay tài khoản cá nhân](/defeat-mmostore/binance-pay).
+
+## Bật một cổng
+
+1. Tạo tài khoản ở cổng đó và lấy khoá API (xem các mục bên dưới hoặc mô tả ngay trong trang cấu hình cổng).
+2. Vào **Tài chính › Cổng thanh toán**, bấm tên cổng.
+3. Dán khoá vào khối **Kết nối …**. Khoá bí mật được mã hoá khi lưu; lần sau ô chỉ hiện vài ký tự cuối, để trống nếu giữ nguyên.
+4. Cổng có nút **Kiểm tra kết nối** (PayPal, NOWPayments, Cryptomus, Heleket, Crypto USDT, Binance Pay, Alipay, WeChat Pay, PayWay, Ziina) thì bấm để thử khoá trước khi lưu.
+5. Điền **Tỷ giá** (số đồng cộng vào ví cho 1 đơn vị tiền của cổng), **Phí nạp**, **Tối thiểu**, **Tối đa**. Ô **Thử tính** cho xem khách trả bao nhiêu thì nhận bao nhiêu.
+6. Thêm **Khuyến mãi nạp tiền** nếu muốn (mỗi mốc: nạp từ … thì thưởng thêm …%, lấy mốc cao nhất đạt được).
+7. Bật công tắc ở góc khối kết nối và bấm **Lưu thay đổi**.
+
+Đầu trang cấu hình mỗi cổng có 3 thẻ số liệu: **Trạng thái**, một chỉ số chính của cổng (thường là tỷ giá) và **Hoá đơn đang chờ** (có liên kết mở danh sách hoá đơn của cổng). Tắt cổng thì khách không tạo được hoá đơn mới; hoá đơn đã tạo vẫn được xử lý khi cổng gọi về.
+
+## Callback URL và webhook
+
+Mỗi cổng có một địa chỉ nhận kết quả riêng, hiện ở ô **Callback URL** (hoặc **Webhook URL**, **Notify URL**) trong trang cấu hình, kèm nút sao chép:
+
+```
+https://<tên miền của bạn>/ingest/v1/public/payments/callback/<mã cổng>
+```
+
+- Cổng ghi "gửi kèm mỗi hoá đơn" (Cryptomus, Heleket, OxaPay, NOWPayments, GateNOC, Korapay, ZEN, Alipay, WeChat Pay, PayWay, Crypto USDT): không cần dán URL ở trang đối tác, chỉ cần website chạy HTTPS với tên miền thật. Cổng không gọi được `localhost`.
+- Cổng cần khai báo URL ở trang đối tác: PayPal, MoneyMotion, Payssion, TriPay, OpenPix, Squad, PocketFi, DSocioPay, PaymentPoint, Nạp thẻ cào.
+- Website kiểm chữ ký hoặc secret của mọi callback. Callback sai chữ ký bị từ chối, ghi vào cột **Callback gần nhất** và tạo cảnh báo "Callback cổng … bị từ chối" ở **Email & thông báo › Trung tâm cảnh báo**.
+
+Cổng không có callback (Binance Pay, Bakong, PromptPay, THESIEURE) và cổng hỗ trợ hỏi trạng thái được tác vụ **Hỏi cổng thanh toán về hoá đơn chờ** kiểm tra mỗi phút, xem [Tác vụ tự động](/defeat-mmostore/automation).
+
+## Lấy khoá các cổng phổ biến
+
+### <Tech icon="pay-paypal">PayPal</Tech>
+
+1. Đăng nhập [developer.paypal.com › Apps & Credentials](https://developer.paypal.com/dashboard/applications/live) bằng tài khoản PayPal Business.
+2. Chọn đúng **Live** (tiền thật) hoặc **Sandbox** (thử nghiệm) ở góc trang, bấm **Create App**, chọn loại **Merchant**, đặt tên rồi tạo.
+3. Sao chép **Client ID** và **Secret** của app vào **Client ID**, **Client Secret** ở khối **Kết nối PayPal**. Chọn **Môi trường** khớp với nơi tạo app.
+4. Trong app trên PayPal, mục **Webhooks**, bấm **Add Webhook**, dán **Callback URL** của trang cấu hình PayPal, chọn các sự kiện `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`, rồi **Save**.
+5. Sao chép **Webhook ID** vừa tạo vào ô **Webhook ID**, bấm **Kiểm tra kết nối** rồi **Lưu thay đổi**.
+
+<Shot name="mmostore-paypal-app-credentials" caption="PayPal Developer › Apps & Credentials: Client ID và Secret" />
+
+Webhook không bắt buộc: để trống **Webhook ID** thì hệ thống tự hỏi trạng thái đơn PayPal khi khách quay lại trang nạp và theo lịch chạy nền. Tài liệu gốc: [PayPal Webhooks](https://developer.paypal.com/api/rest/webhooks/).
+
+### <Tech icon="pay-nowpayments">NOWPayments</Tech>
+
+1. Đăng nhập [account.nowpayments.io](https://account.nowpayments.io/) (thử nghiệm dùng [account-sandbox.nowpayments.io](https://account-sandbox.nowpayments.io/), khoá riêng).
+2. Khai báo ví nhận tiền của bạn nếu NOWPayments yêu cầu trước khi nhận thanh toán.
+3. Vào **Settings › Payments › API keys**, tạo key mới, sao chép vào ô **API Key**.
+4. Vào **Settings › Payments › Instant payment notifications**, tạo **IPN Secret**, sao chép vào ô **IPN Secret**. Lưu lại ngay sau khi tạo.
+5. Bật **Sandbox Mode** nếu đang dùng khoá sandbox. Bấm **Kiểm tra kết nối**, điền tỷ giá, bật cổng, **Lưu thay đổi**.
+
+Callback URL tự gửi kèm mỗi hoá đơn, không cần dán vào NOWPayments. Tài liệu gốc: [NOWPayments API](https://documenter.getpostman.com/view/7907941/2s93JusNJt).
+
+### <Tech icon="pay-cryptomus">Cryptomus</Tech> và <Tech icon="pay-heleket">Heleket</Tech>
+
+Hai cổng dùng chung cách kết nối.
+
+1. Đăng nhập [app.cryptomus.com](https://app.cryptomus.com/) (Heleket: trang quản lý Heleket), tạo merchant nếu chưa có.
+2. Cryptomus: vào **Business › Merchant › Settings**. Heleket: **Business › Merchants › Merchant settings**.
+3. Sao chép **Merchant UUID** và tạo / sao chép **Payment API Key**. Dùng Payment API Key, **không** dùng Payout Key.
+4. Dán vào khối kết nối, đặt **Hoá đơn hết hạn sau** (5 đến 720 phút), **Phí cổng khách chịu** nếu muốn khách chịu phí của cổng.
+5. Bấm **Kiểm tra kết nối**, điền tỷ giá, bật cổng, **Lưu thay đổi**.
+
+Webhook tự gửi kèm mỗi hoá đơn. Tiền chỉ được cộng khi trạng thái là `paid` hoặc `paid_over` và đúng số tiền. Tài liệu gốc: [doc.cryptomus.com](https://doc.cryptomus.com/).
+
+### <Tech icon="pay-oxapay">OxaPay</Tech>
+
+1. Đăng nhập [app.oxapay.com](https://app.oxapay.com/), vào **Merchant Service**, tạo **Merchant API Key**.
+2. Dán vào ô **Merchant API Key**. Khoá này vừa tạo hoá đơn vừa kiểm chữ ký callback.
+3. Đặt **Thời hạn hoá đơn** (15 đến 2.880 phút), **Chấp nhận trả thiếu** (0–60%), bật **Khách trả phí OxaPay** nếu muốn.
+4. Bật **Sandbox Mode** khi chạy thử. Điền tỷ giá, bật cổng, **Lưu thay đổi**.
+
+Tài liệu gốc: [docs.oxapay.com](https://docs.oxapay.com/).
+
+### <Tech icon="pay-card">Nạp thẻ cào</Tech>
+
+Cổng dùng máy chủ đổi thẻ theo giao thức `chargingws/v2` như [CARD24H.COM](https://card24h.com).
+
+1. Đăng ký tài khoản đối tác ở trang đổi thẻ, lấy **Partner ID** và **Partner Key** ở mục kết nối API của họ.
+2. Khai báo **Callback URL** (sao chép ở khối **Kết nối đối tác**) vào trang đối tác.
+3. Dán **Partner ID**, **Partner Key**, sửa **Domain API** nếu dùng máy chủ khác `https://card24h.com`.
+4. Ở khối **Bảng phí đổi thẻ**, bấm **Tải bảng phí từ đối tác**, bật nhà mạng và mệnh giá muốn nhận.
+5. Bật cổng, **Lưu thay đổi**.
+
+Hoá đơn thẻ cào chỉ cộng theo kết quả đối tác trả về, không duyệt tay được.
+
+### Các cổng khác
+
+Mỗi trang cấu hình ghi rõ nơi lấy khoá. Tóm tắt:
+
+- **TriPay**: [TriPay Dashboard › Merchant](https://tripay.co.id/member) lấy API Key, Private Key, Merchant Code; dán Callback URL vào **Merchant › Callback URL**. Khoá sandbox và thật khác nhau. Tài liệu: [tripay.co.id/developer](https://tripay.co.id/developer).
+- **Korapay**: Korapay Dashboard › **Settings › API Keys** lấy Secret Key. **Proxy** dùng khi máy chủ bị Korapay chặn IP. Tài liệu: [developers.korapay.com](https://developers.korapay.com/).
+- **Squadco**: [Squad Dashboard](https://dashboard.squadco.com/) (sandbox: [sandbox.squadco.com](https://sandbox.squadco.com/)) lấy Secret Key, dán Webhook URL vào cài đặt Webhook. Tài liệu: [docs.squadco.com](https://docs.squadco.com/).
+- **OpenPix**: tạo ứng dụng API lấy AppID; tạo 2 webhook `OPENPIX:CHARGE_COMPLETED` và `OPENPIX:CHARGE_EXPIRED` trỏ về Callback URL, dán khoá HMAC của từng webhook. Thử nghiệm đổi **Domain API** sang `https://api.woovi-sandbox.com`. Tài liệu: [developers.openpix.com.br](https://developers.openpix.com.br/).
+- **Payssion**: trang quản trị [Payssion](https://www.payssion.com/) lấy API Key, Secret Key và PM ID; đặt Notify URL là địa chỉ ở khối **Notify URL**. Mỗi dòng phương thức dạng `PM ID|Tên hiển thị|Quốc gia`.
+- **MoneyMotion**: Dashboard [MoneyMotion](https://moneymotion.io/) lấy API Key; tạo webhook sự kiện `checkout_session:complete` trỏ về Webhook URL rồi dán Webhook Secret.
+- **ZEN.COM**: [my.zen.com](https://my.zen.com/) › **Store settings › Terminal** lấy Terminal UUID, Paywall Secret, IPN Secret.
+- **Ziina**: tạo API Key trong tài khoản [Ziina Business](https://ziina.com/business) với quyền tạo thanh toán và `write_webhooks`; tự đặt một chuỗi Webhook Secret, lưu cấu hình rồi bấm **Đăng ký webhook**. Tài liệu: [docs.ziina.com](https://docs.ziina.com/).
+- **Alipay (Antom)**: [Antom Dashboard](https://dashboard.antom.com/) › **Developer › Quick start › Integration resources**. Tải Public Key của bạn lên Antom, dán Merchant Private Key (RSA 2048) và Antom Public Key. Tài liệu: [docs.antom.com](https://docs.antom.com/).
+- **WeChat Pay**: [Merchant Platform](https://pay.weixin.qq.com/) › **Account Center** (thông tin merchant) và **Account Center › API Security** (chứng chỉ API, APIv3 Key).
+- **PayWay**: Merchant ID và API Key do ABA Bank gửi qua email khi mở tài khoản PayWay; nhờ PayWay whitelist IP máy chủ và tên miền. Tài liệu: [developer.payway.com.kh](https://developer.payway.com.kh/).
+- **GateNOC**: [GateNOC](https://gatenoc.com/) Dashboard › **Merchants › Integration** lấy Payment API Key và Webhook Secret.
+- **Bakong**: Profile ID và Profile Key do [RaksmeyPay](https://raksmeypay.com/) cấp.
+- **PromptPay**: tài khoản [TMWeasy](https://www.tmweasy.com/) (Username, Password, con_id).
+- **Crypto USDT**: cổng theo chuẩn API FPAYMENT. FPAYMENT.NET đã ngưng hoạt động; nhập **Domain API** của cổng khác có API tương tự hoặc cổng tự host.
+
+<Callout type="info" title="Chạy thử trước khi nhận tiền thật">
+  Nhiều cổng có **Sandbox Mode**, **Test Mode** hoặc **Environment**. Khoá thử nghiệm và khoá thật thường khác nhau: đổi môi trường thì
+  nhập lại khoá. Chạy thử một hoá đơn nhỏ trước khi mở cho khách.
+</Callout>
+
+<Cards>
+  <Card title="Binance Pay tài khoản cá nhân" href="/defeat-mmostore/binance-pay" />
+  <Card title="Chuyển khoản ngân hàng" href="/defeat-mmostore/bank-transfer" />
+  <Card title="Hoá đơn nạp tiền" href="/defeat-mmostore/deposit-invoices" />
+  <Card title="Lỗi cổng thanh toán" href="/defeat-mmostore/payment-gateway-errors" />
+</Cards>

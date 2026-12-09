@@ -1,0 +1,73 @@
+---
+title: Chiến dịch email
+description: Gửi email marketing cho tất cả thành viên, theo nhóm hoặc danh sách chọn, theo dõi tiến trình và huỷ khi cần.
+---
+
+**Chiến dịch email** gửi một email marketing (khuyến mãi, sản phẩm mới, thông báo) cho nhiều thành viên. Hệ thống gửi dần qua hàng đợi email, không gửi dồn một lúc.
+
+Vào **Marketing › Chiến dịch email** (`/administrator/mail/campaigns`).
+
+<Shot name="mmostore-mail-campaigns" caption="Marketing › Chiến dịch email" />
+
+## Trước khi tạo chiến dịch
+
+1. Có ít nhất một máy chủ SMTP đang bật và nhận loại thư **Chiến dịch email**. Xem [Máy chủ gửi email](/defeat-mmostore/smtp-email). Chưa có thì trang báo **SMTP chưa được kích hoạt. Chiến dịch chỉ gửi khi bật gửi email.**
+2. Tiến trình nền đang chạy, xem [Tiến trình nền và hàng đợi](/defeat-mmostore/worker-queue).
+3. Nên dùng một máy chủ riêng cho chiến dịch (Brevo, SendGrid, Amazon SES…) và bỏ tích loại thư **Chiến dịch email** ở máy chủ Gmail dùng cho thư tài khoản. Gửi hàng loạt qua Gmail dễ chạm hạn mức khoảng 500 thư/ngày và làm thư xác minh, đặt lại mật khẩu bị chậm theo.
+
+## Tạo chiến dịch
+
+1. Bấm **Tạo chiến dịch mới**.
+2. **Tên chiến dịch**: tên để bạn phân biệt, khách không thấy.
+3. **Người nhận**, chọn một trong ba:
+   - **Tất cả thành viên**: mọi tài khoản có email, trừ tài khoản đang bị khoá.
+   - **Theo nhóm thành viên**: chọn một hoặc nhiều nhóm (tối đa 50). Nhóm tạo ở [Nhóm khách hàng](/defeat-mmostore/customer-groups).
+   - **Chọn thành viên**: tìm theo tên đăng nhập, email, họ tên rồi thêm từng người (tối đa 1.000).
+4. Soạn nội dung ở tab **Soạn**: **Tiêu đề**, **Dòng xem trước** và các khối nội dung, giống cách soạn [Mẫu email](/defeat-mmostore/email-templates). Nội dung khởi đầu là khung mẫu có sẵn, tiêu đề `Tin mới từ {{siteName}}`.
+5. Tuỳ chọn: ở khối **Mẫu thiết kế**, bấm **Chọn mẫu thiết kế** để gửi bằng mẫu kéo thả tạo ở **Thiết kế email** thay cho nội dung soạn theo khối. Tiêu đề và dòng xem trước vẫn lấy từ chiến dịch.
+6. Mở tab **Xem trước** để kiểm tra trên máy tính và điện thoại.
+7. Bấm **Tạo chiến dịch**. Trang báo "Đã tạo chiến dịch, hệ thống bắt đầu gửi trong ít phút".
+
+### Biến dùng trong chiến dịch
+
+| Biến            | Ý nghĩa                    |
+| --------------- | -------------------------- |
+| `{{name}}`      | Tên khách hàng             |
+| `{{username}}`  | Tên đăng nhập              |
+| `{{email}}`     | Email người nhận           |
+| `{{sentAt}}`    | Thời gian gửi              |
+
+Cùng với các biến chung `{{siteName}}`, `{{siteUrl}}`, `{{supportEmail}}`, `{{hotline}}`, `{{currentYear}}`. Mỗi người nhận được điền biến riêng.
+
+<Callout type="warn" title="Người nhận được chốt khi tạo">
+  Danh sách người nhận được chốt ngay lúc bấm **Tạo chiến dịch**. Thành viên đăng ký hoặc vào nhóm sau đó không nhận được. Không có thành
+  viên nào có email thì không tạo được chiến dịch.
+</Callout>
+
+## Cách hệ thống gửi
+
+- Mỗi lượt, mỗi chiến dịch đưa **20 người nhận** vào [hàng đợi email](/defeat-mmostore/email-not-sending). Lượt 20 người này gửi xong mới tới lượt tiếp.
+- Thư chiến dịch có độ ưu tiên **thấp**: thư xác minh, đặt lại mật khẩu, đơn hàng vẫn được gửi trước.
+- Nội dung được dựng lúc đưa vào hàng đợi. Sửa nội dung khi chiến dịch đang chạy thì những người chưa tới lượt nhận nội dung mới.
+- Không có máy chủ SMTP nhận loại thư **Chiến dịch email** thì chiến dịch đứng chờ, không mất người nhận. Bật máy chủ là gửi tiếp.
+- Hạn mức **Tối đa mỗi giờ / mỗi ngày** của máy chủ SMTP vẫn áp dụng. Đặt hạn mức để không vượt giới hạn của nhà cung cấp.
+
+## Theo dõi và quản lý
+
+Danh sách chiến dịch có các ô **Tổng chiến dịch**, **Đang chạy**, **Hoàn thành**, **Đã hủy**. Lọc theo trạng thái, thời gian (**Hôm nay**, **Tuần này**, **Tháng này**) hoặc tìm theo tên chiến dịch, tiêu đề mail. Cột **Tiến trình** cho biết đã gửi bao nhiêu.
+
+Ở cột **Thao tác**:
+
+- **Xem báo cáo**: danh sách người nhận với trạng thái **Đang chờ**, **Thành công**, **Thất bại** và cột **Phản hồi** ghi lý do lỗi. Tìm theo tên đăng nhập hoặc email.
+- **Chỉnh sửa** / **Xem nội dung**: sửa tên, tiêu đề, nội dung. Người nhận không đổi được.
+- **Hủy chiến dịch**: chỉ với chiến dịch **Đang chạy**. Email chưa gửi sẽ không được gửi nữa.
+- **Xóa**: xoá chiến dịch và toàn bộ lịch sử gửi, thư còn chờ trong hàng đợi cũng bị bỏ.
+
+Chiến dịch tự chuyển sang **Hoàn thành** khi mọi người nhận đã gửi xong hoặc thất bại.
+
+## Lưu ý khi gửi email marketing
+
+- Email chiến dịch không có liên kết huỷ đăng ký tự động. Chỉ gửi cho thành viên đã đồng ý nhận tin, và ghi rõ cách liên hệ để ngừng nhận trong nội dung.
+- Tên miền gửi nên có đủ SPF, DKIM, DMARC (dùng **Kiểm tra tên miền gửi** ở trang máy chủ SMTP). Gmail và Yahoo yêu cầu DMARC với người gửi số lượng lớn.
+- Gửi thử cho chính mình trước bằng cách tạo một chiến dịch **Chọn thành viên** chỉ có tài khoản của bạn.
+- Thành viên đăng ký bằng Zalo hoặc Telegram chỉ có email giữ chỗ, thư gửi tới họ không tới hộp thư nào.

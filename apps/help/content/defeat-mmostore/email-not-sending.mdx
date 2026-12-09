@@ -1,0 +1,133 @@
+---
+title: Email không gửi được
+description: Khách không nhận được email xác minh, đặt lại mật khẩu, đơn hàng. Cách tìm lỗi trong hàng đợi và sửa từng nguyên nhân.
+---
+
+Khách báo không nhận được email xác minh, đặt lại mật khẩu hay thư đơn hàng. Bài này giúp tìm đúng chỗ lỗi và sửa.
+
+## Cách tìm lỗi
+
+1. Mở **Email & thông báo › Hàng đợi email** (`/administrator/mail/queue`). Đọc các thông báo ở đầu trang trước.
+2. Tìm email theo **Email người nhận hoặc tiêu đề**. Xem cột **Trạng thái**: **Đang chờ**, **Đang gửi**, **Đã gửi** hay **Thất bại**.
+3. Thư **Thất bại** thì mở dòng đó, đọc **Lỗi gần nhất**. Đối chiếu với các mục bên dưới.
+4. Không thấy email trong hàng đợi thì email chưa từng được tạo: xem mục **Email không vào hàng đợi** bên dưới.
+5. Mở **Email & thông báo › Cấu hình gửi email**, xem cột **Tình trạng** và **24 giờ qua** của từng máy chủ. Bấm vào máy chủ để xem **Nhật ký gửi gần đây**.
+
+<Shot name="mmostore-mail-queue" caption="Email & thông báo › Hàng đợi email" />
+
+Mỗi email được thử tối đa 3 lần, cách nhau ít nhất 1 phút. Email đã gửi hoặc thất bại tự xoá khỏi hàng đợi sau 30 ngày. Nút **Dọn dẹp** xoá bản ghi cũ hơn số ngày bạn nhập.
+
+## Tiến trình gửi email chưa chạy
+
+**Dấu hiệu**: hàng đợi báo **Tiến trình gửi email chưa chạy trong 2 phút gần đây**. Email nằm mãi ở **Đang chờ**. [Trung tâm cảnh báo](/defeat-mmostore/alerts) có cảnh báo **Tiến trình gửi email chưa chạy**.
+
+**Nguyên nhân**: tiến trình nền (`npm run worker`) không chạy cạnh website. Website chỉ đưa email vào hàng đợi, tiến trình nền mới thật sự gửi.
+
+**Cách xử lý**: khởi động tiến trình nền và để nó tự chạy lại khi máy chủ khởi động. Xem [Tiến trình nền và hàng đợi](/defeat-mmostore/worker-queue) và [Tiến trình nền không chạy](/defeat-mmostore/worker-not-running).
+
+## Chưa có máy chủ SMTP hoặc máy chủ đang tắt
+
+**Dấu hiệu**: hàng đợi báo **Chức năng gửi Email đang tắt. Các email mới sẽ không được thêm vào hàng đợi.** Trang Mẫu email báo **Chưa cấu hình máy chủ gửi email**. Lỗi có thể là "Chưa có máy chủ SMTP nào đang bật nhận loại thư này" hoặc "Mọi máy chủ SMTP đang tắt".
+
+**Cách xử lý**:
+
+1. Thêm ít nhất một máy chủ và bật nó, xem [Máy chủ gửi email](/defeat-mmostore/smtp-email).
+2. Mở từng máy chủ, kiểm tra khối **Loại thư**. Loại thư nào không có máy chủ nào nhận thì không được gửi. Ví dụ bỏ tích **Xác thực email đăng ký** ở mọi máy chủ thì khách không nhận được thư kích hoạt.
+
+## Hết hạn mức hoặc máy chủ đang tạm dừng
+
+**Dấu hiệu**: lỗi "Mọi máy chủ SMTP nhận loại thư này đã hết hạn mức gửi hoặc đang tạm dừng vì lỗi liên tiếp". Cột **Tình trạng** ghi **Tạm dừng tới …**.
+
+**Nguyên nhân**: máy chủ đạt **Tối đa mỗi giờ** / **Tối đa mỗi ngày** đã đặt, hoặc lỗi 5 lần liên tiếp nên tạm nghỉ 15 phút.
+
+**Cách xử lý**: tăng hạn mức, hoặc thêm một máy chủ dự phòng nhận cùng loại thư để thư tự chuyển sang. Máy chủ bị tạm dừng vì lỗi thì sửa lỗi gốc theo các mục dưới.
+
+## Sai tên đăng nhập hoặc mật khẩu
+
+**Dấu hiệu**: "Máy chủ từ chối đăng nhập: sai tên đăng nhập hoặc mật khẩu SMTP" hoặc "Máy chủ yêu cầu đăng nhập, hãy nhập tên đăng nhập và mật khẩu SMTP".
+
+**Cách xử lý** theo nhà cung cấp:
+
+- **Gmail**, **Yahoo**, **Yandex**, **iCloud**: chỉ nhận mật khẩu ứng dụng, không nhận mật khẩu đăng nhập. Gmail cần bật Xác minh 2 bước rồi tạo [Mật khẩu ứng dụng](https://myaccount.google.com/apppasswords). Đổi mật khẩu Google thì phải tạo lại.
+- **Outlook / Microsoft 365**: hộp thư phải bật SMTP AUTH, tổ chức không bật Security defaults, hoặc cần mật khẩu ứng dụng.
+- **Zoho**: kiểm tra máy chủ theo khu vực tài khoản (`smtppro.zoho.com`, `smtp.zoho.eu`…) và dùng mật khẩu ứng dụng nếu bật 2 bước.
+- **SendGrid**: tên đăng nhập là `apikey`, API Key còn hiệu lực và có quyền Mail Send.
+- **Resend**: tên đăng nhập là `resend`, mật khẩu là API Key.
+- **Brevo**: dùng SMTP login (không phải email đăng nhập) và SMTP key, không dùng API key.
+- **Mailgun**: dùng SMTP login và mật khẩu của đúng tên miền.
+- **Amazon SES**: dùng SMTP credentials tạo trong SES ở đúng vùng, không dùng Access Key IAM.
+- **Postmark**: Server API token cho cả tên đăng nhập và mật khẩu.
+
+Nhập lại mật khẩu, bấm **Kiểm tra kết nối** trước khi lưu.
+
+## Sai cổng hoặc kiểu bảo mật
+
+**Dấu hiệu**: "Hết thời gian chờ máy chủ SMTP phản hồi", "Máy chủ từ chối kết nối ở cổng này", "Sai kiểu bảo mật cho cổng …", "Máy chủ không hỗ trợ STARTTLS ở cổng này".
+
+**Cách xử lý**:
+
+- Cổng **465** đi với **SSL/TLS**, cổng **587** đi với **STARTTLS**. Chọn lại nhà cung cấp để điền giá trị chuẩn.
+- Nhiều nhà mạng và VPS chặn cổng 25, hãy dùng 587 hoặc 465.
+- Nhà cung cấp VPS chặn cả cổng gửi thư ra ngoài: mở ticket với nhà cung cấp VPS, hoặc dùng dịch vụ có cổng khác (ví dụ SendGrid, Brevo hỗ trợ cổng 2525).
+- Tường lửa máy chủ (aaPanel, ufw, iptables) phải cho phép kết nối **ra** cổng đó.
+
+## Không tìm thấy máy chủ SMTP
+
+**Dấu hiệu**: "Không tìm thấy máy chủ SMTP, kiểm tra lại tên máy chủ".
+
+**Cách xử lý**: ô **Máy chủ** chỉ ghi tên máy chủ, không có `http://` hay dấu `/` ở cuối. Kiểm tra chính tả, ví dụ `smtp.gmail.com`.
+
+## Lỗi chứng chỉ TLS
+
+**Dấu hiệu**: "Chứng chỉ TLS của máy chủ SMTP không hợp lệ (tự ký, hết hạn hoặc không khớp tên máy chủ)" hoặc "Máy chủ SMTP chỉ hỗ trợ phiên bản TLS cũ (dưới 1.2)".
+
+**Cách xử lý**: dùng đúng tên máy chủ ghi trên chứng chỉ (thường là tên nhà cung cấp đưa, không dùng IP). Máy chủ mail tự dựng cần chứng chỉ hợp lệ và hỗ trợ TLS 1.2 trở lên.
+
+## Máy chủ là địa chỉ nội bộ
+
+**Dấu hiệu**: "Máy chủ SMTP phải là máy chủ công khai: không dùng localhost, IP nội bộ hay tên máy trong mạng nội bộ".
+
+**Cách xử lý**: website chặn kết nối tới `localhost`, `127.0.0.1`, `192.168.x.x`, `10.x.x.x`… để an toàn. Dùng tên miền hoặc IP công khai của máy chủ mail.
+
+## Máy chủ từ chối người gửi, người nhận hoặc nội dung
+
+| Lỗi                                                              | Cách xử lý                                                                                                         |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Máy chủ không cho gửi từ địa chỉ người gửi này                   | **Địa chỉ gửi** phải là tài khoản đăng nhập, bí danh, hoặc thuộc tên miền đã xác minh ở nhà cung cấp.              |
+| Máy chủ từ chối địa chỉ người nhận                               | Kiểm tra email khách gõ đúng. Amazon SES ở chế độ sandbox chỉ gửi được tới địa chỉ đã xác minh.                    |
+| Máy chủ từ chối nội dung email (bị coi là thư rác hoặc quá dung lượng) | Dùng địa chỉ gửi thuộc tên miền có SPF, DKIM hợp lệ. Xem lại nội dung mẫu email, bớt ảnh lớn.                 |
+| Máy chủ đang tạm từ chối (giới hạn số thư hoặc quá tải)          | Đã chạm hạn mức của nhà cung cấp (Gmail khoảng 500 thư/ngày, Brevo miễn phí 300 thư/ngày). Chờ hoặc thêm máy chủ khác. |
+
+## Mật khẩu SMTP không giải mã được
+
+**Dấu hiệu**: "Mật khẩu SMTP: không giải mã được, hãy nhập lại". Thường xảy ra sau khi chuyển máy chủ hoặc cài lại.
+
+**Nguyên nhân**: mật khẩu được mã hoá bằng khoá bí mật trong file môi trường (`DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY`). Khoá này đổi thì mọi mật khẩu, khoá bí mật đã lưu không đọc được nữa.
+
+**Cách xử lý**: mở máy chủ SMTP, nhập lại mật khẩu, lưu. Khi chuyển máy chủ, giữ nguyên file môi trường cũ để không phải nhập lại mọi khoá (captcha, cổng thanh toán, đăng nhập mạng xã hội…).
+
+## Email không vào hàng đợi
+
+Không thấy email trong hàng đợi dù khách đã làm thao tác:
+
+- **Mẫu email đang tắt**: mở [Mẫu email](/defeat-mmostore/email-templates), kiểm tra công tắc **Gửi email này** của mẫu đó.
+- **Đơn hàng hoàn thành** chỉ gửi khi bật **Gửi email khi giao hàng**, **Đơn hàng sắp hết hạn** chỉ gửi khi bật **Email nhắc hết hạn** ở [Cài đặt bán hàng](/defeat-mmostore/store-settings).
+- **Xác thực email đăng ký** chỉ gửi khi bật **Xác minh email khi đăng ký** ở [Cấu hình xác thực](/defeat-mmostore/authentication).
+- Khách đăng ký bằng **Zalo** hoặc **Telegram** chỉ có email giữ chỗ, thư gửi tới họ không tới được hộp thư nào.
+
+## Đã gửi nhưng khách vẫn không thấy
+
+**Dấu hiệu**: hàng đợi ghi **Đã gửi** nhưng khách báo không nhận.
+
+**Cách xử lý**:
+
+1. Nhờ khách xem mục **Thư rác**, **Quảng cáo**, **Cập nhật**.
+2. Mở máy chủ SMTP, dùng **Kiểm tra tên miền gửi**. Thêm các bản ghi SPF, DKIM, DMARC còn thiếu theo **Bản ghi đề xuất**.
+3. Gửi thư thử tới một hộp Gmail để so sánh.
+4. Website gửi nhiều thư mỗi ngày nên dùng dịch vụ gửi chuyên dụng thay cho Gmail cá nhân.
+
+## Website con
+
+Website con chưa có máy chủ SMTP riêng thì gửi qua máy chủ của web mẹ. Nếu web mẹ không có máy chủ nhận loại thư đó, web con cũng không gửi được. Kiểm tra cả trang Cấu hình gửi email của web mẹ.
+
+Đã làm hết mà vẫn lỗi, gửi ảnh chụp **Lỗi gần nhất** trong hàng đợi và <ContactLink>liên hệ DEFEAT</ContactLink>.

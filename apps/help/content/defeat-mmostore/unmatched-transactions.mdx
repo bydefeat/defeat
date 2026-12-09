@@ -1,0 +1,87 @@
+---
+title: Giao dịch ngân hàng chưa khớp
+description: Khách đã chuyển khoản nhưng ví chưa được cộng. Cách tìm giao dịch, nguyên nhân thường gặp và cách xử lý tay an toàn.
+---
+
+Hệ thống chỉ tự cộng tiền khi giao dịch tiền vào khớp đủ bốn điều kiện: đúng **tài khoản** (cổng) của hoá đơn, **nội dung** chứa mã hoá đơn, **số tiền** bằng đúng số tiền hoá đơn, và thời gian giao dịch **không muộn hơn hạn** hoá đơn. Giao dịch không khớp được giữ lại để bạn xử lý tay. Cách đặt nội dung và hạn xem ở [Chuyển khoản ngân hàng](/defeat-mmostore/bank-transfer).
+
+## Tìm giao dịch
+
+1. Vào **Tài chính › Đối soát ngân hàng** (`/administrator/payments/bank-history`).
+2. Chọn tab **Tiền vào chưa khớp**. Thẻ **Chưa khớp hôm nay** cho biết số giao dịch chưa khớp trong ngày.
+3. Lọc theo **Mọi ngân hàng**, **Khoảng ngày**, hoặc tìm theo nội dung, mã giao dịch, mã hoá đơn.
+4. Cột **Hoá đơn** hiện **Chưa khớp** là giao dịch chưa gắn hoá đơn nào. Giao dịch đã khớp hiện mã hoá đơn, bấm để mở hoá đơn.
+
+<Shot name="mmostore-payments-bank-history" caption="Tài chính › Đối soát ngân hàng" />
+
+Cột thời gian có hai mốc: giờ giao dịch theo ngân hàng và giờ hệ thống **Ghi nhận**. Lịch sử lấy qua dịch vụ trung gian nên có thể thiếu; khi đối soát, kiểm tra thêm trên app ngân hàng.
+
+## Dấu hiệu: khách báo đã chuyển nhưng không có giao dịch trong danh sách
+
+**Nguyên nhân**
+
+- Tác vụ **Đồng bộ giao dịch ngân hàng** (`payment-bank-sync`) không chạy, hoặc worker đã dừng.
+- Link API lịch sử giao dịch của tài khoản lỗi, hết hạn token, hoặc trả sai định dạng.
+- Tài khoản đang tắt, tắt **Nhận nạp**, hoặc chưa có link API. Thẻ **Cổng đang tự đồng bộ** chỉ đếm tài khoản bật nạp tiền và có link API lịch sử.
+- Webhook Web2M chưa cấu hình hoặc sai Access Token.
+- Khách chuyển vào tài khoản không có trong website.
+
+**Cách xử lý**
+
+1. Bấm **Đồng bộ ngay**. Tài khoản lỗi sẽ được báo kèm mã cổng và lỗi.
+2. Mở tài khoản ở **Cổng thanh toán › Chuyển khoản ngân hàng**, bấm **Kiểm tra kết nối** và đọc dòng "Lần kiểm tra cuối".
+3. Kiểm tra tác vụ ở [Tác vụ tự động](/defeat-mmostore/automation) và worker ở [Worker không chạy](/defeat-mmostore/worker-not-running).
+
+## Dấu hiệu: giao dịch có trong danh sách nhưng chưa khớp
+
+### Sai hoặc thiếu nội dung
+
+**Nguyên nhân**: khách không ghi mã, ghi sai một ký tự, hoặc app ngân hàng cắt bớt nội dung. Hệ thống không phân biệt hoa thường và bỏ qua dấu cách, nhưng mã phải đầy đủ.
+
+**Cách xử lý**: tìm hoá đơn đúng theo số tiền, thời gian, tên người chuyển ở **Tài chính › Hoá đơn nạp tiền**, rồi **Duyệt, cộng tiền** nếu số tiền khớp.
+
+### Sai số tiền
+
+**Nguyên nhân**: khách làm tròn, chuyển thiếu, chuyển dư, hoặc chuyển hai lần cho một hoá đơn. Hệ thống chỉ khớp khi số tiền bằng đúng số tiền hoá đơn.
+
+**Cách xử lý**: không duyệt hoá đơn, vì duyệt sẽ cộng đúng số tiền ghi trên hoá đơn chứ không phải số khách chuyển. Thay vào đó:
+
+1. **Huỷ hoá đơn** đó (ghi lý do "Chuyển sai số tiền").
+2. Mở [Ví khách hàng](/defeat-mmostore/wallets), bấm **Nạp rút**, chọn **Cộng tiền**, nhập **đúng số tiền thực nhận**, lý do ghi mã giao dịch ngân hàng để tra lại sau.
+
+### Chuyển sau khi hoá đơn hết hạn hoặc đã bị huỷ
+
+**Nguyên nhân**
+
+- Hoá đơn hết hạn tự nhiên chỉ khớp nếu **giờ giao dịch theo ngân hàng** không muộn hơn hạn hoá đơn. Ngân hàng báo trễ vẫn được cộng; khách chuyển trễ thì không.
+- Hoá đơn bị **Huỷ hoá đơn** tay thì không bao giờ khớp lại.
+
+**Cách xử lý**: nếu thấy tiền về đúng số tiền, mở hoá đơn ở trạng thái **Hết hạn** và **Duyệt, cộng tiền**. Nếu hạn hoá đơn quá ngắn so với thói quen khách, tăng **Hết hạn sau** ở **Cấu hình chuyển khoản**.
+
+### Chuyển nhầm sang tài khoản khác
+
+**Nguyên nhân**: hoá đơn tạo cho tài khoản A nhưng khách chuyển vào tài khoản B. Hệ thống chỉ khớp giao dịch với hoá đơn của đúng tài khoản nhận.
+
+**Cách xử lý**: kiểm tra tiền đã về tài khoản B, rồi duyệt tay hoá đơn.
+
+### Giao dịch đã cộng tiền ở website khác
+
+**Dấu hiệu**: **Trung tâm cảnh báo** có cảnh báo "Giao dịch … đã cộng tiền ở nơi khác".
+
+**Nguyên nhân**: cùng một giao dịch ngân hàng đã được cộng cho một hoá đơn ở website hoặc cổng khác. Hệ thống không cộng lần hai.
+
+**Cách xử lý**: bấm cảnh báo để mở giao dịch, kiểm tra hoá đơn đã cộng ở website kia. Không cộng tay thêm.
+
+## Trước khi cộng tay
+
+- Tìm mã hoá đơn ở **Hoá đơn nạp tiền**, tab **Tất cả**, để chắc hoá đơn chưa **Đã thanh toán**.
+- Tìm mã giao dịch ngân hàng ở **Đối soát ngân hàng**: nếu cột **Hoá đơn** đã có mã thì giao dịch đã được dùng.
+- Ưu tiên **Duyệt, cộng tiền** trên hoá đơn thay vì cộng tay vào ví, để khuyến mãi, hoa hồng giới thiệu và thống kê nạp tính đúng.
+- Nếu bạn duyệt tay trước, sau đó giao dịch mới về (trong vòng 3 ngày, đúng nội dung và số tiền), hệ thống chỉ gắn giao dịch vào hoá đơn đã duyệt, không cộng lần hai.
+
+Với cổng khác chuyển khoản (Binance Pay, PayPal, crypto…), xem [Lỗi cổng thanh toán](/defeat-mmostore/payment-gateway-errors).
+
+<Cards>
+  <Card title="Hoá đơn nạp tiền" href="/defeat-mmostore/deposit-invoices" />
+  <Card title="Chuyển khoản ngân hàng" href="/defeat-mmostore/bank-transfer" />
+</Cards>

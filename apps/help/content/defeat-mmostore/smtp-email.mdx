@@ -1,0 +1,180 @@
+---
+title: Máy chủ gửi email (SMTP)
+description: Kết nối Gmail, Outlook, SendGrid, Brevo, Amazon SES hoặc SMTP khác, chia loại thư, đặt hạn mức và thứ tự dự phòng.
+---
+
+Website gửi email xác minh, đặt lại mật khẩu, đơn hàng, ticket và chiến dịch qua các máy chủ SMTP bạn thêm vào. Chưa có máy chủ nào thì khách không nhận được email nào.
+
+Vào **Email & thông báo › Cấu hình gửi email** (`/administrator/mail`). Trang có tên **Máy chủ gửi email**.
+
+<Shot name="mmostore-mail-servers" caption="Email & thông báo › Cấu hình gửi email" />
+
+## Cách website chọn máy chủ
+
+- Thêm được tối đa **20 máy chủ**. Mỗi máy chủ nhận một số **loại thư** (xác minh email, đơn hàng, chiến dịch…).
+- Thư đi qua máy chủ **đầu tiên** đang bật và nhận loại thư đó. Lỗi hoặc hết hạn mức thì chuyển sang máy chủ kế tiếp. Kéo thả dòng trong bảng để đổi thứ tự **Ưu tiên**.
+- Máy chủ lỗi **5 lần liên tiếp** thì tạm nghỉ **15 phút**.
+- Loại thư nào không có máy chủ nhận thì không được gửi.
+
+Cách dùng hay gặp: một máy chủ Gmail cho thư tài khoản và đơn hàng, một dịch vụ gửi số lượng lớn (Brevo, SendGrid, SES) cho **Chiến dịch email**.
+
+Email được đưa vào hàng đợi và gửi bởi tiến trình nền. Phải chạy tiến trình nền thì thư mới đi, xem [Tiến trình nền và hàng đợi](/defeat-mmostore/worker-queue).
+
+## Thêm máy chủ
+
+Bấm **Thêm máy chủ**. Trang **Thêm máy chủ SMTP** có các khối:
+
+<Shot name="mmostore-mail-new" caption="Thêm máy chủ SMTP" />
+
+1. **Nhà cung cấp**: chọn **Dịch vụ email**. Hệ thống tự điền máy chủ, cổng, kiểu bảo mật và hiện khung **Cách lấy thông tin …** kèm liên kết. Đặt **Tên máy chủ** để phân biệt (ví dụ `Gmail chính`), khách không thấy tên này.
+2. **Máy chủ SMTP**: **Máy chủ**, **Cổng**, **Bảo mật**. Giữ giá trị tự điền nếu nhà cung cấp không hướng dẫn khác.
+3. **Đăng nhập**: tên đăng nhập và mật khẩu. Tên ô đổi theo nhà cung cấp (ví dụ **Địa chỉ Gmail** / **Mật khẩu ứng dụng**).
+4. **Người gửi**: **Tên người gửi** (thường là tên website), **Địa chỉ gửi**, **Địa chỉ nhận trả lời** (không bắt buộc). Dòng "Khách hàng sẽ thấy" cho biết người nhận thấy gì.
+5. **Loại thư**: tích các loại thư máy chủ này được gửi. Mặc định tích tất cả.
+6. **Giới hạn và trạng thái**: **Tối đa mỗi giờ**, **Tối đa mỗi ngày** (0 là không giới hạn) và công tắc **Bật máy chủ này**.
+7. **Kiểm tra trước khi lưu**: bấm **Kiểm tra kết nối**. Nhập **Email nhận thư thử** rồi bấm **Gửi thư thử**, mở hộp thư đó (xem cả Thư rác, Quảng cáo).
+8. Bấm **Thêm máy chủ** ở thanh cuối màn hình để lưu.
+
+Bấm vào tên máy chủ trong danh sách để sửa, xem tỷ lệ gửi thành công, thư gửi mỗi ngày, theo loại thư và **Nhật ký gửi gần đây**. Mỗi lần gửi thử cách nhau ít nhất 30 giây, tối đa 20 lần mỗi giờ.
+
+## Cổng và kiểu bảo mật
+
+| Bảo mật      | Cổng thường dùng | Ghi chú                                                                          |
+| ------------ | ---------------- | -------------------------------------------------------------------------------- |
+| SSL/TLS      | 465              | Mã hoá ngay khi kết nối.                                                         |
+| STARTTLS     | 587              | Kết nối thường rồi nâng lên TLS, bắt buộc mã hoá.                                |
+| Không mã hoá | 25               | Mật khẩu đi dạng chữ thường. Chỉ dùng cho máy chủ chuyển tiếp trong mạng nội bộ. |
+
+Chọn sai cặp cổng và bảo mật thì thường báo hết thời gian chờ. Nhiều nhà mạng và VPS chặn cổng 25, hãy dùng 587 hoặc 465.
+
+<Callout type="warn" title="Máy chủ SMTP phải là địa chỉ công khai">
+  Ô **Máy chủ** chỉ nhận tên miền hoặc IP công khai, không có `http://` hay dấu `/` ở cuối. Không dùng `localhost`, IP nội bộ hay tên máy
+  trong mạng nội bộ.
+</Callout>
+
+## Nhà cung cấp có sẵn
+
+| Dịch vụ                                                | Máy chủ mặc định                        | Bảo mật · cổng | Đăng nhập / mật khẩu                                |
+| ------------------------------------------------------ | --------------------------------------- | -------------- | --------------------------------------------------- |
+| <Tech icon="mail-gmail">Gmail</Tech>                   | smtp.gmail.com                          | STARTTLS · 587 | Địa chỉ Gmail / Mật khẩu ứng dụng 16 ký tự          |
+| <Tech icon="mail-outlook">Outlook / Microsoft 365</Tech> | smtp.office365.com                    | STARTTLS · 587 | Địa chỉ email / Mật khẩu hộp thư                    |
+| <Tech icon="mail-zoho">Zoho Mail</Tech>                | smtp.zoho.com                           | SSL/TLS · 465  | Email Zoho / Mật khẩu                               |
+| <Tech icon="mail-yandex">Yandex Mail</Tech>            | smtp.yandex.com                         | SSL/TLS · 465  | Địa chỉ Yandex / Mật khẩu ứng dụng                  |
+| <Tech icon="mail-yahoo">Yahoo Mail</Tech>              | smtp.mail.yahoo.com                     | SSL/TLS · 465  | Địa chỉ Yahoo / Mật khẩu ứng dụng                   |
+| <Tech icon="mail-icloud">iCloud Mail</Tech>            | smtp.mail.me.com                        | STARTTLS · 587 | Địa chỉ iCloud / Mật khẩu dành riêng cho ứng dụng   |
+| <Tech icon="mail-sendgrid">SendGrid</Tech>             | smtp.sendgrid.net                       | STARTTLS · 587 | `apikey` / API Key                                  |
+| <Tech icon="mail-mailgun">Mailgun</Tech>               | smtp.mailgun.org                        | STARTTLS · 587 | SMTP login / SMTP password                          |
+| <Tech icon="mail-brevo">Brevo</Tech>                   | smtp-relay.brevo.com                    | STARTTLS · 587 | SMTP login / SMTP key                               |
+| <Tech icon="mail-resend">Resend</Tech>                 | smtp.resend.com                         | SSL/TLS · 465  | `resend` / API Key                                  |
+| <Tech icon="mail-ses">Amazon SES</Tech>                | email-smtp.ap-southeast-1.amazonaws.com | STARTTLS · 587 | SMTP username / SMTP password                       |
+| <Tech icon="mail-postmark">Postmark</Tech>             | smtp.postmarkapp.com                    | STARTTLS · 587 | Server API token / Server API token                 |
+| SMTP khác                                              | (tự nhập)                               | STARTTLS · 587 | Do nhà cung cấp email cấp                           |
+
+Gmail và hộp thư cá nhân hợp với website ít thư. Website nhiều khách hoặc gửi chiến dịch nên dùng dịch vụ gửi chuyên dụng (SendGrid, Brevo, Mailgun, Amazon SES, Postmark, Resend).
+
+### <Tech icon="mail-gmail">Gmail</Tech>
+
+Gmail **không nhận mật khẩu đăng nhập Gmail**. Phải tạo Mật khẩu ứng dụng 16 ký tự, và việc này cần bật Xác minh 2 bước trước.
+
+1. Đăng nhập tài khoản Google dùng để gửi thư, mở [Bảo mật](https://myaccount.google.com/security), bật **Xác minh 2 bước**.
+2. Mở trang [Mật khẩu ứng dụng](https://myaccount.google.com/apppasswords). Đặt tên (ví dụ `Defeat MMO Store`) rồi bấm **Tạo**.
+3. Google hiện mật khẩu 16 ký tự, **chỉ hiện một lần**. Dán vào ô **Mật khẩu ứng dụng**. Dấu cách giữa các nhóm được tự bỏ.
+4. **Địa chỉ gửi** phải là chính tài khoản Gmail hoặc bí danh đã thêm ở Gmail › Cài đặt › Tài khoản, nếu không Gmail sẽ thay bằng địa chỉ tài khoản.
+
+<Shot name="mmostore-gmail-app-password" caption="Google Account › Mật khẩu ứng dụng" />
+
+Hạn mức: khoảng 500 thư mỗi ngày với Gmail thường, 2.000 thư với Google Workspace. Đổi mật khẩu Google thì mật khẩu ứng dụng cũ bị thu hồi, phải tạo lại.
+
+### <Tech icon="mail-outlook">Outlook / Microsoft 365</Tech>
+
+1. Quản trị Microsoft 365 bật **SMTP AUTH** cho hộp thư: Microsoft 365 admin › Người dùng › chọn người dùng › **Thư** › **Quản lý ứng dụng email**, tích **Authenticated SMTP**.
+2. Hộp thư bật xác thực đa yếu tố thì tạo mật khẩu ứng dụng ở [mysignins.microsoft.com](https://mysignins.microsoft.com/security-info).
+3. **Địa chỉ gửi** phải là hộp thư đăng nhập hoặc địa chỉ có quyền **Send As**.
+
+Microsoft từ chối khi hộp thư chưa bật SMTP AUTH hoặc tổ chức đang bật **Security defaults**. Microsoft đang dần tắt đăng nhập SMTP bằng mật khẩu, tài khoản Outlook.com cá nhân có thể không gửi được. Hạn mức tối đa 10.000 người nhận mỗi ngày. Tài liệu: [Authenticated client SMTP submission](https://learn.microsoft.com/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission).
+
+### <Tech icon="mail-zoho">Zoho Mail</Tech>
+
+1. Tài khoản tên miền riêng đổi **Máy chủ** thành `smtppro.zoho.com`. Tài khoản ở châu Âu, Ấn Độ, Úc dùng `smtp.zoho.eu`, `smtp.zoho.in`, `smtp.zoho.com.au`.
+2. Bật xác thực 2 bước thì tạo mật khẩu ứng dụng ở [Zoho Accounts › Bảo mật › Mật khẩu ứng dụng](https://accounts.zoho.com/home#security/app_password).
+3. **Địa chỉ gửi** phải là tài khoản Zoho hoặc bí danh của tài khoản đó.
+
+### <Tech icon="mail-yandex">Yandex Mail</Tech>
+
+1. Mở [Yandex ID › Mật khẩu ứng dụng](https://id.yandex.com/security/app-passwords), tạo mật khẩu loại **Thư** (Mail).
+2. Trong Yandex Mail › Cài đặt › **Ứng dụng thư**, bật truy cập bằng mật khẩu ứng dụng.
+3. **Địa chỉ gửi** phải trùng tài khoản Yandex.
+
+### <Tech icon="mail-yahoo">Yahoo Mail</Tech>
+
+1. Mở [Yahoo › Bảo mật tài khoản](https://login.yahoo.com/account/security), bấm **Tạo mật khẩu ứng dụng**.
+2. Dán mật khẩu vừa tạo vào ô **Mật khẩu ứng dụng**. **Địa chỉ gửi** phải trùng tài khoản Yahoo.
+
+### <Tech icon="mail-icloud">iCloud Mail</Tech>
+
+1. Bật xác thực hai yếu tố cho Apple ID.
+2. Mở [account.apple.com](https://account.apple.com/account/manage) › **Đăng nhập và bảo mật** › **Mật khẩu dành riêng cho ứng dụng**, tạo mật khẩu mới (dạng `abcd-efgh-ijkl-mnop`).
+3. **Địa chỉ gửi** là địa chỉ iCloud hoặc bí danh của tài khoản.
+
+### <Tech icon="mail-sendgrid">SendGrid</Tech>
+
+1. Mở [Settings › API Keys](https://app.sendgrid.com/settings/api_keys), bấm **Create API Key**, chọn **Restricted Access** và bật quyền **Mail Send**. Sao chép khoá (bắt đầu bằng `SG.`), **chỉ hiện một lần**.
+2. Mở **Settings › Sender Authentication**, xác minh địa chỉ gửi (**Single Sender Verification**) hoặc cả tên miền (**Domain Authentication**, thêm bản ghi DNS SendGrid đưa).
+3. Trong trang quản trị, tên đăng nhập luôn là `apikey` (đã điền sẵn), mật khẩu là API Key.
+
+### <Tech icon="mail-mailgun">Mailgun</Tech>
+
+1. Mở [app.mailgun.com](https://app.mailgun.com/), thêm và xác minh tên miền gửi (ví dụ `mg.tenshop.vn`).
+2. Mở **Sending › Domain settings › SMTP credentials** của tên miền đó, tạo thông tin đăng nhập. Sao chép **SMTP login** và mật khẩu.
+3. Tài khoản ở châu Âu đổi **Máy chủ** thành `smtp.eu.mailgun.org`. Mailgun dùng mật khẩu SMTP của tên miền, không dùng API Key.
+
+### <Tech icon="mail-brevo">Brevo</Tech>
+
+1. Mở [SMTP & API › SMTP](https://app.brevo.com/settings/keys/smtp). Sao chép **SMTP login** (dạng `xxxxxx@smtp-brevo.com`, không phải email đăng nhập Brevo).
+2. Bấm **Generate a new SMTP key**, sao chép khoá (bắt đầu bằng `xsmtpsib-`).
+3. Xác minh địa chỉ người gửi ở **Senders, Domains & Dedicated IPs**.
+
+Gói miễn phí 300 thư mỗi ngày.
+
+### <Tech icon="mail-resend">Resend</Tech>
+
+1. Mở [Domains](https://resend.com/domains), thêm tên miền gửi và thêm các bản ghi DNS Resend đưa tới khi trạng thái là **Verified**.
+2. Mở [API Keys](https://resend.com/api-keys), bấm **Create API Key**, quyền **Sending access**. Sao chép khoá (bắt đầu bằng `re_`), chỉ hiện một lần.
+3. Tên đăng nhập luôn là `resend` (đã điền sẵn), mật khẩu là API Key.
+
+### <Tech icon="mail-ses">Amazon SES</Tech>
+
+1. Mở [SES › Identities](https://console.aws.amazon.com/ses/home#/identities), xác minh tên miền hoặc địa chỉ gửi ở đúng vùng (ví dụ `ap-southeast-1`).
+2. Mở [SES › SMTP settings](https://console.aws.amazon.com/ses/home#/smtp), bấm **Create SMTP credentials**. Sao chép **SMTP username** và **SMTP password** (khác Access Key IAM, chỉ hiện một lần).
+3. Đổi vùng trong **Máy chủ** cho đúng vùng SES, ví dụ `email-smtp.us-east-1.amazonaws.com`.
+4. Tài khoản mới ở chế độ **sandbox** chỉ gửi được tới địa chỉ đã xác minh. Gửi yêu cầu **Request production access** trong SES để gửi cho khách.
+
+### <Tech icon="mail-postmark">Postmark</Tech>
+
+1. Mở [Servers](https://account.postmarkapp.com/servers), chọn server, tab **API Tokens**, sao chép **Server API token**.
+2. Dán token vào cả ô tên đăng nhập và ô mật khẩu.
+3. Xác minh địa chỉ hoặc tên miền ở **Sender Signatures**.
+
+### SMTP khác
+
+Hosting, cPanel, máy chủ mail riêng: nhập máy chủ, cổng, bảo mật và tài khoản do nhà cung cấp cấp. Máy chủ chuyển tiếp không cần đăng nhập thì để trống tên đăng nhập và mật khẩu.
+
+## Kiểm tra tên miền gửi
+
+Khối **Người gửi** có ô **Kiểm tra tên miền gửi**. Nhập địa chỉ gửi hoặc tên miền rồi bấm **Kiểm tra**. Website đọc bản ghi **SPF**, **DKIM**, **DMARC** và báo **Đạt**, **Nên xem lại** hoặc **Chưa đạt**, kèm **Bản ghi đề xuất** để sao chép vào DNS. Thiếu bản ghi thì thư dễ vào Thư rác hoặc bị từ chối.
+
+## Mật khẩu SMTP
+
+- Mật khẩu được mã hoá trước khi lưu, không bao giờ gửi xuống trình duyệt, chỉ hiện 4 ký tự cuối.
+- Để trống ô mật khẩu khi lưu thì giữ mật khẩu hiện tại.
+- Đổi máy chủ hoặc tên đăng nhập thì phải nhập lại mật khẩu.
+
+## Website con
+
+Website con chưa có máy chủ SMTP riêng sẽ gửi qua máy chủ mail của web mẹ, với tên và địa chỉ gửi của web mẹ. Trang của web con hiện cảnh báo **Website chưa có máy chủ SMTP riêng**. Thêm máy chủ riêng để thư gửi từ tên miền của web con.
+
+<Cards>
+  <Card title="Mẫu email" href="/defeat-mmostore/email-templates" />
+  <Card title="Email không gửi được" href="/defeat-mmostore/email-not-sending" />
+  <Card title="Chiến dịch email" href="/defeat-mmostore/email-campaigns" />
+</Cards>

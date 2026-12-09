@@ -1,0 +1,95 @@
+---
+title: Tiến trình nền không chạy
+description: Email không gửi, đơn nhà cung cấp đứng, tiền nạp không tự cộng vì worker hoặc cron không chạy, và cách xử lý.
+---
+
+Nhiều việc của MMO Store chạy ở tiến trình nền (`npm run worker`) hoặc qua URL cron. Khi cả hai không chạy, website vẫn mở bình thường nhưng các việc tự động đứng yên. Bài này giúp nhận ra và sửa.
+
+## Dấu hiệu
+
+- **Tổng quan** hiện cảnh báo đỏ **Email đang chờ gửi nhưng tiến trình nền chưa chạy**.
+- **Email & thông báo › Hàng đợi email** báo **Tiến trình gửi email chưa chạy trong 2 phút gần đây**, thư nằm ở trạng thái chờ.
+- **Trung tâm cảnh báo** có cảnh báo **Tiến trình gửi email chưa chạy**.
+- Đơn lấy hàng từ nhà cung cấp nằm mãi ở trạng thái đang xử lý.
+- Khách chuyển khoản đúng nội dung nhưng ví không được cộng tiền.
+- **Hệ thống › Tác vụ tự động**: ô **Worker / cron gọi gần nhất** của các tác vụ là nhiều phút, nhiều giờ trước hoặc **Chưa có lần gọi**.
+
+## Xác định nguyên nhân
+
+Mở **Hệ thống › Tác vụ tự động** và xem bảng **Lịch sử chạy**:
+
+| Bạn thấy                                                         | Nghĩa là                                                     | Xem mục          |
+| ---------------------------------------------------------------- | ------------------------------------------------------------ | ---------------- |
+| Không có lần chạy mới nào, **Worker / cron gọi gần nhất** cũ      | Worker và cron đều không gọi tới                            | 1, 2, 3          |
+| Có lần chạy mới, trạng thái **Bỏ qua**, lý do **Tự động hoá đang tắt** | Công tắc tổng đang tắt                                 | 4                |
+| Lý do **Tác vụ đang tắt**                                         | Công tắc của tác vụ đó đang tắt                              | 4                |
+| Trạng thái **Lỗi**                                                | Worker chạy, nhưng tác vụ gặp lỗi                            | 5                |
+| Lý do **Lần trước chưa xong** lặp mãi                             | Một lần chạy bị treo                                         | 5                |
+
+## 1. Worker chưa chạy hoặc đã dừng
+
+**Nguyên nhân**: chưa bao giờ chạy `npm run worker`, chỉ chạy tay trong cửa sổ SSH rồi đóng, hoặc máy chủ khởi động lại mà PM2/systemd chưa đặt tự bật.
+
+**Cách xử lý**:
+
+```bash
+pm2 list
+pm2 logs defeat-worker --lines 50
+```
+
+- Không thấy `defeat-worker`: tạo theo [Tiến trình nền và hàng đợi](/defeat-mmostore/worker-queue), rồi `pm2 save` và `pm2 startup`.
+- Trạng thái `errored` hoặc khởi động lại liên tục: đọc log, đối chiếu mục 2 và 3.
+- Dùng systemd: `systemctl status defeat-worker` và `journalctl -u defeat-worker -n 50`.
+
+Chạy bình thường, log khởi động có một trong hai dòng `[worker] BullMQ đang chạy …` hoặc `[worker] Không có Valkey: chạy bằng bộ hẹn giờ trong tiến trình …`.
+
+## 2. Worker không khởi động được
+
+| Lỗi trong log                                           | Nguyên nhân                                                                 | Cách xử lý                                                                                                 |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `tsx: not found` hoặc `sh: tsx: command not found`      | Cài thư viện bằng `npm ci --omit=dev`, thiếu `tsx`.                          | Chạy lại `npm ci` đầy đủ trong thư mục ứng dụng, rồi khởi động lại worker.                                 |
+| Báo không tìm thấy `.env`                               | Worker chạy sai thư mục, hoặc thư mục chưa có `.env`.                       | Đặt thư mục làm việc (`cwd` của PM2, `WorkingDirectory` của systemd) đúng thư mục ứng dụng có `.env`.     |
+| `[worker] không khởi động được BullMQ`                  | Đã đặt `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL` nhưng không kết nối được Valkey. | Khởi động Valkey, kiểm host, cổng, mật khẩu (mật khẩu có ký tự đặc biệt phải mã hoá URL). Hoặc xoá biến này để chạy không cần Valkey. |
+| Lỗi kết nối PostgreSQL                                  | Database tắt hoặc sai địa chỉ trong `.env`.                                 | Khởi động PostgreSQL, sửa `.env`, khởi động lại cả website và worker.                                      |
+
+## 3. Không chạy được worker và chưa có cron
+
+**Nguyên nhân**: máy chủ không giữ được tiến trình thứ hai, và chưa cài cron thay thế.
+
+**Cách xử lý**: cài cron gọi URL cron mỗi phút theo [Tác vụ tự động](/defeat-mmostore/automation), mục Khoá cron và URL cron. Thử gọi tay:
+
+```bash
+curl -i -H "x-cron-key: <khoá>" "https://tenmien-cua-ban.com/ingest/v2/private/cron"
+```
+
+| Mã trả về | Nghĩa                                                                                                                         |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `200`     | Chạy xong, bỏ qua hoặc vẫn đang chạy nền. Cron hoạt động.                                                                     |
+| `403`     | Sai khoá. Sao chép lại dòng crontab ở trang Tác vụ tự động. Nếu trang báo không giải mã được khoá cron, bấm **Tạo khoá mới**. |
+| `404`     | Gọi vào tên miền website con. URL cron chỉ chạy ở tên miền web mẹ.                                                            |
+| `500`     | Có tác vụ lỗi. Xem lịch sử chạy.                                                                                              |
+| Trang thử thách, `403` từ Cloudflare | Cloudflare chặn. Thêm quy tắc bỏ qua theo [Cấu hình Cloudflare](/defeat-mmostore/cloudflare-setup).   |
+
+Khoá phải gửi qua header. URL dạng `?key=` không còn được nhận.
+
+## 4. Tự động hoá hoặc tác vụ đang tắt
+
+**Cách xử lý**: vào **Hệ thống › Tác vụ tự động**, bật công tắc **Tự động hoá** ở đầu trang và công tắc của tác vụ cần chạy, rồi bấm lưu. Với email, tắt tác vụ **Gửi email trong hàng đợi** thì cả thư mới xếp hàng cũng không được gửi.
+
+## 5. Tác vụ chạy nhưng lỗi
+
+Bấm dòng lỗi trong **Lịch sử chạy** để xem chi tiết. Lỗi thường nằm ở dịch vụ bên ngoài:
+
+- Email: xem [Email không gửi được](/defeat-mmostore/email-not-sending).
+- Nhà cung cấp: xem [Lỗi nhà cung cấp](/defeat-mmostore/provider-errors) và [Sự cố đơn hàng](/defeat-mmostore/order-issues).
+- Ngân hàng, cổng thanh toán: xem [Giao dịch không khớp](/defeat-mmostore/unmatched-transactions) và [Lỗi cổng thanh toán](/defeat-mmostore/payment-gateway-errors).
+
+Lần chạy quá thời gian tối đa của tác vụ ghi **Quá thời gian chạy**. Lần chạy bị cắt vì máy chủ khởi động lại ghi **Bị gián đoạn**; lần sau tự chạy tiếp. Sửa xong, bấm **Chạy ngay** trên thẻ tác vụ để thử lại không cần chờ.
+
+## Sau khi sửa
+
+1. Đợi khoảng một phút, tải lại **Hệ thống › Tác vụ tự động**: ô **Worker / cron gọi gần nhất** phải là vài giây trước.
+2. Vào **Email & thông báo › Hàng đợi email**: thư chờ bắt đầu được gửi.
+3. Đơn nhà cung cấp đang đứng được tác vụ **Hỏi trạng thái đơn chờ nhà cung cấp** nhặt lại ở lượt kế tiếp.
+
+Vẫn không chạy, <ContactLink>liên hệ DEFEAT</ContactLink> kèm 50 dòng log cuối của worker.
