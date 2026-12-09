@@ -10,6 +10,7 @@ import { ArrowRightIcon, ArrowUpRightIcon, LifeBuoyIcon, SearchIcon } from "luci
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Footer } from "~/components/footer";
+import { HeroFibers } from "~/components/hero-fibers";
 import { site } from "~/config/site";
 import { baseOptions } from "~/lib/layout.shared";
 import { folderUrl, groupFolder, text } from "~/lib/overview";
@@ -158,8 +159,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <HomeLayout {...baseOptions()}>
       <section className="relative isolate overflow-hidden border-b">
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,var(--color-fd-border)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-fd-border)_1px,transparent_1px)] mask-[radial-gradient(ellipse_60%_70%_at_50%_0%,black,transparent)] bg-size-[48px_48px] opacity-60" />
-        <div className="absolute top-0 left-1/2 -z-10 h-80 w-[min(56rem,100%)] -translate-x-1/2 rounded-full bg-fd-foreground/[0.06] blur-3xl" />
+        <HeroFibers />
         <div className="mx-auto flex w-full max-w-(--fd-layout-width) flex-col items-center gap-7 px-4 pt-20 pb-16 text-center md:px-6 md:pt-28 md:pb-20">
           <Badge variant="outline" className="h-7 gap-1.5 rounded-full bg-fd-background px-3 text-fd-muted-foreground">
             <LifeBuoyIcon />
