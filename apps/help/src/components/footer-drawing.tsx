@@ -71,8 +71,8 @@ export function FooterDrawing() {
 
         <line x1="678.85" x2="783.74" y1="239.93" y2="239.93" stroke="var(--fp-accent)" />
         <circle cx="783.74" cy="239.93" r="2.25" fill="var(--fp-accent)" />
-        <line x1="783.74" x2="848" y1="239.93" y2="239.93" stroke="var(--fp-accent)" strokeDasharray="2 2" strokeWidth="0.75" />
-        <text x="856" y="244.43" fill="var(--fp-accent)" style={MONO}>
+        <line x1="783.74" x2="808" y1="239.93" y2="239.93" stroke="var(--fp-accent)" strokeDasharray="2 2" strokeWidth="0.75" />
+        <text x="816" y="244.43" fill="var(--fp-accent)" style={MONO}>
           r 220.5
         </text>
 
