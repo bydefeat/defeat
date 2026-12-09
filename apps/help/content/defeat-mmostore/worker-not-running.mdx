@@ -18,13 +18,13 @@ Nhiều việc của MMO Store chạy ở tiến trình nền (`npm run worker`)
 
 Mở **Hệ thống › Tác vụ tự động** và xem bảng **Lịch sử chạy**:
 
-| Bạn thấy                                                         | Nghĩa là                                                     | Xem mục          |
-| ---------------------------------------------------------------- | ------------------------------------------------------------ | ---------------- |
-| Không có lần chạy mới nào, **Worker / cron gọi gần nhất** cũ      | Worker và cron đều không gọi tới                            | 1, 2, 3          |
-| Có lần chạy mới, trạng thái **Bỏ qua**, lý do **Tự động hoá đang tắt** | Công tắc tổng đang tắt                                 | 4                |
-| Lý do **Tác vụ đang tắt**                                         | Công tắc của tác vụ đó đang tắt                              | 4                |
-| Trạng thái **Lỗi**                                                | Worker chạy, nhưng tác vụ gặp lỗi                            | 5                |
-| Lý do **Lần trước chưa xong** lặp mãi                             | Một lần chạy bị treo                                         | 5                |
+| Bạn thấy                                                               | Nghĩa là                          | Xem mục |
+| ---------------------------------------------------------------------- | --------------------------------- | ------- |
+| Không có lần chạy mới nào, **Worker / cron gọi gần nhất** cũ           | Worker và cron đều không gọi tới  | 1, 2, 3 |
+| Có lần chạy mới, trạng thái **Bỏ qua**, lý do **Tự động hoá đang tắt** | Công tắc tổng đang tắt            | 4       |
+| Lý do **Tác vụ đang tắt**                                              | Công tắc của tác vụ đó đang tắt   | 4       |
+| Trạng thái **Lỗi**                                                     | Worker chạy, nhưng tác vụ gặp lỗi | 5       |
+| Lý do **Lần trước chưa xong** lặp mãi                                  | Một lần chạy bị treo              | 5       |
 
 ## 1. Worker chưa chạy hoặc đã dừng
 
@@ -45,12 +45,12 @@ Chạy bình thường, log khởi động có một trong hai dòng `[worker] B
 
 ## 2. Worker không khởi động được
 
-| Lỗi trong log                                           | Nguyên nhân                                                                 | Cách xử lý                                                                                                 |
-| ------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `tsx: not found` hoặc `sh: tsx: command not found`      | Cài thư viện bằng `npm ci --omit=dev`, thiếu `tsx`.                          | Chạy lại `npm ci` đầy đủ trong thư mục ứng dụng, rồi khởi động lại worker.                                 |
-| Báo không tìm thấy `.env`                               | Worker chạy sai thư mục, hoặc thư mục chưa có `.env`.                       | Đặt thư mục làm việc (`cwd` của PM2, `WorkingDirectory` của systemd) đúng thư mục ứng dụng có `.env`.     |
-| `[worker] không khởi động được BullMQ`                  | Đã đặt `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL` nhưng không kết nối được Valkey. | Khởi động Valkey, kiểm host, cổng, mật khẩu (mật khẩu có ký tự đặc biệt phải mã hoá URL). Hoặc xoá biến này để chạy không cần Valkey. |
-| Lỗi kết nối PostgreSQL                                  | Database tắt hoặc sai địa chỉ trong `.env`.                                 | Khởi động PostgreSQL, sửa `.env`, khởi động lại cả website và worker.                                      |
+| Lỗi trong log                                      | Nguyên nhân                                                                             | Cách xử lý                                                                                                                            |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `tsx: not found` hoặc `sh: tsx: command not found` | Cài thư viện bằng `npm ci --omit=dev`, thiếu `tsx`.                                     | Chạy lại `npm ci` đầy đủ trong thư mục ứng dụng, rồi khởi động lại worker.                                                            |
+| Báo không tìm thấy `.env`                          | Worker chạy sai thư mục, hoặc thư mục chưa có `.env`.                                   | Đặt thư mục làm việc (`cwd` của PM2, `WorkingDirectory` của systemd) đúng thư mục ứng dụng có `.env`.                                 |
+| `[worker] không khởi động được BullMQ`             | Đã đặt `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL` nhưng không kết nối được Valkey. | Khởi động Valkey, kiểm host, cổng, mật khẩu (mật khẩu có ký tự đặc biệt phải mã hoá URL). Hoặc xoá biến này để chạy không cần Valkey. |
+| Lỗi kết nối PostgreSQL                             | Database tắt hoặc sai địa chỉ trong `.env`.                                             | Khởi động PostgreSQL, sửa `.env`, khởi động lại cả website và worker.                                                                 |
 
 ## 3. Không chạy được worker và chưa có cron
 
@@ -62,13 +62,13 @@ Chạy bình thường, log khởi động có một trong hai dòng `[worker] B
 curl -i -H "x-cron-key: <khoá>" "https://tenmien-cua-ban.com/ingest/v2/private/cron"
 ```
 
-| Mã trả về | Nghĩa                                                                                                                         |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `200`     | Chạy xong, bỏ qua hoặc vẫn đang chạy nền. Cron hoạt động.                                                                     |
-| `403`     | Sai khoá. Sao chép lại dòng crontab ở trang Tác vụ tự động. Nếu trang báo không giải mã được khoá cron, bấm **Tạo khoá mới**. |
-| `404`     | Gọi vào tên miền website con. URL cron chỉ chạy ở tên miền web mẹ.                                                            |
-| `500`     | Có tác vụ lỗi. Xem lịch sử chạy.                                                                                              |
-| Trang thử thách, `403` từ Cloudflare | Cloudflare chặn. Thêm quy tắc bỏ qua theo [Cấu hình Cloudflare](/defeat-mmostore/cloudflare-setup).   |
+| Mã trả về                            | Nghĩa                                                                                                                         |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `200`                                | Chạy xong, bỏ qua hoặc vẫn đang chạy nền. Cron hoạt động.                                                                     |
+| `403`                                | Sai khoá. Sao chép lại dòng crontab ở trang Tác vụ tự động. Nếu trang báo không giải mã được khoá cron, bấm **Tạo khoá mới**. |
+| `404`                                | Gọi vào tên miền website con. URL cron chỉ chạy ở tên miền web mẹ.                                                            |
+| `500`                                | Có tác vụ lỗi. Xem lịch sử chạy.                                                                                              |
+| Trang thử thách, `403` từ Cloudflare | Cloudflare chặn. Thêm quy tắc bỏ qua theo [Cấu hình Cloudflare](/defeat-mmostore/cloudflare-setup).                           |
 
 Khoá phải gửi qua header. URL dạng `?key=` không còn được nhận.
 

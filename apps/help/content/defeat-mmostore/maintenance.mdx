@@ -35,13 +35,13 @@ Quy tắc chạy qua tác vụ **Dọn dẹp dữ liệu tự động** ở **H�
 
 Bản ghi đang chờ hoặc đang xử lý không bao giờ bị xoá.
 
-| Công cụ                            | Xoá gì                                                                                     | Giữ lại                                                                                                    |
-| ---------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| Xoá đơn hàng đã kết thúc           | Đơn hoàn thành, đã huỷ, thất bại cùng dòng đơn và tài khoản đã giao. Sổ quỹ ví không đổi.   | Đơn còn dòng chờ, đơn có đánh giá, đơn dùng mã giảm giá, đơn có phiếu hỗ trợ chưa đóng.                    |
-| Xoá hoá đơn nạp tiền               | Hoá đơn đã thanh toán, hết hạn hoặc lỗi. Tiền đã cộng vào ví vẫn nằm trong sổ quỹ.          | Hoá đơn đang chờ thanh toán.                                                                               |
-| Xoá lịch sử giao dịch ngân hàng    | Giao dịch đọc từ API lịch sử hoặc webhook. Hoá đơn đã khớp giữ nguyên.                      | Giao dịch trong 30 ngày gần nhất, để API ngân hàng không trả lại và khớp lần nữa.                          |
-| Xoá kho tài khoản đã bán           | Tài khoản trong kho đã bán quá số ngày. Khách vẫn xem được tài khoản đã mua.                | Dòng kho chưa bán. Lưu ý: hoàn tiền sau đó không trả được các dòng đã xoá về kho.                          |
-| Xoá phiếu hỗ trợ đã đóng           | Phiếu đã đóng cùng tin nhắn.                                                               | Phiếu đang mở, chờ hoặc đã trả lời.                                                                        |
+| Công cụ                         | Xoá gì                                                                                    | Giữ lại                                                                                 |
+| ------------------------------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Xoá đơn hàng đã kết thúc        | Đơn hoàn thành, đã huỷ, thất bại cùng dòng đơn và tài khoản đã giao. Sổ quỹ ví không đổi. | Đơn còn dòng chờ, đơn có đánh giá, đơn dùng mã giảm giá, đơn có phiếu hỗ trợ chưa đóng. |
+| Xoá hoá đơn nạp tiền            | Hoá đơn đã thanh toán, hết hạn hoặc lỗi. Tiền đã cộng vào ví vẫn nằm trong sổ quỹ.        | Hoá đơn đang chờ thanh toán.                                                            |
+| Xoá lịch sử giao dịch ngân hàng | Giao dịch đọc từ API lịch sử hoặc webhook. Hoá đơn đã khớp giữ nguyên.                    | Giao dịch trong 30 ngày gần nhất, để API ngân hàng không trả lại và khớp lần nữa.       |
+| Xoá kho tài khoản đã bán        | Tài khoản trong kho đã bán quá số ngày. Khách vẫn xem được tài khoản đã mua.              | Dòng kho chưa bán. Lưu ý: hoàn tiền sau đó không trả được các dòng đã xoá về kho.       |
+| Xoá phiếu hỗ trợ đã đóng        | Phiếu đã đóng cùng tin nhắn.                                                              | Phiếu đang mở, chờ hoặc đã trả lời.                                                     |
 
 <Callout type="warn" title="Khách mất lịch sử đơn đã xoá">
   Xoá đơn hàng thì khách không xem lại được tài khoản của đơn đó. Chọn mốc thời gian đủ dài so với thời gian bảo hành bạn cam kết với khách.
@@ -49,28 +49,28 @@ Bản ghi đang chờ hoặc đang xử lý không bao giờ bị xoá.
 
 ### Nhật ký hệ thống
 
-| Công cụ                                 | Ghi chú                                                                                   |
-| --------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Xoá người nhận chiến dịch email         | Chỉ chiến dịch đã hoàn thành hoặc đã huỷ. Chiến dịch giữ tên, nội dung, số liệu tổng.      |
-| Xoá nhật ký thao tác                    | Lần dọn tự ghi một dòng nhật ký mới.                                                      |
-| Xoá nhật ký đăng nhập                   | Lọc theo nhóm: đăng nhập thành công, sai mật khẩu / mã, bị chặn, thay đổi bảo mật.         |
-| Xoá cảnh báo quản trị                   | Mặc định chỉ xoá cảnh báo đã đọc.                                                         |
-| Xoá nhật ký AI Agent                    | Nên giữ tối thiểu 90 ngày. Yêu cầu đang chờ hoặc đang chạy không bị xoá.                   |
-| Xoá client AI không dùng                | Client đang gắn kết nối AI Agent không bị xoá.                                            |
-| Xoá lịch sử tự động hoá                 | Giữ lần đang chạy, lần chạy và lần thành công gần nhất của mỗi tác vụ.                    |
-| Xoá nhật ký API nhà cung cấp            | Giữ nhật ký của dòng đơn còn chờ nhà cung cấp.                                            |
-| Xoá nhật ký API đối tác                 | Nhật ký request của khoá API khách.                                                       |
-| Xoá email đã gửi trong hàng đợi         | Không xoá thư đang chờ hoặc đang gửi. Tác vụ gửi email cũng tự dọn thư quá 30 ngày.       |
-| Xoá sự kiện webhook API                 | Khách không xem và gửi lại được sự kiện đã xoá.                                           |
-| Xoá lượt nhấp giới thiệu                | Hoa hồng không đổi, thống kê lượt nhấp các ngày đã xoá về 0.                              |
-| Xoá nhật ký API tiếp thị liên kết       | Nhật ký request của khoá `aff_…`.                                                         |
+| Công cụ                           | Ghi chú                                                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------- |
+| Xoá người nhận chiến dịch email   | Chỉ chiến dịch đã hoàn thành hoặc đã huỷ. Chiến dịch giữ tên, nội dung, số liệu tổng. |
+| Xoá nhật ký thao tác              | Lần dọn tự ghi một dòng nhật ký mới.                                                  |
+| Xoá nhật ký đăng nhập             | Lọc theo nhóm: đăng nhập thành công, sai mật khẩu / mã, bị chặn, thay đổi bảo mật.    |
+| Xoá cảnh báo quản trị             | Mặc định chỉ xoá cảnh báo đã đọc.                                                     |
+| Xoá nhật ký AI Agent              | Nên giữ tối thiểu 90 ngày. Yêu cầu đang chờ hoặc đang chạy không bị xoá.              |
+| Xoá client AI không dùng          | Client đang gắn kết nối AI Agent không bị xoá.                                        |
+| Xoá lịch sử tự động hoá           | Giữ lần đang chạy, lần chạy và lần thành công gần nhất của mỗi tác vụ.                |
+| Xoá nhật ký API nhà cung cấp      | Giữ nhật ký của dòng đơn còn chờ nhà cung cấp.                                        |
+| Xoá nhật ký API đối tác           | Nhật ký request của khoá API khách.                                                   |
+| Xoá email đã gửi trong hàng đợi   | Không xoá thư đang chờ hoặc đang gửi. Tác vụ gửi email cũng tự dọn thư quá 30 ngày.   |
+| Xoá sự kiện webhook API           | Khách không xem và gửi lại được sự kiện đã xoá.                                       |
+| Xoá lượt nhấp giới thiệu          | Hoa hồng không đổi, thống kê lượt nhấp các ngày đã xoá về 0.                          |
+| Xoá nhật ký API tiếp thị liên kết | Nhật ký request của khoá `aff_…`.                                                     |
 
 ### Phiên và mã tạm đã hết hạn
 
-| Công cụ                              | Ghi chú                                                                     |
-| ------------------------------------ | --------------------------------------------------------------------------- |
-| Xoá phiên đăng nhập hết hạn          | Chỉ phiên đã quá hạn. Phiên đang dùng không ảnh hưởng.                      |
-| Xoá mã và bộ đếm tạm đã hết hạn      | Mã 2FA, đặt lại mật khẩu, xác minh email đã hết hạn. Tài khoản đang bị tạm khoá giữ nguyên. |
+| Công cụ                         | Ghi chú                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------- |
+| Xoá phiên đăng nhập hết hạn     | Chỉ phiên đã quá hạn. Phiên đang dùng không ảnh hưởng.                                      |
+| Xoá mã và bộ đếm tạm đã hết hạn | Mã 2FA, đặt lại mật khẩu, xác minh email đã hết hạn. Tài khoản đang bị tạm khoá giữ nguyên. |
 
 Hai loại này an toàn để bật **Tự động hằng ngày** ngay.
 
