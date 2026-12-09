@@ -4,6 +4,8 @@ import { createContext, useContext, useState, type ReactNode, type RefObject } f
 
 const IntroContext = createContext(true);
 
+const introSize = () => Math.min(innerHeight * 0.2, innerWidth * 0.42);
+
 const target = {
   get current() {
     return [...document.querySelectorAll<SVGSVGElement>("[data-intro-target]")].find((el) => el.getBoundingClientRect().width > 0) ?? null;
@@ -15,7 +17,7 @@ export function IntroProvider({ children }: { children: ReactNode }) {
   return (
     <IntroContext value={done}>
       {children}
-      {!done && <LogoIntro target={target} onDone={() => setDone(true)} className="z-60" />}
+      {!done && <LogoIntro target={target} size={introSize} onDone={() => setDone(true)} className="z-60" />}
     </IntroContext>
   );
 }

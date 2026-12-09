@@ -25,7 +25,12 @@ export async function loader() {
   const urls = new Set(products.map((f) => folderUrl(f)));
   return {
     tree: await source.serializePageTree(source.getPageTree()),
-    products: products.map((f) => ({ url: folderUrl(f) ?? "", name: text(f.name), count: count(folderUrl(f) ?? "") })),
+    products: products.map((f) => ({
+      url: folderUrl(f) ?? "",
+      name: text(f.name),
+      count: count(folderUrl(f) ?? ""),
+      logo: pages.find((p) => p.url === folderUrl(f))?.data.logo,
+    })),
     groups: Object.fromEntries(
       products.map((f) => [
         folderUrl(f) ?? "",

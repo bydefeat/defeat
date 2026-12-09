@@ -14,7 +14,7 @@ const VARS = {
   "--fp-mark-2": mix(11),
   "--fp-plus": "var(--color-fd-foreground)",
   "--fp-label": "var(--color-fd-muted-foreground)",
-  "--fp-key-fill": "var(--color-fd-background)",
+  "--fp-key-fill": "var(--color-fd-card)",
   "--fp-accent": "var(--color-red-500)",
 } as CSSProperties;
 
@@ -28,7 +28,7 @@ export function FooterDrawing() {
     <div
       aria-hidden
       style={VARS}
-      className="@container/drawing relative h-120 overflow-hidden border-t bg-fd-card select-none max-md:h-97.5 print:hidden"
+      className="@container/drawing relative h-120 overflow-hidden border-t bg-fd-background select-none max-md:h-97.5 print:hidden"
     >
       <svg className="absolute inset-0 hidden size-full min-[1022px]:block" fill="none">
         <defs>
@@ -47,7 +47,7 @@ export function FooterDrawing() {
       <svg
         viewBox="0 0 1440 480"
         fill="none"
-        className="absolute top-0 left-[calc(50%-41rem)] h-120 w-360 bg-fd-card max-md:left-[calc(50%-33.3125rem)] max-md:h-97.5 max-md:w-292.5"
+        className="absolute top-0 left-[calc(50%-41rem)] h-120 w-360 bg-fd-background max-md:left-[calc(50%-33.3125rem)] max-md:h-97.5 max-md:w-292.5"
       >
         <g stroke="var(--fp-dash)" strokeDasharray="4 4" strokeWidth="0.5">
           <path d={COLS.map((x) => `M${x} -2V482`).join("")} />
