@@ -1,0 +1,36 @@
+---
+title: Kiến trúc
+description: Modular monolith trên Next.js 16, mỗi request đi qua chuỗi proxy, server component đọc qua query, ghi qua server action.
+icon: Boxes
+---
+
+```txt title="Luồng một request"
+Request
+  → proxy.ts: đường dẫn chuẩn → đã cài? → site theo Host → tường lửa IP → bảo trì
+             → link giới thiệu → bắt buộc đăng nhập → tên miền tài liệu → đường quản trị
+  → app/: page, layout (server component)
+      → modules/<m>/<m>.query.ts   (đọc, tự kiểm quyền)
+      → modules/<m>/<m>.action.ts  (ghi, zsa, tự kiểm quyền)
+          → <m>.service.ts         (transaction, gọi shared/io)
+              → db (theo site, RLS) / Valkey / dịch vụ ngoài
+```
+
+## Nguyên tắc
+
+- **Một khối, nhiều module.** Một tiến trình website, một tiến trình nền, một database. Ranh giới nằm ở thư mục và luật import, không ở mạng.
+- **Render một lần.** Không bật `cacheComponents`; layout và trang `await` dữ liệu rồi render. Header, phiên, cấu hình có trong HTML đầu tiên, không khung chờ giả.
+- **Kiểm quyền ở nơi dùng dữ liệu.** Proxy và layout chỉ là lớp ngoài; mọi query, action tự kiểm.
+- **Đa site từ ngày đầu.** Cờ tắt thì mọi thứ chạy ở web mẹ, nhưng bảng và mã đã sẵn sàng.
+- **Có đường lùi.** Thiếu Valkey, thiếu worker, thiếu kho S3 đều vẫn chạy.
+
+<Cards>
+  <Card title="Module" href="/nextjs-fullstack/v3/architecture/modules" />
+  <Card title="Proxy" href="/nextjs-fullstack/v3/architecture/proxy-pipeline" />
+  <Card title="Xác thực và phân quyền" href="/nextjs-fullstack/v3/architecture/auth-rbac" />
+  <Card title="Đa site" href="/nextjs-fullstack/v3/architecture/multi-site" />
+  <Card title="Thanh toán" href="/nextjs-fullstack/v3/architecture/payments" />
+  <Card title="Tác vụ tự động" href="/nextjs-fullstack/v3/architecture/automation" />
+  <Card title="AI Agent (MCP)" href="/nextjs-fullstack/v3/architecture/ai-agent" />
+  <Card title="Trình cài đặt" href="/nextjs-fullstack/v3/architecture/installation" />
+  <Card title="Sản phẩm" href="/nextjs-fullstack/v3/architecture/products" />
+</Cards>

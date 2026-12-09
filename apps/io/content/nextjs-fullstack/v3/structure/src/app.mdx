@@ -1,0 +1,41 @@
+---
+title: app
+description: Thư mục App Router chỉ chứa page và layout mỏng, chia theo route group cho khách, quản trị, tài liệu API và endpoint.
+icon: Folder
+---
+
+```txt title="Cấu trúc thư mục"
+-| app/
+---| layout.tsx                         # root layout duy nhất
+---| globals.css
+---| not-found.tsx, global-error.tsx
+---| (installation)/installation/       # trình cài đặt
+---| site-gate/[state]/                 # trang chặn: đang cài, tạm khoá, bảo trì
+---| (public)/                          # trang khách: /, /products, /cart, /news, /[slug]
+-----| (portal)/application/            # khu thành viên
+-----| authentication/                  # sign-in, sign-up, forgot-password, reset-password
+-----| ingest/v1/public/…                # better-auth, phát tệp, webhook công khai
+---| (private)/ingest/v2/private/…      # cron, callback nhà cung cấp, tải tệp, MCP
+---| (administrator)/administrator/(panel)/   # khu quản trị
+---| (developer)/developer/             # tài liệu API, chỉ vào qua tên miền tài liệu
+---| (agent-connect)/                   # đăng nhập, đồng ý cho ứng dụng AI
+---| api/v1/…                           # API đối tác
+---| robots.ts, sitemap.ts, llms.txt/
+```
+
+## Quy tắc
+
+- Page và layout chỉ gọi query của module rồi render component của module. Không viết truy vấn hay logic nghiệp vụ ở đây.
+- **Một root layout.** Chuyển giữa khu khách, thành viên, quản trị không tải lại toàn trang.
+- Route group có ngoặc không xuất hiện trên URL. Mọi group trừ `(public)` có thư mục con thật cùng tên để tạo tiền tố URL, tránh hai group trùng đường dẫn.
+- Khu quản trị nằm ở `/administrator` nội bộ, nhưng URL công khai là đường bí mật trong `.env`; proxy rewrite đường bí mật về đây và trả 404 khi vào thẳng `/administrator`.
+
+## Endpoint
+
+| Tiền tố                | Ai gọi                                             |
+| ---------------------- | -------------------------------------------------- |
+| `/ingest/v1/public/*`  | Trình duyệt khách, cổng thanh toán, ngân hàng, bot |
+| `/ingest/v2/private/*` | Quản trị, dịch vụ cron, nhà cung cấp, ứng dụng AI  |
+| `/api/v1/*`            | Đối tác, đại lý dùng khoá API                      |
+
+Route tải tệp lên nằm ngoài matcher của proxy để thân request lớn được đọc dạng stream, nên route tự kiểm cài đặt và tự tra site.

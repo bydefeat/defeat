@@ -1,0 +1,31 @@
+---
+title: Chuyển khỏi v1
+description: Vì sao DEFEAT rời MongoDB sang PostgreSQL và nên chuyển thẳng một dự án v1 lên v3.
+icon: ArrowUpCircle
+---
+
+## Vì sao rời v1
+
+- **Tiền và kho cần giao dịch chặt.** Ví, đơn, hoá đơn cần khoá dòng, ràng buộc `CHECK` số dư không âm, unique chống ghi trùng. PostgreSQL cho những thứ này ở tầng database; với MongoDB phải tự bảo đảm ở mã.
+- **Schema rõ ràng.** Drizzle sinh migration SQL từ schema TypeScript, review được, chạy lại được.
+- **Đa site.** Row Level Security của PostgreSQL là nền của website con ở v3.
+- **Gọn công cụ.** Bỏ Jest, Sentry, Mongoose plugin; v3 dùng Node test runner trên database thật, log `pino`, trang theo dõi trong quản trị.
+
+## Đường chuyển khuyên dùng
+
+Chuyển thẳng lên **v3**, không dừng ở v2.
+
+| v1                                             | v3                                        |
+| ---------------------------------------------- | ----------------------------------------- |
+| `src/models/*.model.ts` (Mongoose)             | `src/modules/<m>/<m>.schema.ts` (Drizzle) |
+| `src/server/routes` + `src/controllers` (tRPC) | `<m>.query.ts`, `<m>.action.ts` (zsa)     |
+| `src/services`, `src/helpers`, `src/utils`     | `<m>.service.ts`, `shared/libs`           |
+| `src/workers`, `src/crons`                     | `src/worker/queues`, module `automation`  |
+| JWT, bcrypt, otplib                            | better-auth                               |
+| Jest                                           | `npm run test:db`, Vitest                 |
+
+<Steps>
+  <Step>Thiết kế lại dữ liệu thành bảng quan hệ, xếp mỗi bảng vào nhóm đa site A, B hoặc C.</Step>
+  <Step>Dựng dự án v3 mới, chuyển nghiệp vụ theo từng module.</Step>
+  <Step>Viết script chuyển dữ liệu một lần từ MongoDB sang PostgreSQL 18, chạy thử trên bản sao.</Step>
+</Steps>

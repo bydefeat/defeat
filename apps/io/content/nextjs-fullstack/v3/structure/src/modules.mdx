@@ -1,0 +1,43 @@
+---
+title: modules
+description: Mỗi thư mục là một domain nghiệp vụ, giữ bảng, query, action, service và component của mình.
+icon: Folder
+---
+
+```txt title="Cấu trúc một module"
+-| modules/
+---| <module>/
+-----| <module>.schema.ts      # bảng Drizzle
+-----| <module>.type.ts
+-----| <module>.constant.ts
+-----| <module>.rule.ts        # hàm thuần, schema zod
+-----| <module>.query.ts       # đọc, tự kiểm quyền
+-----| <module>.action.ts      # ghi, server action zsa, tự kiểm quyền
+-----| <module>.service.ts     # giao dịch nhiều bảng, gọi dịch vụ ngoài
+-----| components/
+```
+
+## Module của MMO Store
+
+| Nhóm      | Module                                                                                                                                        |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nền tảng  | `authentication`, `installation`, `system`, `websites`, `locale`, `currencies`, `firewall`, `automation`, `datastore`, `maintenance`, `queue` |
+| Tài khoản | `account`, `users`, `passkeys`, `social-login`, `verifications`, `member-notifications`                                                       |
+| Bán hàng  | `store`, `collaborators`, `affiliates`, `merchants`, `mmos-api`, `api-docs`                                                                   |
+| Tiền      | `wallets`, `payments`                                                                                                                         |
+| Nội dung  | `files`, `news`, `static-pages`, `menus`, `showcase`, `seo`, `campaigns`, `mail`, `mail-builder`                                              |
+| Quản trị  | `admin-logs`, `admin-notes`, `admin-search`, `notifications`, `statistics`                                                                    |
+| AI        | `ai`, `agents`                                                                                                                                |
+
+## Module riêng của Softcard
+
+`chargings` (đổi thẻ), `softcard` (bán thẻ), `recharge` (nạp topup), `slow-cards` (thẻ bảo lưu), `sandbox` (API thử cho đối tác), `funds`, `limits`, `content-blocks`, `information`, `license`.
+
+## Gọi chéo module
+
+Module không import query, action, component của module khác. Khi cần, module công bố một hàm service cho chức năng khác dùng, ví dụ:
+
+- `creditWallet(tx, …)` của `wallets`: mọi biến động số dư đi qua đây, khoá dòng ví `FOR UPDATE`, trả `credited`, `duplicate`, `insufficient` hoặc `invalid`.
+- `recordCommission` của `affiliates`.
+
+Xem [Module](/nextjs-fullstack/v3/architecture/modules).

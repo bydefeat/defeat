@@ -1,6 +1,6 @@
 import { RootProvider } from "fumadocs-ui/provider/react-router";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
-import { IntroProvider } from "~/components/intro";
+import { IntroProvider } from "@defeat/ui/components/site-intro";
 import HelpSearch from "~/components/search";
 import NotFound from "~/components/not-found";
 import type { Route } from "./+types/root";

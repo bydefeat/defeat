@@ -1,114 +1,126 @@
-import { BrandMark } from "@defeat/ui/components/brand";
+import { BrandMark, BrandWordmark } from "@defeat/ui/components/brand";
 import { Button } from "@defeat/ui/components/button";
+import { FooterDrawing } from "@defeat/ui/components/footer-drawing";
 import { ChannelIcon, GithubIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
+import { ArrowUpRight, Envelope, Phone } from "defeat-icons-react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
 import { contact, urls } from "~/config/site";
 import { catalog, latest } from "~/lib/catalog";
 
-type Entries = Record<string, string>;
+type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
-const CONTAINER = "mx-auto w-full max-w-360 px-4 sm:px-6 lg:px-8";
-const LINK = "text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground";
+const LINK =
+  "group inline-flex w-fit items-center gap-2.5 rounded-sm text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-ring";
+const ICON = "size-4 shrink-0";
 
-const COLUMNS = [
-  {
-    title: "DEFEAT",
-    links: [
-      { text: "Trang chủ", url: urls.main },
-      { text: "Dịch vụ", url: `${urls.main}/services` },
-      { text: "Sản phẩm", url: `${urls.main}/products` },
-      { text: "Liên hệ", url: `${urls.main}/contact` },
-    ],
-  },
-  {
-    title: "Tài nguyên",
-    links: [
-      { text: "Trợ giúp", url: urls.help },
-      { text: "Tài liệu", url: urls.docs },
-    ],
-  },
+const RESOURCES = [
+  { text: "Trang chủ DEFEAT", url: urls.main },
+  { text: "Trung tâm trợ giúp", url: urls.help },
+  { text: "Tài liệu kỹ thuật", url: urls.docs },
+  { text: "Kênh tin tức", url: contact.news },
 ];
 
-const SOCIAL = [
-  { label: "Zalo", url: contact.zalo, Icon: ZaloIcon },
-  { label: "Telegram", url: contact.telegram, Icon: TelegramIcon },
-  { label: "Kênh tin tức", url: contact.news, Icon: ChannelIcon },
-  { label: "GitHub", url: contact.github, Icon: GithubIcon },
+const SOCIAL: { label: string; url: string; icon: Icon }[] = [
+  { label: "Zalo", url: contact.zalo, icon: ZaloIcon },
+  { label: "Telegram", url: contact.telegram, icon: TelegramIcon },
+  { label: "Kênh tin tức Telegram", url: contact.news, icon: ChannelIcon },
+  { label: "GitHub", url: contact.github, icon: GithubIcon },
 ];
 
-export function Footer({ entries }: { entries: Entries }) {
+function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <footer>
-      <div className="relative flex items-center justify-center">
-        <div className="absolute inset-x-0 top-1/2 border-t" />
-        <span className="relative bg-fd-background px-4 text-fd-foreground">
-          <BrandMark className="h-5 w-auto" />
-        </span>
-      </div>
+    <nav aria-label={title}>
+      <p className="font-mono text-xs tracking-wider text-fd-muted-foreground/70 uppercase">{title}</p>
+      <ul className="mt-5 flex flex-col gap-3.5">{children}</ul>
+    </nav>
+  );
+}
 
-      <div className="border-b py-8 lg:py-12">
-        <nav aria-label="Chân trang" className={`${CONTAINER} xl:grid xl:grid-cols-3 xl:gap-8`}>
-          <div className="flex flex-col gap-8 lg:grid lg:auto-cols-fr lg:grid-flow-col xl:col-span-2">
-            <div>
-              <p className="text-sm font-semibold">Hạ tầng</p>
-              <ul className="mt-6 space-y-4">
-                {catalog.map((i) => (
-                  <li key={i.slug}>
-                    <Link to={entries[`${i.slug}/${latest(i)?.slug}`] ?? "/"} className={LINK}>
-                      {i.title}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            {COLUMNS.map((c) => (
-              <div key={c.title}>
-                <p className="text-sm font-semibold">{c.title}</p>
-                <ul className="mt-6 space-y-4">
-                  {c.links.map((l) => (
-                    <li key={l.text}>
-                      <a href={l.url} className={LINK}>
-                        {l.text}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+function External({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener" className={LINK}>
+      {children}
+      <ArrowUpRight className="size-3 opacity-40 transition-[opacity,translate] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+    </a>
+  );
+}
 
-          <div className="mt-10 xl:mt-0">
-            <p className="text-sm font-semibold">Theo dõi cập nhật</p>
-            <p className="mt-1 text-sm text-fd-muted-foreground">
-              Phiên bản hạ tầng mới, ghi chú nâng cấp và thay đổi kiến trúc được đăng trên kênh Telegram của DEFEAT.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button asChild size="sm">
-                <a href={contact.news} target="_blank" rel="noopener">
-                  <ChannelIcon />
-                  Theo dõi kênh tin
-                </a>
-              </Button>
-              <Button asChild size="sm" variant="outline">
-                <a href={`mailto:${contact.email}`}>{contact.email}</a>
-              </Button>
-            </div>
-          </div>
-        </nav>
-      </div>
+export function Footer({ entries }: { entries: Record<string, string> }) {
+  return (
+    <footer className="relative mt-auto overflow-hidden border-t bg-fd-background">
+      <div className="mx-auto grid w-full max-w-360 gap-12 px-4 pt-16 pb-14 sm:grid-cols-3 sm:px-6 md:pt-20 lg:grid-cols-[2fr_1fr_1fr_1fr] lg:gap-10 lg:px-8">
+        <div className="flex flex-col gap-5 sm:col-span-3 lg:col-span-1">
+          <Link to="/" aria-label="DEFEAT IO" className="inline-flex w-fit items-center gap-2.5 text-fd-foreground">
+            <BrandMark className="h-7 w-auto" />
+            <BrandWordmark className="h-4 w-auto" />
+          </Link>
+          <p className="max-w-xs text-sm leading-relaxed text-pretty text-fd-muted-foreground">
+            Hạ tầng, kiến trúc và quy trình phía sau các sản phẩm DEFEAT, kèm lịch sử từng phiên bản.
+          </p>
+        </div>
 
-      <div className={`${CONTAINER} flex flex-col-reverse items-center gap-3 py-8 lg:flex-row lg:justify-between lg:py-4`}>
-        <p className="text-sm text-fd-muted-foreground">Bản quyền © {new Date().getFullYear()} DEFEAT</p>
-        <div className="flex items-center gap-1.5">
-          {SOCIAL.map(({ label, url, Icon }) => (
-            <Button key={label} asChild variant="ghost" size="icon" className="size-9 text-fd-muted-foreground hover:text-fd-foreground">
-              <a href={url} target="_blank" rel="noopener" aria-label={label} title={label}>
-                <Icon className="size-5" />
-              </a>
-            </Button>
+        <Column title="Hạ tầng">
+          {catalog.map((i) => (
+            <li key={i.slug}>
+              <Link to={entries[`${i.slug}/${latest(i)?.slug}`] ?? "/"} className={LINK}>
+                {i.title}
+                <span className="font-mono text-xs text-fd-muted-foreground/60 tabular-nums">{latest(i)?.title}</span>
+              </Link>
+            </li>
           ))}
+        </Column>
+
+        <Column title="Tài nguyên">
+          {RESOURCES.map((l) => (
+            <li key={l.url}>
+              <External href={l.url}>{l.text}</External>
+            </li>
+          ))}
+        </Column>
+
+        <Column title="Liên hệ">
+          <li>
+            <a href={`mailto:${contact.email}`} className={LINK}>
+              <Envelope className={ICON} />
+              {contact.email}
+            </a>
+          </li>
+          <li>
+            <a href={`tel:${contact.tel}`} className={`${LINK} tabular-nums`}>
+              <Phone className={ICON} />
+              {contact.phone}
+            </a>
+          </li>
+          <li>
+            <External href={`${urls.main}/contact`}>Gửi yêu cầu hỗ trợ</External>
+          </li>
+        </Column>
+      </div>
+
+      <div className="mx-auto w-full max-w-360 px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col-reverse gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-fd-muted-foreground">© {new Date().getFullYear()} DEFEAT. Bảo lưu mọi quyền.</p>
+          <ul className="flex items-center gap-2">
+            {SOCIAL.map(({ label, url, icon: Icon }) => (
+              <li key={url}>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="icon"
+                  className="size-9 rounded-md bg-fd-background text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-foreground"
+                >
+                  <a href={url} target="_blank" rel="noopener" aria-label={label} title={label}>
+                    <Icon className="size-4.5" />
+                  </a>
+                </Button>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
+
+      <FooterDrawing />
     </footer>
   );
 }

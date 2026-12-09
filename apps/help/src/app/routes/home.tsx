@@ -10,7 +10,7 @@ import { ArrowRightIcon, ArrowUpRightIcon, BookOpenIcon, SearchIcon } from "luci
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Footer } from "~/components/footer";
-import { HeroFibers } from "~/components/hero-fibers";
+import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { site } from "~/config/site";
 import { baseOptions } from "~/lib/layout.shared";
 import { folderUrl, groupFolder, text } from "~/lib/overview";

@@ -1,11 +1,11 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { HelpLogo } from "~/components/intro";
+import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { links } from "~/config/site";
 
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      title: <HelpLogo />,
+      title: <SiteLogo />,
       url: "/",
     },
     links: [{ text: "Liên hệ hỗ trợ", url: links.contact, external: true }],

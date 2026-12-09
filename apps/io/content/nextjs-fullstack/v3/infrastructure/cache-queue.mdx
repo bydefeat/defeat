@@ -1,0 +1,51 @@
+---
+title: Cache và hàng đợi
+description: Valkey hoặc Redis tuỳ chọn cho cache, giới hạn tần suất và hàng đợi BullMQ; không có thì chạy trong bộ nhớ tiến trình.
+icon: /tech/valkey.svg
+---
+
+Valkey là tuỳ chọn. Mọi tính năng dùng nó đều có đường lùi, nên bản cài nhỏ chạy được chỉ với PostgreSQL.
+
+| Tính năng              | Có Valkey                                                      | Không có Valkey                                  |
+| ---------------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| Cache dữ liệu          | Key `cache:*`, nhóm `cache-tag:*`, dùng chung nhiều tiến trình | Bộ nhớ tiến trình                                |
+| Giới hạn tần suất      | Key `rate:*`                                                   | Bộ nhớ tiến trình                                |
+| Hàng đợi việc tức thời | BullMQ                                                         | Chạy ngay trong request (`after()`)              |
+| Tác vụ định kỳ         | BullMQ job scheduler, nhiều worker vẫn mỗi nhịp một lần        | Bộ hẹn giờ trong tiến trình, chỉ chạy một worker |
+
+```dotenv
+DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL=redis://:<mật khẩu>@localhost:6379/0
+```
+
+Valkey chỉ nghe localhost hoặc mạng nội bộ và bật mật khẩu. Mật khẩu có ký tự đặc biệt phải mã hoá URL.
+
+## Cache
+
+`shared/libs/cache.lib.ts` có `remember(key, { ttlSeconds, tags }, load)` và `forget(...tags)`. Khoá luôn đi qua `siteCacheKey()` để website con không đọc nhầm cache của nhau. Không dùng `'use cache'` của Next.js vì `cacheComponents` đang tắt.
+
+Rate limit của better-auth vẫn lưu ở database: đưa sang Valkey thì phiên đã thu hồi vẫn còn hiệu lực.
+
+## BullMQ (MMO Store)
+
+| Hàng đợi                  | Việc                                          | Chu kỳ                     |
+| ------------------------- | --------------------------------------------- | -------------------------- |
+| `store-provider-purchase` | Mua hàng nhà cung cấp cho dòng đơn            | Ngay sau thanh toán        |
+| `store-provider-pending`  | Hỏi trạng thái đơn chờ, mua lại dòng chưa mua | 1 phút                     |
+| `store-provider-sync`     | Đồng bộ danh mục, giá, tồn từ nhà cung cấp    | 5 phút                     |
+| `store-provider-balance`  | Số dư nhà cung cấp                            | 10 phút                    |
+| `store-live-check`        | Kiểm tài khoản trong kho còn sống             | 5 phút                     |
+| `mail-queue`              | Gửi thư xếp hàng, 10 thư mỗi lô, 3 lần thử    | 30 giây và ngay khi có thư |
+| `store-combo-refresh`     | Làm mới giá, tồn combo                        | Theo sự kiện               |
+| `api-webhook-delivery`    | Gửi webhook API cho khách                     | Theo sự kiện               |
+
+- Prefix `defeat:bull`. Kết nối BullMQ tạo riêng vì BullMQ cấm `keyPrefix` của ioredis.
+- Job mang `siteId`; worker chạy job trong `runWithSite`.
+- Trạng thái thật nằm ở database (số lần thử, thời điểm kiểm cuối làm khoá thuê), nên job mất hay worker tắt thì tác vụ định kỳ nhặt lại.
+
+## Hàng đợi thư (Softcard)
+
+Softcard dùng `iovalkey`, không dùng BullMQ. Thư quên mật khẩu đẩy vào danh sách `defeat:mail:queue` và trả lời người dùng ngay; tiến trình nền trong ứng dụng gửi qua SMTP, lỗi tạm thời thử lại sau 10 giây, 1 phút, 5 phút, quá 4 lần thì chuyển sang `defeat:mail:failed`.
+
+## Khi không giữ được tiến trình thứ hai
+
+URL cron `/ingest/v2/private/cron` chạy cùng các tác vụ như worker. Dịch vụ cron gọi mỗi phút với khoá trong header. Xem [Tác vụ tự động](/nextjs-fullstack/v3/architecture/automation).

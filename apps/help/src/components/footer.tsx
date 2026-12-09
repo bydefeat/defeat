@@ -4,7 +4,7 @@ import { ArrowIcon, ChannelIcon, GithubIcon, MailIcon, PhoneIcon, TelegramIcon, 
 import { URLS } from "@defeat/ui/lib/brand";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
-import { FooterDrawing } from "~/components/footer-drawing";
+import { FooterDrawing } from "@defeat/ui/components/footer-drawing";
 import { contact, links } from "~/config/site";
 
 type Product = { name: string; url: string; count?: number };

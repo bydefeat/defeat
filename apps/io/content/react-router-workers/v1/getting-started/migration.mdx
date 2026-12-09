@@ -1,0 +1,41 @@
+---
+title: Chuyển lên v2
+description: Những gì thay đổi khi chuyển một site v1 vào monorepo v2 và lý do nên chuyển.
+icon: ArrowUpCircle
+---
+
+## Vấn đề của v1
+
+- **Giao diện lặp lại.** Thông tin liên hệ, URL trang chính, logo, header được chép tay vào từng repo. Trong mã v1 có cả ghi chú nhắc phải giữ thông tin liên hệ khớp với trang chính, tức là đồng bộ bằng tay.
+- **Không có công cụ chung.** Mỗi repo tự cấu hình Vite, TypeScript, không có lint, format chung.
+- **Tìm kiếm và mục lục tự viết.** Mỗi tính năng tài liệu (sidebar, mục lục, tìm kiếm) phải tự bảo trì.
+
+## v2 giải quyết thế nào
+
+| v1                                                      | v2                                                                      |
+| ------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `CONTACT`, `SITE`, `MAIN` viết cứng trong `app/i18n.ts` | `URLS`, `CONTACT` ở `packages/ui/src/lib/brand.ts`, đổi theo môi trường |
+| Icon Phosphor                                           | `lucide-react`, đồng bộ với shadcn                                      |
+| Danh mục khai bằng mảng `CATEGORIES` trong mã           | Thư mục + `meta.json` (Fumadocs)                                        |
+| Tìm kiếm tự viết                                        | Fumadocs + Orama, chỉ mục tĩnh                                          |
+| `vite`                                                  | Vite+ (`vp`): build, check, test                                        |
+
+## Các bước
+
+<Steps>
+<Step>
+Tạo `apps/<tên>` trong monorepo từ `apps/help` hoặc `apps/io`.
+</Step>
+<Step>
+Chép nguyên `name` và `routes` của `wrangler.jsonc` cũ để Worker và tên miền không đổi.
+</Step>
+<Step>
+Chuyển MDX vào `content/`, thay mảng danh mục bằng `meta.json` ở từng thư mục.
+</Step>
+<Step>
+Thay import cục bộ bằng `@defeat/ui/components/*`, đưa ảnh vào `packages/ui/public`.
+</Step>
+<Step>
+`npm run check`, `npm run build`, `npm run deploy:<tên>`. Sau đó lưu trữ repo cũ.
+</Step>
+</Steps>

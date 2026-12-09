@@ -1,4 +1,3 @@
-import { BrandMark, BrandWordmark } from "@defeat/ui/components/brand";
 import { Button } from "@defeat/ui/components/button";
 import {
   DropdownMenu,
@@ -9,10 +8,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@defeat/ui/components/dropdown-menu";
-import { GithubIcon, MenuIcon } from "@defeat/ui/components/icons";
+import { GithubIcon } from "@defeat/ui/components/icons";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
+import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { ChevronDownIcon, MoonIcon, SearchIcon, SunIcon } from "lucide-react";
+import { ChevronDown, Magnifier, Menu, Moon, Sun } from "defeat-icons-react";
 import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -37,7 +37,7 @@ export function StatusBadge({ status }: { status: Version["status"] }) {
 
 function VersionSelect({ infra, version, versionUrl }: { infra?: Infra; version?: Version; versionUrl: (i: string, v: string) => string }) {
   const navigate = useNavigate();
-  const label = infra && version ? `${infra.title} ${version.title}` : "Chọn hạ tầng";
+  const label = version ? version.title : "Chọn hạ tầng";
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
@@ -45,8 +45,9 @@ function VersionSelect({ infra, version, versionUrl }: { infra?: Infra; version?
           type="button"
           className="inline-flex max-w-56 min-w-0 items-center gap-1 rounded-md bg-brand/10 px-1.5 py-0.5 text-xs font-semibold text-brand ring ring-brand/25 transition-colors ring-inset hover:bg-brand/15"
         >
+          {infra && <InfraIcon src={infra.icon} className="size-3.5" />}
           <span className="truncate">{label}</span>
-          <ChevronDownIcon className="size-3.5 shrink-0" />
+          <ChevronDown className="size-3.5 shrink-0" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" sideOffset={8} className="max-h-[70vh] w-72 overflow-y-auto">
@@ -84,8 +85,8 @@ function ThemeToggle() {
       className={ICON_BTN}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <SunIcon className="size-5 dark:hidden" />
-      <MoonIcon className="hidden size-5 dark:block" />
+      <Sun className="size-5 dark:hidden" />
+      <Moon className="hidden size-5 dark:block" />
     </Button>
   );
 }
@@ -100,7 +101,7 @@ function TabLink({ tab, onClick }: { tab: Tab; onClick?: () => void }) {
         tab.active ? "text-brand after:bg-brand" : "text-fd-muted-foreground hover:text-fd-foreground"
       }`}
     >
-      {tab.icon && <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-5 [&>svg]:stroke-[1.5]">{tab.icon}</span>}
+      {tab.icon && <span className="flex size-5 shrink-0 items-center justify-center [&>svg]:size-4.5">{tab.icon}</span>}
       {tab.title}
     </Link>
   );
@@ -125,9 +126,12 @@ export function Header({
     <header className="sticky top-0 z-50 flex flex-col border-b bg-fd-background/75 backdrop-blur-sm">
       <div className={`${CONTAINER} flex h-16 items-center justify-between gap-3`}>
         <div className="flex min-w-0 items-center gap-2.5 lg:flex-1">
-          <Link to="/" aria-label="DEFEAT IO" className="flex shrink-0 items-center gap-2 text-fd-foreground">
-            <BrandMark className="h-6 w-auto" />
-            <BrandWordmark className="h-3.5 w-auto max-sm:hidden" />
+          <Link
+            to="/"
+            aria-label="DEFEAT IO"
+            className="flex h-8 shrink-0 items-center gap-2.5 text-fd-foreground [&>svg:last-of-type]:max-sm:hidden"
+          >
+            <SiteLogo />
           </Link>
           <VersionSelect infra={infra} version={version} versionUrl={versionUrl} />
         </div>
@@ -149,7 +153,7 @@ export function Header({
 
         <div className="flex items-center justify-end gap-1.5 lg:flex-1">
           <Button variant="ghost" size="icon" aria-label="Tìm kiếm" className={ICON_BTN} onClick={() => setOpenSearch(true)}>
-            <SearchIcon className="size-5" />
+            <Magnifier className="size-5" />
           </Button>
           <ThemeToggle />
           <Button asChild variant="ghost" size="icon" className={ICON_BTN}>
@@ -160,7 +164,7 @@ export function Header({
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Mở menu" className={`${ICON_BTN} lg:hidden`}>
-                <MenuIcon className="size-5" />
+                <Menu className="size-5" />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-fd-background p-0 sm:max-w-sm">

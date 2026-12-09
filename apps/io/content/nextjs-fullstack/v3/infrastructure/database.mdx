@@ -1,0 +1,57 @@
+---
+title: Database
+description: PostgreSQL 18 với locale UTF-8, schema Drizzle theo module, migration drizzle-kit và RLS cho website con.
+icon: /tech/postgresql.svg
+---
+
+## Vì sao PostgreSQL 18
+
+- Khoá chính dùng `uuidv7()` có sẵn từ PostgreSQL 18: sinh ở database, sắp xếp theo thời gian, không lộ số đếm. Bản cũ hơn bị trình cài đặt từ chối.
+- Row Level Security để tách dữ liệu website con trong cùng một database.
+- `pg_trgm` cho tìm kiếm gần đúng.
+
+## Tạo database
+
+Database phải dùng mã hoá UTF8 và locale UTF-8. Locale `C` làm `lower('CƯƠNG')` không ra `cương`, tìm kiếm tiếng Việt sai; trình cài đặt và CI đều kiểm câu này.
+
+```sql
+CREATE ROLE <user> LOGIN PASSWORD '<mật khẩu>' CREATEROLE;
+CREATE DATABASE <tên_db> OWNER <user> TEMPLATE template0 ENCODING 'UTF8'
+  LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8' LOCALE 'C.UTF-8';
+```
+
+- Từ PostgreSQL 15, user thường không còn quyền tạo bảng trong `public`: cấp `GRANT ALL ON SCHEMA public TO <user>;`.
+- `CREATEROLE` chỉ cần khi bật website con, để migration tạo role tách dữ liệu. Nên dùng user riêng, không dùng superuser.
+- PostgreSQL chỉ nghe localhost, không mở cổng 5432 ra Internet.
+- `max_connections` từ 50; bật website con thì từ 150, vì mỗi site có pool kết nối riêng.
+
+## Schema
+
+- Bảng khai trong `*.schema.ts` của module sở hữu; cột dùng chung từ `db-column.lib.ts`: `primaryId()`, `timestamps()`, `siteId()`.
+- `casing: "snake_case"`: TypeScript dùng camelCase, database dùng snake_case.
+- Tiền `bigint` (VND), phần trăm `numeric(5,2)`, thời gian `timestamptz`. Kết nối đặt `TimeZone = UTC`, hiển thị theo `Asia/Ho_Chi_Minh`.
+- Ràng buộc nằm ở database: số dư ví `CHECK >= 0`, `unique (site_id, kind, reference)` chống ghi trùng giao dịch.
+
+## Đồng thời
+
+| Tình huống         | Cách khoá                                                   |
+| ------------------ | ----------------------------------------------------------- |
+| Ví, đơn, coupon    | `SELECT … FOR UPDATE` trên dòng                             |
+| Lấy hàng trong kho | `FOR UPDATE SKIP LOCKED`                                    |
+| Luật cần đếm       | `pg_advisory_xact_lock(hashtext('<khu>:<id>'))`             |
+| Tác vụ định kỳ     | `pg_try_advisory_lock` trên kết nối riêng, không chạy chồng |
+
+## Migration
+
+```bash
+npm run db:generate   # drizzle-kit generate, sau khi sửa *.schema.ts
+npm run db:migrate    # chạy migration còn thiếu
+```
+
+- Chỉ dùng drizzle-kit; SQL viết tay (hàm, RLS) là migration tuỳ chỉnh `--custom`.
+- Trình cài đặt chạy mọi migration trong một transaction rồi áp lại khối RLS (idempotent, đọc catalog), nên bảng thêm sau cũng có policy.
+- Migration có xoá cột mà mã cũ đang dùng thì migrate, build, restart phải làm liền nhau.
+
+## Bí mật trong database
+
+Khoá API cổng thanh toán, mật khẩu SMTP, khoá cron… lưu mã hoá AES-GCM, khoá dẫn xuất HKDF từ `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY`. Trình duyệt chỉ nhận `••••` + 4 ký tự cuối. Đổi khoá ký phiên thì các bí mật này không giải mã được nữa.

@@ -1,0 +1,48 @@
+---
+title: Chất lượng
+description: Oxlint, kiểm kiểu, test tích hợp trên PostgreSQL thật, Playwright và CI so với danh sách lỗi đã biết.
+icon: ShieldCheck
+---
+
+## Lint và kiểu
+
+```bash
+npm run lint          # oxlint (Softcard: --deny-warnings)
+npx tsc --noEmit -p .
+npm run i18n:check    # khoá dịch vi/en khớp nhau
+```
+
+## Test trên database thật
+
+```bash
+npm run test:db
+```
+
+- Node test runner qua `tsx --test`, `--conditions=react-server`, đọc `.env`. Không mock ORM: test chạy SQL thật, RLS thật, ràng buộc thật.
+- MMO Store chạy test với cờ đa site tắt và Valkey tắt mặc định; test đa site tự bật cờ và tạo website con.
+- Test kiến trúc: bảng chưa xếp nhóm đa site, action thành viên không qua cổng kiểm tra, vai trò hệ thống lệch migration đều làm test đỏ.
+- Hàm thuần (`*.rule.ts`) test bằng Vitest.
+
+## Playwright
+
+```bash
+npx playwright install chromium   # một lần
+npm run test:e2e                  # build + chạy
+E2E_SKIP_BUILD=1 npm run test:e2e # dùng lại bản build có sẵn
+npx playwright show-report
+```
+
+- Tự `next build` rồi `next start -H localhost -p 3210`, không đụng dev server.
+- Đăng nhập một lần, lưu phiên, dùng lại cho mọi test.
+- Mọi test fail nếu trang có lỗi chưa bắt, `console.error` hoặc cảnh báo hydration.
+
+## CI (Softcard)
+
+`.github/workflows/test.yml` chạy mỗi lần đẩy code và mở PR:
+
+| Job         | Việc                                                                                                                                                                                                                    |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typecheck` | `npm ci`, `tsc --noEmit`                                                                                                                                                                                                |
+| `test-db`   | Service `postgres:18` (locale `C.UTF-8` builtin) và `valkey/valkey:8`; nâng `max_connections`; kiểm `lower('CƯƠNG') = 'cương'`; tạo `.env` từ `.env.example` với khoá ngẫu nhiên; migrate, seed, chạy `npm run test:db` |
+
+Kết quả test so với `tests/known-failures.txt` bằng `scripts/compare-test-failures.mjs`: job chỉ đỏ khi có test lỗi **mới**, và in ra test đã biết nay chạy được.

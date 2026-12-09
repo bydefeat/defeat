@@ -22,7 +22,7 @@ export function IntroProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function HelpLogo() {
+export function SiteLogo() {
   const done = useContext(IntroContext);
   return (
     <>

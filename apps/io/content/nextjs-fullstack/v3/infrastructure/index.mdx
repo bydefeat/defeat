@@ -1,0 +1,42 @@
+---
+title: Hạ tầng
+description: Một VPS chạy Node.js sau nginx hoặc Apache, PostgreSQL 18, Valkey tuỳ chọn, kho tệp S3, đứng sau Cloudflare.
+icon: Server
+---
+
+Sản phẩm v3 được giao cho khách tự cài, nên hạ tầng được thiết kế để chạy trên **một VPS** phổ thông và chỉ bắt buộc ba thứ: Node.js, PostgreSQL, web server. Mọi thành phần còn lại là tuỳ chọn và có đường lùi.
+
+| Thành phần                                         | Bắt buộc | Không có thì                                                                 |
+| -------------------------------------------------- | -------- | ---------------------------------------------------------------------------- |
+| <Tech icon="nodedotjs">Node.js 24</Tech>           | Có       |                                                                              |
+| <Tech icon="postgresql">PostgreSQL 18</Tech>       | Có       |                                                                              |
+| <Tech icon="nginx apache">nginx hoặc Apache</Tech> | Có       |                                                                              |
+| <Tech icon="cloudflare">Cloudflare</Tech>          | Nên có   | Không có tường lửa edge, IP khách đọc theo cấu hình proxy                    |
+| <Tech icon="valkey redis">Valkey / Redis</Tech>    | Tuỳ chọn | Cache và giới hạn tần suất trong bộ nhớ tiến trình, hàng đợi bằng bộ hẹn giờ |
+| PM2 hoặc systemd                                   | Nên có   | Phải tự giữ tiến trình                                                       |
+| Kho S3 tương thích                                 | Tuỳ chọn | Lưu tệp trên đĩa máy chủ (`storage/files`)                                   |
+| SMTP                                               | Nên có   | Không gửi được email                                                         |
+
+```txt title="Sơ đồ"
+             Cloudflare (DNS, proxy, SSL, WAF)
+                         │  80/443, chỉ từ dải IP Cloudflare
+                         ▼
+               nginx / Apache (vhost)
+                         │  http://localhost:<cổng>
+                         ▼
+    next start ───────────────┬──────── npm run worker
+                              │
+             PostgreSQL 18 ◄──┴──► Valkey (tuỳ chọn)
+                              │
+                     Kho tệp: đĩa / S3 / R2 / MinIO…
+```
+
+<Cards>
+  <Card title="Máy chủ" href="/nextjs-fullstack/v3/infrastructure/servers" />
+  <Card title="Cloudflare" href="/nextjs-fullstack/v3/infrastructure/cloudflare" />
+  <Card title="Database" href="/nextjs-fullstack/v3/infrastructure/database" />
+  <Card title="Cache và hàng đợi" href="/nextjs-fullstack/v3/infrastructure/cache-queue" />
+  <Card title="Kho tệp" href="/nextjs-fullstack/v3/infrastructure/storage" />
+  <Card title="Email" href="/nextjs-fullstack/v3/infrastructure/email" />
+  <Card title="Sao lưu và giám sát" href="/nextjs-fullstack/v3/infrastructure/backup-observability" />
+</Cards>

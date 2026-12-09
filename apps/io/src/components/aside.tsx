@@ -1,7 +1,7 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@defeat/ui/components/collapsible";
-import { ArrowIcon, ChannelIcon, GithubIcon, MailIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
+import { ChannelIcon, GithubIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
 import { AnchorProvider, TOCItem, type TOCItemType } from "fumadocs-core/toc";
-import { CheckIcon, ChevronDownIcon, CopyIcon, FileTextIcon } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Copy, Envelope, FileContent } from "defeat-icons-react";
 import { useState, type ReactNode } from "react";
 import { contact, SITES } from "~/config/site";
 
@@ -28,9 +28,9 @@ function TocList({ toc }: { toc: TOCItemType[] }) {
 function Ext({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
   return (
     <a href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noopener" className={LINK}>
-      <span className="flex size-5 items-center justify-center [&>svg]:size-4.5">{icon}</span>
+      <span className="flex size-5 items-center justify-center [&>svg]:size-4">{icon}</span>
       {children}
-      <ArrowIcon className="size-2.5 -translate-y-1 opacity-60" />
+      <ArrowUpRight className="size-2.5 -translate-y-1 opacity-60" />
     </a>
   );
 }
@@ -47,7 +47,7 @@ function CopyPage({ markdownUrl }: { markdownUrl: string }) {
         setTimeout(() => setDone(false), 1500);
       }}
     >
-      <span className="flex size-5 items-center justify-center [&>svg]:size-4.5">{done ? <CheckIcon /> : <CopyIcon />}</span>
+      <span className="flex size-5 items-center justify-center [&>svg]:size-4">{done ? <Check /> : <Copy />}</span>
       {done ? "Đã sao chép" : "Sao chép trang"}
     </button>
   );
@@ -76,7 +76,7 @@ export function PageAside({ toc, markdownUrl }: { toc: TOCItemType[]; markdownUr
           >
             <CollapsibleTrigger className="group flex items-center gap-1.5 text-sm font-semibold focus-visible:outline-none lg:pointer-events-none">
               Trong trang này
-              <ChevronDownIcon className="size-4 transition-transform group-data-[state=open]:rotate-180 lg:hidden" />
+              <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180 lg:hidden" />
             </CollapsibleTrigger>
             <CollapsibleContent forceMount className="mt-3 data-[state=closed]:hidden lg:block! lg:data-[state=closed]:block">
               <TocList toc={toc} />
@@ -87,11 +87,11 @@ export function PageAside({ toc, markdownUrl }: { toc: TOCItemType[]; markdownUr
 
       <div className={`hidden flex-col gap-6 pb-8 lg:flex ${toc.length ? "" : "pt-8"}`}>
         <div className={`flex flex-col gap-2 ${toc.length ? "border-t border-dashed pt-6" : ""}`}>
-          <Ext href={markdownUrl} icon={<FileTextIcon />}>
+          <Ext href={markdownUrl} icon={<FileContent />}>
             Mở dạng Markdown
           </Ext>
           <CopyPage markdownUrl={markdownUrl} />
-          <Ext href={`mailto:${contact.email}`} icon={<MailIcon />}>
+          <Ext href={`mailto:${contact.email}`} icon={<Envelope />}>
             Góp ý bài viết
           </Ext>
         </div>
@@ -101,7 +101,7 @@ export function PageAside({ toc, markdownUrl }: { toc: TOCItemType[]; markdownUr
           {SITES.filter((s) => !s.active).map((s) => (
             <a key={s.text} href={s.url} target="_blank" rel="noopener" className={LINK}>
               {s.text}
-              <ArrowIcon className="size-2.5 -translate-y-1 opacity-60" />
+              <ArrowUpRight className="size-2.5 -translate-y-1 opacity-60" />
             </a>
           ))}
         </div>

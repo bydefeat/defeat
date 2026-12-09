@@ -1,0 +1,46 @@
+---
+title: Giao diện dùng chung
+description: Mọi app lấy component, theme và tài nguyên tĩnh từ packages/ui, không tự định nghĩa lại.
+icon: Palette
+---
+
+## Ba điểm nối
+
+| Điểm nối  | Cách làm                                                                   |
+| --------- | -------------------------------------------------------------------------- |
+| Component | `import { Button } from "@defeat/ui/components/button"`                    |
+| CSS       | App import `@defeat/ui/globals.css` (Tailwind 4 + token shadcn)            |
+| Tệp tĩnh  | `publicDir: "../../packages/ui/public"` trong `vite.config.ts` của mọi app |
+
+```ts title="apps/help/vite.config.ts"
+import { reactRouter } from "@react-router/dev/vite";
+import tailwindcss from "@tailwindcss/vite";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
+import { defineConfig, lazyPlugins } from "vite-plus";
+
+export default defineConfig({
+  publicDir: "../../packages/ui/public",
+  plugins: lazyPlugins(() => [fumadocsMdx(), tailwindcss(), reactRouter()]),
+  resolve: {
+    tsconfigPaths: true,
+  },
+});
+```
+
+`lazyPlugins` của Vite+ chỉ nạp plugin khi thật sự build hoặc chạy dev, nên lệnh `vp check` không phải khởi tạo React Router hay Fumadocs.
+
+## Thông tin thương hiệu
+
+URL các site và kênh liên hệ nằm ở `brand.ts`. Mỗi app gom lại trong `src/config/site.ts`:
+
+```ts title="apps/io/src/config/site.ts"
+import { CONTACT, URLS } from "@defeat/ui/lib/brand";
+
+export const site = {
+  name: "DEFEAT IO",
+  description: "Hạ tầng, kiến trúc và quy trình phía sau các sản phẩm DEFEAT, chia sẻ công khai.",
+  url: URLS.io,
+};
+```
+
+Nhờ vậy header của site này có thể liên kết sang trang chính, trợ giúp, tài liệu mà không chứa URL viết cứng.

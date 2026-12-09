@@ -1,0 +1,50 @@
+---
+title: shared
+description: Lớp dùng chung cho mọi module, không chứa nghiệp vụ và không import ngược lên modules hay app.
+icon: Folder
+---
+
+```txt title="Cấu trúc thư mục"
+-| shared/
+---| components/
+-----| ui/                      # shadcn
+-----| blocks/                  # khối dùng nhiều module: trình soạn MDX, chọn ảnh, xuất tệp
+-----| layouts/public/          # header, footer khách
+-----| layouts/administrator/   # khung quản trị: tiêu đề, tab, thẻ, thanh lưu, bảng dữ liệu
+---| io/                        # kết nối hệ thống ngoài, *.io.ts
+---| libs/                      # *.lib.ts
+---| hooks/
+---| constants/
+---| stores/                    # zustand, chỉ state UI
+```
+
+## libs/
+
+| Tệp                               | Việc                                                             |
+| --------------------------------- | ---------------------------------------------------------------- |
+| `env-schema.lib.ts`, `env.lib.ts` | Schema zod cho `.env`, báo lỗi tiếng Việt                        |
+| `db.lib.ts`                       | `rootDb`, `db` chọn kết nối theo site                            |
+| `db-column.lib.ts`                | `primaryId()` (`uuidv7()`), `timestamps()`, `siteId()`           |
+| `site-context.lib.ts`             | `withSiteScope`, `withoutSiteScope` qua AsyncLocalStorage        |
+| `crypto.lib.ts`                   | AES-GCM, khoá dẫn xuất HKDF từ khoá ký phiên                     |
+| `cache.lib.ts`                    | `remember`, `forget`: Valkey nếu có, không thì bộ nhớ tiến trình |
+| `rate-limit.lib.ts`               | Giới hạn tần suất theo site                                      |
+| `valkey.lib.ts`                   | Tạo client Valkey/Redis                                          |
+| `ip.lib.ts`                       | Đọc IP khách từ header của proxy                                 |
+| `list.lib.ts`, `paginate.lib.ts`  | Lọc, sắp xếp, phân trang cho bảng quản trị                       |
+| `xlsx.lib.ts`, `export.lib.ts`    | Xuất CSV, Excel                                                  |
+
+## io/
+
+Mọi lệnh gọi ra ngoài đi qua `shared/io`: một hàm request an toàn chặn địa chỉ nội bộ, không theo chuyển hướng, giới hạn kích thước và thời gian, không ném lỗi.
+
+| Tệp                                                   | Kết nối                               |
+| ----------------------------------------------------- | ------------------------------------- |
+| `storage.io.ts`                                       | Ổ đĩa, S3 tương thích, dịch vụ media  |
+| `mail.io.ts`                                          | SMTP                                  |
+| `payment-gateway.io.ts`                               | Cổng thanh toán                       |
+| `bank-history.io.ts`                                  | Lịch sử giao dịch ngân hàng           |
+| `store-provider*.io.ts`                               | Nhà cung cấp hàng qua API             |
+| `cloudflare.io.ts`                                    | API Cloudflare cho website con        |
+| `captcha.io.ts`, `telegram.io.ts`, `zalo-oauth.io.ts` | Captcha, bot Telegram, đăng nhập Zalo |
+| `safe-outbound.io.ts`                                 | Hàm request an toàn dùng chung        |

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import GhostFibers from "~/components/ghost-fibers";
+import GhostFibers from "@defeat/ui/components/ghost-fibers";
 
 const subscribe = (onChange: () => void) => {
   const observer = new MutationObserver(onChange);

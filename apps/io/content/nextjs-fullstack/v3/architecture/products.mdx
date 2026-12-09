@@ -1,0 +1,49 @@
+---
+title: Sản phẩm
+description: Phần riêng của MMO Store, Softcard và SMM Panel v2 trên cùng nền v3.
+icon: LayoutGrid
+---
+
+Ba sản phẩm chung lõi: `authentication`, `system`, `installation`, `websites`, `wallets`, `payments`, `automation`, `files`, `mail`, `firewall`, `agents`. Phần khác nhau nằm ở module nghiệp vụ và lớp giao diện.
+
+<Tabs items={["MMO Store", "Softcard", "SMM Panel v2"]}>
+<Tab value="MMO Store">
+Cửa hàng tài khoản số, giao diện shadcn (Base UI).
+
+| Module                  | Việc                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `store`                 | Danh mục, sản phẩm, gói, kho tài khoản, giỏ, đơn, coupon, flash sale, đánh giá, nhà cung cấp         |
+| `collaborators`         | Cộng tác viên đăng sản phẩm, phí sàn, doanh thu chờ đối soát                                         |
+| `affiliates`            | Mã giới thiệu, hoa hồng theo nạp và theo đơn, chống gian lận                                         |
+| `merchants`, `mmos-api` | Khoá API cho khách, REST + OpenAPI 3.1, webhook, lỗi theo RFC 9457, chống trùng bằng idempotency key |
+| `api-docs`              | Trang tài liệu API trên tên miền riêng                                                               |
+
+Nhà cung cấp hàng là adapter trong `shared/io/store-provider-*.io.ts`. Mua hàng đẩy vào hàng đợi `store-provider-purchase` ngay sau thanh toán; đơn chờ được hỏi lại mỗi phút.
+
+</Tab>
+<Tab value="Softcard">
+Đổi thẻ cào, bán thẻ, nạp topup, giao diện Ant Design 6.
+
+| Module            | Việc                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `chargings`       | Đổi thẻ: loại thẻ, phí theo mệnh giá × nhóm thành viên, kênh gạch thẻ qua chuỗi nhà cung cấp |
+| `softcard`        | Bán thẻ cào, nhà cung cấp mua thẻ                                                            |
+| `recharge`        | Nạp topup                                                                                    |
+| `slow-cards`      | Thẻ bảo lưu                                                                                  |
+| `sandbox`         | API thử cho đối tác với key `sandbox_`, không đụng dữ liệu thật                              |
+| `funds`, `limits` | Tài khoản ngân hàng, nạp, rút, chuyển; hạn mức theo nhóm                                     |
+
+- Giữ đường dẫn API của hệ cũ cho đối tác (`/chargingws/v2`, `/api/cardws`, `/api/rechargews`) bằng rewrite trong `next.config.ts`.
+- Ant Design chạy `zeroRuntime`, CSS component trích tĩnh; icon trong server component chỉ dùng `defeat-icons-react`.
+- Bản phát hành đổi tên class CSS sau build và có thiết kế license theo tên miền. Xem [Bản phát hành](/nextjs-fullstack/v3/workflow/release).
+
+</Tab>
+<Tab value="SMM Panel v2">
+Bán dịch vụ mạng xã hội, đa tenant (web mẹ, website con theo tên miền, Console cho chủ nền tảng), giao diện shadcn (Base UI).
+
+- Cùng nền: Drizzle + PostgreSQL, better-auth, zsa, BullMQ, next-intl, Oxlint, Vitest.
+- Có tiến trình nền riêng build bằng esbuild (`npm run build:worker`) cho dịch vụ bot.
+- Ranh giới module được ép bằng test kiến trúc.
+
+</Tab>
+</Tabs>

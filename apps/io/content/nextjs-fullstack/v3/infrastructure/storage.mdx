@@ -1,0 +1,34 @@
+---
+title: Kho tệp
+description: Thư viện media lưu trên đĩa máy chủ, kho S3 tương thích hoặc dịch vụ media qua API, chọn kho mặc định trong quản trị.
+icon: /tech/amazon-s3.svg
+---
+
+Kho lưu trữ là dữ liệu cấu hình trong database (bảng `file_storages`), không phải biến môi trường. Quản trị thêm nhiều kho, đặt một kho mặc định cho tệp tải lên mới.
+
+| Nhóm           | Kho                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Máy chủ        | Đĩa máy chủ, thư mục `storage/files`                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| S3 tương thích | <Tech icon="storage-r2.png">Cloudflare R2</Tech> <Tech icon="storage-s3.png">Amazon S3</Tech> <Tech icon="storage-gcs.png">Google Cloud Storage</Tech> <Tech icon="storage-b2.png">Backblaze B2</Tech> <Tech icon="storage-tigris.png">Tigris</Tech> <Tech icon="storage-oracle.png">Oracle Object Storage</Tech> <Tech icon="storage-spaces.png">DigitalOcean Spaces</Tech> <Tech icon="storage-wasabi.png">Wasabi</Tech> <Tech icon="minio">MinIO / S3 tương thích</Tech> |
+| Media qua API  | <Tech icon="storage-cloudinary.png">Cloudinary</Tech> <Tech icon="storage-imagekit.png">ImageKit</Tech> <Tech icon="storage-uploadcare.png">Uploadcare</Tech> <Tech icon="storage-imgbb.png">ImgBB</Tech>                                                                                                                                                                                                                                                                   |
+
+- Mọi kho S3 đi qua một client `@aws-sdk/client-s3`, khác nhau ở endpoint và region. Ảnh thu nhỏ tạo bằng `sharp`.
+- Kho qua API tự tạo ảnh thu nhỏ và có CDN của dịch vụ.
+- Khoá truy cập mã hoá AES-GCM trong database, giao diện chỉ hiện 4 ký tự cuối.
+
+## Tải lên
+
+`POST /ingest/v2/private/files/upload`:
+
+- Giới hạn dung lượng và đuôi tệp theo cấu hình, kiểm chữ ký byte đầu tệp, chống trùng theo hash.
+- SVG được làm sạch trước khi lưu.
+- Chỉ nhận request cùng nguồn (`Sec-Fetch-Site`, `Origin`).
+- Route nằm ngoài matcher của proxy để thân request lớn đọc dạng stream.
+
+## Phát tệp
+
+`GET /ingest/v1/public/files/<id>`: hỗ trợ Range, ETag, 304, HEAD; kho có tên miền công khai thì chuyển hướng sang CDN; `nosniff`; SVG kèm CSP sandbox; tệp riêng tư hoặc trong thùng rác không phát.
+
+## Website con
+
+Tệp tải lên ở website con nằm dưới tiền tố `sites/<site_id>/` trong kho. Website con mở được tệp công khai của web mẹ (ảnh danh mục dùng chung).

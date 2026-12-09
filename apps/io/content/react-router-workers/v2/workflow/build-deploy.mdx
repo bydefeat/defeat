@@ -1,0 +1,47 @@
+---
+title: Build và deploy
+description: Script deploy của từng app build bằng React Router, chuẩn bị 404.html rồi đẩy lên Cloudflare bằng Wrangler.
+icon: Rocket
+---
+
+## Deploy một site
+
+```bash
+npm run deploy:help
+```
+
+Lệnh gốc chạy `vp run @defeat/help#deploy`, tức script `deploy` trong `apps/help/package.json`:
+
+```bash
+react-router build
+node -e "require('fs').copyFileSync('build/client/__spa-fallback.html','build/client/404.html')"
+wrangler deploy
+```
+
+<Steps>
+  <Step>`react-router build` prerender mọi đường dẫn vào `build/client`.</Step>
+  <Step>Chép `__spa-fallback.html` thành `404.html` để Workers trả trang 404 của site.</Step>
+  <Step>`wrangler deploy` đọc `wrangler.jsonc`, tải assets lên Worker và gắn custom domain.</Step>
+</Steps>
+
+`apps/main` có thêm một bước dọn các tệp `.data` thừa của `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, `llms.txt`, `llms-full.txt`, `_headers`.
+
+## Đăng nhập Wrangler
+
+`wrangler deploy` dùng tài khoản Cloudflare đã đăng nhập trên máy (`npx wrangler login`) hoặc API token trong biến môi trường của máy chạy lệnh. Token không nằm trong repo.
+
+## Xem trước bản build
+
+```bash
+cd apps/help && npm run build && npm start
+```
+
+`npm start` của mỗi app là `vp preview`, phục vụ `build/client` như khi lên Cloudflare.
+
+## Build cả monorepo
+
+```bash
+npm run build
+```
+
+`vp run -r build` chạy `build` ở mọi workspace có script này. Dùng để kiểm tra trước khi đẩy code, không deploy.

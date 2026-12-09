@@ -1,0 +1,27 @@
+---
+title: drizzle
+description: Thư mục migration SQL do drizzle-kit sinh và quản lý, kèm migration tuỳ chỉnh cho hàm và RLS.
+icon: /tech/drizzle-orm.svg
+---
+
+```txt title="Cấu trúc thư mục"
+-| drizzle/
+---| 0000_site_functions.sql   # tuỳ chỉnh: pg_trgm, hàm site hiện tại
+---| 0001_init.sql             # sinh từ *.schema.ts
+---| 0002_site_isolation.sql   # tuỳ chỉnh: role, RLS, dòng mặc định
+---| 0003_…sql
+---| meta/
+-----| _journal.json           # thứ tự migration
+-----| 0000_snapshot.json …
+```
+
+- Migration sinh: `npm run db:generate` sau khi sửa `*.schema.ts`.
+- Migration tuỳ chỉnh (SQL viết tay): `npx drizzle-kit generate --custom --name=<tên>`.
+- Không sửa tệp đã chạy ở môi trường thật; cần đổi thì thêm migration mới.
+- Trình cài đặt và `npm run db:migrate` chạy mọi migration còn thiếu trong **một transaction**: lỗi giữa chừng thì không ghi gì.
+
+Vì mọi migration chạy chung một transaction, enum mới tạo bằng `CREATE TYPE` thay vì `ALTER TYPE … ADD VALUE`: giá trị enum vừa thêm không dùng được trong cùng transaction.
+
+Softcard gộp các migration cũ thành `0000_init.sql` (toàn bộ schema, dữ liệu bắt buộc, RLS) và chạy migrate bằng script riêng (`scripts/db-migrate.ts`) thay vì `drizzle-kit migrate`, để lỗi kết nối hiện rõ thay vì thoát im lặng.
+
+Xem [Database](/nextjs-fullstack/v3/infrastructure/database).

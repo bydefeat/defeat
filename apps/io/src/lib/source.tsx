@@ -1,8 +1,8 @@
 import { llms, loader } from "fumadocs-core/source";
 import { pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
-import { icons } from "lucide-react";
 import { createElement } from "react";
+import { ICONS } from "~/lib/icons";
 import { techTone } from "~/lib/tone";
 
 export const docs = defineDocs({
@@ -16,7 +16,7 @@ export const docs = defineDocs({
 export function icon(name?: string) {
   if (!name) return;
   if (name.startsWith("/")) return <img src={name} alt="" className={`size-full object-contain ${techTone(name)}`} />;
-  if (name in icons) return createElement(icons[name as keyof typeof icons]);
+  if (name in ICONS) return createElement(ICONS[name]);
 }
 
 export const source = loader({

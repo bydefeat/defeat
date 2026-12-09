@@ -1,0 +1,57 @@
+---
+title: Chất lượng
+description: vp check gộp lint có kiểm kiểu, format và typecheck; Vitest cho hàm thuần.
+icon: ShieldCheck
+---
+
+## vp check
+
+```bash
+npm run check   # Oxlint + Oxfmt + kiểm kiểu
+npm run fix     # tự sửa những gì sửa được
+```
+
+Cấu hình ở `vite.config.ts` gốc:
+
+- `fmt.printWidth: 140`.
+- `lint.options.typeAware`, `typeCheck`: Oxlint dùng thông tin kiểu để bắt lỗi như promise không await.
+- Luật `vite-plus/prefer-vite-plus-imports` ở mức `error`: import `defineConfig`, `test`, `expect` từ `vite-plus` chứ không từ `vite`, `vitest`.
+
+## Typecheck
+
+```bash
+npm run typecheck
+```
+
+Mỗi app chạy `react-router typegen && tsc`. `tsconfig.base.json` bật `strict`, `verbatimModuleSyntax`.
+
+## Test
+
+```bash
+npm test
+```
+
+Vitest chạy qua `vp test run`. Test đặt cạnh mã, ví dụ `apps/help/src/lib/overview.test.ts` kiểm hàm gom bài theo mục trong sidebar:
+
+```ts title="apps/help/src/lib/overview.test.ts"
+import { expect, test } from "vite-plus/test";
+import { groupFolder } from "./overview";
+
+test("groups pages under separators and skips the index", () => {
+  const groups = groupFolder({
+    type: "folder",
+    name: "Space",
+    children: [
+      { type: "page", name: "Tổng quan", url: "/space" },
+      { type: "separator", name: "Bắt đầu" },
+      { type: "page", name: "A", url: "/space/a" },
+    ],
+  });
+});
+```
+
+## Trước khi deploy
+
+1. `npm run check` sạch.
+2. `npm run typecheck` sạch.
+3. `npm run build` qua, mở thử bằng `npm start` trong app.

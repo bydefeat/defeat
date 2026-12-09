@@ -1,0 +1,52 @@
+---
+title: Module
+description: Mỗi module sở hữu bảng và nghiệp vụ của mình, đọc qua query, ghi qua server action zsa, giao dịch trong service.
+icon: Package
+---
+
+## Bốn lớp trong một module
+
+| Lớp       | Tệp            | Việc                                                            |
+| --------- | -------------- | --------------------------------------------------------------- |
+| Dữ liệu   | `*.schema.ts`  | Bảng Drizzle, quan hệ, index                                    |
+| Đọc       | `*.query.ts`   | Hàm async gọi từ server component; kiểm quyền, lọc theo phạm vi |
+| Ghi       | `*.action.ts`  | Server action zsa; validate bằng zod, kiểm quyền, gọi service   |
+| Nghiệp vụ | `*.service.ts` | Transaction nhiều bảng, khoá dòng, gọi `shared/io`              |
+
+Hàm thuần (tính phí, chuẩn hoá, schema zod) nằm ở `*.rule.ts` để test không cần database.
+
+## Server action
+
+```ts title="Hình dạng kết quả"
+type ActionResult<T> = { ok: true; data: T } | { ok: false; error: string };
+```
+
+- `error` là khoá dịch; giao diện dịch qua next-intl.
+- Action không tin `id` hay chủ sở hữu từ client: service đọc lại từ database trong transaction (khoá dòng) rồi mới ghi.
+- Thao tác hàng loạt lọc id theo phạm vi; số dòng ảnh hưởng khác số id gửi lên thì rollback.
+
+## Ví dụ luồng ghi: cộng tiền ví
+
+```txt
+users.action.ts  (assertPermission "users.wallets.manage")
+  → users.service.ts  (transaction)
+      → wallets.creditWallet(tx, { userId, kind, reference, amount, createdBy })
+          SELECT … FROM wallets WHERE … FOR UPDATE
+          INSERT wallet_transactions   -- unique (site_id, kind, reference)
+          → credited | duplicate | insufficient | invalid
+```
+
+`reference` sinh khi mở hộp thoại, nên bấm hai lần chỉ ghi một lần.
+
+## Giao diện quản trị dùng khối chung
+
+Trang quản trị chỉ ghép khối trong `shared/components/layouts/administrator/`: `AdministratorPageHeader`, `PageTabs`, `ContentCard`, `FormSection`, `SaveBar` (Ctrl + S), `DataTable*` với một bộ phân trang `[10, 20, 50, 100]`. Trang không tự dựng tiêu đề, tab hay thanh lưu, nên mọi màn quản trị đồng nhất.
+
+## Nội dung soạn thảo
+
+Mọi trường có định dạng (tin tức, trang tĩnh, popup, mô tả sản phẩm) lưu dạng MDX và render qua bộ render có danh sách khối cho phép (`Note`, `Steps`, `Tabs`, `Card`, `Button`, `Image`…):
+
+- Không `eval`, `new Function`, `dangerouslySetInnerHTML`.
+- Thẻ HTML, thuộc tính lạ, biểu thức bị bỏ và báo lỗi.
+- Link chỉ `http(s)`, `mailto:`, `tel:`, đường dẫn tương đối; chặn `javascript:`, `data:`.
+- Trình phân tích chạy tuyến tính, cắt ở 100.000 ký tự, lồng tối đa 6 tầng.

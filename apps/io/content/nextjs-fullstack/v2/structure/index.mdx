@@ -1,0 +1,40 @@
+---
+title: Cấu trúc mã nguồn
+description: v2 tách backend vào src/server theo lớp routes, services, repositories, schemas, frontend gọi qua src/trpc.
+icon: FolderTree
+---
+
+```txt title="Cấu trúc thư mục"
+-| src/
+---| app/
+---| proxy.ts
+---| proxies/               # kiểm phiên, IP, quyền trước backend
+---| server/
+-----| routes/              # tRPC router: administrator, application, authentication, configuration, internal
+-------| root.ts
+-------| trpc.ts
+-----| services/            # quy tắc nghiệp vụ, thao tác nguyên tử
+-----| repositories/        # truy vấn Drizzle
+-----| schemas/             # bảng Drizzle
+-----| io/                  # kết nối ngoài
+-----| workers/             # email.worker.ts
+-----| auth.ts
+---| trpc/                  # client tRPC
+---| components/
+---| contexts/
+---| hooks/
+---| lib/                   # db.ts, env.ts, jwt.ts, redis.ts, utils…
+---| constants/
+---| defaults/
+---| stores/
+-| drizzle/
+-| drizzle.config.ts        # schema: ./src/server/schemas/*.ts
+-| docs/architecture/       # backend, database, frontend guidelines
+```
+
+## Quy tắc lớp
+
+- Router nhận input và điều hướng.
+- Service xử lý nghiệp vụ, validate, thao tác nguyên tử.
+- Repository làm việc với database.
+- Proxy không chứa nghiệp vụ, UI không gọi database trực tiếp.

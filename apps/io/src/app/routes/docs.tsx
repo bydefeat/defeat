@@ -1,7 +1,12 @@
 import type { Folder, Root } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { DocsBody } from "fumadocs-ui/layouts/docs/page";
-import { ArrowLeftIcon, ArrowRightIcon, ChevronRightIcon, TriangleAlertIcon } from "lucide-react";
+import { Badge } from "@defeat/ui/components/badge";
+import { Button } from "@defeat/ui/components/button";
+import { HeroFibers } from "@defeat/ui/components/hero-fibers";
+import { Kbd } from "@defeat/ui/components/kbd";
+import { ArrowLeft, ArrowRight, ChevronRight, Magnifier, Server, TriangleWarning } from "defeat-icons-react";
+import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { Fragment, use } from "react";
 import { Link, redirect } from "react-router";
 import { PageAside } from "~/components/aside";
@@ -34,7 +39,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const tree = source.getPageTree();
   const entries = entriesOf(tree);
   const pageTree = await source.serializePageTree(tree);
-  if (slugs.length === 0) return { home: true as const, entries, pageTree };
+  if (slugs.length === 0) return { home: true as const, entries, pageTree, pages: source.getPages().length };
 
   const page = source.getPage(slugs);
   if (!page) {
@@ -85,7 +90,7 @@ function Eyebrow({ tab, folders, title }: { tab?: Folder; folders: Folder[]; tit
                 <span className="text-fd-muted-foreground">{b.name}</span>
               )}
             </li>
-            <ChevronRightIcon aria-hidden className="size-4 text-fd-muted-foreground" />
+            <ChevronRight aria-hidden className="size-4 text-fd-muted-foreground" />
           </Fragment>
         ))}
         <li aria-current="page" className="font-semibold text-brand">
@@ -111,7 +116,7 @@ function Surround({ tab, url }: { tab?: Folder; url: string }) {
       {prev ? (
         <Link to={prev.url} className={card}>
           <span className={arrow}>
-            <ArrowLeftIcon className="size-4 transition-transform group-hover:-translate-x-0.5" />
+            <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
           </span>
           <span className="mt-4 block text-[0.9375rem] font-medium">{prev.name}</span>
           {prev.description && <span className="mt-1 line-clamp-2 block text-sm text-fd-muted-foreground">{prev.description}</span>}
@@ -122,7 +127,7 @@ function Surround({ tab, url }: { tab?: Folder; url: string }) {
       {next && (
         <Link to={next.url} className={`${card} text-right`}>
           <span className={`${arrow} ms-auto flex`}>
-            <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
           </span>
           <span className="mt-4 block text-[0.9375rem] font-medium">{next.name}</span>
           {next.description && <span className="mt-1 line-clamp-2 block text-sm text-fd-muted-foreground">{next.description}</span>}
@@ -162,7 +167,7 @@ function Article({
         <div className="mt-8 space-y-12 pb-24">
           {deprecated && (
             <div role="note" className="flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
-              <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <TriangleWarning className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <p>
                 Bạn đang xem một phiên bản đã lỗi thời và không còn được duy trì.{" "}
                 <Link to={deprecated.url} className="font-medium text-fd-foreground underline underline-offset-4">
@@ -196,19 +201,69 @@ function Article({
   );
 }
 
-function Home({ entries }: { entries: Record<string, string> }) {
+function Hero({ entries, pages }: { entries: Record<string, string>; pages: number }) {
+  const { setOpenSearch } = useSearchContext();
   return (
-    <div className="pb-24">
-      <div className="border-b py-8">
-        <p className="mb-2.5 text-sm font-semibold text-brand">DEFEAT IO</p>
-        <h1 className="text-3xl font-bold tracking-tight text-pretty sm:text-4xl">Hạ tầng và kiến trúc</h1>
-        <p className="mt-4 max-w-3xl text-lg text-pretty text-fd-muted-foreground">{site.description}</p>
+    <section className="relative isolate overflow-hidden border-b">
+      <HeroFibers />
+      <div className="mx-auto flex w-full max-w-360 flex-col items-center gap-7 px-4 pt-20 pb-16 text-center sm:px-6 md:pt-28 md:pb-20 lg:px-8">
+        <Badge variant="outline" className="h-7 gap-1.5 rounded-full bg-fd-background/80 px-3 text-fd-muted-foreground backdrop-blur">
+          <Server />
+          {catalog.length} bộ hạ tầng · {pages} bài viết
+        </Badge>
+        <h1 className="max-w-4xl text-4xl font-semibold tracking-tighter md:text-6xl lg:text-7xl">
+          Hạ tầng và kiến trúc
+          <br />
+          phía sau DEFEAT
+        </h1>
+        <p className="max-w-2xl text-base text-balance text-fd-muted-foreground md:text-lg">
+          Cấu trúc mã nguồn, máy chủ, cơ sở dữ liệu và quy trình triển khai của từng bộ hạ tầng, kèm lịch sử các phiên bản cũ.
+        </p>
+        <Button
+          variant="outline"
+          onClick={() => setOpenSearch(true)}
+          className="h-14 w-full max-w-xl justify-start gap-3 rounded-2xl bg-fd-background/80 px-5 text-base text-fd-muted-foreground shadow-xl shadow-black/5 backdrop-blur hover:bg-fd-accent"
+        >
+          <Magnifier className="size-5" />
+          <span className="flex-1 truncate text-left">Tìm trong IO, ví dụ: Drizzle, BullMQ, Workers…</span>
+          <Kbd className="max-sm:hidden">⌘ K</Kbd>
+        </Button>
+        <nav aria-label="Đi tới hạ tầng" className="flex flex-wrap items-center justify-center gap-2 text-sm text-fd-muted-foreground">
+          <span className="me-1 max-sm:hidden">Đi tới:</span>
+          {catalog.map((i) => (
+            <Button
+              key={i.slug}
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-8 gap-2 rounded-full bg-fd-background/80 ps-2 pe-3 backdrop-blur"
+            >
+              <Link to={entries[`${i.slug}/${latest(i)?.slug}`] ?? "/"}>
+                <InfraIcon src={i.icon} className="size-4" />
+                {i.title}
+              </Link>
+            </Button>
+          ))}
+        </nav>
       </div>
-      <ul className="mt-8 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+    </section>
+  );
+}
+
+function Catalog({ entries }: { entries: Record<string, string> }) {
+  return (
+    <section className="py-16 md:py-24">
+      <p className="text-sm font-semibold text-brand">Danh mục</p>
+      <h2 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Chọn hạ tầng và phiên bản</h2>
+      <p className="mt-3 max-w-2xl text-fd-muted-foreground">
+        Mỗi bộ hạ tầng gắn với một framework và ngôn ngữ. Phiên bản hiện hành được duy trì; phiên bản lỗi thời giữ lại để tra cứu và nâng
+        cấp.
+      </p>
+      <ul className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
         {catalog.map((i) => {
           const cur = latest(i);
           return (
-            <li key={i.slug} className="relative flex flex-col rounded-lg border p-6 transition-colors hover:bg-fd-accent/40">
+            <li key={i.slug} className="relative flex flex-col rounded-lg border bg-fd-card p-6 transition-colors hover:bg-fd-accent/40">
               <InfraIcon src={i.icon} className="size-8" />
               <Link
                 to={entries[`${i.slug}/${cur?.slug}`] ?? "/"}
@@ -223,7 +278,7 @@ function Home({ entries }: { entries: Record<string, string> }) {
                   <Link
                     key={v.slug}
                     to={entries[`${i.slug}/${v.slug}`] ?? "/"}
-                    className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors hover:bg-fd-accent"
+                    className="inline-flex items-center gap-1.5 rounded-md border bg-fd-background px-2 py-1 text-xs font-medium transition-colors hover:bg-fd-accent"
                   >
                     {v.title}
                     <StatusBadge status={v.status} />
@@ -234,7 +289,7 @@ function Home({ entries }: { entries: Record<string, string> }) {
           );
         })}
       </ul>
-    </div>
+    </section>
   );
 }
 
@@ -267,10 +322,11 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   return (
     <div className="flex min-h-screen flex-col">
       <Header tabs={tabs} infra={infra} version={version} versionUrl={versionUrl} sidebar={data.home ? undefined : sidebar} />
+      {data.home && <Hero entries={data.entries} pages={data.pages} />}
       <main className="relative min-h-[calc(100vh-var(--header-full))]">
         <div className={CONTAINER}>
           {data.home ? (
-            <Home entries={data.entries} />
+            <Catalog entries={data.entries} />
           ) : (
             <div className="flex flex-col lg:grid lg:grid-cols-10 lg:gap-10">
               <aside className="hidden overflow-y-auto py-8 lg:sticky lg:top-(--header-full) lg:col-span-2 lg:-ms-4 lg:block lg:max-h-[calc(100vh-var(--header-full))] lg:ps-4 lg:pe-6.5">

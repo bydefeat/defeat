@@ -1,0 +1,33 @@
+---
+title: tests và e2e
+description: Test tích hợp chạy trên PostgreSQL thật bằng Node test runner, test trình duyệt bằng Playwright.
+icon: FlaskConical
+---
+
+```txt title="Cấu trúc thư mục"
+-| tests/
+---| <module>.test.ts           # chạy bằng npm run test:db
+---| <module>.fixture.ts
+---| authentication.helper.ts
+-| e2e/
+---| *.spec.ts                  # chạy bằng npm run test:e2e
+---| auth.setup.ts              # đăng nhập, lưu phiên
+---| global-setup.ts            # tạo dữ liệu thử
+---| global-teardown.ts         # dọn dữ liệu thử
+---| fixtures.ts                # fail khi có console.error, lỗi hydration
+---| seed.ts
+```
+
+## tests/
+
+- Test chạy trên database thật, không mock ORM: `tsx --conditions=react-server --env-file=.env --test`.
+- Mỗi module có test riêng; test quyền (`authentication-rbac.test.ts`) kiểm vai trò, phạm vi `own`, quyền chỉ web mẹ.
+- Một số test kiểm chính kiến trúc: test đọc catalog PostgreSQL để bắt bảng chưa xếp nhóm đa site, test bắt mọi action thành viên đi qua cổng kiểm tra.
+
+## e2e/
+
+- `playwright.config.ts` tự `next build` rồi `next start -H localhost -p 3210`, chạy Chromium, `workers: 1`.
+- `global-setup` tạo super-admin, thành viên, sản phẩm thử; `global-teardown` xoá theo đúng thứ tự.
+- Mọi test fail nếu trang có lỗi chưa bắt, `console.error` hoặc cảnh báo hydration.
+
+Chi tiết lệnh ở [Chất lượng](/nextjs-fullstack/v3/workflow/quality).

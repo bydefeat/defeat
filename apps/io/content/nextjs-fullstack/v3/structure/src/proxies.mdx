@@ -1,0 +1,25 @@
+---
+title: proxies
+description: proxy.ts của Next.js 16 chỉ ghép các bước nhỏ, mỗi bước một tệp *.proxy.ts.
+icon: Folder
+---
+
+Next.js 16 đổi `middleware.ts` thành `proxy.ts`. Thay vì một tệp lớn, mỗi việc là một handler riêng trả `NextResponse` hoặc `null` (`null` là đi tiếp).
+
+```txt title="Cấu trúc thư mục"
+-| proxy.ts                       # chỉ ghép handler theo thứ tự
+-| proxies/
+---| proxy.lib.ts                 # ProxyContext, ProxyHandler, rewrite, 404 dùng chung
+---| canonical-path.proxy.ts      # chặn đường dẫn mã hoá phần trăm
+---| trailing-slash.proxy.ts      # chuẩn hoá dấu / cuối
+---| installation.proxy.ts        # chưa cài → /installation, API → 503
+---| site.proxy.ts                # nhận diện site theo Host, header ký
+---| developer.proxy.ts           # tên miền tài liệu API
+---| firewall.proxy.ts            # IP bị chặn → 403
+---| maintenance.proxy.ts         # tắt website → trang bảo trì 503
+---| member-access.proxy.ts       # bắt buộc đăng nhập
+---| administrator.proxy.ts       # đường bí mật → /administrator
+---| affiliate.proxy.ts           # ghi nhận link giới thiệu
+```
+
+Thứ tự và lý do ở [Proxy](/nextjs-fullstack/v3/architecture/proxy-pipeline).

@@ -1,0 +1,39 @@
+---
+title: Email
+description: Nhiều máy chủ SMTP theo loại thư, thứ tự ưu tiên, hạn mức và tự chuyển khi lỗi; thư gửi qua hàng đợi.
+icon: Mail
+---
+
+Email gửi bằng `nodemailer` qua các máy chủ SMTP quản trị thêm trong trang **Email**. Không có biến môi trường cho SMTP.
+
+## Chọn máy chủ
+
+- Tối đa 20 máy chủ. Mỗi máy chủ nhận một số loại thư (xác minh, đơn hàng, chiến dịch…).
+- Thư đi qua máy chủ đầu tiên đang bật và nhận loại thư đó; lỗi hoặc hết hạn mức giờ, ngày thì chuyển sang máy chủ kế tiếp.
+- Máy chủ lỗi 5 lần liên tiếp thì nghỉ 15 phút.
+- Website con chưa có máy chủ riêng thì gửi qua máy chủ web mẹ với tên website con.
+
+## Nhà cung cấp có sẵn
+
+<Tech icon="mail-gmail">Gmail</Tech> <Tech icon="mail-outlook">Outlook / Microsoft 365</Tech> <Tech icon="mail-zoho">Zoho Mail</Tech>
+<Tech icon="mail-yandex">Yandex Mail</Tech> <Tech icon="mail-yahoo">Yahoo Mail</Tech> <Tech icon="mail-icloud">iCloud Mail</Tech>
+<Tech icon="mail-sendgrid">SendGrid</Tech> <Tech icon="mail-mailgun">Mailgun</Tech> <Tech icon="mail-brevo">Brevo</Tech>
+<Tech icon="mail-resend">Resend</Tech> <Tech icon="mail-ses">Amazon SES</Tech> <Tech icon="mail-postmark">Postmark</Tech>
+
+Chọn nhà cung cấp thì form tự điền máy chủ, cổng, kiểu bảo mật. Ngoài danh sách vẫn nhập được SMTP bất kỳ.
+
+| Bảo mật      | Cổng                           |
+| ------------ | ------------------------------ |
+| SSL/TLS      | 465                            |
+| STARTTLS     | 587                            |
+| Không mã hoá | 25, chỉ cho chuyển tiếp nội bộ |
+
+## Chặn máy chủ nội bộ
+
+Ô máy chủ chỉ nhận tên miền hoặc IP công khai. `localhost`, dải mạng riêng, link-local, tên một nhãn, đuôi `.local` / `.internal` bị từ chối lúc lưu, và ứng dụng phân giải DNS lại trước mỗi lần kết nối. Lý do: ngăn dùng form SMTP để dò dịch vụ bên trong máy chủ.
+
+## Hàng đợi
+
+Thư ghi vào `mail_queue` trong cùng transaction với nghiệp vụ (`queueTemplateMail`), rồi tác vụ `mail-queue` gửi theo lô với `FOR UPDATE SKIP LOCKED`. Nhờ vậy thư không bị gửi khi transaction rollback, và nhiều worker không gửi trùng.
+
+Mẫu email dựng từ khối, sửa trong quản trị; có mẫu cho xác minh, đặt lại mật khẩu, đơn hàng, ticket, chiến dịch.

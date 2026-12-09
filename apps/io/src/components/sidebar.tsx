@@ -8,7 +8,7 @@ const ROW = "group relative flex w-full items-center gap-1.5 py-1.5 text-sm tran
 function Icon({ icon }: { icon?: ReactNode }) {
   if (!icon) return null;
   return (
-    <span className="flex size-5 shrink-0 items-center justify-center opacity-80 transition-opacity group-hover:opacity-100 [&>svg]:size-4.5 [&>svg]:stroke-[1.75]">
+    <span className="flex size-5 shrink-0 items-center justify-center opacity-80 transition-opacity group-hover:opacity-100 [&>svg]:size-4">
       {icon}
     </span>
   );
@@ -41,7 +41,7 @@ function Row({
   );
 }
 
-function Items({ nodes, url, nested, deep = false }: { nodes: Node[]; url: string; nested: boolean; deep?: boolean }) {
+function Items({ nodes, url, nested, deep = false, skip }: { nodes: Node[]; url: string; nested: boolean; deep?: boolean; skip?: string }) {
   return (
     <ul className={nested ? `${deep ? "ms-[1.5625rem]" : "ms-[1.1875rem]"} flex flex-col border-s` : "-mx-2.5 flex flex-col gap-px"}>
       {nodes.map((n, i) => {
@@ -51,6 +51,7 @@ function Items({ nodes, url, nested, deep = false }: { nodes: Node[]; url: strin
               {n.name}
             </li>
           );
+        if (n.type === "page" && n.url === skip) return null;
         if (n.type === "page")
           return (
             <li key={n.url}>
@@ -86,7 +87,7 @@ function FolderItem({ folder, url, nested }: { folder: Folder; url: string; nest
       {head}
       {(open || !folder.index || folder.defaultOpen !== false) && folder.children.length > 0 && (
         <div className={nested ? "" : "pb-1.5"}>
-          <Items nodes={folder.children} url={url} nested deep={nested} />
+          <Items nodes={folder.children} url={url} nested deep={nested} skip={folder.index?.url} />
         </div>
       )}
     </>
@@ -97,7 +98,7 @@ export function Sidebar({ tab, url }: { tab?: Folder; url: string }) {
   if (!tab) return null;
   return (
     <nav aria-label="Điều hướng bài viết">
-      <Items nodes={tab.children} url={url} nested={false} />
+      <Items nodes={tab.children} url={url} nested={false} skip={tab.index?.url} />
     </nav>
   );
 }

@@ -1,0 +1,41 @@
+---
+title: Tác vụ tự động
+description: Một danh mục tác vụ định kỳ chạy qua worker hoặc URL cron, có công tắc, khoảng cách tối thiểu, khoá chống chạy chồng và lịch sử.
+icon: Timer
+---
+
+Tác vụ định kỳ (hỏi trạng thái đơn, đồng bộ ngân hàng, gửi thư, dọn dữ liệu…) khai trong một danh mục ở module `automation`. Hai cách kích hoạt dùng chung một hàm `runAutomationJob`:
+
+| Cách                               | Khi nào                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| Worker (`npm run worker`)          | Mỗi 10 giây hỏi từng tác vụ đã tới hạn chưa                                |
+| URL cron `/ingest/v2/private/cron` | Máy chủ không giữ được tiến trình thứ hai; Softcard dùng cách này mặc định |
+
+## Mỗi lần chạy
+
+1. Công tắc tổng và công tắc tác vụ phải bật.
+2. Đủ **khoảng cách tối thiểu** (giây) từ lần trước.
+3. Lấy `pg_try_advisory_lock` trên kết nối riêng: lần trước chưa xong thì bỏ qua, kể cả khi chạy nhiều worker cùng cron.
+4. Quá thời gian thì báo `running` và chạy nốt.
+5. Ghi lịch sử, giữ 200 lần gần nhất mỗi tác vụ.
+
+## URL cron
+
+```bash
+* * * * * curl -fsS -H "x-cron-key: <khoá cron>" "https://<tên miền>/ingest/v2/private/cron" >/dev/null
+```
+
+- Khoá chỉ gửi bằng header `x-cron-key` hoặc `Authorization: Bearer`. Khoá trên URL lọt vào log truy cập của web server, Cloudflare và dịch vụ cron; MMO Store không nhận `?key=`, Softcard nhận để tương thích nhưng ghi cảnh báo.
+- Khoá cron lưu mã hoá, chỉ Super Admin xem hoặc tạo lại.
+- `/ingest/v2/private/cron/<tác vụ>` chạy riêng một tác vụ.
+
+| Mã  | Ý nghĩa                              |
+| --- | ------------------------------------ |
+| 200 | Chạy xong, bỏ qua hoặc vẫn đang chạy |
+| 403 | Sai hoặc thiếu khoá                  |
+| 404 | Tác vụ không tồn tại                 |
+| 500 | Có tác vụ lỗi                        |
+
+## Theo site
+
+Tác vụ chạy ở web mẹ; việc theo site lặp bằng `forEachSite`: web mẹ trước, rồi website con đang hoạt động. Lỗi một site không chặn site khác.
