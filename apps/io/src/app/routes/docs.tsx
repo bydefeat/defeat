@@ -1,6 +1,6 @@
 import type { Folder, Root } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
-import { DocsBody } from "fumadocs-ui/layouts/docs/page";
+import { DocsBody, MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
 import { Badge } from "@defeat/ui/components/badge";
 import { Button } from "@defeat/ui/components/button";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
@@ -163,6 +163,10 @@ function Article({
           <Eyebrow tab={tab} folders={crumbs} title={page.title} />
           <h1 className="text-3xl font-bold tracking-tight text-pretty sm:text-4xl">{page.title}</h1>
           {page.description && <p className="mt-4 text-lg text-pretty text-fd-muted-foreground">{page.description}</p>}
+          <div className="mt-6 flex flex-row flex-wrap items-center gap-2">
+            <MarkdownCopyButton markdownUrl={markdownUrl} />
+            <ViewOptionsPopover markdownUrl={markdownUrl} />
+          </div>
         </div>
         <div className="mt-8 space-y-12 pb-24">
           {deprecated && (
@@ -196,7 +200,7 @@ function Article({
           <Surround tab={tab} url={url} />
         </div>
       </div>
-      <PageAside toc={toc} markdownUrl={markdownUrl} />
+      <PageAside toc={toc} />
     </>
   );
 }

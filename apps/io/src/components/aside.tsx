@@ -1,55 +1,33 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@defeat/ui/components/collapsible";
 import { ChannelIcon, GithubIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
-import { AnchorProvider, TOCItem, type TOCItemType } from "fumadocs-core/toc";
-import { ArrowUpRight, Check, ChevronDown, Copy, Envelope, FileContent } from "defeat-icons-react";
-import { useState, type ReactNode } from "react";
+import type { TOCItemType } from "fumadocs-core/toc";
+import { TOCProvider, TOCScrollArea, useTOCItems } from "fumadocs-ui/components/toc";
+import { TOCItem, TOCItems } from "fumadocs-ui/components/toc/block";
+import { ArrowUpRight, ChevronDown, Envelope, TextAlignLeft } from "defeat-icons-react";
+import { useState } from "react";
 import { contact, SITES } from "~/config/site";
 
-const PAD: Record<number, string> = { 2: "ps-3.5", 3: "ps-6", 4: "ps-8.5", 5: "ps-11" };
 const LINK = "group inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground";
 
-function TocList({ toc }: { toc: TOCItemType[] }) {
+function Heading() {
   return (
-    <ul className="flex flex-col border-s">
-      {toc.map((item) => (
-        <li key={item.url}>
-          <TOCItem
-            href={item.url}
-            className={`-ms-px block truncate border-s border-transparent py-1 pe-2 text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground data-[active=true]:border-brand data-[active=true]:text-brand ${PAD[item.depth] ?? "ps-3.5"}`}
-          >
-            {item.title}
-          </TOCItem>
-        </li>
-      ))}
-    </ul>
+    <h3 className="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground">
+      <TextAlignLeft className="size-4" />
+      Trong trang này
+    </h3>
   );
 }
 
-function Ext({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
+function TocList() {
+  const items = useTOCItems();
   return (
-    <a href={href} target={href.startsWith("/") ? undefined : "_blank"} rel="noopener" className={LINK}>
-      <span className="flex size-5 items-center justify-center [&>svg]:size-4">{icon}</span>
-      {children}
-      <ArrowUpRight className="size-2.5 -translate-y-1 opacity-60" />
-    </a>
-  );
-}
-
-function CopyPage({ markdownUrl }: { markdownUrl: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className={LINK}
-      onClick={async () => {
-        await navigator.clipboard.writeText(await (await fetch(markdownUrl)).text());
-        setDone(true);
-        setTimeout(() => setDone(false), 1500);
-      }}
-    >
-      <span className="flex size-5 items-center justify-center [&>svg]:size-4">{done ? <Check /> : <Copy />}</span>
-      {done ? "Đã sao chép" : "Sao chép trang"}
-    </button>
+    <TOCScrollArea>
+      <TOCItems>
+        {items.map((item) => (
+          <TOCItem key={item.url} item={item} />
+        ))}
+      </TOCItems>
+    </TOCScrollArea>
   );
 }
 
@@ -60,43 +38,38 @@ const SOCIAL = [
   { label: "GitHub", url: contact.github, Icon: GithubIcon },
 ];
 
-export function PageAside({ toc, markdownUrl }: { toc: TOCItemType[]; markdownUrl: string }) {
+export function PageAside({ toc }: { toc: TOCItemType[] }) {
   const [open, setOpen] = useState(false);
   return (
     <nav
       aria-label="Trong trang này"
       className="sticky top-(--header-full) z-10 order-first -mx-4 flex max-h-[calc(100vh-var(--header-full))] flex-col overflow-y-auto bg-fd-background/75 px-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:order-last lg:col-span-2 lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
     >
-      <AnchorProvider toc={toc}>
+      <TOCProvider toc={toc}>
         {toc.length > 0 && (
-          <Collapsible
-            open={open}
-            onOpenChange={setOpen}
-            className="flex flex-col border-b border-dashed pt-4 pb-2.5 sm:pt-6 sm:pb-4.5 lg:border-0 lg:py-8"
-          >
-            <CollapsibleTrigger className="group flex items-center gap-1.5 text-sm font-semibold focus-visible:outline-none lg:pointer-events-none">
-              Trong trang này
-              <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180 lg:hidden" />
-            </CollapsibleTrigger>
-            <CollapsibleContent forceMount className="mt-3 data-[state=closed]:hidden lg:block! lg:data-[state=closed]:block">
-              <TocList toc={toc} />
-            </CollapsibleContent>
-          </Collapsible>
+          <>
+            <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col border-b pt-4 pb-2.5 sm:pt-6 sm:pb-4.5 lg:hidden">
+              <CollapsibleTrigger className="group flex items-center justify-between gap-1.5 text-sm text-fd-muted-foreground focus-visible:outline-none">
+                <span className="inline-flex items-center gap-1.5">
+                  <TextAlignLeft className="size-4" />
+                  Trong trang này
+                </span>
+                <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-3">
+                <TocList />
+              </CollapsibleContent>
+            </Collapsible>
+            <div className="hidden flex-col gap-3 pt-8 lg:flex">
+              <Heading />
+              <TocList />
+            </div>
+          </>
         )}
-      </AnchorProvider>
+      </TOCProvider>
 
-      <div className={`hidden flex-col gap-6 pb-8 lg:flex ${toc.length ? "" : "pt-8"}`}>
+      <div className="hidden flex-col gap-6 py-8 lg:flex">
         <div className={`flex flex-col gap-2 ${toc.length ? "border-t border-dashed pt-6" : ""}`}>
-          <Ext href={markdownUrl} icon={<FileContent />}>
-            Mở dạng Markdown
-          </Ext>
-          <CopyPage markdownUrl={markdownUrl} />
-          <Ext href={`mailto:${contact.email}`} icon={<Envelope />}>
-            Góp ý bài viết
-          </Ext>
-        </div>
-
-        <div className="flex flex-col gap-2 border-t border-dashed pt-6">
           <p className="mb-1 text-sm font-semibold">Hệ sinh thái DEFEAT</p>
           {SITES.filter((s) => !s.active).map((s) => (
             <a key={s.text} href={s.url} target="_blank" rel="noopener" className={LINK}>
@@ -104,6 +77,10 @@ export function PageAside({ toc, markdownUrl }: { toc: TOCItemType[]; markdownUr
               <ArrowUpRight className="size-2.5 -translate-y-1 opacity-60" />
             </a>
           ))}
+          <a href={`mailto:${contact.email}`} className={LINK}>
+            <Envelope className="size-4" />
+            {contact.email}
+          </a>
         </div>
 
         <div className="flex items-center gap-1 border-t border-dashed pt-6">

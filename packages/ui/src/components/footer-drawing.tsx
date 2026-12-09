@@ -15,7 +15,7 @@ const VARS = {
   "--fp-plus": "var(--color-fd-foreground)",
   "--fp-label": "var(--color-fd-muted-foreground)",
   "--fp-key-fill": "var(--color-fd-card)",
-  "--fp-accent": "var(--color-red-500)",
+  "--fp-accent": "var(--color-fd-foreground)",
 } as CSSProperties;
 
 const MONO = { fontFamily: "var(--font-mono, ui-monospace, monospace)", fontSize: 13 };
