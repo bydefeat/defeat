@@ -1,7 +1,6 @@
 import { BrandMark, BrandWordmark } from "@defeat/ui/components/brand";
 import { Button } from "@defeat/ui/components/button";
 import { ArrowIcon, ChannelIcon, GithubIcon, MailIcon, PhoneIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
-import { Separator } from "@defeat/ui/components/separator";
 import { URLS } from "@defeat/ui/lib/brand";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
@@ -99,7 +98,6 @@ export function Footer({ products = [] }: { products?: Product[] }) {
       </div>
 
       <div className="mx-auto w-full max-w-(--fd-layout-width) px-4 md:px-6">
-        <Separator className="bg-fd-border" />
         <div className="flex flex-col-reverse gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-fd-muted-foreground">© {new Date().getFullYear()} DEFEAT. Bảo lưu mọi quyền.</p>
           <ul className="flex items-center gap-2">
