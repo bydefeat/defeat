@@ -1,0 +1,27 @@
+---
+title: Tên miền và DNS
+description: Mỗi site gắn tên miền bằng custom domain của Workers, chuẩn hoá www và http ở Worker trang chính.
+icon: Globe
+---
+
+Tên miền `defeat.vn` nằm trên Cloudflare. Site không cần bản ghi DNS trỏ về IP nào: khai `custom_domain: true` trong `routes` của `wrangler.jsonc` thì Cloudflare tự tạo bản ghi và chứng chỉ cho tên miền đó khi `wrangler deploy`.
+
+| Tên miền | Khai ở |
+| --- | --- |
+| `defeat.vn`, `www.defeat.vn` | `apps/main/wrangler.jsonc` |
+| `help.defeat.vn` | `apps/help/wrangler.jsonc` |
+| `docs.defeat.vn` | `apps/docs/wrangler.jsonc` |
+| `io.defeat.vn` | `apps/io/wrangler.jsonc` |
+
+## Chuẩn hoá tên miền
+
+Chỉ `apps/main` có hai tên miền. Worker trả `301` về một địa chỉ duy nhất:
+
+- `http://…` → `https://…`
+- `www.defeat.vn` → `defeat.vn`
+
+Đường dẫn và query giữ nguyên, nên link cũ dạng `www` vẫn tới đúng trang.
+
+## URL giữa các site
+
+URL production của từng site cũng khai trong `packages/ui/src/lib/brand.ts`. Thêm tên miền mới thì sửa cả `wrangler.jsonc` lẫn `brand.ts`. Xem [Quy ước](/react-router-workers/v2/getting-started/conventions).

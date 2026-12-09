@@ -1,0 +1,68 @@
+---
+title: Workers static assets
+description: Cấu hình wrangler.jsonc của từng site, cách xử lý đường dẫn, trang 404 và log.
+icon: /tech/cloudflare.svg
+---
+
+Mỗi app có một `wrangler.jsonc`. Ba site tài liệu dùng cấu hình chỉ có assets:
+
+```jsonc title="apps/help/wrangler.jsonc"
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "defeat-help",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./build/client",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+  "observability": {
+    "enabled": true,
+  },
+  "routes": [{ "pattern": "help.defeat.vn", "custom_domain": true }],
+}
+```
+
+| Khoá | Ý nghĩa |
+| --- | --- |
+| `assets.directory` | Thư mục đẩy lên, là output của `react-router build` |
+| `html_handling: "drop-trailing-slash"` | `/bat-dau/` chuyển về `/bat-dau`, phục vụ `bat-dau.html` hoặc `bat-dau/index.html` |
+| `not_found_handling: "404-page"` | Đường dẫn không có tệp thì trả `404.html` gần nhất với mã 404 |
+| `observability.enabled` | Bật log Workers trên dashboard Cloudflare |
+| `routes[].custom_domain` | Gắn tên miền riêng cho Worker |
+
+## Trang 404
+
+React Router ở chế độ SPA sinh `build/client/__spa-fallback.html`. Script `deploy` chép tệp này thành `404.html` trước khi đẩy lên, nên đường dẫn lạ vẫn mở ứng dụng và hiện trang không tìm thấy của site:
+
+```json title="apps/help/package.json"
+{
+  "scripts": {
+    "deploy": "react-router build && node -e \"require('fs').copyFileSync('build/client/__spa-fallback.html','build/client/404.html')\" && wrangler deploy"
+  }
+}
+```
+
+## Worker có mã (apps/main)
+
+`apps/main` cần chuyển `www` và `http` về `https://defeat.vn`, nên khai `main` và cho Worker chạy trước assets:
+
+```jsonc title="apps/main/wrangler.jsonc"
+{
+  "name": "defeat-vn",
+  "main": "./worker.js",
+  "assets": {
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "directory": "./build/client",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+  },
+  "routes": [
+    { "pattern": "defeat.vn", "custom_domain": true },
+    { "pattern": "www.defeat.vn", "custom_domain": true },
+  ],
+}
+```
+
+`run_worker_first: true` đưa mọi request qua `worker.js`; request hợp lệ được chuyển tiếp bằng `env.ASSETS.fetch(req)`.

@@ -1,0 +1,81 @@
+---
+title: Tệp ở thư mục gốc
+description: package.json, tsconfig.base.json và vite.config.ts ở gốc monorepo.
+icon: FileCode
+---
+
+## package.json
+
+Khai báo workspaces, công cụ dùng chung và lệnh cho cả monorepo. Lệnh nào cũng đi qua `vp` (Vite+).
+
+```json title="package.json"
+{
+  "name": "defeat",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "type": "module",
+  "scripts": {
+    "dev:main": "vp run @defeat/main#dev",
+    "dev:help": "vp run @defeat/help#dev",
+    "dev:docs": "vp run @defeat/docs#dev",
+    "build": "vp run -r build",
+    "typecheck": "vp run -r typecheck",
+    "check": "vp check",
+    "fix": "vp check --fix",
+    "test": "vp test run",
+    "deploy:main": "vp run @defeat/main#deploy",
+    "deploy:help": "vp run @defeat/help#deploy",
+    "deploy:docs": "vp run @defeat/docs#deploy"
+  }
+}
+```
+
+- `vp run <package>#<script>` chạy script của một workspace.
+- `vp run -r <script>` chạy script ở mọi workspace có script đó.
+- React Router, Tailwind, TypeScript, Wrangler cài một lần ở gốc (`devDependencies`), app không khai lại.
+
+## tsconfig.base.json
+
+Mọi app và package kế thừa tệp này qua `extends`.
+
+```json title="tsconfig.base.json"
+{
+  "compilerOptions": {
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "types": ["node", "vite/client"],
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "esModuleInterop": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true
+  }
+}
+```
+
+`verbatimModuleSyntax` bắt viết `import type` cho kiểu, nên bundler bỏ được import chỉ dùng cho kiểu.
+
+## vite.config.ts
+
+Cấu hình Vite+ ở gốc chỉ lo lint và format. Cấu hình build nằm trong `vite.config.ts` của từng app.
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite-plus";
+
+export default defineConfig({
+  fmt: { printWidth: 140 },
+  lint: {
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    options: { typeAware: true, typeCheck: true },
+  },
+});
+```
+
+## .agents/ và .claude/
+
+Chứa skill cho AI agent (ví dụ skill React Router, skill kiểm tra SEO). Không ảnh hưởng build.

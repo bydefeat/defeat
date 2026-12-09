@@ -5,6 +5,7 @@ export const URLS = {
   main: pick("VITE_MAIN_URL", "http://localhost:5173", "https://defeat.vn"),
   help: pick("VITE_HELP_URL", "http://localhost:5174", "https://help.defeat.vn"),
   docs: pick("VITE_DOCS_URL", "http://localhost:5175", "https://docs.defeat.vn"),
+  io: pick("VITE_IO_URL", "http://localhost:5176", "https://io.defeat.vn"),
 };
 
 export const host = (url: string) => new URL(url).host;
