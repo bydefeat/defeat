@@ -1,0 +1,79 @@
+---
+title: Nhật ký đăng nhập và hoạt động
+description: Xem ai đăng nhập, đăng nhập sai từ IP nào, và quản trị viên nào đã thay đổi dữ liệu gì, lúc nào.
+---
+
+Website ghi hai loại nhật ký: **Nhật ký đăng nhập** (đăng nhập, đăng nhập sai, thay đổi bảo mật của mọi tài khoản) và **Nhật ký hoạt động** (mọi thay đổi quản trị viên làm trên dữ liệu). Cả hai ở menu **Bảo mật & phân quyền**.
+
+## Nhật ký đăng nhập
+
+Vào **Bảo mật & phân quyền › Nhật ký đăng nhập** (`/administrator/users/sign-in-history`). Ghi cho mọi tài khoản trên website, cả khách hàng lẫn quản trị viên.
+
+Các cột: **Thời gian**, **Sự kiện**, **Tài khoản**, **IP**, **Thiết bị**. Lọc theo tab:
+
+| Tab                 | Gồm các sự kiện                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Thành công          | Đăng nhập thành công                                                                                             |
+| Sai mật khẩu / mã   | Đăng nhập sai, Nhập sai mã xác thực 2 bước                                                                       |
+| Bị chặn             | Từ chối đăng nhập, Đăng nhập khi đang tạm khoá, Khoá tài khoản                                                   |
+| Bảo mật             | Đăng xuất, bật / tắt 2FA, tạo lại mã dự phòng, thêm / xoá passkey, liên kết / huỷ liên kết mạng xã hội, đổi / đặt lại mật khẩu, thu hồi phiên, đổi vai trò, tạo tài khoản, mở khoá tài khoản, xác minh email, sửa thông tin, xoá tài khoản |
+
+Tìm theo tên đăng nhập, email hoặc IP. Chọn một tài khoản ở ô **Mọi tài khoản** để xem riêng lịch sử của người đó. Bấm tên tài khoản để mở trang chi tiết.
+
+Dùng khi:
+
+- Khách báo bị mất tài khoản: xem tab **Bảo mật** của tài khoản đó (đổi mật khẩu, đổi email, thêm passkey lạ) và IP thực hiện.
+- Nghi bị dò mật khẩu: xem tab **Sai mật khẩu / mã**, tìm theo IP. Chặn IP đó ở [Tường lửa IP](/defeat-mmostore/ip-firewall), hoặc bật tự động chặn.
+- Kiểm tra nhân viên đăng nhập từ đâu, lúc nào.
+
+Ở tab **IP bị chặn** của Tường lửa IP, mỗi IP có nút mở thẳng nhật ký đăng nhập từ IP đó.
+
+<Callout type="info" title="Mọi dòng cùng một IP">
+  Nếu mọi dòng đều mang IP của máy chủ hoặc của proxy, website chưa đọc được IP thật của khách qua
+  Cloudflare / Nginx. Xem lại [Cài đặt Cloudflare](/defeat-mmostore/cloudflare-setup) và [Nginx / aaPanel](/defeat-mmostore/nginx-aapanel).
+</Callout>
+
+## Nhật ký hoạt động
+
+Vào **Bảo mật & phân quyền › Nhật ký hoạt động** (`/administrator/users/admin-logs`). Mỗi lần quản trị viên thay đổi dữ liệu (sản phẩm, kho, đơn hàng, khách hàng, ví, thanh toán, nội dung, cấu hình…) có một dòng. Việc do hệ thống tự làm hiện người thao tác là **Hệ thống**.
+
+<Shot name="mmostore-users-admin-logs" caption="Bảo mật & phân quyền › Nhật ký hoạt động" />
+
+Bộ lọc:
+
+- **Thời gian**: Mọi thời gian, Hôm nay, Tuần này, Tháng này, hoặc chọn **Khoảng ngày**.
+- **Người thao tác**: chọn một quản trị viên.
+- **Khu vực**: Sản phẩm & gói bán, Kho hàng, Đơn hàng, Ví, Thanh toán, Cài đặt chung, Tường lửa IP, Website con, AI…
+- **IP**: nhập IP rồi bấm ra ngoài ô.
+- Ô tìm: theo tên hành động hoặc mã đối tượng (mã đơn, mã sản phẩm…).
+
+Bấm biểu tượng con mắt ở cuối dòng để xem **Chi tiết thao tác**: người thao tác, thời gian, mã hành động, đối tượng, IP, thiết bị và bảng **Thay đổi** gồm từng trường với giá trị **Trước** và **Sau**.
+
+Dùng khi:
+
+- Số dư ví khách thay đổi bất thường: lọc khu vực **Ví**, tìm theo mã khách.
+- Cấu hình cổng thanh toán bị sửa: lọc khu vực **Thanh toán**, xem ai sửa và giá trị trước đó.
+- Kiểm tra một nhân viên đã làm gì trong ngày: chọn người thao tác + **Hôm nay**.
+
+## Xoá nhật ký
+
+Cần quyền quản lý **Nhật ký hoạt động**.
+
+- **Xoá theo dòng**: tích chọn (tối đa 500 dòng mỗi lần), bấm **Xoá** ở thanh dưới.
+- **Dọn dẹp**: bấm nút **Dọn dẹp** ở góc phải, nhập số ngày (1 đến 365, mặc định 30). Hệ thống báo trước số bản ghi sẽ xoá. Mọi nhật ký cũ hơn số ngày này bị xoá vĩnh viễn.
+
+Thao tác xoá cũng được ghi lại trong nhật ký. Muốn dọn tự động theo lịch, dùng các mục **Xoá nhật ký thao tác** và **Xoá nhật ký đăng nhập** ở [Dọn dẹp dữ liệu](/defeat-mmostore/maintenance).
+
+<Callout type="warn" title="Giữ nhật ký đủ lâu">
+  Nhật ký là bằng chứng khi có tranh chấp tiền hoặc tài khoản bị chiếm. Nên giữ ít nhất 90 ngày, đừng dọn quá ngắn.
+</Callout>
+
+## Quyền liên quan
+
+| Quyền                       | Cho phép                                          |
+| --------------------------- | ------------------------------------------------- |
+| Nhật ký đăng nhập – Xem     | Xem nhật ký đăng nhập                             |
+| Nhật ký hoạt động – Xem     | Xem nhật ký hoạt động                             |
+| Nhật ký hoạt động – Quản lý | Xoá từng dòng và dọn dẹp nhật ký hoạt động        |
+
+Cấp quyền ở [Vai trò & phân quyền](/defeat-mmostore/admins-roles).

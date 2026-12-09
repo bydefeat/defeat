@@ -1,0 +1,60 @@
+---
+title: Yêu cầu hệ thống
+description: Máy chủ, phần mềm, database, tên miền và tài khoản cần chuẩn bị trước khi cài MMO Store.
+---
+
+Chuẩn bị đủ các mục dưới đây trước khi cài. Trình cài đặt ở `/installation` tự kiểm phần lớn các mục này ở bước **Môi trường**, mục nào sai thì báo cách sửa kèm lệnh mẫu.
+
+## Máy chủ
+
+Cần máy chủ riêng (VPS) chạy được hai tiến trình Node.js lâu dài: website (`npm start`) và tiến trình nền (`npm run worker`), và mở được cổng 80/443. Hosting dùng chung chỉ chạy PHP không dùng được.
+
+## Phần mềm
+
+| Thành phần                                           | Yêu cầu    | Ghi chú                                                                                                                                         |
+| ---------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| <Tech icon="nodedotjs">Node.js</Tech>                | 24 trở lên | Node cũ hơn 24 thì trình cài đặt báo lỗi, không cho đi tiếp.                                                                                    |
+| <Tech icon="postgresql">PostgreSQL</Tech>            | 18 trở lên | Bắt buộc. Bản cũ hơn bị báo lỗi vì khoá chính dùng hàm `uuidv7()` chỉ có từ PostgreSQL 18.                                                      |
+| <Tech icon="valkey redis">Valkey hoặc Redis</Tech>   | Tuỳ chọn   | Dùng cho bộ nhớ đệm, giới hạn tần suất và hàng đợi tiến trình nền. Không có thì chạy trong bộ nhớ tiến trình. Nên có khi chạy nhiều tiến trình. |
+| <Tech icon="nginx apache">nginx hoặc Apache</Tech>   | Bắt buộc   | Đứng trước ứng dụng làm proxy. Xem [nginx và aaPanel](/defeat-mmostore/nginx-aapanel).                                                          |
+| PM2 hoặc systemd                                     | Nên có     | Giữ website và tiến trình nền chạy liên tục, tự bật lại khi máy chủ khởi động lại.                                                              |
+
+## Cơ sở dữ liệu
+
+- Database phải dùng **mã hoá UTF8 và locale UTF-8**. Trình cài đặt thử `lower('CƯƠNG') = 'cương'`; sai thì tìm kiếm và sắp xếp tiếng Việt sẽ sai, và bước Môi trường báo lỗi. Tạo database trống bằng:
+
+```sql
+CREATE DATABASE defeat_mmostore ENCODING 'UTF8' LC_COLLATE 'en_US.UTF-8' LC_CTYPE 'en_US.UTF-8' TEMPLATE template0;
+```
+
+- User database phải tạo được bảng trong schema `public`. Từ PostgreSQL 15, user thường không còn quyền này mặc định, cấp bằng:
+
+```sql
+GRANT ALL ON SCHEMA public TO <user>;
+```
+
+- Quyền `CREATEROLE` cho user database: chỉ **bắt buộc khi bật website con** (`DEFEAT_MULTI_SITE_ENABLED=1`), để tạo role `defeat_site`, `defeat_site_parent` dùng tách dữ liệu từng website. Không bật website con thì trình cài đặt chỉ cảnh báo. Cấp bằng `ALTER ROLE <user> CREATEROLE;`. Nên dùng user riêng có quyền này, không nên dùng superuser.
+- PostgreSQL nên chỉ nghe ở `127.0.0.1`, không mở cổng 5432 ra Internet.
+
+## Tên miền
+
+- Một tên miền đã trỏ qua <Tech icon="cloudflare">Cloudflare</Tech>, bản ghi bật proxy (mây cam). Xem [Cấu hình Cloudflare](/defeat-mmostore/cloudflare-setup).
+- Tuỳ chọn: một tên miền con cho trang tài liệu API, ví dụ `developer.tenmien-cua-ban.com`. Tên miền này phải là tên miền con của tên miền chính.
+- Máy chủ gốc chỉ nên nhận kết nối từ Cloudflare. Đây là điều kiện để ứng dụng đọc đúng IP thật của khách.
+
+## Thư mục lưu trữ
+
+Thư mục `storage/` trong thư mục ứng dụng phải ghi được bởi user chạy ứng dụng. Ứng dụng lưu ở đây token cài đặt, tệp đánh dấu đã cài và tệp tải lên khi dùng kho "Máy chủ này". Trình cài đặt báo dung lượng ổ đĩa còn trống ở mục này.
+
+## Tài khoản cần chuẩn bị
+
+- **Email gửi thư (SMTP)** hoặc dịch vụ gửi thư. Xem [Gửi email qua SMTP](/defeat-mmostore/smtp-email).
+- **Cổng thanh toán** hoặc tài khoản ngân hàng có link API lịch sử giao dịch, để khách nạp tiền. Xem [Cổng thanh toán](/defeat-mmostore/payment-gateways).
+- **Tài khoản nhà cung cấp** nếu bạn bán hàng lấy từ nguồn khác qua API. Xem [Nhà cung cấp](/defeat-mmostore/providers).
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="Quy trình cài đặt" href="/defeat-mmostore/installation" />
+  <Card title="nginx và aaPanel" href="/defeat-mmostore/nginx-aapanel" />
+</Cards>

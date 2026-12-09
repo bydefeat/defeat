@@ -1,0 +1,110 @@
+---
+title: Tác vụ tự động
+description: Bật tắt từng tác vụ định kỳ, chỉnh khoảng cách chạy, tạo khoá cron, chạy ngay và xem lịch sử ở Hệ thống › Tác vụ tự động.
+---
+
+Các việc định kỳ của cửa hàng như hỏi đơn nhà cung cấp, đồng bộ ngân hàng, gửi email, dọn dữ liệu đều nằm ở **Hệ thống › Tác vụ tự động**. Trang này cho bật tắt từng tác vụ, chỉnh khoảng cách chạy, chạy ngay và xem lịch sử, lỗi gần nhất. Một tác vụ không bao giờ chạy chồng lên chính nó.
+
+<Shot name="mmostore-automation" caption="Hệ thống › Tác vụ tự động" />
+
+## Ai chạy các tác vụ
+
+Có ba nguồn kích hoạt, ghi ở cột **Kích hoạt** của lịch sử:
+
+| Nguồn              | Khi nào                                                                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tiến trình nền** | `npm run worker` hỏi mỗi tác vụ 10 giây một lần. Đây là cách chính. Xem [Tiến trình nền và hàng đợi](/defeat-mmostore/worker-queue).   |
+| **URL cron**       | Dịch vụ cron gọi URL cron mỗi phút. Dùng khi máy chủ không chạy được worker, hoặc để chạy thêm cho chắc.                                |
+| **Chạy tay**       | Bạn bấm **Chạy ngay** ở thẻ của tác vụ.                                                                                                 |
+
+Tác vụ chỉ chạy khi công tắc **Tự động hoá** ở đầu trang đang bật, công tắc của tác vụ đang bật và đã đủ **Khoảng cách tối thiểu** từ lần chạy trước. Tắt công tắc **Tự động hoá** thì worker và URL cron đều bỏ qua, nút **Chạy ngay** vẫn dùng được.
+
+## Danh sách tác vụ
+
+| Tác vụ                                              | Khuyên dùng | Việc                                                                                                       |
+| --------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| Hỏi trạng thái đơn chờ nhà cung cấp                 | 1 phút      | Hỏi dòng đơn đang chờ nhà cung cấp (tối đa 7 ngày), giao tài khoản hoặc hoàn tiền phần thiếu, mua lại dòng chưa mua được. |
+| Đồng bộ danh mục, giá, tồn từ nhà cung cấp          | 5 phút      | Cập nhật gói đã liên kết, tắt gói nhà cung cấp không còn bán.                                              |
+| Kiểm tra số dư nhà cung cấp                         | 10 phút     | Báo cảnh báo khi số dư xuống dưới ngưỡng của nhà cung cấp.                                                 |
+| Kiểm tài khoản trong kho còn sống                   | 5 phút      | Gửi tài khoản trong kho tới dịch vụ check live, đánh dấu tài khoản chết. Bỏ qua khi tắt check live.        |
+| Làm mới giá, tồn kho và trường nhập của combo       | 5 phút      | Tính lại giá, giá vốn, tồn kho của gói combo từ gói thành phần.                                            |
+| Check live lô nhập kho trước khi mở bán             | 1 phút      | Kiểm lô nhập đang chờ: live hoặc không rõ thì mở bán, die thì đánh dấu Die.                                |
+| Thanh toán hoa hồng giới thiệu                      | 10 phút     | Cộng hoa hồng đã tới ngày chi trả, tối đa 200 khoản mỗi lần.                                               |
+| Đồng bộ giao dịch ngân hàng                         | 1 phút      | Lấy lịch sử giao dịch, khớp tiền vào với hoá đơn nạp, huỷ hoá đơn quá hạn.                                 |
+| Hỏi cổng thanh toán về hoá đơn chờ                  | 1 phút      | Hỏi cổng có API tra cứu, cộng tiền hoá đơn đã thanh toán.                                                  |
+| Gửi email trong hàng đợi                            | 30 giây     | Gửi thư 10 thư mỗi lô, thử lại 3 lần; xếp lô chiến dịch email; nhắc đơn sắp hết hạn.                       |
+| Gửi webhook Defeat MMOS API                         | 30 giây     | Gửi sự kiện tới endpoint của khách, thử lại theo lịch giãn dần.                                            |
+| Dọn đơn sandbox của API key                         | 1 ngày      | Xoá đơn sandbox cũ hơn số ngày giữ lại (mặc định 30 ngày).                                                 |
+| Gửi báo cáo AI định kỳ                              | 1 phút      | Tạo báo cáo AI tới giờ, gửi email và webhook.                                                              |
+| Dọn dẹp dữ liệu tự động                             | 1 ngày      | Chạy các quy tắc **Tự động hằng ngày** ở [Dọn dẹp dữ liệu](/defeat-mmostore/maintenance).                 |
+| Gửi thông báo thành viên qua Telegram               | 1 phút      | Gửi thông báo thành viên đã bật nhận qua Telegram.                                                         |
+| Vòng đời website con                                | 10 phút     | Kiểm DNS, tự gia hạn, ân hạn, tạm khoá, lưu trữ website con. Bỏ qua khi tắt website con.                   |
+
+Mô tả đầy đủ của từng tác vụ hiện ngay trên thẻ của nó. Nút **Mở trang liên quan** đưa tới trang quản lý dữ liệu mà tác vụ thay đổi.
+
+## Chỉnh một tác vụ
+
+Mỗi thẻ tác vụ có:
+
+- **Công tắc** bật tắt tác vụ.
+- **Khoảng cách tối thiểu** (giây): thời gian tối thiểu giữa hai lần chạy, tối đa 7 ngày. Để `0` là không giới hạn. Dưới ô có giá trị khuyên dùng.
+- Bốn ô trạng thái: **Lần chạy gần nhất**, **Thành công gần nhất**, **Lỗi gần nhất**, **Worker / cron gọi gần nhất**.
+- **Chạy ngay**: chạy bỏ qua công tắc và khoảng cách tối thiểu, nhưng vẫn không chạy chồng khi lần trước chưa xong. Cần cả quyền của mục mà tác vụ thay đổi.
+- **Xem lịch sử**: lọc bảng lịch sử theo tác vụ này.
+
+Đổi xong bấm lưu ở thanh lưu cuối trang.
+
+Mỗi tác vụ có thời gian chạy tối đa (ghi dưới ô crontab của tác vụ). Quá thời gian thì lần chạy ghi lỗi **Quá thời gian chạy**.
+
+## Khoá cron và URL cron
+
+Chỉ cần nếu bạn dùng dịch vụ cron. Chỉ Super Admin xem hoặc tạo khoá.
+
+1. Ở khung **Tự động hoá**, bấm **Tạo khoá** (hoặc bật tự động hoá rồi lưu, hệ thống tự tạo).
+2. Bấm biểu tượng sao chép ở ô **Dòng crontab mẫu (gọi mỗi phút)**. Dòng có dạng:
+
+```bash
+* * * * * curl -fsS -H "x-cron-key: <khoá>" "https://tenmien-cua-ban.com/ingest/v2/private/cron" >/dev/null
+```
+
+3. Trên máy chủ, chạy `crontab -e`, dán dòng đó vào cuối, lưu.
+
+Muốn dùng [cron-job.org](https://cron-job.org) thay crontab:
+
+1. Đăng ký và đăng nhập [console.cron-job.org](https://console.cron-job.org).
+2. Bấm **Create cronjob**. **URL**: `https://tenmien-cua-ban.com/ingest/v2/private/cron`. **Execution schedule**: every 1 minute.
+3. Mở tab **Advanced**, mục **Headers**, thêm header `x-cron-key` với giá trị là khoá cron. Bấm **Create**.
+
+<Shot name="mmostore-cronjob-org-header" caption="cron-job.org › Create cronjob › Advanced: thêm header x-cron-key" />
+
+URL cron trả lời trong tối đa 25 giây: `200` khi chạy xong, bỏ qua hoặc vẫn đang chạy nền; `500` khi tác vụ lỗi; `403` khi sai khoá. URL cron chỉ chạy ở web mẹ và không bị tường lửa IP chặn.
+
+Muốn đặt lịch riêng cho một tác vụ, dùng ô **Lệnh gọi riêng của tác vụ** hoặc **Crontab theo khuyên dùng** trên thẻ của tác vụ đó (URL có thêm `/<mã tác vụ>`).
+
+<Callout type="warn" title="Khoá chỉ gửi qua header">
+  Khoá cron chỉ được nhận qua header `x-cron-key` (hoặc `Authorization: Bearer`), không nhận dạng `?key=` trên URL vì URL nằm trong log
+  của máy chủ, Cloudflare và dịch vụ cron. Nghi lộ khoá thì bấm **Tạo khoá mới**; khoá cũ hết hiệu lực ngay, nhớ cập nhật lại crontab
+  hoặc cron-job.org.
+</Callout>
+
+Nếu trang báo **Không giải mã được khoá cron đã lưu**, khoá ký phiên trong `.env` đã bị đổi. Bấm **Tạo khoá mới** rồi cập nhật cron.
+
+## Lịch sử chạy
+
+Bảng **Lịch sử chạy** cuối trang ghi từng lần chạy: tác vụ, nguồn kích hoạt, trạng thái (Thành công, Lỗi, Bỏ qua, Đang chạy), thời lượng, kết quả hoặc lỗi. Lọc theo tác vụ, nguồn, trạng thái; bấm một dòng để xem chi tiết.
+
+Lý do **Bỏ qua** thường gặp:
+
+| Lý do                                              | Nghĩa                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------- |
+| Tự động hoá đang tắt                               | Công tắc **Tự động hoá** đầu trang đang tắt.                  |
+| Tác vụ đang tắt                                    | Công tắc của tác vụ đang tắt.                                 |
+| Chưa đủ khoảng cách tối thiểu từ lần chạy trước    | Bình thường khi worker hỏi mỗi 10 giây.                       |
+| Lần trước chưa xong                                | Tác vụ còn đang chạy, lần này bỏ qua để không chạy chồng.     |
+
+Lần chạy ghi **Bị gián đoạn** khi máy chủ khởi động lại giữa lúc tác vụ đang chạy. Hệ thống tự giữ 200 lần gần nhất mỗi tác vụ. Xoá lịch sử cũ hơn ở [Dọn dẹp dữ liệu](/defeat-mmostore/maintenance).
+
+<Cards>
+  <Card title="Tiến trình nền và hàng đợi" href="/defeat-mmostore/worker-queue" />
+  <Card title="Tiến trình nền không chạy" href="/defeat-mmostore/worker-not-running" />
+</Cards>

@@ -1,0 +1,115 @@
+---
+title: Quy trình cài đặt
+description: Điền .env, build, lấy token cài đặt và làm 7 bước ở trang /installation.
+popular: true
+---
+
+Cài MMO Store gồm ba phần: điền tệp `.env`, build và chạy ứng dụng, rồi làm theo trình cài đặt trên trình duyệt. Bạn không cần chạy migration hay nạp dữ liệu bằng tay, trình cài đặt làm hết.
+
+Trước khi bắt đầu, chuẩn bị đủ [Yêu cầu hệ thống](/defeat-mmostore/system-requirements), nhất là database PostgreSQL 18 trống với locale UTF-8.
+
+## 1. Điền tệp .env
+
+Chép `.env.example` thành `.env` trong thư mục ứng dụng, rồi điền:
+
+| Biến                                               | Bắt buộc | Ý nghĩa                                                                                                                                       |
+| -------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL`  | Có       | Địa chỉ database, dạng `postgres://user:mat-khau@127.0.0.1:5432/defeat_mmostore`.                                                             |
+| `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY`    | Có       | Khoá ký phiên đăng nhập, ít nhất 32 ký tự. Tạo bằng `openssl rand -base64 48`.                                                                |
+| `DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL`   | Có       | Địa chỉ website chính (web mẹ), ví dụ `https://tenmien-cua-ban.com`. Tên miền web mẹ lấy từ đây.                                              |
+| `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` | Nên đặt  | Đường vào trang quản trị, mặc định `/administrator`. Nên đổi thành đường khó đoán.                                                            |
+| `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL`    | Không    | Địa chỉ Valkey/Redis, ví dụ `redis://:mat-khau@127.0.0.1:6379/0`. Bỏ trống thì không dùng.                                                    |
+| `DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME`        | Không    | Tên miền riêng cho trang tài liệu API, phải là tên miền con của web mẹ, ví dụ `developer.tenmien-cua-ban.com`.                                |
+| `DEFEAT_MULTI_SITE_ENABLED`                        | Không    | `1` để bật website con (nhận diện website theo tên miền). Mặc định `0`. Xem [Tổng quan website con](/defeat-mmostore/sub-sites-overview).     |
+| `DEFEAT_PARENT_DOMAIN_ALIASES`                     | Không    | Tên miền phụ của web mẹ, phân cách bằng dấu phẩy.                                                                                             |
+
+Mật khẩu database hoặc Valkey có ký tự đặc biệt (`@`, `:`, `/`, `#`…) thì phải mã hoá URL (ví dụ `@` thành `%40`).
+
+<Callout type="warn" title="Đường quản trị được nung lúc build">
+  `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` được ghi vào bản build. Đổi giá trị này thì phải chạy lại `npm run build`. Đường phải
+  bắt đầu bằng `/` và chỉ gồm chữ, số, `-`, `_`, `/`.
+</Callout>
+
+<Callout type="warn" title="Đổi khoá ký phiên">
+  Đổi `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` sau khi đã chạy thì mọi phiên đăng nhập hết hạn, và các bí mật đã lưu trong database
+  (khoá API cổng thanh toán, mật khẩu SMTP, khoá cron…) không giải mã được nữa. Giữ khoá này cố định và cất bản sao an toàn.
+</Callout>
+
+Trang cài đặt chỉ kiểm tra `.env`, không ghi vào tệp này. Sửa `.env` xong phải khởi động lại ứng dụng.
+
+## 2. Build và chạy
+
+Trong thư mục ứng dụng:
+
+```bash
+npm ci
+npm run build
+npx next start -H localhost -p 3000
+```
+
+- Cài bằng `npm ci` đầy đủ, **không** dùng `--omit=dev`: lệnh migration (`drizzle-kit`) và tiến trình nền (`tsx`) nằm trong nhóm thư viện dev.
+- Chạy với `-H localhost` để ứng dụng chỉ nghe trên máy chủ, rồi cho nginx/Apache proxy về `http://localhost:3000`. Lý do ở [nginx và aaPanel](/defeat-mmostore/nginx-aapanel).
+- Khi chạy thật, dùng PM2 hoặc systemd để giữ tiến trình. Mẫu lệnh PM2 ở [Tiến trình nền và hàng đợi](/defeat-mmostore/worker-queue).
+
+<Callout type="error" title="Không dùng npm run dev cho khách thật">
+  Luôn chạy bản build (`npm run build` rồi `next start`). Trình cài đặt cảnh báo nếu đang chạy `next dev`.
+</Callout>
+
+Khi chưa cài, console in khung như sau:
+
+```
+  DEFEAT MMO STORE CHƯA ĐƯỢC CÀI ĐẶT
+
+  Mở trang cài đặt: https://tenmien-cua-ban.com/installation
+  Token cài đặt:    XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX
+```
+
+Nếu `.env` sai, console in khung **CẤU HÌNH .env CHƯA ĐÚNG** kèm từng lỗi. Sửa rồi khởi động lại.
+
+## 3. Lấy token cài đặt
+
+Token in ở log lúc khởi động. Nếu chạy bằng PM2 hoặc systemd mà không xem được log (hoặc log đã trôi), chạy trong thư mục ứng dụng:
+
+```bash
+npm run installation:token
+```
+
+- Lệnh in token mới. Token cũ và phiên cài đặt đang mở mất hiệu lực ngay.
+- Token dùng được 24 giờ. Khởi động lại trong 24 giờ đó vẫn giữ token cũ.
+- Nhập sai 10 lần trong 15 phút thì phải chờ 15 phút mới thử lại được.
+- Nhập đúng token, trình duyệt được giữ phiên cài đặt 2 giờ, đóng tab vẫn vào lại được.
+
+## 4. Làm 7 bước ở /installation
+
+Mở `https://tenmien-cua-ban.com/installation` và nhập token. Khi chưa cài, mọi trang khác tự chuyển về đây và API trả lỗi 503.
+
+1. **Bắt đầu**: dán token in ở console để xác nhận bạn là người quản trị máy chủ.
+2. **Môi trường**: kiểm Node.js, bản build, biến `.env`, địa chỉ web mẹ, kết nối PostgreSQL, phiên bản, mã hoá và locale, quyền `CREATEROLE`, Valkey, thư mục `storage/`. Mục báo lỗi phải sửa xong mới bấm **Tiếp tục** được; sửa xong bấm **Kiểm tra lại**.
+3. **Cơ sở dữ liệu**: bấm **Chạy migration** để tạo bảng từ thư mục `drizzle/`, áp cách ly website con (RLS) và đồng bộ tên miền web mẹ. Mọi migration chạy chung một transaction, lỗi giữa chừng thì không ghi gì, chạy lại bao nhiêu lần cũng an toàn.
+4. **Dữ liệu khởi tạo**: nạp vai trò và quyền, nhóm thành viên mặc định, cấu hình mặc định, kho tệp "Máy chủ này", ngôn ngữ vi và en, menu và mẫu email. Ô **Nạp thêm dữ liệu mẫu** thêm sản phẩm, danh mục, bài viết và banner để xem thử. Cài cho cửa hàng thật thì bỏ chọn.
+5. **Website**: tên website (tối đa 60 ký tự), hotline, email hỗ trợ, màu chủ đạo. Sửa lại được sau trong quản trị.
+6. **Super Admin**: họ tên, tên đăng nhập (3–32 ký tự, bắt đầu bằng chữ, chỉ chữ thường, số, dấu chấm, gạch dưới), email, mật khẩu ít nhất 10 ký tự. Tài khoản này toàn quyền trên web mẹ và mọi website con, nên dùng email thật.
+7. **Hoàn tất**: bấm **Hoàn tất cài đặt**.
+
+Nếu user database không có quyền tạo bảng hoặc `CREATEROLE`, bước Cơ sở dữ liệu hiện câu lệnh SQL để người quản trị database chạy. Chạy xong, bấm **Thử lại**.
+
+## 5. Sau khi hoàn tất
+
+- Trang `/installation` trả 404 vĩnh viễn, token cài đặt bị xoá. Muốn cài lại phải dùng database mới.
+- Ứng dụng ghi tệp đánh dấu `storage/.installed`. Nhờ tệp này, khi database tạm mất kết nối, ứng dụng báo lỗi database bình thường chứ không quay về trang cài đặt.
+- Đăng nhập tại `/authentication/sign-in`, rồi mở đường quản trị.
+- Chạy tiến trình nền `npm run worker`. Xem [Tiến trình nền và hàng đợi](/defeat-mmostore/worker-queue).
+
+<Callout type="error" title="Không chạy script seed trên máy thật">
+  Các lệnh `npm run db:seed:store` và script trong `scripts/` dùng để tạo dữ liệu thử cho máy phát triển. Trên production chúng tự dừng,
+  nhưng đừng thử.
+</Callout>
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="nginx và aaPanel" href="/defeat-mmostore/nginx-aapanel" />
+  <Card title="Cấu hình Cloudflare" href="/defeat-mmostore/cloudflare-setup" />
+  <Card title="Tiến trình nền và hàng đợi" href="/defeat-mmostore/worker-queue" />
+  <Card title="Bắt đầu với MMO Store" href="/defeat-mmostore/getting-started" />
+</Cards>

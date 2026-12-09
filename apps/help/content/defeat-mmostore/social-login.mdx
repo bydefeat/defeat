@@ -1,0 +1,208 @@
+---
+title: Đăng nhập mạng xã hội
+description: Cho khách đăng nhập, đăng ký bằng Google, Discord, GitHub, GitLab, Facebook, Microsoft, Zalo và Telegram.
+---
+
+Khách có thể đăng nhập và đăng ký bằng tài khoản Google, Discord, GitHub, GitLab, Facebook, Microsoft, Zalo hoặc Telegram. Mỗi phương thức cần một ứng dụng tạo ở trang nhà phát triển của nhà cung cấp, cho bạn một mã ứng dụng (Client ID) và một khoá bí mật.
+
+Cấu hình nằm ở **Hệ thống › Xác thực** (`/administrator/settings/authentication`), hai tab:
+
+- **Chính sách nhà cung cấp**: chỉ có ở web mẹ. Quyết định nhà cung cấp nào được dùng, ở web mẹ hay website con.
+- **Đăng nhập mạng xã hội**: nhập Client ID, khoá bí mật và bật từng nhà cung cấp.
+
+## Bước 1: cho phép nhà cung cấp (web mẹ)
+
+Mặc định mọi nhà cung cấp đều **chưa được phép**. Tab **Đăng nhập mạng xã hội** sẽ báo "Chưa có nhà cung cấp nào được phép" cho tới khi bạn bật ở đây.
+
+<Shot name="mmostore-auth-policy" caption="Cấu hình xác thực › Chính sách nhà cung cấp" />
+
+1. Mở tab **Chính sách nhà cung cấp**.
+2. Ở thẻ của nhà cung cấp muốn dùng, bật:
+   - **Cho phép dùng trên hệ thống**
+   - **Web mẹ được dùng**: để web chính dùng được.
+   - **Website con được dùng**: nếu muốn các website con cũng dùng được (mỗi website con tự nhập khoá của mình).
+3. Tuỳ chọn: tích thêm scope ở khung **Scope website được chọn thêm**. Scope ở khung **Scope luôn xin khi đăng nhập** luôn được xin, không bỏ được. Scope có chấm cam là quyền nhạy cảm.
+4. Bấm **Lưu** trên thẻ đó.
+
+Tắt một nhà cung cấp ở đây là nút đăng nhập biến mất trên mọi website ngay, cấu hình đã lưu vẫn giữ.
+
+<Callout type="info" title="Chỉ xin scope cơ bản">
+  Website chỉ cần scope mặc định để đăng nhập. Scope thêm (YouTube, Page Facebook, repo GitHub…) thường bắt nhà cung cấp xét duyệt ứng dụng.
+  Không có nhu cầu thì đừng tích.
+</Callout>
+
+## Bước 2: nhập khoá và bật
+
+<Shot name="mmostore-auth-social" caption="Cấu hình xác thực › Đăng nhập mạng xã hội" />
+
+1. Mở tab **Đăng nhập mạng xã hội**.
+2. Ở dòng nhà cung cấp, bấm **Thiết lập** (đã có cấu hình thì là **Cấu hình**).
+3. Sao chép ô **Redirect URI** (Telegram là **Địa chỉ nhận đăng nhập**) bằng nút sao chép. Mỗi nhà cung cấp có địa chỉ riêng, dạng:
+
+   ```
+   https://tenshop.vn/ingest/v1/public/auth/callback/google
+   https://tenshop.vn/ingest/v1/public/auth/sign-in/telegram
+   ```
+
+4. Tạo ứng dụng ở trang nhà cung cấp (hướng dẫn bên dưới), dán Redirect URI vào đúng ô.
+5. Quay lại hộp thoại, dán mã ứng dụng và khoá bí mật.
+6. Bật **Cho phép đăng nhập bằng …**, bấm **Lưu**.
+7. Bấm lại **Cấu hình** › **Kiểm tra cấu hình**. Website gửi thử Client ID và khoá bí mật lên nhà cung cấp. Thành công thì báo "Cấu hình hợp lệ", cột **Kiểm tra gần nhất** ghi thời điểm.
+8. Mở trang đăng nhập ở cửa sổ ẩn danh, bấm nút **Tiếp tục với …** để thử thật.
+
+| Nhà cung cấp                            | Nơi tạo ứng dụng                                                                   | Ô mã / ô khoá trong hộp thoại                | Scope mặc định                                   |
+| --------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------ |
+| <Tech icon="google">Google</Tech>       | [console.cloud.google.com/apis/credentials](https://console.cloud.google.com/apis/credentials) | Client ID / Client Secret                    | openid, email, profile                           |
+| <Tech icon="discord">Discord</Tech>     | [discord.com/developers/applications](https://discord.com/developers/applications) | Client ID / Client Secret                    | identify, email                                  |
+| <Tech icon="github">GitHub</Tech>       | [github.com/settings/developers](https://github.com/settings/developers)           | Client ID / Client Secret                    | read:user, user:email                            |
+| <Tech icon="gitlab">GitLab</Tech>       | [gitlab.com/-/user_settings/applications](https://gitlab.com/-/user_settings/applications) | Application ID / Secret                      | read_user                                        |
+| <Tech icon="facebook">Facebook</Tech>   | [developers.facebook.com/apps](https://developers.facebook.com/apps)               | App ID / App Secret                          | email, public_profile                            |
+| <Tech icon="microsoft">Microsoft</Tech> | [entra.microsoft.com](https://entra.microsoft.com)                                 | Application (client) ID / Client Secret, Directory (tenant) ID | openid, profile, email, User.Read, offline_access |
+| <Tech icon="zalo">Zalo</Tech>           | [developers.zalo.me/apps](https://developers.zalo.me/apps)                         | App ID / Khóa bí mật ứng dụng                | Không dùng scope                                 |
+| <Tech icon="telegram">Telegram</Tech>   | [t.me/BotFather](https://t.me/BotFather)                                           | Tên bot (không có @) / Bot token             | Không dùng scope                                 |
+
+<Callout type="info" title="Đổi tên miền thì cập nhật Redirect URI">
+  Redirect URI theo tên miền website. Đổi tên miền thì sao chép lại Redirect URI mới và cập nhật ở trang nhà cung cấp (Telegram thì chạy lại
+  `/setdomain`), nếu không khách sẽ bị báo lỗi redirect.
+</Callout>
+
+## <Tech icon="google">Google</Tech>
+
+Mở [console.cloud.google.com](https://console.cloud.google.com) bằng tài khoản Google của bạn.
+
+1. Ở thanh trên cùng, bấm ô chọn project › **New project**, đặt tên rồi **Create**. Đã có project thì chọn project đó.
+2. Mở [Google Auth Platform › Branding](https://console.cloud.google.com/auth/branding) (tên cũ: **OAuth consent screen**). Lần đầu có nút **Get started**:
+   - **App name**: tên website. **User support email**: email của bạn.
+   - **Audience**: chọn **External**.
+   - **Contact information**: email nhận thông báo từ Google. Đồng ý điều khoản rồi **Create**.
+3. Ở **Branding**, thêm tên miền website vào **Authorized domains** (ví dụ `tenshop.vn`), điền link trang chủ, chính sách, điều khoản.
+4. Mở [Clients](https://console.cloud.google.com/auth/clients) › **Create client** (hoặc [Credentials](https://console.cloud.google.com/apis/credentials) › **Create credentials › OAuth client ID**).
+5. **Application type**: **Web application**.
+6. **Authorized JavaScript origins**: thêm `https://tenshop.vn`.
+7. **Authorized redirect URIs**: bấm **Add URI**, dán Redirect URI của Google.
+8. Bấm **Create**, sao chép **Client ID** và **Client secret**.
+9. Vào [Audience](https://console.cloud.google.com/auth/audience), bấm **Publish app** để chuyển từ **Testing** sang **In production**. Ở Testing, chỉ email trong **Test users** đăng nhập được.
+
+<Shot name="mmostore-oauth-google" caption="Google Cloud Console: tạo OAuth client loại Web application" />
+
+Scope `openid`, `email`, `profile` là quyền cơ bản, không cần Google xét duyệt. Scope khác (ngày sinh, số điện thoại, YouTube…) bắt xác minh màn hình đồng ý OAuth trước khi dùng công khai.
+
+Tài liệu gốc: [Using OAuth 2.0 for Web Server Applications](https://developers.google.com/identity/protocols/oauth2/web-server).
+
+## <Tech icon="discord">Discord</Tech>
+
+1. Mở [discord.com/developers/applications](https://discord.com/developers/applications), bấm **New Application**, đặt tên website, đồng ý điều khoản rồi **Create**.
+2. Mở mục **OAuth2** ở menu trái.
+3. Ở **Redirects**, bấm **Add Redirect**, dán Redirect URI của Discord, bấm **Save Changes**.
+4. Sao chép **Client ID**.
+5. Ở **Client Secret**, bấm **Reset Secret**, xác nhận, sao chép secret ngay. Discord chỉ hiện secret một lần.
+
+<Shot name="mmostore-oauth-discord" caption="Discord Developer Portal › OAuth2 › Redirects" />
+
+Không cần tạo bot. Scope `guilds.join` chỉ dùng được khi ứng dụng có bot trong server đích, `role_connections.write` cần cấu hình Linked Roles.
+
+Tài liệu gốc: [Discord OAuth2](https://discord.com/developers/docs/topics/oauth2).
+
+## <Tech icon="github">GitHub</Tech>
+
+1. Mở [github.com/settings/developers](https://github.com/settings/developers), tab **OAuth Apps**, bấm **New OAuth App**.
+2. Điền:
+   - **Application name**: tên website, khách sẽ thấy khi đồng ý.
+   - **Homepage URL**: `https://tenshop.vn`.
+   - **Authorization callback URL**: dán Redirect URI của GitHub.
+   - Không tích **Enable Device Flow**.
+3. Bấm **Register application**, sao chép **Client ID**.
+4. Bấm **Generate a new client secret**, sao chép ngay. GitHub chỉ hiện secret một lần.
+
+<Shot name="mmostore-oauth-github" caption="GitHub: Register a new OAuth application" />
+
+Tài liệu gốc: [Creating an OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app).
+
+## <Tech icon="gitlab">GitLab</Tech>
+
+1. Mở [gitlab.com/-/user_settings/applications](https://gitlab.com/-/user_settings/applications), bấm **Add new application**.
+2. Điền **Name**, dán Redirect URI vào **Redirect URI**, giữ tích **Confidential**, **Scopes** chỉ tích **read_user**.
+3. Bấm **Save application**.
+4. Sao chép **Application ID** (dán vào ô Application ID) và **Secret** (dán vào ô Secret). Secret chỉ hiện đầy đủ ngay sau khi tạo.
+
+<Shot name="mmostore-oauth-gitlab" caption="GitLab: tạo Application với scope read_user" />
+
+Website kết nối với gitlab.com. Ứng dụng trên máy chủ GitLab tự dựng không dùng được.
+
+## <Tech icon="facebook">Facebook</Tech>
+
+1. Mở [developers.facebook.com/apps](https://developers.facebook.com/apps), bấm **Create App**. Lần đầu dùng, Meta yêu cầu đăng ký tài khoản nhà phát triển.
+2. Đặt tên ứng dụng, nhập email liên hệ.
+3. Ở bước chọn trường hợp sử dụng, chọn **Authenticate and request data from users with Facebook Login**, rồi tạo ứng dụng.
+4. Vào **Use cases › Authentication and account creation › Customize**:
+   - Ở **Permissions**, bấm **Add** cho quyền **email** (**public_profile** có sẵn).
+   - Mở **Settings** của Facebook Login, dán Redirect URI vào **Valid OAuth Redirect URIs**, bấm **Save changes**.
+5. Vào **App settings › Basic**: sao chép **App ID**, bấm **Show** ở **App secret** để sao chép. Điền **Privacy Policy URL**, **Terms of Service URL**, **App icon**, **Category**.
+6. Chuyển **App Mode** từ **Development** sang **Live**. Ở Development, chỉ tài khoản có vai trò trong ứng dụng đăng nhập được.
+
+<Shot name="mmostore-oauth-facebook" caption="Meta for Developers › Facebook Login › Valid OAuth Redirect URIs" />
+
+Mọi quyền ngoài `email` và `public_profile` cần Meta duyệt (App Review) và ứng dụng phải ở chế độ Live.
+
+## <Tech icon="microsoft">Microsoft</Tech>
+
+1. Mở [entra.microsoft.com](https://entra.microsoft.com) › **App registrations** ([mở thẳng](https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)), bấm **New registration**.
+2. Điền:
+   - **Name**: tên website.
+   - **Supported account types**: chọn **Accounts in any organizational directory and personal Microsoft accounts**.
+   - **Redirect URI**: nền tảng **Web**, dán Redirect URI của Microsoft.
+3. Bấm **Register**. Ở **Overview**, sao chép **Application (client) ID**.
+4. Mở **Certificates & secrets › Client secrets › New client secret**, chọn thời hạn, bấm **Add**. Sao chép cột **Value** ngay (không phải **Secret ID**).
+5. Mở **API permissions**, kiểm tra đã có **Microsoft Graph › User.Read**.
+
+<Shot name="mmostore-oauth-microsoft" caption="Microsoft Entra › App registrations › New registration" />
+
+Ô **Directory (tenant) ID** để trống thì dùng `common` (mọi tài khoản cá nhân và tổ chức). Chỉ nhập tenant ID khi muốn giới hạn trong một tổ chức. Scope thêm (Mail.Read, Files.Read…) phải được khai trong **API permissions**.
+
+<Callout type="warn" title="Client secret của Microsoft có hạn">
+  Secret hết hạn thì khách không đăng nhập bằng Microsoft được nữa. Ghi lại ngày hết hạn, tạo secret mới trước hạn và nhập lại.
+</Callout>
+
+## <Tech icon="zalo">Zalo</Tech>
+
+1. Mở [developers.zalo.me/apps](https://developers.zalo.me/apps), đăng nhập bằng tài khoản Zalo, bấm tạo ứng dụng mới, điền tên, danh mục, mô tả.
+2. Trong trang ứng dụng, sao chép **ID ứng dụng** (dán vào ô **App ID**) và **Khóa bí mật của ứng dụng** (dán vào ô **Khóa bí mật ứng dụng**).
+3. Mở mục **Đăng nhập** (Social API / Login) của ứng dụng, phần nền tảng **Web**: nhập **Home URL** là `https://tenshop.vn`, dán Redirect URI vào **Callback URL**, lưu.
+4. Nếu Zalo yêu cầu xác thực tên miền, làm theo hướng dẫn trong trang ứng dụng.
+5. Chuyển trạng thái ứng dụng sang **Kích hoạt** (Active).
+
+<Shot name="mmostore-oauth-zalo" caption="Zalo for Developers: ID ứng dụng, khoá bí mật và Callback URL" />
+
+Zalo không dùng scope và không trả email. Tài khoản tạo bằng Zalo dùng email giữ chỗ, không nhận được thư (xác minh email, đơn hàng). Nếu đang bật **Xác minh email khi đăng ký**, khách mới đăng ký bằng Zalo hoặc Telegram sẽ bị từ chối vì không có email đã xác minh.
+
+Tài liệu gốc: [developers.zalo.me/docs](https://developers.zalo.me/docs).
+
+## <Tech icon="telegram">Telegram</Tech>
+
+Telegram dùng **Telegram Login Widget**, cần một bot. Có thể dùng chung bot xác thực số điện thoại ở [Cài đặt chung › Kết nối](/defeat-mmostore/general-settings).
+
+1. Mở [@BotFather](https://t.me/BotFather), gửi `/newbot`, đặt tên và username (phải kết thúc bằng `bot`). Sao chép **token** dạng `123456789:AA...`.
+2. Gửi `/setdomain` cho BotFather, chọn bot, gửi tên miền website, ví dụ `tenshop.vn`. Hộp thoại trong trang quản trị ghi sẵn **Tên miền cần nhập trong BotFather**.
+3. Trong hộp thoại Telegram: **Tên bot (không có @)** nhập username của bot, **Bot token** dán token.
+4. Bật, **Lưu**, rồi bấm **Kiểm tra cấu hình**. Website hỏi Telegram xem token có đúng là của bot đã nhập không.
+
+<Shot name="mmostore-telegram-setdomain" caption="Telegram › BotFather › /setdomain" />
+
+Chưa chạy `/setdomain` hoặc nhập sai tên miền thì cửa sổ đăng nhập Telegram báo **Bot domain invalid**. Telegram không trả email, tài khoản tạo bằng Telegram dùng email giữ chỗ giống Zalo. Bật **Xác minh email khi đăng ký** thì khách mới không đăng ký được bằng Telegram.
+
+Tài liệu gốc: [Telegram Login Widget](https://core.telegram.org/widgets/login).
+
+## Nhân viên đăng nhập bằng mạng xã hội
+
+Khối **Nhân viên** ở đầu tab có công tắc **Cho nhân viên đăng nhập bằng mạng xã hội** (mặc định bật). Tắt thì tài khoản có quyền vào khu quản trị phải đăng nhập bằng mật khẩu hoặc passkey, đăng nhập qua mạng xã hội bị từ chối và ghi vào nhật ký đăng nhập. Nên tắt để khu quản trị an toàn hơn.
+
+## Thứ tự nút và quy tắc
+
+- Kéo biểu tượng kéo thả ở đầu dòng để sắp xếp. Chỉ nhà cung cấp đã cấu hình mới kéo được, cần ít nhất hai. Khung **Xem trước trang đăng nhập** cho thấy thứ tự nút.
+- Đăng ký mới qua mạng xã hội vẫn theo tab **Đăng ký & đăng nhập**: tắt đăng ký, giới hạn tài khoản mỗi IP, bắt số điện thoại, xác minh email. Ví dụ bật **Bắt nhập số điện thoại** thì khách phải đăng ký bằng biểu mẫu.
+- Email trùng tài khoản có sẵn chỉ tự liên kết khi nhà cung cấp xác nhận email và email tài khoản đã xác minh. Nếu không, khách được báo hãy đăng nhập bằng mật khẩu rồi liên kết ở trang Bảo mật.
+- Tài khoản bật xác thực 2 bước vẫn phải nhập mã. Ảnh đại diện từ mạng xã hội không được lưu.
+- Tắt hoặc xoá cấu hình Zalo, Telegram khi đã có khách đăng ký bằng chúng: trang quản trị cảnh báo số tài khoản chỉ có email giữ chỗ. Khách đó chưa đặt mật khẩu hay liên kết cách khác sẽ không đăng nhập được.
+- **Xoá cấu hình** chỉ xoá khoá trong website, liên kết đã có của khách vẫn giữ.
+
+Giao diện trang nhà cung cấp có thể thay đổi theo thời gian. Không thấy đúng tên nút thì tìm mục tạo ứng dụng OAuth và mục redirect URI / callback URL.

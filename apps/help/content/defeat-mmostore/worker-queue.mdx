@@ -1,0 +1,101 @@
+---
+title: Tiến trình nền và hàng đợi
+description: Chạy npm run worker cạnh website để gửi email, mua hàng nhà cung cấp, đồng bộ ngân hàng và các tác vụ định kỳ.
+---
+
+MMO Store gồm hai tiến trình chạy song song: **website** (`next start`) phục vụ khách, và **tiến trình nền** (`npm run worker`) làm các việc không chờ khách: gửi email, mua hàng nhà cung cấp, hỏi trạng thái đơn, đồng bộ giao dịch ngân hàng, check live kho, gửi webhook. Thiếu tiến trình nền thì những việc này không chạy hoặc chạy trễ.
+
+## Tiến trình nền làm gì
+
+Mỗi 10 giây, worker hỏi từng tác vụ trong **Hệ thống › Tác vụ tự động**. Tác vụ nào đang bật và đã đủ **Khoảng cách tối thiểu** từ lần trước thì chạy. Danh sách tác vụ và khoảng cách khuyên dùng ở [Tác vụ tự động](/defeat-mmostore/automation).
+
+Khi có Valkey, ngoài các tác vụ định kỳ, worker còn nhận việc tức thời:
+
+| Hàng đợi                  | Việc                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------ |
+| `store-provider-purchase` | Mua hàng ở nhà cung cấp cho dòng đơn ngay sau khi khách thanh toán.                         |
+| `mail-queue`              | Gửi thư ngay khi có thư mới xếp hàng, ngoài lượt quét định kỳ 30 giây.                      |
+| `store-combo-refresh`     | Làm mới giá, tồn kho combo sau khi đặt mua, nhập kho hay đồng bộ nhà cung cấp.              |
+
+## Có Valkey và không có Valkey
+
+| Cấu hình                                             | Cách worker chạy                                                                                                                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Có `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL`   | Dùng hàng đợi BullMQ trên Valkey/Redis. Chạy nhiều worker vẫn an toàn, mỗi nhịp chỉ chạy một lần. Log khởi động: `[worker] BullMQ đang chạy N hàng đợi: …`.                                           |
+| Không có Valkey                                      | Dùng bộ hẹn giờ trong tiến trình. Chỉ nên chạy **một** worker. Việc mua hàng nhà cung cấp chạy luôn trong request của khách. Log khởi động: `[worker] Không có Valkey: chạy bằng bộ hẹn giờ trong tiến trình`. |
+
+Trong cả hai trường hợp, một tác vụ không bao giờ chạy chồng: lần trước chưa xong thì lần sau được bỏ qua, kể cả khi chạy nhiều worker hoặc có thêm cron.
+
+<Callout type="warn" title="Có Valkey thì worker bắt buộc phải chạy">
+  Khi có Valkey, việc mua hàng nhà cung cấp được đẩy vào hàng đợi và chỉ worker xử lý. Worker không chạy thì đơn lấy hàng từ nhà cung cấp
+  nằm ở trạng thái đang xử lý.
+</Callout>
+
+## Chạy worker
+
+Worker đọc `.env` trong thư mục ứng dụng, dùng chung database với website. Thử chạy tay trước:
+
+```bash
+cd /duong-dan/toi/ung-dung
+npm run worker
+```
+
+Thấy dòng log `[worker] …` như bảng trên là chạy được. Bấm `Ctrl + C` để dừng, rồi chuyển sang PM2 hoặc systemd để chạy lâu dài.
+
+### PM2
+
+```bash
+pm2 start npm --name defeat-app -- start -- -H localhost -p 3000
+pm2 start npm --name defeat-worker -- run worker
+pm2 save
+pm2 startup
+```
+
+- `pm2 startup` in ra một lệnh, chạy lệnh đó để PM2 tự bật lại sau khi máy chủ khởi động lại.
+- Thêm hoặc bớt tiến trình PM2 thì chạy lại `pm2 save`.
+- Xem log: `pm2 logs defeat-worker`.
+
+### systemd
+
+Tạo tệp `/etc/systemd/system/defeat-worker.service`:
+
+```ini
+[Unit]
+Description=DEFEAT MMO Store worker
+After=network.target postgresql.service
+
+[Service]
+WorkingDirectory=/duong-dan/toi/ung-dung
+ExecStart=/usr/bin/npm run worker
+Restart=always
+User=www
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Sửa `WorkingDirectory`, đường dẫn `npm` (xem bằng `which npm`) và `User` cho đúng máy của bạn, rồi chạy `systemctl daemon-reload && systemctl enable --now defeat-worker`.
+
+<Callout type="warn" title="Cài thư viện đầy đủ">
+  Worker chạy bằng `tsx`, nằm trong nhóm thư viện dev. Cài bằng `npm ci` đầy đủ, không dùng `npm ci --omit=dev`, nếu không worker báo
+  thiếu lệnh `tsx`.
+</Callout>
+
+## Máy chủ không chạy được worker
+
+Nếu không giữ được tiến trình thứ hai, cho dịch vụ cron (crontab hoặc [cron-job.org](https://cron-job.org)) gọi URL cron mỗi phút. URL cron chạy cùng các tác vụ như worker. Dòng crontab mẫu và khoá cron lấy ở **Hệ thống › Tác vụ tự động**. Cách làm ở [Tác vụ tự động](/defeat-mmostore/automation).
+
+Cron chỉ thay được phần tác vụ định kỳ: email mới vẫn chờ tới lượt cron kế tiếp, việc mua hàng nhà cung cấp chạy trong request khi không có Valkey.
+
+## Kiểm tra worker đang chạy
+
+- **Hệ thống › Tác vụ tự động**: ô **Worker / cron gọi gần nhất** của từng tác vụ phải là vài giây hoặc vài phút trước. Lần chạy ghi nguồn **Tiến trình nền**.
+- **Email & thông báo › Hàng đợi email**: không có thông báo **Tiến trình gửi email chưa chạy trong 2 phút gần đây**.
+- **Tổng quan**: không có cảnh báo **Email đang chờ gửi nhưng tiến trình nền chưa chạy**.
+
+Nếu có dấu hiệu lỗi, xem [Tiến trình nền không chạy](/defeat-mmostore/worker-not-running).
+
+<Cards>
+  <Card title="Tác vụ tự động" href="/defeat-mmostore/automation" />
+  <Card title="Tiến trình nền không chạy" href="/defeat-mmostore/worker-not-running" />
+</Cards>

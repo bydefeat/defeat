@@ -1,0 +1,103 @@
+---
+title: Quản lý đơn hàng
+description: Xem đơn theo từng dòng, giao tay, lấy từ kho, mua lại từ nhà cung cấp, thay tài khoản lỗi, huỷ và hoàn tiền vào ví.
+---
+
+Trang đơn hàng hiện mỗi **dòng** là một gói trong đơn. Một đơn mua ba gói khác nhau có ba dòng, mỗi dòng xử lý riêng. Mã đơn bắt đầu bằng chữ `M`.
+
+Vào **Kinh doanh › Quản lý đơn hàng** (`/administrator/store/orders`).
+
+<Shot name="mmostore-orders-list" caption="Kinh doanh › Quản lý đơn hàng" />
+
+## Số liệu đầu trang
+
+| Ô | Ý nghĩa |
+| --- | --- |
+| **Dòng cần xử lý** | Dòng **Chờ xử lý** và **Đang xử lý**. |
+| **Lỗi nhà cung cấp** | Dòng cần kiểm tra ở nhà cung cấp rồi mua lại hoặc hoàn tiền. |
+| **Doanh thu đã giao** | Theo bộ lọc đang chọn, đã trừ tiền hoàn. |
+| **Lợi nhuận** | Doanh thu trừ giá vốn phần đã giao. |
+
+## Trạng thái dòng đơn
+
+| Trạng thái | Khi nào |
+| --- | --- |
+| **Chờ xử lý** | Dòng gói làm tay vừa đặt, chưa ai nhận. |
+| **Đang xử lý** | Nhân viên đã nhận, hoặc đang chờ nhà cung cấp giao. |
+| **Hoàn thành** | Đã giao đủ, hoặc giao một phần và hoàn phần còn lại. |
+| **Lỗi nhà cung cấp** | Nhà cung cấp báo lỗi, cần xử lý tay. |
+| **Đã huỷ** | Không giao được sản phẩm nào, tiền đã hoàn (hoặc huỷ không hoàn). |
+
+Gói **Giao ngay** có kho thường hoàn thành ngay lúc khách thanh toán. Gói lấy hàng từ nhà cung cấp chuyển **Đang xử lý** cho tới khi nhà cung cấp trả hàng.
+
+## Lọc và tìm
+
+- Tab trạng thái ở trên bảng.
+- Lọc **Sản phẩm**, **Gói**, **Nguồn** (web hoặc API), khoảng ngày, **Nhà cung cấp**, **Mã giảm giá**, **Hoa hồng**, **Hạn dùng** (đã hết hạn, sắp hết hạn trong 7 ngày, còn hạn, vĩnh viễn), **Loại đơn** (đơn từ API hoặc đơn thường).
+- Ô tìm kiếm nhận mã đơn, mã API, khách hàng hoặc nội dung tài khoản đã giao.
+- **Tải về**: xuất CSV các dòng đã chọn hoặc mọi dòng theo bộ lọc, tối đa 10.000 dòng. Chọn cột cần xuất.
+
+## Chi tiết dòng đơn
+
+Bấm **Chi tiết** (hoặc **Xử lý** với dòng đang chờ) để mở bảng bên phải. Bảng hiện:
+
+- Thông tin đơn: **Trạng thái đơn**, **Nguồn**, **Mã đơn API**, **Tổng tiền**, giảm giá, **Đã thanh toán**, **Ngày đặt**, IP và trình duyệt.
+- Khách hàng: **Số dư hiện tại**, **Đơn của khách**.
+- Dòng đơn: **Số lượng**, **Đơn giá**, **Giá vốn**, **Đã giao**, **Đã hoàn**, **Còn phải giao**, **Kho còn**, **Mã yêu cầu NCC**, **Mã đơn NCC**.
+- Trường khách nhập (gói làm tay) và tài khoản đã giao.
+- **Ghi chú cho nhân viên khác**: ghi chú nội bộ, khách không thấy.
+
+## Các thao tác
+
+| Nút | Dùng khi | Kết quả |
+| --- | --- | --- |
+| **Nhận xử lý** | Dòng **Chờ xử lý** | Chuyển **Đang xử lý** để khách biết đơn đang được làm. |
+| **Giao tay** | Gói làm tay, hoặc cần giao thay kho | Dán tài khoản, mỗi dòng một tài khoản. Gói làm tay không có tài khoản thì để trống và ghi **Ghi chú gửi khách**, ví dụ "đã nâng cấp xong, đăng nhập lại để dùng". |
+| **Lấy từ kho** | Dòng giao ngay đang chờ | Lấy tối đa số còn phải giao từ kho của gói. |
+| **Mua lại từ NCC** | Dòng nhà cung cấp lỗi hoặc đang chờ, còn số lượng chưa giao | Hệ thống tra đơn cũ theo mã yêu cầu rồi mới mua lại. Xem [Lỗi nhà cung cấp](/defeat-mmostore/provider-errors). |
+| **Gửi lại email** | Khách báo chưa nhận email | Gửi lại mẫu email **Đơn hàng hoàn thành** kèm nội dung giao hàng. |
+| **Huỷ và hoàn tiền** | Không giao được, hoặc tài khoản lỗi | Hoàn vào ví khách. |
+| **Huỷ không hoàn** | Đơn gian lận hoặc đã xử lý ngoài hệ thống | Dòng chuyển **Đã huỷ**, khách KHÔNG được trả tiền. |
+
+Với từng tài khoản đã giao còn có:
+
+- **Thay tài khoản**: tài khoản cũ và dòng kho của nó bị đánh dấu chết, khách nhận một tài khoản mới cùng gói từ kho. Phiếu báo lỗi đang mở chuyển sang **Đã trả lời**.
+- **Sửa** nội dung tài khoản đã giao.
+- Đổi ngày hết hạn của dòng (hoặc chuyển vĩnh viễn).
+
+Hiện tài khoản đã giao cần quyền riêng và được ghi nhật ký.
+
+## Hoàn tiền
+
+Mở **Huỷ và hoàn tiền**, chọn một trong hai cách:
+
+- **Hoàn toàn bộ** theo số lượng. Hoàn phần chưa giao trước, rồi tới tài khoản giao gần nhất. Với tài khoản đã giao bị thu hồi, chọn **Đánh dấu chết, không bán lại** hoặc **Trả về kho để bán lại**.
+- **Hoàn theo số tiền**: chỉ cho dòng đã hoàn thành và số lượng bằng 1. Đơn vẫn **Hoàn thành**, khách giữ tài khoản. Hoàn hết số tiền còn lại thì thành hoàn toàn bộ.
+
+Nhập **Lý do (khách thấy)**, tối đa 500 ký tự, rồi bấm **Hoàn**. Tiền vào ví khách ngay, lượt dùng mã giảm giá không trả lại. Một dòng chỉ hoàn được tới hết số đã trả.
+
+## Đơn combo
+
+Dòng thuộc combo hiện nhãn **Combo** kèm số dòng thành phần, giá gạch và tiền giảm combo. **Huỷ cả combo** huỷ mọi dòng thành phần chưa giao và hoàn phần chưa giao vào ví khách, hàng trả về kho. Dòng đã giao giữ nguyên. Dòng nhà cung cấp đang xử lý được bỏ qua vì hàng có thể đã mua. Chỉ nhân viên quản lý toàn bộ đơn hàng mới huỷ được cả combo.
+
+## Thao tác hàng loạt
+
+Tích chọn nhiều dòng để:
+
+- **Lấy từ kho** cho các dòng giao ngay đang chờ. Dòng hết kho được bỏ qua.
+- **Ghi chú** nội bộ cho nhiều dòng cùng lúc.
+- **Tải về** các dòng đã chọn.
+
+## Gọi bằng API
+
+Khối **Gọi bằng API** ở đầu trang (bấm để mở) hướng dẫn gọi `admin/orders/list` và `admin/orders/update-status` từ phần mềm riêng. Mỗi request gửi hai header `X-API-Key` (bắt đầu bằng `sk_live_`) và `X-API-Secret` (bắt đầu bằng `sk_secret_`) của một khoá API có bật quyền tương ứng. Chủ khoá phải còn quyền quản lý đơn hàng trong quản trị. Cách tạo khoá xem [Khoá API khách hàng](/defeat-mmostore/customer-api).
+
+## Việc cần làm mỗi ngày
+
+Mở **Hàng chờ xử lý** ở đầu menu. Mục **Đơn giao tay chờ xử lý** gom dòng làm tay chờ giao. Hướng dẫn xử lý đơn kẹt, lỗi, hoàn tiền ở [Đơn chờ, lỗi và hoàn tiền](/defeat-mmostore/order-issues).
+
+<Cards>
+  <Card title="Đơn chờ, lỗi và hoàn tiền" href="/defeat-mmostore/order-issues" />
+  <Card title="Lỗi nhà cung cấp" href="/defeat-mmostore/provider-errors" />
+  <Card title="Phiếu hỗ trợ" href="/defeat-mmostore/support-tickets" />
+</Cards>

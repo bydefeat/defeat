@@ -1,0 +1,136 @@
+---
+title: Binance Pay tài khoản cá nhân
+description: Nhận USDT, USDC, FDUSD qua Binance Pay bằng tài khoản Binance cá nhân, tự cộng tiền theo số tiền lẻ của từng hoá đơn.
+---
+
+Cổng <Tech icon="pay-binancepay">Binance Pay</Tech> dùng tài khoản Binance cá nhân của bạn, không cần đăng ký merchant với Binance. Khách chuyển Binance Pay tới Binance ID của bạn, hệ thống đọc lịch sử Binance Pay bằng một API key **chỉ có quyền đọc** rồi tự cộng tiền vào ví khách.
+
+Trang cấu hình: **Tài chính › Cổng thanh toán**, bấm **Binance Pay** (`/administrator/payments/gateways/binancepay`; đường dẫn có thể khác nếu bạn đổi `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX`).
+
+## Cách cổng hoạt động
+
+1. Khách nhập số tiền cần nạp (ví dụ `100` USDT) và bấm **Tạo hoá đơn Binance Pay**.
+2. Hệ thống cộng thêm một phần lẻ 3 chữ số để số tiền của hoá đơn là duy nhất, ví dụ `100.017`. Phần lẻ thường dưới `0.05`. Tiền cộng vào ví tính theo đúng số tiền lẻ này.
+3. Trang hoá đơn hiện Binance ID nhận tiền, số tiền phải chuyển, mã QR nhận tiền (nếu bạn đã tải lên) và đồng hồ đếm ngược.
+4. Khách mở app Binance, chuyển Binance Pay **đúng số tiền lẻ**, đúng loại tiền tới Binance ID đó. Chuyển Binance Pay giữa hai tài khoản Binance không mất phí.
+5. Tác vụ **Hỏi cổng thanh toán về hoá đơn chờ** đọc lịch sử Binance Pay mỗi phút. Trang hoá đơn của khách cũng tự hỏi khi khách đang mở. Giao dịch khớp thì hoá đơn chuyển **Đã thanh toán** và ví khách được cộng tiền.
+
+Hệ thống khớp giao dịch theo các điều kiện sau, **không đọc ghi chú (note)** của giao dịch:
+
+| Điều kiện  | Giá trị                                                               |
+| ---------- | --------------------------------------------------------------------- |
+| Loại giao dịch | Tiền vào qua Binance Pay (loại `PAY` hoặc `C2C`)                  |
+| Loại tiền  | Đúng loại tiền đã chọn cho cổng (USDT, USDC hoặc FDUSD)               |
+| Số tiền    | Bằng đúng số tiền lẻ của hoá đơn, không thiếu, không dư               |
+| Thời gian  | Không sớm hơn 2 phút trước lúc tạo hoá đơn                            |
+
+Mỗi giao dịch Binance chỉ được cộng một lần. Hoá đơn chưa thanh toán tự hết hạn sau **30 phút**. Mỗi khách có tối đa 3 hoá đơn Binance Pay đang chờ; tạo thêm sẽ báo "Vui lòng không spam!".
+
+<Callout type="warn" title="Khách chuyển sai số tiền sẽ không được tự cộng">
+  Chuyển `100` thay vì `100.017`, chuyển bằng loại tiền khác, hoặc nạp on-chain (gửi qua mạng TRC20, BEP20…) vào ví Binance đều không khớp.
+  Khi đó bạn kiểm tra trong lịch sử Binance Pay rồi duyệt tay hoá đơn, xem [Hoá đơn nạp tiền](/defeat-mmostore/deposit-invoices).
+</Callout>
+
+## Chuẩn bị trên Binance
+
+Cần một tài khoản [Binance](https://www.binance.com) đã xác minh danh tính và đã bật xác thực hai lớp. Binance không cho tạo API key nếu tài khoản chưa đủ hai điều kiện này.
+
+Lấy sẵn **IP công khai IPv4 của máy chủ** chạy website. Trên máy chủ, chạy:
+
+```bash
+curl -4 ifconfig.me
+```
+
+### Tạo API key chỉ đọc
+
+1. Đăng nhập Binance trên trình duyệt máy tính, mở [API Management](https://www.binance.com/en/my/settings/api-management) (biểu tượng tài khoản › **Account** › **API Management**).
+2. Bấm **Create API**.
+3. Chọn loại **System generated** rồi bấm **Next**. Không chọn **Self-generated**: loại này cần bạn tự tạo cặp khoá Ed25519/RSA, website không dùng được.
+4. Đặt **Label** dễ nhớ, ví dụ `mmostore-binance-pay`, bấm **Next**.
+5. Hoàn tất bước xác minh bảo mật Binance yêu cầu (mã email, SMS, Authenticator hoặc passkey).
+6. Binance hiện **API Key** và **Secret Key**. Sao chép cả hai và cất vào nơi an toàn. **Secret Key chỉ hiện một lần**; mất thì phải xoá key và tạo key mới.
+7. Bấm **Edit restrictions** ở key vừa tạo. Ở **API restrictions**, chỉ để **Enable Reading** được tích. Bỏ tích mọi quyền khác.
+8. Ở **IP access restrictions**, chọn **Restrict access to trusted IPs only (Recommended)**, nhập IP máy chủ vừa lấy, bấm **Confirm**.
+9. Bấm **Save** và xác minh lại nếu Binance hỏi.
+
+<Shot name="mmostore-binance-api-create" caption="Binance › API Management: tạo API key loại System generated" />
+
+<Shot name="mmostore-binance-api-restrictions" caption="Binance › API Management › Edit restrictions: chỉ bật Enable Reading, giới hạn IP máy chủ" />
+
+<Callout type="error" title="Không bật quyền giao dịch, rút tiền hay chuyển tiền">
+  Website chỉ cần đọc thông tin tài khoản và lịch sử Binance Pay. **Không** tích **Enable Spot & Margin Trading**, **Enable Margin Loan,
+  Repay & Transfer**, **Enable Futures**, **Enable Withdrawals**, **Permits Universal Transfer** hay bất kỳ quyền nào khác. Nếu khoá bị
+  lộ, key chỉ đọc không thể bị dùng để rút hay giao dịch tiền của bạn.
+</Callout>
+
+Giới hạn IP không bắt buộc với key chỉ đọc nhưng nên bật. Khi đổi máy chủ hoặc IP thay đổi, vào lại **Edit restrictions** để cập nhật IP, nếu không Binance sẽ từ chối và hoá đơn không tự cộng.
+
+Tài liệu gốc của Binance: [How to create API keys on Binance](https://www.binance.com/en/support/faq/how-to-create-api-keys-on-binance-360002502072), [Get Pay Trade History](https://developers.binance.com/docs/pay/rest-api/Get-Pay-Trade-History).
+
+### Lấy ảnh QR nhận tiền (không bắt buộc)
+
+Mã QR giúp khách quét trong app Binance là mở đúng người nhận.
+
+1. Mở app Binance trên điện thoại, vào **Pay** › **Receive** (Nhận).
+2. Lưu ảnh mã QR nhận tiền về máy (nút lưu ảnh hoặc chụp màn hình rõ nét).
+
+<Shot name="mmostore-binance-pay-receive-qr" caption="App Binance › Pay › Receive: mã QR nhận tiền" />
+
+Website đọc nội dung mã QR và vẽ lại trên trang hoá đơn. Chỉ nhận mã nhận tiền Binance Pay (đường dẫn `https://` thuộc `binance.com`, `binance.info` hoặc `binance.me`). Ảnh khác sẽ báo "Mã QR không phải mã nhận tiền Binance Pay".
+
+## Cấu hình trong trang quản trị
+
+1. Vào **Tài chính › Cổng thanh toán**, bấm **Binance Pay**.
+2. Khối **Kết nối Binance Pay**, mục **API tài khoản Binance**:
+   - **Tên tài khoản / gợi nhớ**: tuỳ chọn, ví dụ `Binance chính`. Tên này hiện trên hoá đơn ở dòng **Tài khoản nhận**.
+   - **API Key**, **Secret Key**: dán hai khoá vừa tạo.
+3. Bấm **Kiểm tra kết nối**. Hệ thống đọc Binance ID và lịch sử Binance Pay bằng khoá đang nhập. Thành công sẽ hiện "Khoá hợp lệ, Binance ID … Bấm Lưu để áp dụng." và ô **Binance ID (UID)** tự điền. Ô này không sửa tay được.
+4. Mục **Hiển thị cho khách**: đặt **Tên cổng**, bấm **Tải ảnh QR** để chọn ảnh QR đã lưu, nhập **Lưu ý** nếu muốn. Để trống lưu ý thì trang nạp dùng 3 lưu ý mặc định (chuyển tới Binance ID nào, chuyển đúng số tiền lẻ, hoá đơn hết hạn sau 30 phút).
+5. Khối **Tỷ giá và hạn mức**:
+   - **Loại tiền**: `USDT`, `USDC` hoặc `FDUSD`. Khách phải chuyển đúng loại này.
+   - **1 USDT =**: số đồng cộng vào ví cho mỗi 1 đơn vị, ví dụ `26.000`. Tỷ giá chốt lúc tạo hoá đơn.
+   - **Phí nạp**: phần trăm trừ vào số tiền khách nạp trước khi quy đổi, tối đa 50%.
+   - **Tối thiểu**, **Tối đa**: hạn mức mỗi lần nạp, tính bằng loại tiền đã chọn, trước phí, chưa gồm khuyến mãi. Mặc định 1 và 100.000.
+   - Ô **Thử tính** cho xem khách trả 100 thì nhận bao nhiêu.
+6. Khối **Khuyến mãi nạp tiền**: thêm mốc nếu muốn thưởng thêm % khi nạp từ một mức. Lấy mốc cao nhất đạt được.
+7. Bật công tắc ở góc khối **Kết nối Binance Pay** (chữ đổi thành **Đang nhận nạp**), bấm **Lưu thay đổi**.
+
+Công thức: **Tiền vào ví = (số tiền khách trả − phí) × tỷ giá**, cộng thêm khuyến mãi nếu đạt mốc.
+
+Cổng chỉ nhận nạp khi đã có API Key, Secret Key, Binance ID và tỷ giá lớn hơn 0. Thiếu thứ nào, trạng thái cổng hiện **Chưa cấu hình** kèm lý do, ví dụ "Bấm kiểm tra kết nối để lấy Binance ID".
+
+## Kiểm tra thử
+
+1. Đăng nhập website bằng một tài khoản khách, vào trang nạp tiền, chọn Binance Pay, tạo hoá đơn nhỏ (ví dụ 1 USDT).
+2. Dùng một tài khoản Binance khác chuyển Binance Pay đúng số tiền lẻ trên hoá đơn.
+3. Trong vòng 1–2 phút, hoá đơn chuyển **Đã thanh toán**. Kiểm tra ở **Tài chính › Hoá đơn nạp tiền**, lọc cổng Binance Pay.
+
+Nếu quá vài phút vẫn chưa cộng, kiểm tra tác vụ **Hỏi cổng thanh toán về hoá đơn chờ** ở **Hệ thống › Tác vụ tự động** (xem [Tác vụ tự động](/defeat-mmostore/automation)) và đọc [Lỗi cổng thanh toán](/defeat-mmostore/payment-gateway-errors).
+
+## Lưu ý vận hành
+
+- **Tắt cổng thì hoá đơn đang chờ không được tự kiểm tra.** Công tắc tắt chỉ chặn hoá đơn mới, nhưng tác vụ chỉ hỏi Binance cho cổng đang bật. Muốn ngừng nhận, hãy đợi các hoá đơn đang chờ hết hạn rồi mới tắt, hoặc duyệt tay sau.
+- **Khách trả sau khi hoá đơn hết hạn** không được tự cộng. Kiểm tra lịch sử Binance Pay, thấy tiền về thì duyệt tay hoá đơn đó.
+- **Mỗi website một tài khoản Binance.** Web mẹ và từng website con cấu hình cổng riêng. Không dùng chung một tài khoản Binance cho nhiều website, vì hai website có thể có hoá đơn cùng số tiền lẻ.
+- **Không dùng tài khoản Binance này cho việc khác** nếu có thể. Hệ thống chỉ đọc 100 giao dịch Binance Pay gần nhất trong khoảng một giờ; tài khoản có quá nhiều giao dịch Pay khác có thể làm sót giao dịch của khách.
+- **Giờ máy chủ phải chuẩn.** Binance từ chối yêu cầu khi giờ máy chủ lệch quá 10 giây. Bật đồng bộ giờ (NTP) trên máy chủ.
+- **Đổi hoặc thu hồi khoá:** tạo key mới trên Binance, dán vào hai ô khoá, bấm **Kiểm tra kết nối** rồi **Lưu thay đổi**, sau đó xoá key cũ trên Binance.
+
+<Faq>
+  <FaqItem q="Khách có cần ghi nội dung hay mã hoá đơn khi chuyển không?">
+    Không. Hệ thống nhận diện hoá đơn chỉ bằng số tiền lẻ và loại tiền. Ghi chú của giao dịch không được đọc.
+  </FaqItem>
+  <FaqItem q="Có cần khai báo webhook hay callback trên Binance không?">
+    Không. Binance Pay tài khoản cá nhân không có webhook, hệ thống tự đọc lịch sử mỗi phút.
+  </FaqItem>
+  <FaqItem q="Kiểm tra kết nối báo Binance từ chối. Làm gì?">
+    Thường do sai khoá, chưa bật Enable Reading, IP máy chủ không nằm trong danh sách IP tin cậy, hoặc giờ máy chủ lệch. Xem mục Binance Pay
+    trong [Lỗi cổng thanh toán](/defeat-mmostore/payment-gateway-errors).
+  </FaqItem>
+</Faq>
+
+<Cards>
+  <Card title="Cổng thanh toán" href="/defeat-mmostore/payment-gateways" />
+  <Card title="Hoá đơn nạp tiền" href="/defeat-mmostore/deposit-invoices" />
+  <Card title="Lỗi cổng thanh toán" href="/defeat-mmostore/payment-gateway-errors" />
+</Cards>

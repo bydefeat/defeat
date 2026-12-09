@@ -1,0 +1,103 @@
+---
+title: nginx và aaPanel
+description: Cấu hình nginx hoặc Apache (aaPanel) làm proxy trước MMO Store, giữ đúng tên miền và IP thật của khách.
+---
+
+MMO Store chạy ở một cổng nội bộ (ví dụ `3000`) và cần một web server đứng trước làm proxy. Bài này nêu các dòng cấu hình bắt buộc cho nginx và Apache, gồm cả máy chủ dùng aaPanel. Ví dụ bên dưới giả sử website chạy sau Cloudflare.
+
+## Ứng dụng chỉ nghe trên localhost
+
+Chạy ứng dụng bằng `next start -H localhost`:
+
+```bash
+npx next start -H localhost -p 3000
+```
+
+- Lệnh `npm start` trong `package.json` chỉ là `next start`, không kèm `-H`, nên ứng dụng nghe trên mọi địa chỉ. Luôn thêm `-H localhost`.
+- **Không** dùng `-H 127.0.0.1`. Khi đó trang quản trị và trang tài liệu API báo **Internal Server Error**, log ghi `Failed to proxy https://localhost:3000/... wrong version number`.
+- Web server proxy về `http://localhost:3000`, không phải `https://`.
+- **Không** mở cổng ứng dụng ra Internet. Ai gọi thẳng cổng này đều tự khai được IP giả.
+
+Kiểm tra sau mỗi lần deploy:
+
+```bash
+ss -ltnp | grep 3000
+```
+
+Kết quả chỉ được thấy địa chỉ nội bộ (`127.0.0.1:3000` hoặc `[::1]:3000`), không được thấy `0.0.0.0:3000` hay `*:3000`.
+
+## Ứng dụng đọc IP khách thế nào
+
+Ứng dụng lấy IP khách từ header `X-Forwarded-For` và **chỉ chấp nhận header có đúng một IP**. Nếu chuỗi có hai IP trở lên (ví dụ IP khách nối thêm IP Cloudflare), ứng dụng coi như không biết IP. Khi đó tường lửa IP, giới hạn tần suất, khoá đăng nhập và nhật ký đều sai.
+
+Vì vậy web server phải **ghi đè** `X-Forwarded-For` bằng IP khách mà Cloudflare gửi trong `CF-Connecting-IP`, không nối thêm.
+
+## <Tech icon="nginx">nginx</Tech>
+
+Khối `location` chuyển tới ứng dụng:
+
+```nginx
+location / {
+    proxy_pass http://localhost:3000;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $http_cf_connecting_ip;
+}
+```
+
+- `proxy_set_header Host $host;` giữ nguyên tên miền khách gõ. Website con và trang tài liệu API nhận diện theo giá trị này.
+- `X-Forwarded-For $http_cf_connecting_ip` đặt đúng một IP. **Không** dùng `$proxy_add_x_forwarded_for`, vì nó nối thêm IP Cloudflare vào chuỗi.
+- Nếu tải tệp lớn bị lỗi `413`, tăng `client_max_body_size` trong khối `server`.
+
+### aaPanel dùng nginx
+
+Vào **Website**, chọn site › **Reverse proxy** (hoặc sửa **Config** của site), đặt địa chỉ đích `http://localhost:3000`, rồi bổ sung các dòng `proxy_set_header` ở trên vào khối `location /`.
+
+Nếu khối `location` của site có `proxy_cache`, thêm `proxy_cache off;` để trình duyệt không nhận CSS/JS cũ sau mỗi lần cập nhật. Chỉ sửa trong cấu hình của site này, đừng sửa tệp cấu hình proxy dùng chung của aaPanel vì sẽ ảnh hưởng mọi site khác.
+
+## <Tech icon="apache">Apache</Tech>
+
+Cấu hình đã chạy thật trên aaPanel dùng Apache, đặt trong `<VirtualHost>` của cả cổng 80 và 443:
+
+```apache
+ProxyPreserveHost On
+ProxyAddHeaders Off
+RequestHeader set X-Forwarded-For "expr=%{req:CF-Connecting-IP}"
+RequestHeader set X-Forwarded-Host "expr=%{HTTP_HOST}"
+ProxyPass / http://localhost:3000/
+ProxyPassReverse / http://localhost:3000/
+```
+
+- `ProxyAddHeaders Off` tắt việc Apache tự nối IP vào `X-Forwarded-For`.
+- Cần bật module `proxy`, `proxy_http`, `headers`.
+- Sửa vhost xong, chạy `apachectl -t` để kiểm cú pháp, rồi `apachectl -k graceful`. Trên máy chủ chung nhiều website, đừng restart Apache vì sẽ ngắt cả các site khác.
+
+## Nhiều tên miền trên một ứng dụng
+
+Nếu dùng tên miền tài liệu API (`DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME`) hoặc website con, cho vhost nhận tất cả tên miền đó (hoặc dùng vhost mặc định), proxy về cùng ứng dụng và giữ nguyên Host. Thiếu vhost cho một tên miền thì request rơi vào site mặc định của máy chủ, thường là bị chuyển hướng sang website khác.
+
+## AI Agent (MCP) và /.well-known
+
+Nếu bật **Trí tuệ nhân tạo › AI Agent**, ứng dụng AI cần đọc `/.well-known/oauth-protected-resource` và `/.well-known/oauth-authorization-server`. Nếu vhost Apache có dòng `ProxyPass /.well-known/ !` (giữ thư mục này cho việc cấp SSL), thêm hai dòng sau **trước** dòng đó:
+
+```apache
+ProxyPass /.well-known/oauth-protected-resource http://localhost:3000/.well-known/oauth-protected-resource
+ProxyPass /.well-known/oauth-authorization-server http://localhost:3000/.well-known/oauth-authorization-server
+```
+
+Với nginx, thêm khối `location` riêng cho hai đường này, proxy về ứng dụng như khối `location /`. Máy chủ cũng phải gọi được chính tên miền công khai của mình. Xem [AI Agent (MCP)](/defeat-mmostore/ai-agent-mcp).
+
+## Kiểm tra
+
+1. Mở website qua tên miền: trang hiện bình thường.
+2. Mở đường quản trị khi đã đăng nhập: không báo Internal Server Error.
+3. Đăng nhập rồi xem **Bảo mật & phân quyền › Nhật ký đăng nhập**: cột IP phải là IP thật của bạn, không trống và không phải IP Cloudflare.
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="Cấu hình Cloudflare" href="/defeat-mmostore/cloudflare-setup" />
+  <Card title="Tiến trình nền và hàng đợi" href="/defeat-mmostore/worker-queue" />
+</Cards>

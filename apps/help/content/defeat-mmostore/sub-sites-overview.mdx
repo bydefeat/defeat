@@ -1,0 +1,109 @@
+---
+title: Website con – tổng quan
+description: Cho thành viên thuê website con có tên miền, thương hiệu, ví và bảng giá riêng, bán hàng lấy từ web mẹ.
+---
+
+Website con là shop riêng mà thành viên thuê từ web của bạn (web mẹ). Mỗi web con có tên miền, thương hiệu, thành viên, ví, bảng giá và trang quản trị riêng, nhưng bán sản phẩm của web mẹ với giá do chủ web con tự đặt. Mọi web con chạy chung mã nguồn và cơ sở dữ liệu với web mẹ, tách dữ liệu theo tên miền.
+
+Quản lý ở menu **Website con** (chỉ có ở web mẹ): **Danh sách website**, **Gói thuê website**, **Hoá đơn thuê website**, **Tên miền & máy chủ**, **Cài đặt website con**.
+
+<Shot name="mmostore-websites-list" caption="Website con › Danh sách website" />
+
+## Bật tính năng
+
+Tính năng tắt mặc định. Khi tắt, mọi trang trong menu Website con hiện cảnh báo **Tính năng website con đang tắt**: thành viên không thuê được, tên miền web con không được nhận diện, tác vụ vòng đời bỏ qua. Cấu hình vẫn lưu được để dùng khi bật.
+
+1. Mở file `.env` của website, đặt:
+
+   ```bash
+   DEFEAT_MULTI_SITE_ENABLED=1
+   ```
+
+   Nếu web mẹ có thêm tên miền phụ (bí danh), khai báo ở `DEFEAT_PARENT_DOMAIN_ALIASES`, phân cách bằng dấu phẩy.
+
+2. Khởi động lại ứng dụng và worker.
+3. Cấu hình Cloudflare và máy chủ ở **Tên miền & máy chủ**, xem [Website con – Cloudflare](/defeat-mmostore/sub-sites-cloudflare).
+4. Tạo ít nhất một gói ở **Gói thuê website** và bật cho thuê ở **Cài đặt website con**, xem [Gói thuê và vòng đời](/defeat-mmostore/sub-sites-plans).
+
+## Quy trình thuê
+
+1. Thành viên vào trang thuê website ở web mẹ (`/application/websites`), chọn gói, nhập tên miền, đồng ý điều khoản thuê. Tiền thuê trừ thẳng vào ví, hệ thống tạo hoá đơn **Tạo mới**.
+2. Website ở trạng thái **Chờ duyệt**. Bạn duyệt tay, hoặc bật **Tự duyệt** để hệ thống làm ngay sau khi thanh toán.
+3. Khi duyệt, hệ thống tạo zone Cloudflare cho tên miền và gửi chủ web danh sách nameserver. Website chuyển sang **Chờ trỏ DNS**.
+4. Chủ web đổi nameserver ở nơi mua tên miền. Khi Cloudflare nhận zone, website tự chuyển sang **Hoạt động** và bắt đầu tính hạn.
+5. Chủ web lấy **link cài đặt** ở trang thuê, mở link để đặt tên website và tạo tài khoản Super Admin của web con. Link dùng một lần, hạn 24 giờ.
+
+Tên miền được tự chuẩn hoá: bỏ `http(s)://`, `www.`, đường dẫn, cổng. Không dùng được tên miền của web mẹ, tên miền đã có web con khác, hay đuôi nội bộ như `.local`, `.test`.
+
+## Trạng thái
+
+| Trạng thái   | Ý nghĩa                                                                                                    |
+| ------------ | ---------------------------------------------------------------------------------------------------------- |
+| Chờ duyệt    | Đã trả tiền, chờ quản trị duyệt                                                                            |
+| Chờ trỏ DNS  | Đã tạo zone Cloudflare, chờ chủ web đổi nameserver                                                        |
+| Hoạt động    | Đang chạy. Nếu dưới tên miền có chữ **Chưa cài đặt**, chủ web chưa chạy link cài đặt                        |
+| Tạm khoá     | Khách không mua được, quản trị web con chỉ xem. Đăng nhập và quên mật khẩu vẫn dùng được                   |
+| Lưu trữ      | Tên miền không còn trỏ vào web, dữ liệu vẫn giữ                                                            |
+
+## Thao tác trên từng website
+
+Bấm nút **⋯** ở cuối dòng:
+
+| Thao tác                      | Khi nào                    | Tác dụng                                                                                                         |
+| ----------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Duyệt, tạo zone Cloudflare    | Chờ duyệt                  | Tạo zone, bản ghi DNS, gửi nameserver cho chủ web                                                                |
+| Kích hoạt tay                 | Chờ duyệt, Chờ trỏ DNS     | Bỏ qua Cloudflare, chuyển Hoạt động ngay. Zone đã tạo bị xoá, bạn tự trỏ DNS và cấp SSL                           |
+| Kiểm tra DNS                  | Chờ trỏ DNS, Hoạt động     | Hỏi Cloudflare zone đã nhận chưa, SSL đã cấp chưa                                                                |
+| Gia hạn tay                   | Hoạt động, Tạm khoá        | Cộng 1–36 tháng, không trừ ví chủ, không tạo hoá đơn. Web khoá do quá hạn sẽ mở lại                              |
+| Tạo link cài đặt              | Hoạt động, chưa cài đặt    | Tạo link cài đặt để hỗ trợ chủ web. Link mới làm link cũ hết hiệu lực. Gửi qua kênh tin cậy                      |
+| Mở khoá                       | Tạm khoá do quản trị khoá  | Mở lại website. Web khoá do quá hạn thì mở bằng gia hạn                                                          |
+| Khôi phục về Tạm khoá         | Lưu trữ                    | Đưa website về Tạm khoá để gia hạn tiếp                                                                          |
+| Cho phép nhập HTML email      | Mọi trạng thái             | Cho web con sửa mẫu email bằng HTML                                                                              |
+| Ghi chú                       | Mọi trạng thái             | Ghi chú nội bộ, tối đa 500 ký tự, chỉ web mẹ thấy                                                                |
+| Khoá website                  | Hoạt động, Tạm khoá do quá hạn | Bắt buộc nhập lý do. Gia hạn không mở khoá, chỉ quản trị mở lại                                                  |
+| Từ chối / Huỷ và hoàn tiền    | Chờ duyệt, Chờ trỏ DNS     | Xoá website và zone, hoàn đủ tiền vào ví chủ. Lý do gửi cho chủ web                                              |
+
+## Xuất dữ liệu và xoá hẳn
+
+Với website **Hoạt động**, **Tạm khoá**, **Lưu trữ**, ở đầu dòng có nút **Xuất dữ liệu**: tải mọi dữ liệu của web con thành file `.ndjson.gz`. Mật khẩu, token, khoá API và tài khoản trong kho được che.
+
+**Xoá hẳn** chỉ làm được với website **Lưu trữ**, và phải:
+
+- có một lần xuất dữ liệu đã tải xong trong 7 ngày gần nhất,
+- không còn đơn đang chờ hoặc đang xử lý,
+- gõ đúng tên miền để xác nhận,
+- nhập ghi chú cách xử lý (ít nhất 10 ký tự) nếu còn ví khách, số dư hoa hồng hoặc lệnh rút hoa hồng chưa trả.
+
+Xoá hẳn xoá vĩnh viễn tài khoản, ví, đơn, nội dung, cấu hình của web con và xoá zone Cloudflare. Không hoàn tác được.
+
+## Đơn hàng ở web con
+
+Web con không có kho hay nhà cung cấp riêng. Mỗi đơn của khách web con tạo một **đơn trung chuyển** ở web mẹ:
+
+- Khách web con trả theo bảng giá web con.
+- Ví của chủ web con ở web mẹ bị trừ theo giá web mẹ cho nhóm của chủ (giá vốn của web con).
+- Đơn trung chuyển được giao từ kho, nhà cung cấp hoặc xử lý tay như đơn thường. Kết quả tự chép sang đơn web con.
+- Ví chủ không đủ tiền thì đơn web con bị huỷ, khách thấy "tạm hết hàng", web con nhận cảnh báo.
+
+Đơn chỉ được xử lý ở web mẹ, admin web con chỉ xem. Chủ web con được phép bán dưới giá vốn: hệ thống hỏi xác nhận một lần khi lưu giá, sau đó ví chủ bù phần chênh ở mỗi đơn.
+
+## Web mẹ xem dữ liệu web con
+
+Khi đã có ít nhất một web con, các danh sách khách hàng, ví, nạp tiền, hoá đơn nạp, đối soát ngân hàng, khoá API, hoa hồng có thêm cột **Domain** và bộ lọc website. Dữ liệu web con ở web mẹ chỉ để xem; riêng khoá / mở khoá tài khoản web con làm được khi có gian lận. Bảng **Tổng theo website** ở **Báo cáo & phân tích › Tổng hợp dòng tiền** so sánh các site.
+
+## Ở web con có gì
+
+- Cùng bộ quản trị, cùng tiền tố đường dẫn. Các trang chỉ web mẹ (kho, nhà cung cấp, cộng tác viên, website con, tường lửa, tác vụ tự động, AI Agent…) bị ẩn.
+- **Sản phẩm & gói bán** là bảng giá web con: chỉnh % chiết khấu theo nhóm, bật / tắt sản phẩm.
+- Super Admin web con thấy số dư ví chủ ở web mẹ, số tiền phải trả khách và lãi / lỗ 14 ngày.
+- Banner báo sắp hết hạn, đang ân hạn, tạm khoá.
+- Email gửi qua SMTP riêng của web con; chưa cấu hình thì dùng SMTP web mẹ với tên web con.
+- Không có cộng tác viên.
+
+## Bài liên quan
+
+<Cards>
+  <Card title="Website con – Cloudflare" href="/defeat-mmostore/sub-sites-cloudflare" />
+  <Card title="Gói thuê và vòng đời" href="/defeat-mmostore/sub-sites-plans" />
+  <Card title="Ví khách hàng" href="/defeat-mmostore/wallets" />
+</Cards>

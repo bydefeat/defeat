@@ -1,0 +1,147 @@
+---
+title: Website con – Cloudflare và máy chủ
+description: Tạo API Token Cloudflare đúng quyền, lấy Account ID và cấu hình máy chủ để tự tạo tên miền cho website con.
+---
+
+Khi duyệt một website con, web mẹ dùng tài khoản <Tech icon="cloudflare">Cloudflare</Tech> của bạn để tạo zone cho tên miền của khách, thêm bản ghi DNS và bật SSL. Chủ web con chỉ cần đổi nameserver về Cloudflare. Bài này hướng dẫn lấy khoá Cloudflare và điền trang **Website con › Tên miền & máy chủ** (`/administrator/websites/infra`).
+
+<Shot name="mmostore-websites-infra" caption="Website con › Tên miền & máy chủ" />
+
+Website con chỉ duyệt được khi Cloudflare và **IP máy chủ** đã điền đúng. Thiếu một trong hai, nút duyệt báo "Chưa cấu hình Cloudflare ở trang Tên miền & máy chủ" hoặc "Chưa nhập IP máy chủ ở trang Tên miền & máy chủ".
+
+## Web mẹ làm gì trên Cloudflare
+
+Khi bạn bấm **Duyệt, tạo zone Cloudflare** (hoặc khi tự duyệt):
+
+1. Tạo zone mới cho tên miền khách trong tài khoản Cloudflare của bạn. Nếu zone đã có sẵn trong tài khoản thì dùng lại.
+2. Tạo 3 bản ghi A: `@` (tên miền chính), `www`, `developer` (trang tài liệu API), cùng trỏ về **IP máy chủ**, bật proxy (đám mây cam).
+3. Đặt chế độ SSL (**Full** hoặc **Full (strict)**) và **Luôn dùng HTTPS** theo cấu hình.
+4. Khi kiểm tra DNS: đọc trạng thái zone và trạng thái chứng chỉ SSL.
+5. Khi từ chối, huỷ hoặc xoá hẳn website: xoá zone.
+
+<Callout type="warn" title="Bản ghi DNS cũ trong zone bị xoá">
+  Trước khi thêm 3 bản ghi A, hệ thống **xoá mọi bản ghi DNS đang có** trong zone đó. Nếu tên miền của khách đã có zone trong
+  tài khoản Cloudflare của bạn (ví dụ có bản ghi MX cho email, TXT xác minh), các bản ghi này mất hết. Nên dùng một tài khoản
+  Cloudflare riêng cho website con, không chứa tên miền khác của bạn.
+</Callout>
+
+## Tạo API Token
+
+Nên dùng API Token: chỉ có đúng quyền cần thiết, thu hồi được bất cứ lúc nào.
+
+1. Đăng nhập [dash.cloudflare.com](https://dash.cloudflare.com). Mở [My Profile › API Tokens](https://dash.cloudflare.com/profile/api-tokens).
+2. Bấm **Create Token**.
+3. Kéo xuống cuối, ở **Custom token** bấm **Get started**.
+4. **Token name**: đặt tên dễ nhớ, ví dụ `defeat-website-con`.
+5. **Permissions**: bấm **+ Add more** để có đủ 4 dòng, mỗi dòng chọn lần lượt 3 ô:
+
+   | Ô 1  | Ô 2                    | Ô 3  |
+   | ---- | ---------------------- | ---- |
+   | Zone | Zone                   | Edit |
+   | Zone | DNS                    | Edit |
+   | Zone | Zone Settings          | Edit |
+   | Zone | SSL and Certificates   | Read |
+
+   Ba dòng đầu là quyền trang quản trị yêu cầu (**Zone:Edit, DNS:Edit, Zone Settings:Edit**). Dòng thứ tư để web mẹ đọc được trạng thái chứng chỉ SSL khi **Kiểm tra DNS**. Thiếu quyền này, website vẫn kích hoạt được nhưng luôn hiện "SSL đang cấp" và ghi lỗi Cloudflare.
+
+6. **Zone Resources**: chọn **Include** › **All zones from an account** › chọn tài khoản của bạn. Không chọn "Specific zone", vì token phải tạo được zone mới cho tên miền khách.
+7. **Client IP Address Filtering**: có thể thêm IP máy chủ để token chỉ dùng được từ máy chủ đó. Để trống nếu không chắc.
+8. **TTL**: để trống (không hết hạn). Nếu đặt hạn, nhớ tạo token mới trước ngày hết hạn.
+9. Bấm **Continue to summary**, kiểm tra lại, bấm **Create Token**.
+10. Sao chép token ngay. **Token chỉ hiện một lần**; mất thì phải tạo token mới.
+
+<Shot name="mmostore-cloudflare-token-permissions" caption="Cloudflare › Create Custom Token: 4 quyền và Zone Resources" />
+
+Trang kết quả có sẵn một lệnh `curl` để thử token. Chạy được và thấy `"status": "active"` là token hợp lệ.
+
+Tài liệu gốc: [Create API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/).
+
+## Lấy Account ID
+
+Account ID là chuỗi 32 ký tự chữ và số.
+
+1. Đăng nhập [dash.cloudflare.com](https://dash.cloudflare.com) và chọn đúng tài khoản (nếu có nhiều tài khoản).
+2. Mở một tên miền bất kỳ trong tài khoản, ở trang **Overview**, cột bên phải, mục **API** có dòng **Account ID**. Bấm **Click to copy**.
+3. Nếu tài khoản chưa có tên miền nào: ở trang chủ tài khoản (Account home), bấm nút **⋯** cạnh tên tài khoản, chọn **Copy account ID**. Hoặc xem thanh địa chỉ trình duyệt: chuỗi 32 ký tự ngay sau `dash.cloudflare.com/` chính là Account ID.
+
+<Shot name="mmostore-cloudflare-account-id" caption="Cloudflare › Overview: Account ID ở cột bên phải" />
+
+Tài liệu gốc: [Find account and zone IDs](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/).
+
+## Global API Key (không khuyên dùng)
+
+Global API Key có toàn quyền trên mọi thứ trong tài khoản Cloudflare. Chỉ dùng khi không tạo được token.
+
+1. Mở [My Profile › API Tokens](https://dash.cloudflare.com/profile/api-tokens).
+2. Ở mục **API Keys**, dòng **Global API Key**, bấm **View**.
+3. Nhập mật khẩu Cloudflare, vượt captcha, sao chép khoá.
+
+Ở trang quản trị, chọn **Cách xác thực** là **Global API Key + email** và nhập thêm **Email tài khoản Cloudflare**.
+
+## Điền trang Tên miền & máy chủ
+
+Khối **Cloudflare**:
+
+| Ô                       | Điền                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Cách xác thực           | **API Token (khuyên dùng)**                                                                              |
+| Account ID              | Chuỗi đã lấy ở trên                                                                                      |
+| API Token               | Token vừa tạo. Khoá được mã hoá trong database; lần sau để trống là giữ khoá cũ                          |
+| Chế độ SSL              | **Full** nếu máy chủ dùng chứng chỉ tự ký. **Full (strict)** chỉ khi máy chủ có chứng chỉ Origin hợp lệ |
+| Luôn dùng HTTPS         | Nên bật                                                                                                  |
+
+Khối **Máy chủ**:
+
+| Ô                         | Điền                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| IP máy chủ                | IPv4 hoặc IPv6 công khai của máy chủ chạy website. Chỉ dùng trong Cloudflare của web mẹ, không hiện cho khách |
+| Web server                | **Apache (aaPanel)** hoặc **Nginx**                                                                          |
+| Cổng ứng dụng             | Cổng ứng dụng Node.js đang lắng nghe                                                                         |
+| Vhost nhận mọi tên miền   | Bật khi máy chủ đã có vhost mặc định như bên dưới                                                            |
+
+Bấm **Lưu thay đổi**, rồi bấm **Kiểm tra kết nối** ở khung đầu trang. Kết quả đúng là "Kết nối Cloudflare được, Account ID đúng". Nút này chỉ bấm được khi không còn thay đổi chưa lưu.
+
+## Cấu hình máy chủ nhận mọi tên miền
+
+Mọi web con trỏ về cùng một máy chủ. Để thêm web con không phải tạo vhost mới, web server cần một vhost mặc định chuyển mọi tên miền về cổng ứng dụng: với <Tech icon="nginx">Nginx</Tech> là khối `server` có `server_name _` và `listen … default_server`; với <Tech icon="apache">Apache</Tech> là `VirtualHost _default_`. Tên miền không phải web con sẽ nhận trang 404.
+
+Cách dựng vhost và proxy về ứng dụng xem [Nginx / aaPanel](/defeat-mmostore/nginx-aapanel). Công tắc **Vhost nhận mọi tên miền** chỉ ghi nhận bạn đã làm việc này, không tự sửa máy chủ.
+
+<Callout type="info" title="Chặn truy cập vượt Cloudflare">
+  Máy chủ chỉ nên nhận cổng 80/443 từ [dải IP của Cloudflare](https://www.cloudflare.com/ips/) và chặn mọi IP khác ở tường lửa
+  máy chủ. Nếu không, người biết IP máy chủ có thể gọi thẳng và giả IP khách. Xem thêm [Cài đặt Cloudflare](/defeat-mmostore/cloudflare-setup).
+</Callout>
+
+## Chủ web con trỏ nameserver
+
+Sau khi duyệt, chủ web nhận email và thông báo kèm 2 nameserver Cloudflare (dạng `xxx.ns.cloudflare.com`). Chủ web vào nơi mua tên miền, thay nameserver hiện tại bằng 2 nameserver này. Thường mất vài phút đến vài giờ.
+
+Tác vụ vòng đời kiểm tra mỗi 10 phút; khi zone chuyển active, website tự kích hoạt. Bạn có thể bấm **Kiểm tra DNS** ở dòng website để kiểm ngay. Kết quả:
+
+- "Tên miền chưa trỏ nameserver về Cloudflare": chủ web chưa đổi hoặc chưa cập nhật xong.
+- "Tên miền đã trỏ đúng, Cloudflare đang cấp SSL": chờ thêm, cột tên miền hiện **SSL đang cấp**.
+- "Tên miền đã trỏ đúng, SSL đã cấp": xong.
+
+Quá số **Ngày chờ trỏ DNS** ở **Cài đặt website con** mà chưa trỏ, website bị huỷ, chủ được hoàn tiền, zone bị xoá.
+
+## Lỗi thường gặp
+
+Thông báo bắt đầu bằng `Cloudflare:` là nguyên văn lỗi Cloudflare trả về.
+
+| Dấu hiệu                                                        | Nguyên nhân và cách xử lý                                                                                       |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Kiểm tra kết nối báo lỗi token                                  | Token dán sai, đã xoá hoặc hết hạn. Tạo token mới, dán lại, lưu                                                 |
+| Kiểm tra kết nối báo lỗi khi đọc tài khoản                      | Account ID sai, hoặc token không có quyền trên tài khoản đó (Zone Resources chọn sai tài khoản)                 |
+| Duyệt website báo lỗi quyền                                     | Token thiếu một trong các quyền ở bảng trên. Sửa token (**Edit** ở danh sách API Tokens), không cần tạo lại      |
+| `Không kết nối được Cloudflare`                                 | Máy chủ không ra được `api.cloudflare.com`. Kiểm tra mạng, DNS, tường lửa chiều đi của máy chủ                  |
+| Cloudflare từ chối tạo zone cho tên miền                        | Tên miền chưa đăng ký hoặc Cloudflare không nhận. Từ chối website để chủ web được hoàn tiền                     |
+
+Không dùng được Cloudflare cho một tên miền, dùng **Kích hoạt tay**: website chuyển Hoạt động ngay, bạn tự trỏ DNS và cấp SSL.
+
+## Bài liên quan
+
+<Cards>
+  <Card title="Website con – tổng quan" href="/defeat-mmostore/sub-sites-overview" />
+  <Card title="Gói thuê và vòng đời" href="/defeat-mmostore/sub-sites-plans" />
+  <Card title="Cài đặt Cloudflare" href="/defeat-mmostore/cloudflare-setup" />
+</Cards>

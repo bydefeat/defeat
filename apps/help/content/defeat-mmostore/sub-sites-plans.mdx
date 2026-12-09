@@ -1,0 +1,121 @@
+---
+title: Website con – gói thuê, hoá đơn và vòng đời
+description: Tạo gói thuê website con, mở cho thuê, đặt mốc gia hạn, ân hạn, tạm khoá, lưu trữ và theo dõi hoá đơn thuê.
+---
+
+Bài này hướng dẫn đặt giá thuê website con, mở cho thành viên thuê và cấu hình vòng đời: tự gia hạn, nhắc hạn, ân hạn, tạm khoá, lưu trữ. Đọc [Website con – tổng quan](/defeat-mmostore/sub-sites-overview) trước nếu chưa bật tính năng.
+
+## Gói thuê website
+
+Vào **Website con › Gói thuê website**, bấm **Thêm gói**.
+
+<Shot name="mmostore-websites-plans" caption="Website con › Gói thuê website" />
+
+| Ô          | Ghi chú                                                                  |
+| ---------- | ------------------------------------------------------------------------ |
+| Tên gói    | Bắt buộc, tối đa 60 ký tự, ví dụ "Gói 3 tháng"                           |
+| Số tháng   | 1 đến 36. Mỗi số tháng chỉ có một gói                                    |
+| Giá (đ)    | Số nguyên, từ 0 đến 1.000.000.000                                        |
+| Mô tả ngắn | Tối đa 120 ký tự                                                         |
+| Gói nổi bật | Đánh dấu **Khuyên dùng** ở trang thuê website                           |
+| Mở bán     | Tắt thì thành viên không chọn được gói này                               |
+
+Bấm **Lưu gói**. Bảng hiện thêm cột **Mỗi tháng** (giá chia số tháng) và **Đã bán**. Gói 1 tháng là mốc để trang thuê tính % tiết kiệm của gói dài hơn.
+
+- Đổi giá gói đang có website dùng: chủ website tự gia hạn theo giá mới của gói.
+- **Xoá gói**: gói ngừng bán và ẩn khỏi danh sách. Website đang dùng gói này vẫn tự gia hạn theo giá ở hoá đơn gần nhất.
+- Gia hạn cộng nối tiếp từ ngày hết hạn, không mất ngày còn lại.
+
+Chưa có gói nào mở bán thì thành viên không thuê được.
+
+## Cài đặt website con
+
+Vào **Website con › Cài đặt website con**. Sửa xong bấm **Lưu thay đổi** ở thanh dưới.
+
+<Shot name="mmostore-websites-settings" caption="Website con › Cài đặt website con" />
+
+### Mở cho thuê
+
+| Mục                            | Tác dụng                                                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Cho thành viên thuê website con | Tắt thì trang thuê chỉ hiện thông báo. Website đang chạy không bị ảnh hưởng                                   |
+| Tự duyệt                       | Thanh toán xong là tạo zone Cloudflare và gửi nameserver ngay. Lỗi Cloudflare thì website chờ duyệt tay         |
+| Số website tối đa mỗi người    | 1 đến 50. Không tính website đã lưu trữ                                                                        |
+| Nhóm thành viên được thuê      | Chỉ các nhóm được chọn mới thuê được. Không chọn nhóm nào là mọi thành viên đều thuê được                       |
+
+### Người thuê
+
+Bật **Chuyển nhóm người thuê khi duyệt** và chọn **Nhóm của người thuê** để đưa chủ website sang một nhóm riêng (ví dụ nhóm đại lý có chiết khấu tốt hơn). Dù nhãn ghi "khi duyệt", hệ thống chỉ chuyển nhóm lúc website **kích hoạt** (kể cả kích hoạt tay). Nhờ vậy chủ web huỷ hoặc bị từ chối khi còn chờ trỏ DNS thì được hoàn tiền mà không giữ nhóm giảm giá.
+
+Nhóm của chủ quyết định giá vốn của web con: mỗi đơn ở web con trừ ví chủ theo giá web mẹ cho nhóm này. Xem [Nhóm khách hàng](/defeat-mmostore/customer-groups).
+
+### Khởi tạo web con
+
+Khi website được kích hoạt, hệ thống tạo sẵn bảng giá cho web con:
+
+- **Nhóm khởi tạo bảng giá**: lấy giá web mẹ của nhóm này làm gốc. Mặc định là nhóm mặc định của web mẹ.
+- **% lời mặc định (0 – 20)**: cộng thêm vào giá gốc để chủ web có lời ngay. Chủ web sửa lại được ở bảng giá của mình.
+- **Dịch vụ web con được bán**: **Cửa hàng** và/hoặc **Kết nối API đối tác**. Phải chọn ít nhất một. Dịch vụ bị tắt thì trang, menu và API của dịch vụ đó ẩn ở web con.
+
+### Vòng đời
+
+Tác vụ vòng đời website con chạy mỗi 10 phút ở web mẹ theo các mốc:
+
+| Mục                                     | Giới hạn  | Ý nghĩa                                                       |
+| --------------------------------------- | --------- | ------------------------------------------------------------- |
+| Ngày chờ trỏ DNS                        | 1 – 60    | Quá hạn mà chưa trỏ nameserver thì hoàn tiền và huỷ website   |
+| Nhắc / tự gia hạn trước (ngày)          | 1 – 30    | Bắt đầu tự gia hạn hoặc nhắc chủ trước ngày hết hạn chừng này |
+| Ân hạn sau hết hạn (ngày)               | 0 – 30    | Website vẫn chạy trong thời gian ân hạn                       |
+| Lưu trữ sau tạm khoá (ngày)             | 7 – 365   | Tạm khoá quá số ngày này thì chuyển Lưu trữ                   |
+
+### Thông báo
+
+- **Cảnh báo khi có website mới chờ duyệt**: gửi cảnh báo quản trị ở web mẹ.
+- **Cảnh báo khi ví chủ không đủ tự gia hạn**.
+- **Email nhắc chủ website trước khi hết hạn**.
+
+### Trang thuê website
+
+- **Tính năng**: tối đa 20 nhóm, mỗi nhóm một tên (tối đa 40 ký tự) và tối đa 30 dòng tính năng. Hiện ở trang thuê để thành viên biết web con có gì.
+- **Thông báo**: nội dung hiện đầu trang thuê, ví dụ điều khoản hoặc hướng dẫn trỏ tên miền. Tối đa 20.000 ký tự.
+
+## Vòng đời một website
+
+1. **Kích hoạt**: hạn tính từ lúc kích hoạt, theo số tháng của gói.
+2. **Gần hết hạn** (còn ít hơn số ngày ở **Nhắc / tự gia hạn trước**):
+   - Chủ bật tự gia hạn: hệ thống trừ ví chủ theo giá gói đang dùng (gói đã xoá thì theo hoá đơn gần nhất), tạo hoá đơn **Gia hạn**. Mỗi kỳ chỉ trừ một lần.
+   - Ví không đủ hoặc bị khoá: nhắc chủ và cảnh báo quản trị, mỗi ngày một lần.
+   - Chủ tắt tự gia hạn: nhắc bằng thông báo và email, mỗi ngày một lần.
+3. **Hết hạn**: vào thời gian ân hạn, website vẫn chạy, banner ở quản trị web con báo đang ân hạn.
+4. **Quá ân hạn**: chuyển **Tạm khoá** (do quá hạn). Khách không mua được, quản trị web con chỉ xem. Chủ gia hạn là mở lại ngay.
+5. **Tạm khoá quá số ngày lưu trữ**: chuyển **Lưu trữ**. Tên miền không còn vào web, dữ liệu vẫn giữ. Quản trị web mẹ có thể **Khôi phục về Tạm khoá** để chủ gia hạn tiếp.
+
+Website bị quản trị **Khoá website** thì không tự gia hạn; chủ gia hạn vẫn bị khoá cho tới khi quản trị **Mở khoá**. Quá ân hạn cộng số ngày lưu trữ thì cũng chuyển Lưu trữ.
+
+Khi đang tạm khoá, những việc sau vẫn chạy: đồng bộ ngân hàng, huỷ đơn quá hạn, trả hoa hồng và doanh thu đến hạn.
+
+<Callout type="info" title="Tính năng đang tắt">
+  Khi `DEFEAT_MULTI_SITE_ENABLED` tắt, tác vụ vòng đời bỏ qua: không tự gia hạn, không khoá, không lưu trữ.
+</Callout>
+
+## Hoá đơn thuê website
+
+**Website con › Hoá đơn thuê website** liệt kê mọi lần thu và hoàn tiền thuê. Lọc theo loại:
+
+| Loại      | Khi nào                                                                       |
+| --------- | ----------------------------------------------------------------------------- |
+| Tạo mới   | Thành viên đăng ký website                                                    |
+| Gia hạn   | Chủ gia hạn hoặc hệ thống tự gia hạn                                          |
+| Hoàn tiền | Từ chối, huỷ, chủ tự huỷ trước khi kích hoạt, hoặc quá hạn chờ trỏ DNS        |
+
+Các cột: **Mã**, **Tên miền**, **Khách**, **Loại**, **Gói**, **Kỳ**, **Số tiền**, **Thời gian**. Tìm theo mã hoá đơn hoặc tên miền. Gia hạn tay từ trang quản trị không tạo hoá đơn.
+
+Mỗi website chỉ được hoàn tiền một lần. Tiền thuê và tiền hoàn đều đi qua ví của chủ ở web mẹ, xem trong [Ví khách hàng](/defeat-mmostore/wallets).
+
+## Bài liên quan
+
+<Cards>
+  <Card title="Website con – tổng quan" href="/defeat-mmostore/sub-sites-overview" />
+  <Card title="Website con – Cloudflare" href="/defeat-mmostore/sub-sites-cloudflare" />
+  <Card title="Tác vụ tự động" href="/defeat-mmostore/automation" />
+</Cards>

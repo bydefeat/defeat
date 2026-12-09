@@ -1,0 +1,99 @@
+---
+title: Tường lửa IP
+description: Chặn IP xấu khỏi toàn website, tự chặn IP dò mật khẩu, và chỉ cho IP văn phòng vào trang quản trị.
+---
+
+Tường lửa IP làm ba việc: chặn IP khỏi toàn website, tự động chặn IP đăng nhập sai nhiều lần, và giới hạn trang quản trị chỉ cho các IP được phép. Vào **Bảo mật & phân quyền › Tường lửa IP** (`/administrator/security/ip`), gồm 3 tab: **IP cho phép**, **IP bị chặn**, **Cấu hình**.
+
+Trang này chỉ có ở web mẹ. IP bị chặn áp dụng cho mọi trang và API, kể cả website con.
+
+<Shot name="mmostore-security-ip-allow" caption="Tường lửa IP, tab IP cho phép" />
+
+## Nhập IP
+
+Ô **IP hoặc dải IP** nhận:
+
+- IPv4, ví dụ `203.113.10.25`
+- IPv6
+- Dải CIDR, ví dụ `192.168.1.0/24`, `2001:db8::/48`
+- Dạng sao, ví dụ `192.168.1.*`
+
+Mỗi dòng một IP, tối đa 500 IP mỗi lần thêm. Phần sau dấu `#` trên một dòng được bỏ qua, dùng để ghi chú nhanh.
+
+Các ô khác:
+
+| Ô                  | Ghi chú                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| Ghi chú / Lý do    | Tối đa 255 ký tự                                                                              |
+| Thời hạn           | Vô thời hạn, 1 giờ, 1 ngày, 7 ngày, 30 ngày, hoặc **Đến ngày giờ chọn**. Hết hạn thì tự ngừng áp dụng |
+| Áp dụng            | Tắt để lưu sẵn, bật lại khi cần                                                               |
+
+## Chặn IP
+
+1. Mở tab **IP bị chặn**, bấm **Chặn IP**.
+2. Nhập IP hoặc dải IP, **Lý do**, **Thời hạn**.
+3. Bấm **Chặn IP**.
+
+IP bị chặn nhận trang 403 cho mọi trang của website và không gọi được API (API trả lỗi `ip_blocked`). IP có trong danh sách **IP cho phép** luôn được miễn. Hệ thống không cho chặn IP bạn đang dùng.
+
+Danh sách có cột **Lượt khớp** (số lượt truy cập bị chặn) và lần khớp gần nhất. Lọc theo **Đang áp dụng**, **Đã tắt**, **Hết hạn**, theo nguồn **Thêm tay** / **Tự động chặn**; tìm theo IP, dải chứa IP, lý do hoặc user agent. Nút cạnh mỗi IP mở [Nhật ký đăng nhập](/defeat-mmostore/activity-logs) từ IP đó.
+
+Tích chọn nhiều dòng để **Bật**, **Tắt** hoặc **Xoá** cùng lúc. Bỏ chặn bằng cách tắt hoặc xoá dòng.
+
+## Tự động chặn IP dò mật khẩu
+
+<Shot name="mmostore-security-ip-settings" caption="Tường lửa IP, tab Cấu hình" />
+
+Ở tab **Cấu hình**, khối **Tự động chặn IP đăng nhập sai nhiều lần**:
+
+1. Bật **Bật tự động chặn**.
+2. **Số lần sai**: 3 đến 100, mặc định 10.
+3. **Trong vòng (phút)**: 1 đến 1.440, mặc định 15.
+4. **Chặn trong**: 1 giờ, 6 giờ, 1 ngày (mặc định), 7 ngày, 30 ngày.
+5. Bấm **Lưu thay đổi**.
+
+Hệ thống đếm các lần đăng nhập sai mật khẩu, đăng nhập khi tài khoản đang tạm khoá và nhập sai mã xác thực 2 bước từ cùng một IP. IPv6 tính theo dải /64. Đủ số lần trong khoảng thời gian thì IP bị chặn toàn website, dòng chặn hiện ở tab **IP bị chặn** với nguồn **Tự động chặn**.
+
+IP cho phép và IP nội bộ của máy chủ (`127.0.0.1`, `::1`) không bao giờ bị tự chặn. Nên thêm IP văn phòng vào **IP cho phép** để nhân viên gõ sai mật khẩu không bị chặn.
+
+## Giới hạn IP vào trang quản trị
+
+Khi bật, chỉ IP và dải IP đang áp dụng ở tab **IP cho phép** mới mở được trang quản trị. IP khác nhận trang 404 như một đường dẫn không tồn tại, kể cả khi đã đăng nhập. Trang khách hàng không bị ảnh hưởng. Chỉ áp dụng cho trang quản trị của web mẹ.
+
+<Callout type="error" title="Có thể tự khoá mình khỏi trang quản trị">
+  Bật giới hạn rồi đổi mạng (về nhà, dùng 4G, nhà mạng đổi IP) là bạn không vào được trang quản trị nữa. Không có nút khôi phục
+  trên web. Trước khi bật, hãy thêm đủ IP của mọi quản trị viên, tốt nhất là IP tĩnh hoặc VPN có IP cố định. Nếu đã bị khoá,
+  <ContactLink>liên hệ DEFEAT</ContactLink> để được hỗ trợ mở lại.
+</Callout>
+
+Các bước:
+
+1. Ở tab **IP cho phép**, ô **IP của bạn** hiện IP bạn đang dùng. Bấm **Thêm IP của tôi** để thêm nhanh.
+2. Bấm **Thêm IP**, thêm IP văn phòng, VPN của các quản trị viên khác. Ghi chú tên người dùng để dễ quản lý.
+3. Mở tab **Cấu hình**, bật **Chỉ IP cho phép vào được trang quản trị**.
+4. Mở trang quản trị bằng một mạng khác (ví dụ 4G) để thử: phải thấy trang 404.
+
+Hệ thống chống tự khoá:
+
+- Chỉ bật được khi IP bạn đang dùng nằm trong danh sách đang áp dụng.
+- Không xác định được IP của bạn thì không bật được. Kiểm tra cấu hình proxy để website đọc đúng IP qua header `X-Forwarded-For`, xem [Cài đặt Cloudflare](/defeat-mmostore/cloudflare-setup) và [Nginx / aaPanel](/defeat-mmostore/nginx-aapanel).
+- Khi giới hạn đang bật, không cho xoá, tắt hay sửa dòng làm IP hiện tại của bạn mất quyền vào.
+- Không cho xoá IP cho phép cuối cùng đang áp dụng. Muốn xoá hết, tắt giới hạn trước.
+- Danh sách trống thì không giới hạn ai, ô **Giới hạn IP quản trị** báo "Đã bật, danh sách trống nên chưa giới hạn".
+
+Tắt giới hạn: tắt công tắc, xác nhận **Tắt giới hạn**. Mọi IP lại mở được trang đăng nhập quản trị.
+
+## Đọc đúng IP khách
+
+Tường lửa chỉ đúng khi website đọc được IP thật của khách. Website chạy sau Cloudflare và Nginx/Apache cần cấu hình chuyển IP khách qua header. Nếu mọi khách hiện cùng một IP, hoặc ô **IP của bạn** báo "Không xác định", sửa cấu hình theo [Cài đặt Cloudflare](/defeat-mmostore/cloudflare-setup) trước khi bật tường lửa.
+
+Máy chủ cũng nên chỉ nhận cổng 80/443 từ dải IP Cloudflare. Nếu không, kẻ biết IP máy chủ có thể gọi thẳng và tự đặt header để giả IP, vượt qua tường lửa.
+
+## Quyền liên quan
+
+| Quyền                   | Cho phép                                       |
+| ----------------------- | ---------------------------------------------- |
+| Tường lửa IP – Xem      | Xem danh sách IP và cấu hình                   |
+| Tường lửa IP – Quản lý  | Thêm, sửa, xoá IP, bật giới hạn và tự động chặn |
+
+Mọi thay đổi tường lửa được ghi ở [Nhật ký hoạt động](/defeat-mmostore/activity-logs), khu vực **Tường lửa IP**.

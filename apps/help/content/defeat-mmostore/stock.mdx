@@ -1,0 +1,107 @@
+---
+title: Kho hàng
+description: Nhập tài khoản vào kho gói giao ngay, kiểm tra trùng, check live, hoàn tác lô nhập, xuất và dọn kho.
+---
+
+Kho hàng chứa tài khoản của các gói **Giao ngay**. Khi khách thanh toán, hệ thống lấy tài khoản trong kho giao ngay. Tài khoản được lưu mã hoá. Danh sách mặc định chỉ hiện bản che, mỗi lần hiện hoặc xuất đều ghi nhật ký kèm IP.
+
+Vào **Kinh doanh › Kho hàng** (`/administrator/store/stock`). Trang có ba tab: **Danh sách kho**, **Nhập kho**, **Lịch sử nhập**.
+
+Chỉ gói **Giao ngay** tự quản lý kho mới có kho ở đây. Gói **Làm tay**, gói combo và gói lấy hàng từ nhà cung cấp không dùng kho riêng.
+
+## Thứ tự giao hàng
+
+Tài khoản có **Ưu tiên** cao hơn được giao trước. Cùng ưu tiên thì tài khoản nhập trước giao trước. Tài khoản **Die** và **Đã tắt** không bao giờ được giao.
+
+| Trạng thái | Ý nghĩa |
+| --- | --- |
+| **Còn hàng** | Sẵn sàng bán. |
+| **Đã bán** | Đã giao cho khách, không sửa hoặc xoá được. |
+| **Die** | Tài khoản chết (do check live hoặc đánh dấu tay), không bán. |
+| **Đã tắt** | Tạm cất, không bán. Bật lại được. |
+
+## Nhập kho
+
+Mở tab **Nhập kho**.
+
+<Shot name="mmostore-stock-import" caption="Kho hàng › Nhập kho" />
+
+1. **Gói giao ngay**: chọn một hoặc nhiều gói (tối đa 20).
+2. Nhiều gói thì chọn **Cách chia dòng vào các gói**:
+   - **Chia đều**: lần lượt từng dòng mới vào từng gói theo thứ tự đã chọn.
+   - **Theo số lượng**: nhập số lượng cho từng gói. Gói trên nhận đủ rồi tới gói dưới, dòng dư nằm trong danh sách bị loại.
+3. **Dán dữ liệu, mỗi dòng một tài khoản**, hoặc bấm **Chọn tệp** / kéo thả nhiều tệp TXT, CSV, XLSX. Với CSV và XLSX, dòng đầu là tiêu đề. Có cột `stock_value` thì lấy cột đó, không thì ghép các cột theo dấu phân cách của mẫu. Bấm **CSV mẫu** để tải tệp mẫu.
+4. Khối **Định dạng dòng** (tuỳ chọn, nhớ theo từng gói):
+   - **Mẫu trường**: ví dụ `user|pass|email?|2fa?`. Để trống thì giữ nguyên từng dòng. Có mẫu thì mỗi dòng được tách, kiểm đủ trường bắt buộc rồi ghép lại theo đúng dấu phân cách của mẫu. Thêm `?` sau tên trường không bắt buộc.
+   - **Dấu phân cách trong dữ liệu**: **Tự nhận**, `|`, `:`, `;`, `,` hoặc Tab.
+   - **Mẫu kiểm tra (regex)**: ví dụ `@gmail\.com` để chỉ nhận dòng chứa Gmail.
+   - **Dài tối đa**: mặc định 4.000 ký tự mỗi dòng.
+   - **Bỏ dòng ghi chú bắt đầu bằng # hoặc //**.
+5. Khối **Tuỳ chọn lô**:
+   - **Nhãn lô**: ví dụ "Nhà cung cấp A, đợt 12/2026", để tìm lại ở Lịch sử nhập.
+   - **Ưu tiên**: từ -1000 đến 1000, số lớn giao trước.
+   - **Giá vốn mỗi tài khoản**: mặc định theo giá vốn hiện tại của gói.
+   - **Trạng thái sau khi nhập**: **Mở bán ngay** hoặc **Tắt, mở sau**.
+   - **Check live trước khi mở bán**: chỉ hiện khi gói đã gắn API check live. Tài khoản chờ ở trạng thái tắt, live hoặc không rõ thì mở bán, die thì đánh dấu Die.
+6. Bấm **Kiểm tra trùng**. Khối **Xem trước** đánh dấu từng dòng: **Mới**, **Sai định dạng**, **Trùng trong lô**, **Đã có / đã bán**.
+7. Bấm **Nhập N tài khoản mới**.
+
+Mỗi lần nhập tối đa 100.000 dòng. Dữ liệu được gửi theo từng phần. Nếu mạng lỗi giữa chừng, bấm **Tiếp tục** để nhập tiếp từ phần dừng, hoặc **Bỏ, giữ phần đã nhập**.
+
+Dòng đã có hoặc đã bán ở bất kỳ gói nào đã chọn đều bị loại. Bấm **Tải dòng bị loại** để xem lại.
+
+## Lịch sử nhập
+
+Mỗi lần nhập tạo một **lô** ở tab **Lịch sử nhập**, mỗi gói một lô riêng. Trạng thái lô: **Đang nhập**, **Đang check live**, **Hoàn tất**, **Đã tắt hàng**, **Đã hoàn tác**.
+
+Thao tác trên từng lô:
+
+- **Tải N dòng bị loại**.
+- **Chạy lại check live**.
+- **Tắt tài khoản còn hàng của lô**: chuyển mọi tài khoản còn hàng của lô sang tắt, bật lại được ở Danh sách kho.
+- **Xoá tài khoản chưa bán của lô**: xoá tài khoản còn hàng, tắt, die mà lô đã thêm. Tài khoản đã bán giữ nguyên. Không khôi phục được.
+
+Dùng hai thao tác cuối khi nhập nhầm gói hoặc nhầm dữ liệu.
+
+## Danh sách kho
+
+<Shot name="mmostore-stock-list" caption="Kho hàng › Danh sách kho" />
+
+Đầu trang có các ô **Tổng số lượng**, **Còn hàng** (kèm tổng giá vốn), **Đã bán**, **Tài khoản Die**. Lọc theo trạng thái, **Sản phẩm**, **Gói**. Ô tìm kiếm cần dán đúng toàn bộ một tài khoản.
+
+Trên từng dòng:
+
+- **Hiện tài khoản** (có ghi nhật ký), **Sửa giá vốn**, **Tắt tài khoản** / **Bật lại tài khoản**, **Sửa tài khoản**, **Xoá tài khoản**.
+
+Chọn nhiều dòng để dùng thanh thao tác: **Hiện**, **Sao chép**, **Bật**, **Tắt**, **Đánh dấu Die**, **Ưu tiên**, **Giá vốn**, **Chuyển gói**, **Xoá**. Tài khoản đã bán được bỏ qua khi xoá. Mỗi lần tối đa 500 tài khoản.
+
+Khi đã lọc một gói, có thêm:
+
+- **Xuất kho**: tải tệp TXT (mỗi dòng một tài khoản) hoặc CSV (có cột `stock_value`, nhập lại được). Chọn cột: nội dung, trạng thái, giá vốn, kết quả check live, ghi chú, ngày nhập, ngày bán. Tệp chứa tài khoản ở dạng rõ, lượt xuất được ghi nhật ký kèm IP. Tối đa 50.000 dòng.
+- **Dọn kho**: xoá toàn bộ tài khoản theo một trạng thái của gói.
+
+<Callout type="warn" title="Tài khoản xuất ra là dữ liệu thật">
+Tệp xuất kho chứa tài khoản chưa che. Chỉ cấp quyền hiện và xuất kho cho người cần, xoá tệp sau khi dùng xong.
+</Callout>
+
+## Tài khoản Die
+
+Khi kho có tài khoản Die:
+
+- **Tải về Die**: tải danh sách tài khoản Die để đổi với nguồn hàng.
+- **Xóa tất cả Die**: xoá vĩnh viễn tài khoản Die trong phạm vi đang lọc.
+
+Tài khoản bị đánh Die tự động khi gói gắn API check live và bật **Check live tự động**. Cấu hình ở [Nhà cung cấp › Check live](/defeat-mmostore/providers#check-live).
+
+## Dọn kho đã bán
+
+Bấm **Dọn kho đã bán**, nhập **Đã bán quá (ngày)** từ 1 đến 365. Hệ thống đếm trước số tài khoản sẽ xoá. Khách vẫn xem được tài khoản đã mua, nhưng hoàn tiền về sau không trả được các dòng này về kho.
+
+## Cảnh báo sắp hết hàng
+
+Đặt **Ngưỡng sắp hết hàng** ở từng sản phẩm (xem [Sản phẩm và gói bán](/defeat-mmostore/products-plans)). Gói giao ngay đang bán mà hết kho hoặc còn ít hơn ngưỡng hiện ở **Hàng chờ xử lý**, mục **Gói sắp hết hoặc hết hàng**. Báo cáo chi tiết ở **Báo cáo & phân tích › Tồn kho** (xem [Báo cáo thống kê](/defeat-mmostore/statistics)).
+
+<Cards>
+  <Card title="Sản phẩm và gói bán" href="/defeat-mmostore/products-plans" />
+  <Card title="Quản lý đơn hàng" href="/defeat-mmostore/orders" />
+</Cards>

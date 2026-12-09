@@ -1,0 +1,220 @@
+---
+title: Quản trị bằng AI Agent (MCP)
+description: Cho Claude, ChatGPT, Codex, Gemini, Cursor kết nối vào trang quản trị qua MCP, với vai trò giới hạn, duyệt thao tác rủi ro và nhật ký.
+---
+
+Website có sẵn một máy chủ MCP để ứng dụng AI bên ngoài (<Tech icon="claude">Claude Code</Tech>, <Tech icon="claude">claude.ai</Tech>, <Tech icon="openai">ChatGPT</Tech>, <Tech icon="codex">Codex</Tech>, <Tech icon="gemini">Gemini CLI</Tech>, <Tech icon="ai-cursor">Cursor</Tech>) đọc dữ liệu và làm việc thay bạn bằng lời: tra đơn, xem tồn kho, trả lời phiếu hỗ trợ, viết bài nháp… Website không chứa khoá AI nào cho tính năng này, bạn dùng gói AI của chính mình. Ứng dụng AI đăng nhập bằng OAuth, không dùng khoá tĩnh.
+
+Đây là tính năng khác với [Trợ lý AI](/defeat-mmostore/ai-assistant): Trợ lý AI chạy trong trang quản trị bằng khoá API bạn khai, còn AI Agent là ứng dụng AI bên ngoài kết nối vào.
+
+Trang quản lý ở **Trí tuệ nhân tạo › AI Agent**, gồm 4 tab: **Kết nối**, **Hàng chờ duyệt**, **Nhật ký**, **Công cụ**.
+
+<Shot name="mmostore-agents" caption="Trí tuệ nhân tạo › AI Agent, tab Kết nối" />
+
+## Chuẩn bị máy chủ
+
+Làm một lần trước khi bật:
+
+1. Hai đường dẫn metadata OAuth phải đi vào ứng dụng, không bị web server chặn hay trả 404:
+   - `/.well-known/oauth-protected-resource`
+   - `/.well-known/oauth-authorization-server`
+
+   Nếu web server đang chặn cả thư mục `/.well-known/` (thường để phục vụ chứng chỉ SSL), hãy cho riêng 2 đường dẫn này đi vào ứng dụng. `/.well-known/acme-challenge` giữ nguyên. Xem cấu hình mẫu ở [Nginx và aaPanel](/defeat-mmostore/nginx-aapanel).
+
+2. Máy chủ phải gọi được chính tên miền của mình (qua Cloudflare nếu có). Ứng dụng tự đọc khoá công khai tại `https://<tên-miền>/ingest/v1/public/auth/jwks` để kiểm token.
+3. Kiểm tra bằng lệnh:
+
+```bash
+curl -s https://<tên-miền>/.well-known/oauth-protected-resource/ingest/v2/private/mcp
+curl -s https://<tên-miền>/.well-known/oauth-authorization-server/ingest/v1/public/auth
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<tên-miền>/ingest/v2/private/mcp
+```
+
+Hai lệnh đầu trả JSON, lệnh cuối trả `401` là đúng.
+
+<Callout type="info" title="Chỉ web mẹ">
+  MCP chỉ chạy trên website chính. Website con gọi vào sẽ nhận lỗi "Website này chưa hỗ trợ AI Agent".
+</Callout>
+
+## Bật AI Agent
+
+Ở tab **Kết nối**, khối **Cài đặt chung**:
+
+- **Bật AI Agent**: mặc định tắt. Tắt là mọi kết nối ngừng ngay và yêu cầu chờ duyệt bị huỷ. Dùng như công tắc khẩn cấp khi có sự cố.
+- **Hạn mức tiền mỗi ngày (VND)**: tổng tiền AI được xin duyệt trong ngày, tính cả yêu cầu đang chờ. Mặc định **0**, tức chặn mọi thao tác về tiền (hoàn tiền đơn, cộng trừ ví, duyệt nạp, xử lý rút hoa hồng). Nhập số rồi bấm **Lưu**.
+- **URL MCP cho ứng dụng AI**: bấm **Chép** để sao chép.
+
+## Tạo kết nối
+
+Kết nối quyết định AI được làm gì. Bấm **Tạo kết nối** và điền:
+
+| Ô             | Ghi chú                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Tên kết nối   | Tối đa 80 ký tự, ví dụ "Claude trên máy văn phòng"                                                                          |
+| Vai trò       | Tối đa 5 vai trò. Chỉ chọn được vai trò có quyền nằm trong quyền của bạn. Không chọn được Super Admin hay vai trò thành viên |
+| Hạn dùng      | Bắt buộc, tối đa 90 ngày. Kết nối còn dưới 7 ngày được đánh dấu **Sắp hết hạn**                                             |
+| IP được phép  | Mỗi dòng một IP hoặc dải CIDR, tối đa 20. Để trống là nhận mọi IP                                                           |
+
+Mỗi người tối đa 5 kết nối. Quyền thực tế của kết nối là hợp quyền các vai trò đã chọn, nhưng không bao giờ vượt quyền hiện tại của bạn.
+
+Sửa, tắt hay xoá kết nối có hiệu lực từ lần gọi kế tiếp, kể cả khi token của AI còn hạn. Xoá kết nối thì ứng dụng AI đang gắn mất quyền ngay, yêu cầu chờ duyệt bị huỷ, nhật ký vẫn giữ tên kết nối. Kết nối cũng ngừng nếu bạn bị khoá hoặc mất quyền vào trang quản trị.
+
+Không bắt buộc, nhưng nên bật xác thực 2 bước cho tài khoản tạo kết nối. Khi đã bật, lúc ứng dụng AI đăng nhập sẽ phải nhập mã 2FA.
+
+### Vai trò mẫu
+
+Hệ thống tạo sẵn 3 vai trò nhỏ cho AI, sửa được ở [Vai trò & phân quyền](/defeat-mmostore/admins-roles):
+
+| Vai trò        | Quyền                                                    |
+| -------------- | -------------------------------------------------------- |
+| AI Xem báo cáo | Xem tổng quan, thống kê                                  |
+| AI Viết bài    | Quản lý tin tức, trang thông tin, xem thư viện media     |
+| AI Vận hành    | Xem đơn hàng, kho hàng, phiếu hỗ trợ, nhà cung cấp       |
+
+Không có vai trò "toàn quyền cho AI". Cần nhiều việc thì chọn nhiều vai trò nhỏ trên một kết nối. Vai trò đang được kết nối AI dùng thì không xoá được.
+
+## Thêm vào ứng dụng AI
+
+URL MCP có dạng:
+
+```
+https://<tên-miền>/ingest/v2/private/mcp
+```
+
+URL chính xác hiện ở ô **URL MCP cho ứng dụng AI**. Không cần sao chép khoá nào.
+
+<Tech icon="claude">**Claude Code**</Tech> (dòng lệnh):
+
+```bash
+claude mcp add --transport http ten-web https://<tên-miền>/ingest/v2/private/mcp
+```
+
+Sau đó gõ `/mcp` trong Claude Code, chọn máy chủ `ten-web` để đăng nhập.
+
+<Tech icon="codex">**Codex**</Tech>: thêm vào `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.ten-web]
+url = "https://<tên-miền>/ingest/v2/private/mcp"
+```
+
+Rồi chạy `codex mcp login ten-web` để đăng nhập.
+
+<Tech icon="gemini">**Gemini CLI**</Tech>: thêm vào `~/.gemini/settings.json`:
+
+```json
+{
+  "mcpServers": {
+    "ten-web": { "httpUrl": "https://<tên-miền>/ingest/v2/private/mcp" }
+  }
+}
+```
+
+Rồi gõ `/mcp auth ten-web` trong Gemini CLI.
+
+<Tech icon="ai-cursor">**Cursor**</Tech>: thêm vào `~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "ten-web": { "url": "https://<tên-miền>/ingest/v2/private/mcp" }
+  }
+}
+```
+
+<Tech icon="claude">**claude.ai**</Tech>: vào **Settings › Connectors**, bấm **Add custom connector**, đặt tên và dán URL MCP, rồi bấm **Connect**.
+
+<Shot name="mmostore-mcp-claude-connector" caption="claude.ai › Settings › Connectors: thêm custom connector bằng URL MCP" />
+
+<Tech icon="openai">**ChatGPT**</Tech>: vào **Settings › Apps & Connectors**, bật **Developer mode** ở mục **Advanced settings**, rồi bấm **Create** để thêm connector, dán URL MCP, chọn xác thực **OAuth**.
+
+<Shot name="mmostore-mcp-chatgpt-connector" caption="ChatGPT › Settings › Apps & Connectors: tạo connector bằng URL MCP" />
+
+Giao diện của các ứng dụng AI thay đổi thường xuyên. Nếu không thấy đúng tên mục, xem tài liệu MCP của hãng: [Claude Code](https://docs.anthropic.com/en/docs/claude-code/mcp), [claude.ai](https://support.anthropic.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp), [Codex](https://developers.openai.com/codex/mcp), [Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md), [Cursor](https://docs.cursor.com/context/model-context-protocol).
+
+### Đăng nhập và đồng ý
+
+Khi thêm, ứng dụng AI mở trình duyệt:
+
+1. Đăng nhập tài khoản quản trị, nhập mã 2FA nếu tài khoản đã bật.
+2. Trang **Kết nối … với …** hiện tên ứng dụng và tài khoản đang đăng nhập. Sai tài khoản thì bấm **Đổi tài khoản**.
+3. Ở **Quyền**, chọn **Chỉ đọc** (chỉ xem đơn hàng, kho, báo cáo…) hoặc **Đọc và ghi** (được thay đổi dữ liệu, thao tác rủi ro vẫn cần duyệt).
+4. Ở **Kết nối**, chọn kết nối sẽ gắn. Chưa có kết nối nào dùng được thì bấm **Tạo kết nối** rồi quay lại.
+5. Xem **Địa chỉ chuyển hướng**. Nếu trang ghi **Ứng dụng chưa xác minh** (ứng dụng chạy trên máy cục bộ), chỉ đồng ý khi chính bạn vừa kết nối từ máy này.
+6. Bấm **Đồng ý**.
+
+Chỉ chủ kết nối mới gắn được ứng dụng vào kết nối của mình. Ở bảng kết nối, cột **Ứng dụng AI** liệt kê các ứng dụng đã gắn. Chủ kết nối đổi được mức quyền từng ứng dụng, hoặc bấm **Ngắt** để gỡ: ứng dụng phải đăng nhập lại mới dùng được.
+
+Token của ứng dụng sống 15 phút và tự làm mới, tối đa 90 ngày.
+
+<Callout type="warn" title="IP được phép với ứng dụng bản web">
+  claude.ai và ChatGPT gọi MCP từ máy chủ của hãng, không phải từ máy bạn. Kết nối dùng cho hai ứng dụng này phải để trống
+  **IP được phép**, nếu không sẽ bị chặn. Chỉ điền IP khi ứng dụng chạy trên máy có IP cố định (Claude Code, Codex, Gemini CLI, Cursor).
+</Callout>
+
+## Duyệt thao tác rủi ro
+
+Công cụ chia 3 tầng: **Đọc**, **Ghi**, **Rủi ro**.
+
+- **Đọc** và **Ghi** chạy ngay (Ghi chỉ khi ứng dụng được cấp **Đọc và ghi**).
+- **Rủi ro** gồm mọi thao tác về tiền và thay đổi nội dung công khai: hoàn tiền đơn, cộng trừ ví, duyệt hoặc từ chối nạp tiền, xử lý rút hoa hồng, sửa sản phẩm và gói, đăng bài, sửa menu, slider, banner, SEO. AI không chạy được ngay mà chỉ tạo yêu cầu (mã `AP-…`) và gửi cảnh báo vào [Trung tâm cảnh báo](/defeat-mmostore/alerts).
+
+Ở tab **Hàng chờ duyệt**:
+
+1. Bấm **Duyệt** ở yêu cầu đang **Chờ duyệt**.
+2. Đọc tóm tắt do máy chủ tự sinh từ dữ liệu thật (không chép lời của AI), **Số tiền**, **Tham số AI gửi** và **Dữ liệu hiện tại**.
+3. Với bài viết, trang thông tin: bấm **Xem trước** để mở nội dung như khách sẽ thấy, kèm phần AI đề xuất.
+4. Nhập **Mã xác thực 2 bước** nếu được hỏi.
+5. Bấm **Duyệt và chạy** hoặc **Từ chối**.
+
+Lưu ý:
+
+- Yêu cầu hết hạn sau **10 phút**.
+- Người duyệt cần quyền `agents.approvals.manage` và cả quyền của chính thao tác đó. Thao tác chạy bằng tài khoản của người duyệt.
+- Không duyệt được qua AI, chỉ duyệt trên web.
+- Nếu dữ liệu đã đổi sau khi AI tạo yêu cầu, hệ thống từ chối chạy. Bảo AI tạo lại yêu cầu.
+- Mỗi kết nối tối đa 20 yêu cầu đang chờ.
+- Tắt AI Agent, tắt, xoá kết nối hay ngắt ứng dụng thì yêu cầu đang chờ bị huỷ.
+
+Không có công cụ nào để AI xoá dữ liệu, xem mật khẩu, khoá API hay nội dung tài khoản đã giao, đổi mật khẩu, tắt 2FA, quản lý vai trò, tài khoản quản trị, sửa cổng thanh toán hay nhà cung cấp.
+
+## Nhật ký và công cụ
+
+- **Nhật ký**: mỗi lần AI gọi công cụ được ghi lại, kèm tham số đã che (mật khẩu, token, khoá thành `***`), kết quả, IP, thời gian chạy. Lọc theo kết quả (**Thành công**, **Lỗi**, **Bị chặn**), kết nối, công cụ. Dọn nhật ký cũ ở [Dọn dẹp dữ liệu](/defeat-mmostore/maintenance), mục **Xoá nhật ký AI Agent** (mặc định giữ 90 ngày) và **Xoá client AI không dùng**.
+- **Công cụ**: danh sách mọi công cụ AI dùng được, kèm nhóm, tầng và **Quyền cần có**. Dùng để biết vai trò nào làm được gì.
+
+<Shot name="mmostore-agents-tools" caption="AI Agent › tab Công cụ" />
+
+Mỗi kết nối được gọi tối đa 120 lần mỗi phút, trong đó tối đa 30 lần ghi. Mỗi công cụ chạy tối đa 25 giây.
+
+## An toàn khi dùng
+
+- Mỗi người, mỗi ứng dụng một kết nối. Chọn vai trò nhỏ nhất đủ dùng, ưu tiên **Chỉ đọc**.
+- Bật giới hạn IP khi ứng dụng chạy trên máy cố định.
+- Giữ **Hạn mức tiền mỗi ngày** ở 0 nếu không cần AI đụng tới tiền.
+- Ứng dụng bản web giữ token ở phía hãng, chỉ gắn vào kết nối có vai trò nhỏ.
+- Dữ liệu AI đọc được sẽ gửi sang hãng AI. Không bật thêm công cụ mạng khác trong ứng dụng AI khi kết nối đang đọc dữ liệu khách.
+- Có sự cố: tắt **Bật AI Agent**.
+
+## Quyền liên quan
+
+| Quyền                     | Cho phép                                                                  |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `agents.view`             | Xem kết nối, nhật ký, danh sách công cụ                                   |
+| `agents.manage`           | Bật, tắt AI Agent, tạo kết nối của mình, tắt hoặc xoá kết nối của người khác khi có sự cố |
+| `agents.approvals.manage` | Duyệt hoặc từ chối thao tác rủi ro                                        |
+
+<Faq>
+  <FaqItem q="Ứng dụng AI báo lỗi 401 liên tục">
+    Hai đường dẫn `/.well-known/…` chưa đi vào ứng dụng, hoặc máy chủ không gọi được chính tên miền để đọc khoá công khai. Chạy lại 3 lệnh kiểm tra ở phần Chuẩn bị máy chủ.
+  </FaqItem>
+  <FaqItem q="Ứng dụng báo 403, kết nối không dùng được">
+    AI Agent đang tắt, kết nối đã tắt hoặc hết hạn, IP không nằm trong danh sách được phép, hoặc tài khoản chủ kết nối bị khoá. Kiểm tra tab Kết nối.
+  </FaqItem>
+  <FaqItem q="AI nói không có quyền hoặc không tìm thấy dữ liệu">
+    Vai trò của kết nối không có quyền của công cụ đó, hoặc ứng dụng chỉ được cấp Chỉ đọc. Xem tab Công cụ để biết quyền cần có.
+  </FaqItem>
+  <FaqItem q='Yêu cầu tiền bị từ chối "Vượt hạn mức tiền trong ngày"'>
+    Hạn mức tiền mỗi ngày đang là 0 hoặc đã dùng hết. Tăng hạn mức ở khối Cài đặt chung.
+  </FaqItem>
+</Faq>

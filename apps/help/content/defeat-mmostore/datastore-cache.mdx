@@ -1,0 +1,72 @@
+---
+title: Cơ sở dữ liệu và bộ nhớ đệm
+description: Xem dung lượng, tình trạng bảng PostgreSQL, theo dõi Valkey và xoá cache theo key, nhóm hoặc toàn bộ.
+---
+
+Trang **Hệ thống › Cơ sở dữ liệu & bộ nhớ đệm** cho bạn xem dung lượng và tình trạng database PostgreSQL, các key trên <Tech icon="valkey">Valkey</Tech>/<Tech icon="redis">Redis</Tech>, và xoá cache khi dữ liệu hiển thị bị cũ. Trang có ba tab: **Cơ sở dữ liệu**, **Bộ nhớ đệm**, **Danh sách key**.
+
+Xem cần quyền `datastore.view`, xoá cache cần `datastore.manage`. Trang này chỉ có ở web mẹ.
+
+## Tab Cơ sở dữ liệu
+
+<Shot name="mmostore-datastore-database" caption="Cơ sở dữ liệu & bộ nhớ đệm › tab Cơ sở dữ liệu" />
+
+Bốn ô đầu trang:
+
+| Ô                        | Ý nghĩa                                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Dung lượng cơ sở dữ liệu | Tổng dung lượng, số bảng và số bản ghi ước tính.                                                           |
+| Kết nối                  | Số kết nối đang dùng trên giới hạn `max_connections` của PostgreSQL, gồm số đang chạy và đang rảnh.        |
+| Tỉ lệ đọc từ bộ nhớ      | Nên trên 99%. Thấp hơn là máy chủ thiếu RAM hoặc bảng thiếu index.                                         |
+| Đã chạy                  | Thời gian PostgreSQL đã chạy, số giao dịch, rollback, deadlock.                                            |
+
+Bảng bên dưới liệt kê từng bảng: số bản ghi, tổng dung lượng, dữ liệu, index, dòng chết, lần vacuum và analyze gần nhất.
+
+- **Số bản ghi** là số ước tính từ thống kê của PostgreSQL. Bấm **Đếm chính xác** để đếm thật. Bảng quá lớn, đếm quá 5 giây thì dừng và giữ số ước tính.
+- Bảng có nhiều dòng chết (từ 20% và ít nhất 1.000 dòng) được đánh dấu: autovacuum chưa dọn kịp.
+- Bấm tên bảng để xem cột và index. Index chưa được dùng từ lần reset thống kê gần nhất được đánh dấu để bạn cân nhắc.
+
+Tab này chỉ để xem, không sửa dữ liệu. Muốn database gọn hơn, xoá dữ liệu cũ ở [Dọn dẹp dữ liệu](/defeat-mmostore/maintenance).
+
+## Tab Bộ nhớ đệm
+
+<Shot name="mmostore-datastore-cache" caption="Cơ sở dữ liệu & bộ nhớ đệm › tab Bộ nhớ đệm" />
+
+Khi chưa đặt `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL`, tab báo **Chưa cấu hình Valkey, hệ thống đang dùng cache trong bộ nhớ của tiến trình**. Đặt rồi mà báo **Không kết nối được Valkey** thì kiểm tra Valkey còn chạy, đúng host, cổng, mật khẩu.
+
+Khi đã kết nối, tab hiện:
+
+- Bộ nhớ đang dùng, số key, tỉ lệ trúng cache, số thao tác mỗi giây.
+- Khung **Máy chủ**: phần mềm và phiên bản, địa chỉ, TLS, chế độ, thời gian chạy, chính sách khi đầy bộ nhớ, số key đã hết hạn và bị đẩy ra.
+- **Loại key của hệ thống**:
+
+| Tiền tố      | Loại              | Xoá thì sao                                               |
+| ------------ | ----------------- | --------------------------------------------------------- |
+| `cache:`     | Cache dữ liệu     | Lần đọc sau tự tải lại từ database.                       |
+| `cache-tag:` | Nhóm cache        | Danh sách key thuộc từng nhóm, dùng để xoá cache theo nhóm. |
+| `rate:`      | Giới hạn tần suất | Bộ đếm chống spam theo IP hoặc tài khoản bắt đầu lại từ 0. |
+
+- **Nhóm cache**: danh sách nhóm và số key. Xoá một nhóm thì key thuộc nhóm được tải lại ở lần đọc sau.
+- **Xoá toàn bộ cache dữ liệu**: xoá mọi key `cache:*` và `cache-tag:*` trên Valkey cùng cache trong tiến trình. Gõ `XOA` để xác nhận.
+
+Ngay sau khi xoá toàn bộ, các trang đọc thẳng từ database cho tới khi cache được tạo lại, có thể chậm hơn vài giây.
+
+## Tab Danh sách key
+
+- Ô **Tìm key** nhận mẫu: dấu `*` khớp nhiều ký tự, dấu `?` khớp một ký tự, ví dụ `cache:site*`. Danh sách duyệt dần nên không làm chậm máy chủ; bấm **Tải thêm** để xem tiếp.
+- Bấm **Xem giá trị** để xem nội dung, kiểu và thời gian hết hạn của key. Có thể đặt lại thời gian hết hạn (1 phút, 10 phút, 1 giờ, 1 ngày, 7 ngày hoặc tự nhập số giây).
+- Chọn nhiều key rồi xoá, hoặc **Xoá key theo mẫu**: hệ thống đếm trước số key khớp, gõ `XOA` để xác nhận. Mỗi lần xoá tối đa 100.000 key. Mẫu phải có ít nhất một ký tự cụ thể, không được chỉ có `*` hoặc `?`.
+
+Khi không có Valkey, tab này liệt kê cache trong bộ nhớ của tiến trình đang chạy trang.
+
+Mọi thao tác xoá và đổi thời gian hết hạn đều ghi vào **Bảo mật & phân quyền › Nhật ký hoạt động**.
+
+## Khi nào nên xoá cache
+
+- Đã sửa dữ liệu mà trang khách vẫn hiện nội dung cũ quá lâu: xoá nhóm cache liên quan, hoặc xoá toàn bộ cache dữ liệu.
+- Một IP hoặc tài khoản bị giới hạn tần suất do thử sai nhiều lần và bạn đã xác minh là khách thật: tìm key `rate:*` của họ và xoá.
+
+<Cards>
+  <Card title="Dọn dẹp dữ liệu" href="/defeat-mmostore/maintenance" />
+  <Card title="Yêu cầu hệ thống" href="/defeat-mmostore/system-requirements" />
+</Cards>

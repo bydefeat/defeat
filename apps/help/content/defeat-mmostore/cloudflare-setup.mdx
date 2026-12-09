@@ -1,0 +1,115 @@
+---
+title: Cấu hình Cloudflare
+description: DNS, SSL, chặn truy cập thẳng máy chủ gốc và quy tắc bỏ qua thử thách cho API, callback khi chạy MMO Store sau Cloudflare.
+---
+
+MMO Store được thiết kế để chạy sau <Tech icon="cloudflare">Cloudflare</Tech>. Ứng dụng tin IP khách mà Cloudflare gửi trong header `CF-Connecting-IP` (web server chuyển vào `X-Forwarded-For`), nên máy chủ gốc phải chỉ nhận kết nối từ Cloudflare. Làm đủ các bước dưới đây trước khi mở cho khách.
+
+Bạn cần tài khoản Cloudflare (gói Free là đủ) và đã thêm tên miền vào Cloudflare, đổi nameserver ở nhà đăng ký tên miền theo hướng dẫn của Cloudflare.
+
+## 1. DNS
+
+1. Mở [dash.cloudflare.com](https://dash.cloudflare.com), chọn tên miền.
+2. Vào **DNS › Records**, bấm **Add record**.
+3. **Type**: `A`. **Name**: `@` cho tên miền chính (thêm một bản ghi `www` nếu dùng). **IPv4 address**: IP máy chủ.
+4. Bật **Proxy status** (mây cam, chữ **Proxied**), bấm **Save**.
+5. Nếu dùng trang tài liệu API (`DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME`), tạo thêm bản ghi `A` cho tên miền con đó, ví dụ `developer`, cũng bật proxy.
+
+<Shot name="mmostore-cloudflare-dns-proxied" caption="Cloudflare › DNS › Records: bản ghi A bật proxy (mây cam)" />
+
+<Callout type="warn" title="Tên miền con dùng chung cookie">
+  Các tên miền con của tên miền chính có thể nhận cookie đăng nhập. Không để tên miền con nào trỏ sang dịch vụ bên thứ ba mà bạn không
+  kiểm soát.
+</Callout>
+
+## 2. SSL
+
+Cloudflare mã hoá kết nối từ khách tới Cloudflare. Chặng từ Cloudflare về máy chủ gốc cũng phải là HTTPS.
+
+**Cách nên dùng: chứng chỉ Origin CA và chế độ Full (strict)**
+
+1. Vào **SSL/TLS › Origin Server**, bấm **Create Certificate**.
+2. Chọn **Generate private key and CSR with Cloudflare**, **Private key type** để RSA (2048).
+3. **Hostnames**: giữ `tenmien-cua-ban.com` và `*.tenmien-cua-ban.com`. **Certificate Validity**: 15 năm. Bấm **Create**.
+4. Sao chép **Origin Certificate** và **Private Key** vào hai tệp trên máy. **Private Key chỉ hiện một lần**, đóng trang là không xem lại được.
+5. Cài hai giá trị này vào vhost. Trên aaPanel: **Website** › chọn site › **SSL** › mục chứng chỉ tự nhập (Other certificate), dán Certificate vào ô PEM và Private Key vào ô KEY, lưu.
+6. Quay lại Cloudflare, vào **SSL/TLS › Overview**, bấm **Configure**, chọn **Full (strict)**, lưu.
+
+Tài liệu gốc: [Cloudflare Origin CA](https://developers.cloudflare.com/ssl/origin-configuration/origin-ca/).
+
+<Shot name="mmostore-cloudflare-origin-certificate" caption="Cloudflare › SSL/TLS › Origin Server: tạo chứng chỉ Origin CA" />
+<Shot name="mmostore-cloudflare-ssl-full-strict" caption="Cloudflare › SSL/TLS › Overview: chế độ Full (strict)" />
+
+**Cách tạm: chứng chỉ tự ký và chế độ Full**
+
+Nếu máy chủ chỉ có chứng chỉ tự ký, phải để chế độ **Full**, không phải **Full (strict)**. Chế độ strict từ chối chứng chỉ tự ký và website báo lỗi 526. Nên chuyển sang Origin CA và Full (strict) càng sớm càng tốt.
+
+Đừng dùng chế độ **Flexible**: chặng về máy chủ gốc khi đó là HTTP không mã hoá.
+
+## 3. Chỉ nhận kết nối từ Cloudflare
+
+Đây là bước bắt buộc. Trên máy chủ, chỉ mở cổng 80 và 443 cho dải IP của Cloudflare, danh sách ở [cloudflare.com/ips](https://www.cloudflare.com/ips/). Làm bằng tường lửa máy chủ (ufw, iptables, tường lửa của aaPanel) hoặc `allow` / `deny` trong nginx.
+
+<Callout type="error" title="Vì sao bắt buộc">
+  Nếu ai cũng gọi thẳng được vào IP máy chủ, họ tự đặt header `CF-Connecting-IP` để giả IP. Khi đó tường lửa IP, giới hạn tần suất, khoá
+  đăng nhập sai và IP trong nhật ký đều bị qua mặt.
+</Callout>
+
+Muốn chặt hơn, bật **Authenticated Origin Pulls** để máy chủ chỉ nhận kết nối có chứng chỉ client của Cloudflare:
+
+1. Cloudflare: **SSL/TLS › Origin Server**, bật **Authenticated Origin Pulls**.
+2. Máy chủ: tải chứng chỉ CA của Cloudflare theo [tài liệu Authenticated Origin Pulls](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/set-up/), khai báo trong vhost (nginx: `ssl_client_certificate` và `ssl_verify_client on`).
+
+<Shot name="mmostore-cloudflare-authenticated-origin-pulls" caption="Cloudflare › SSL/TLS › Origin Server: bật Authenticated Origin Pulls" />
+
+## 4. Bỏ qua thử thách cho đường do máy gọi
+
+Khách dùng API, cổng thanh toán, ngân hàng và dịch vụ cron gọi bằng máy, không giải được thử thách JavaScript. Nếu bạn bật **Bot Fight Mode**, **Under Attack Mode** hoặc quy tắc thử thách, thêm quy tắc bỏ qua:
+
+1. Vào **Security › WAF › Custom rules** (giao diện mới: **Security › Security rules**), bấm **Create rule**.
+2. **Rule name**: `Bo qua API va callback`.
+3. Bấm **Edit expression**, dán biểu thức:
+
+```
+starts_with(http.request.uri.path, "/api/v1/")
+or starts_with(http.request.uri.path, "/ingest/v3/public/")
+or starts_with(http.request.uri.path, "/ingest/v1/public/payments/")
+or starts_with(http.request.uri.path, "/ingest/v1/public/telegram/")
+or starts_with(http.request.uri.path, "/ingest/v2/private/cron")
+or starts_with(http.request.uri.path, "/ingest/v2/private/mcp")
+or starts_with(http.request.uri.path, "/.well-known/")
+```
+
+4. **Choose action**: **Skip**, đánh dấu các mục cần bỏ qua (các quy tắc WAF còn lại, Super Bot Fight Mode nếu có). Bấm **Deploy**.
+
+| Đường dẫn                          | Ai gọi                                                                                                   |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `/api/v1/`                         | Khách dùng khoá API. Xem [API cho khách hàng](/defeat-mmostore/customer-api).                            |
+| `/ingest/v3/public/`               | Defeat MMOS API cho shop bán lại, bot.                                                                   |
+| `/ingest/v1/public/payments/`      | Cổng thanh toán gọi callback, ngân hàng gửi webhook. Xem [Cổng thanh toán](/defeat-mmostore/payment-gateways). |
+| `/ingest/v1/public/telegram/`      | Bot Telegram xác thực số điện thoại.                                                                     |
+| `/ingest/v2/private/cron`          | Dịch vụ cron. Xem [Tác vụ tự động](/defeat-mmostore/automation).                                         |
+| `/ingest/v2/private/mcp`, `/.well-known/` | Ứng dụng AI kết nối AI Agent. Xem [AI Agent (MCP)](/defeat-mmostore/ai-agent-mcp).                |
+
+Tài liệu gốc: [WAF custom rules](https://developers.cloudflare.com/waf/custom-rules/skip/).
+
+<Shot name="mmostore-cloudflare-waf-skip" caption="Cloudflare › Security › WAF › Custom rules: quy tắc Skip cho đường do máy gọi" />
+
+## 5. Máy chủ phải gọi được chính tên miền
+
+AI Agent đọc khoá kiểm token qua tên miền công khai của website. Đừng chặn chiều đi từ máy chủ ra tên miền của chính nó.
+
+## Website con
+
+Website con cần thêm token API Cloudflare để tự trỏ tên miền. Xem [Website con và Cloudflare](/defeat-mmostore/sub-sites-cloudflare).
+
+## Kiểm tra
+
+- Mở website qua tên miền: trang hiện bình thường, có khoá SSL.
+- Mở thẳng `https://<IP máy chủ>` từ máy ngoài: phải bị từ chối hoặc không kết nối được.
+- Đăng nhập rồi xem **Bảo mật & phân quyền › Nhật ký đăng nhập**: IP phải là IP thật của bạn. Nếu trống hoặc là IP Cloudflare, xem lại header ở [nginx và aaPanel](/defeat-mmostore/nginx-aapanel).
+
+<Cards>
+  <Card title="nginx và aaPanel" href="/defeat-mmostore/nginx-aapanel" />
+  <Card title="Tường lửa IP" href="/defeat-mmostore/ip-firewall" />
+</Cards>

@@ -1,0 +1,45 @@
+---
+title: Những gì bạn nhận khi bàn giao
+description: Các thư mục, tệp và tài liệu trong bộ mã nguồn DEFEAT MMO Store, và việc cần kiểm tra khi nhận.
+---
+
+Khi bàn giao, bạn nhận bộ mã nguồn đầy đủ để tự cài và vận hành trên máy chủ của mình. Bài này liệt kê các phần chính trong bộ mã và việc nên làm khi nhận.
+
+## Trong bộ mã nguồn có gì
+
+| Thư mục / tệp          | Dùng để làm gì                                                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/`                 | Mã nguồn ứng dụng: cửa hàng, trang quản trị, API cho khách, trang tài liệu API.                                                                 |
+| `src/worker/`          | Tiến trình nền chạy bằng `npm run worker`: gửi email, mua hàng nhà cung cấp, đồng bộ ngân hàng và các tác vụ định kỳ khác.                      |
+| `drizzle/`             | Migration tạo và cập nhật cơ sở dữ liệu. Lần đầu trình cài đặt tự chạy. Khi cập nhật bản mới thì chạy `npm run db:migrate`.                     |
+| `drizzle.config.ts`    | Cấu hình migration. Tự đọc `.env` để lấy địa chỉ database.                                                                                      |
+| `scripts/`             | Lệnh phụ trợ. `npm run installation:token` in token cài đặt mới. Các script seed chỉ dành cho máy phát triển và tự dừng khi chạy production.     |
+| `public/`              | Ảnh tĩnh đi kèm giao diện: logo cổng thanh toán, nhà cung cấp email, đăng nhập mạng xã hội…                                                     |
+| `docs/`                | Tài liệu kỹ thuật cho lập trình viên: kiến trúc, hạ tầng, triển khai (`DEPLOY.md`), API cho khách (`MMOS-API.md`), website con, AI, AI Agent… |
+| `.env.example`         | Mẫu tệp cấu hình, có chú thích từng biến. Chép thành `.env` rồi điền.                                                                           |
+| `package.json`         | Danh sách thư viện và các lệnh `npm`: `build`, `start`, `worker`, `db:migrate`, `installation:token`.                                           |
+| `package-lock.json`    | Khoá phiên bản thư viện. Luôn cài bằng `npm ci` để đúng phiên bản đã kiểm.                                                                      |
+| `tests/`, `e2e/`       | Bộ kiểm thử tự động cho lập trình viên. Không cần khi chạy thật.                                                                                |
+
+Thư mục `storage/` không có sẵn trong bộ mã. Ứng dụng tự tạo khi chạy lần đầu, dùng để lưu token cài đặt, tệp đánh dấu đã cài và tệp tải lên (khi kho lưu trữ là máy chủ này).
+
+## Kiểm tra khi nhận
+
+1. Đối chiếu máy chủ với [Yêu cầu hệ thống](/defeat-mmostore/system-requirements): Node.js 24, PostgreSQL 18.
+2. Mở `.env.example`, đọc chú thích các biến. Ba biến bắt buộc là địa chỉ database, khoá ký phiên và địa chỉ website. Chi tiết ở [Quy trình cài đặt](/defeat-mmostore/installation).
+3. Đọc `docs/DEPLOY.md` trước khi dựng máy chủ, nhất là phần cập nhật bản mới và các lỗi đã gặp với proxy, IP khách.
+4. Cất một bản sao mã nguồn gốc ở nơi an toàn trước khi sửa gì.
+
+<Callout type="warn" title="Không đưa .env và storage lên nơi công khai">
+  `.env` chứa mật khẩu database và khoá ký phiên. `storage/` chứa tệp khách tải lên. Đừng commit hai thứ này lên kho mã, và giữ nguyên
+  `storage/` khi chuyển máy hoặc cập nhật.
+</Callout>
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="Yêu cầu hệ thống" href="/defeat-mmostore/system-requirements" />
+  <Card title="Quy trình cài đặt" href="/defeat-mmostore/installation" />
+</Cards>
+
+Thiếu tệp hay không mở được bộ mã, <ContactLink>liên hệ DEFEAT</ContactLink>.

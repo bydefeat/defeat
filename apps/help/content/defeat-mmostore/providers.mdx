@@ -1,0 +1,140 @@
+---
+title: Nhà cung cấp nguồn hàng
+description: Kết nối shop nguồn SHOPKEY hoặc SHOPCLONE qua API để tự mua hộ, đồng bộ giá, tồn kho, và cấu hình check live.
+---
+
+Nhà cung cấp là website nguồn hàng bạn kết nối qua API. Khi khách mua gói lấy hàng từ nhà cung cấp, hệ thống tự mua ở shop nguồn rồi giao cho khách. Giá và tồn kho đồng bộ mỗi 5 phút, số dư ở shop nguồn cập nhật 10 phút một lần.
+
+Vào **Kinh doanh › Nhà cung cấp** (`/administrator/store/providers`). Trang có ba tab: **Nhà cung cấp**, **Nhật ký**, **Check live**.
+
+<Shot name="mmostore-providers-list" caption="Kinh doanh › Nhà cung cấp" />
+
+Mua hộ, đồng bộ và check live đều chạy ở worker nền. Worker không chạy thì đơn nhà cung cấp đứng ở **Đang xử lý**. Xem [Worker và hàng đợi](/defeat-mmostore/worker-queue).
+
+## Loại API hỗ trợ
+
+| Loại | Xác thực | Ghi chú |
+| --- | --- | --- |
+| **SHOPKEY** | API Key (`sk_live_…`) + API Secret (`sk_secret_…`) | Khách chọn được tài khoản cụ thể trước khi mua. |
+| **SHOPCLONE5/6** | Tài khoản + mật khẩu trên shop nguồn | Nên dùng một tài khoản riêng cho việc kết nối. |
+| **SHOPCLONE7** | API Key | Gửi kèm mã giảm giá mỗi lần mua, đồng bộ được web con. |
+
+Khi chọn loại, hộp thoại hiện các khả năng loại đó hỗ trợ: đồng bộ chuyên mục, đồng bộ web con, tự bật hàng mới, mã giảm giá, tỷ giá, proxy.
+
+## Lấy khoá API ở shop nguồn
+
+Bạn cần một tài khoản đã nạp tiền ở shop nguồn. Hệ thống dùng số dư tài khoản đó để mua hộ.
+
+**Shop nguồn SHOPKEY** (gồm website chạy DEFEAT MMO Store):
+
+1. Đăng nhập shop nguồn bằng tài khoản dùng để mua hàng.
+2. Mở trang tài khoản, mục **API Keys** (trên DEFEAT MMO Store là `https://<shop-nguon>/application/api-keys`).
+3. Bấm **Tạo API key**. Đặt **Tên API key**, ví dụ "Kết nối shop của tôi".
+4. Ô **IP được phép**: để trống cho phép mọi IP, hoặc nhập IP máy chủ của bạn để an toàn hơn. Nếu nhập, phải đúng IP ra ngoài của máy chủ chạy website.
+5. Bấm tạo. Sao chép ngay **API Key** (`sk_live_…`) và **API Secret** (`sk_secret_…`). Secret chỉ hiện một lần.
+
+**Shop nguồn SHOPCLONE5/6**: dùng tên đăng nhập và mật khẩu tài khoản trên shop nguồn.
+
+**Shop nguồn SHOPCLONE7**: lấy API Key ở trang tài khoản của shop nguồn. Giao diện mỗi shop có thể khác, hỏi chủ shop nguồn nếu không thấy.
+
+<Shot name="mmostore-source-api-key" caption="Shop nguồn: trang API Keys, tạo key và secret" />
+
+## Thêm nhà cung cấp
+
+Bấm **Thêm nhà cung cấp**.
+
+**Loại API**: chọn SHOPKEY, SHOPCLONE5/6 hoặc SHOPCLONE7.
+
+**Thông tin chung**
+
+- **Tên nhà cung cấp**: tên hiển thị trong quản trị, ví dụ "Shop nguồn A".
+- **Mã**: chữ thường, số, dấu `-` hoặc `_`, không trùng. Dùng trong nhật ký.
+- **Domain**: địa chỉ shop nguồn, ví dụ `https://shopnguon.com`. Chỉ cho phép địa chỉ công khai.
+- **Hoạt động**: tắt thì không mua hàng, không đồng bộ, không hỏi trạng thái đơn ở nhà cung cấp này.
+
+**Kết nối**
+
+- Ô khoá theo loại API (Username, Password, API Key, API Secret). Khoá được mã hoá trước khi lưu và không gửi lại trình duyệt. Khi sửa, để trống ô khoá để giữ khoá đang lưu.
+- **Mã giảm giá**: gửi kèm mỗi lần mua ở nhà cung cấp (nếu loại API hỗ trợ). Để trống nếu không có.
+- **Proxy**: dạng `host:port` hoặc `host:port:user:pass`. Mọi request tới nhà cung cấp đi qua proxy này. Dùng khi shop nguồn chỉ cho phép một IP cố định.
+
+**Giá bán**
+
+Giá bán = giá nhà cung cấp × tỷ giá × (1 + chiết khấu / 100), làm tròn nếu bật.
+
+- **Tỷ giá**: 1 nếu nhà cung cấp tính VND. Ví dụ 25000 cho USD.
+- **Chiết khấu bán ra (%)**: phần trăm cộng thêm trên giá vốn, có thể âm.
+- **Làm tròn giá**: không làm tròn, làm tròn hàng trăm hoặc hàng nghìn.
+- **Cảnh báo số dư thấp (VND)**: số dư ở shop nguồn dưới mức này thì báo ở Trung tâm cảnh báo. 0 là không cảnh báo.
+- **Cập nhật giá**: tắt thì giữ giá bán đang đặt, chỉ cập nhật giá vốn.
+
+**Đồng bộ**
+
+- **Cập nhật tên và mô tả**: tắt để giữ tên, mô tả đã sửa tay.
+- **Đồng bộ chuyên mục và sản phẩm**: tạo chuyên mục, sản phẩm theo cấu trúc của nhà cung cấp. Tắt thì gói mới vào sản phẩm ẩn "(chưa phân loại)" để gán tay.
+- **Đồng bộ web con (cây chuyên mục)**: chép cả quan hệ cha con của chuyên mục.
+- **Tự hiển thị hàng mới**: gói, sản phẩm, chuyên mục mới đồng bộ về được bật bán ngay.
+- **Tải ảnh về**: lưu ảnh chuyên mục, sản phẩm vào thư viện tệp.
+- **Lọc HTML**: bỏ thẻ HTML khỏi tên, mô tả và tài khoản nhận về.
+- **Ghi nhật ký mọi request**: mặc định chỉ ghi lần mua và request lỗi. Bật khi cần dò lỗi, khoá luôn được che.
+
+Bấm **Thêm nhà cung cấp**.
+
+## Sau khi thêm
+
+Trên mỗi dòng nhà cung cấp:
+
+1. **Kiểm tra kết nối**: thử đăng nhập API. Kết quả hiện ở cột **Kết nối** (**Kết nối tốt** hoặc **Lỗi kết nối**).
+2. **Cập nhật số dư**: lấy số dư ở shop nguồn.
+3. **Đồng bộ ngay**: lấy danh sách gói về, không chờ lượt 5 phút.
+4. **Xem gói**: mở danh sách gói đã đồng bộ, chuyển gói vào sản phẩm khác bằng **Sản phẩm đích** nếu cần.
+
+Gói đồng bộ về là gói **Giao ngay** lấy hàng từ nhà cung cấp. Bạn sửa giá theo nhóm, mô tả, ảnh như gói thường ở [Sản phẩm và gói bán](/defeat-mmostore/products-plans). Gói không dùng kho riêng.
+
+## Khi gói biến mất ở nguồn
+
+Mỗi lượt đồng bộ đầy đủ, gói không còn ở nhà cung cấp bị **tắt**, không bao giờ bị xoá. Nếu đang đồng bộ cả chuyên mục và sản phẩm, sản phẩm và chuyên mục không còn ở nguồn cũng bị tắt. Gói xuất hiện lại thì được cập nhật lại.
+
+Nếu nhà cung cấp không trả về sản phẩm nào (lỗi mạng, sai khoá), hệ thống bỏ qua bước dọn dẹp, không tắt hàng loạt.
+
+## Xoá dữ liệu của nhà cung cấp
+
+Menu thao tác khác trên dòng nhà cung cấp:
+
+- **Xoá gói sản phẩm**: xoá mọi gói của nhà cung cấp. Gói còn đơn hàng chỉ bị tắt và tách khỏi nhà cung cấp để giữ lịch sử đơn.
+- **Xoá sản phẩm**: xoá sản phẩm (kèm gói) đồng bộ từ nhà cung cấp. Sản phẩm còn đơn chỉ bị tắt và tách ra.
+- **Xoá chuyên mục**: xoá chuyên mục đồng bộ, sản phẩm trong đó được giữ.
+- **Xoá** nhà cung cấp: chỉ được khi không còn gói liên kết. Còn gói thì xoá gói trước hoặc tắt nhà cung cấp.
+
+## Nhật ký
+
+Tab **Nhật ký** ghi mọi lần mua và mọi request lỗi, đã che khoá. Lọc theo kết quả (**Thành công**, **Lỗi**, **Thử lại**), nhà cung cấp, thao tác (**Mua hàng**, **Tra đơn**, **Số dư**, **Sản phẩm**). Tìm theo mã yêu cầu, mã đơn NCC, mã đơn.
+
+<Shot name="mmostore-providers-logs" caption="Nhà cung cấp › Nhật ký" />
+
+Cách đọc lỗi trong nhật ký ở [Lỗi nhà cung cấp](/defeat-mmostore/provider-errors).
+
+## Check live
+
+Tab **Check live** cấu hình API kiểm tài khoản trong kho còn sống. Dùng cho gói **Giao ngay** có kho riêng.
+
+<Shot name="mmostore-providers-live-check" caption="Nhà cung cấp › Check live" />
+
+1. Bật **Check live tự động**. Mỗi 5 phút hệ thống kiểm tài khoản trong kho của các gói đã chọn API check live. Tài khoản DIE bị rút khỏi kho bán. Công tắc này cũng nằm ở [Cài đặt bán hàng](/defeat-mmostore/store-settings), khối **Kiểm tài khoản sống**.
+2. Bấm **Thêm API**:
+   - **Tên API**: ví dụ "Check Facebook UID".
+   - **Phương thức** GET hoặc POST, **URL**, headers (JSON object, được mã hoá khi lưu), body. Trong URL và body dùng `{stock_value}` hoặc tên trường đã khai báo, ví dụ `{username}`, `{password}`.
+   - **Ký tự tách** và **Tên các trường**: tách dòng tài khoản thành trường, theo thứ tự trong dòng.
+   - **Khớp LIVE**, **Khớp DIE**: kiểu **Chứa chuỗi**, **Regex** hoặc **JSON path** và giá trị so khớp. Hệ thống so LIVE trước rồi DIE. Không khớp quy tắc nào hoặc lỗi kết nối là không rõ, tài khoản giữ nguyên.
+   - **Thời gian chờ (giây)** 1 đến 300, **Kiểm lại sau (giây)** tối thiểu 60, **Số tài khoản mỗi lượt** 1 đến 5000, **Số luồng song song** 1 đến 500.
+3. Dùng **Chạy thử** với một **Tài khoản mẫu** để xem phản hồi trước khi lưu. Chạy thử không lưu gì.
+4. Bấm **Thêm API**.
+5. Mở gói ở [Sản phẩm và gói bán](/defeat-mmostore/products-plans), chọn API ở ô **Kiểm tra live**.
+
+Dùng **Xuất JSON** / **Nhập JSON** để chép cấu hình sang website khác. Xoá API thì các gói đang dùng nó không còn được kiểm.
+
+<Cards>
+  <Card title="Lỗi nhà cung cấp" href="/defeat-mmostore/provider-errors" />
+  <Card title="Kho hàng" href="/defeat-mmostore/stock" />
+  <Card title="Trung tâm cảnh báo" href="/defeat-mmostore/alerts" />
+</Cards>

@@ -1,0 +1,133 @@
+---
+title: Lỗi nhà cung cấp nguồn hàng
+description: Xử lý lỗi kết nối, sai khoá API hoặc IP, hết số dư, hết hàng, đơn chưa rõ kết quả và gói tự tắt khi đồng bộ.
+---
+
+Bài này giúp xử lý khi nhà cung cấp nguồn hàng không kết nối được, không mua được hàng hoặc gói tự tắt. Cách cấu hình nhà cung cấp ở [Nhà cung cấp nguồn hàng](/defeat-mmostore/providers).
+
+## Xem lỗi ở đâu
+
+| Nơi | Thấy gì |
+| --- | --- |
+| **Kinh doanh › Nhà cung cấp**, cột **Kết nối** | **Kết nối tốt** hoặc **Lỗi kết nối** kèm thông báo lần kiểm tra gần nhất. |
+| **Kinh doanh › Nhà cung cấp**, tab **Nhật ký** | Từng request: thao tác, kết quả, mã HTTP, thông báo lỗi, thời gian xử lý. Khoá đã được che. |
+| **Hàng chờ xử lý**, mục **Nhà cung cấp đang lỗi** | Nhà cung cấp có lần kiểm tra gần nhất thất bại. |
+| **Kinh doanh › Quản lý đơn hàng** | Dòng đơn có nhãn **Nhà cung cấp báo lỗi**, ô **Lỗi nhà cung cấp** ở đầu trang. |
+| **Email & thông báo › Trung tâm cảnh báo** | Cảnh báo đơn chưa rõ kết quả, đơn giao thiếu đã hoàn tiền, số dư thấp. Xem [Trung tâm cảnh báo](/defeat-mmostore/alerts). |
+
+Mặc định nhật ký chỉ ghi lần mua và request lỗi. Cần xem đủ request khi dò lỗi thì bật **Ghi nhật ký mọi request** trong cấu hình nhà cung cấp, xong việc thì tắt.
+
+## Hệ thống tự làm gì khi mua lỗi
+
+- **Lỗi chưa gửi được yêu cầu** hoặc nhà cung cấp trả HTTP 429 (gọi quá nhanh): tự thử lại, tối đa 6 lần. Hết lượt thì hoàn tiền dòng đơn.
+- **Nhà cung cấp từ chối rõ ràng** (sai khoá, hết tiền, hết hàng, lỗi API): hoàn tiền ngay phần chưa giao vào ví khách.
+- **Nhà cung cấp giao thiếu**: giao phần nhận được, hoàn phần còn thiếu, tạo cảnh báo "nhà cung cấp giao X/Y, đã hoàn Z".
+- **Đã gửi yêu cầu nhưng không biết kết quả** (mất kết nối, hết thời gian chờ, phản hồi hỏng, lỗi 5xx): với SHOPKEY, hệ thống tra lại đơn theo mã yêu cầu rồi mới thử tiếp, không mua trùng. Với loại không tra được đơn, dòng đơn dừng ở **Đang xử lý** và tạo cảnh báo "chưa rõ kết quả mua ở nhà cung cấp".
+- **Nhà cung cấp nhận đơn nhưng xử lý sau**: hệ thống hỏi trạng thái đơn ở nguồn định kỳ trong 7 ngày.
+
+Lý do lỗi được ghi vào ghi chú hoàn tiền, khách thấy ở lịch sử ví.
+
+## Kết nối: lỗi xác thực (sai API key, secret hoặc IP)
+
+**Dấu hiệu**: **Kiểm tra kết nối** báo `Xác thực thất bại (HTTP 401)` hoặc `(HTTP 403)`. Nhật ký **Số dư** báo `Không thể lấy số dư`. Cột Kết nối là **Lỗi kết nối**.
+
+**Nguyên nhân**:
+
+- Dán sai hoặc thiếu API Key, API Secret. Key SHOPKEY bắt đầu bằng `sk_live_`, secret bắt đầu bằng `sk_secret_`.
+- Khoá đã bị tạo lại hoặc xoá ở shop nguồn.
+- Shop nguồn giới hạn IP được gọi API, nhưng IP máy chủ của bạn không có trong danh sách.
+- SHOPCLONE5/6: đổi mật khẩu tài khoản ở shop nguồn.
+
+**Cách xử lý**:
+
+1. Vào shop nguồn, kiểm tra key còn hoạt động. Nếu mất secret thì tạo lại secret và dán vào.
+2. Mở **Sửa** nhà cung cấp, nhập lại khoá ở khối **Kết nối**, bấm **Lưu thay đổi**.
+3. Nếu shop nguồn giới hạn IP: thêm IP ra ngoài của máy chủ chạy website vào ô IP được phép ở shop nguồn. Dùng **Proxy** trong cấu hình nhà cung cấp thì thêm IP của proxy.
+4. Bấm **Kiểm tra kết nối** để xác nhận.
+
+## Kết nối: sai domain hoặc không tới được máy chủ
+
+**Dấu hiệu** trong nhật ký hoặc khi kiểm tra kết nối:
+
+| Thông báo | Nguyên nhân | Cách xử lý |
+| --- | --- | --- |
+| `Không phân giải được tên miền đích` | Domain gõ sai hoặc tên miền shop nguồn đã chết. | Sửa **Domain**, có `https://`. |
+| `Địa chỉ API không hợp lệ` | Domain sai định dạng hoặc trỏ về địa chỉ nội bộ. | Chỉ dùng địa chỉ công khai. |
+| `API endpoint không tồn tại (HTTP 404)` | Domain không phải website hỗ trợ loại API đã chọn. | Kiểm tra đúng loại API, đúng domain. |
+| `Nhà cung cấp chuyển hướng (HTTP 3xx), không theo` | Domain cũ chuyển sang domain mới, hoặc thiếu/thừa `www`. | Nhập đúng domain cuối cùng. |
+| `Hết thời gian chờ (N giây)` | Shop nguồn chậm hoặc chặn máy chủ của bạn. | Thử lại sau, hỏi shop nguồn có chặn IP không, hoặc dùng proxy. |
+| `Server API gặp lỗi nội bộ (HTTP 5xx)` | Shop nguồn đang lỗi. | Chờ shop nguồn sửa. |
+| `Proxy không hợp lệ` | Proxy sai định dạng. | Dạng `host:port` hoặc `host:port:user:pass`. |
+
+## Mua hàng: hết số dư ở nhà cung cấp
+
+**Dấu hiệu**: dòng đơn bị hoàn tiền, nhật ký **Mua hàng** báo lỗi kèm `[402]`. Trung tâm cảnh báo có "Nhà cung cấp … sắp hết số dư".
+
+**Cách xử lý**:
+
+1. Nạp thêm tiền vào tài khoản ở shop nguồn.
+2. Bấm **Cập nhật số dư** để kiểm tra.
+3. Đặt **Cảnh báo số dư thấp (VND)** đủ cao để được báo trước khi hết. Cảnh báo lặp lại định kỳ cho tới khi nạp.
+
+## Mua hàng: nhà cung cấp hết hàng hoặc giao thiếu
+
+**Dấu hiệu**: `API trả về không đủ số lượng (nhận X, yêu cầu Y)` hoặc `Nhà cung cấp không đủ hàng`.
+
+**Nguyên nhân**: tồn kho ở nguồn thay đổi giữa hai lượt đồng bộ (5 phút), khách mua đúng lúc nguồn vừa hết.
+
+**Cách xử lý**: hệ thống đã giao phần nhận được và hoàn phần thiếu. Không cần làm gì thêm, trừ khi khách khiếu nại. Muốn giảm tình trạng này, bật **Ẩn gói hết hàng** ở [Cài đặt bán hàng](/defeat-mmostore/store-settings).
+
+## Mua hàng: đơn chưa rõ kết quả
+
+**Dấu hiệu**: dòng đơn **Đang xử lý** lâu, bảng chi tiết hiện **Nhà cung cấp báo lỗi**. Trung tâm cảnh báo có "Đơn … chưa rõ kết quả mua ở nhà cung cấp".
+
+**Nguyên nhân**: yêu cầu mua đã gửi đi nhưng mất kết nối, hết thời gian chờ, hoặc nhà cung cấp báo đang xử lý mà không trả mã đơn. Có thể nhà cung cấp đã trừ tiền.
+
+**Cách xử lý**:
+
+1. Mở dòng đơn, ghi lại **Mã yêu cầu NCC** (dạng `<mã đơn>_<số dòng>`).
+2. Đăng nhập shop nguồn, tìm đơn theo thời gian hoặc mã đó.
+3. Chọn một trong ba:
+   - Shop nguồn đã giao: lấy tài khoản ở shop nguồn, bấm **Giao tay** dán vào.
+   - Shop nguồn không có đơn: bấm **Mua lại từ NCC**.
+   - Không muốn mua nữa: bấm **Huỷ và hoàn tiền**.
+
+<Callout type="warn" title="Kiểm tra trước khi mua lại">
+Đơn chưa rõ kết quả có thể đã bị trừ tiền ở shop nguồn. Bấm Mua lại khi chưa kiểm tra có thể mua hai lần.
+</Callout>
+
+## Mua hàng: lỗi cấu hình gói
+
+| Thông báo | Cách xử lý |
+| --- | --- |
+| `Nhà cung cấp đang tạm dừng` | Nhà cung cấp đang tắt **Hoạt động**. Bật lại hoặc tắt gói của nhà cung cấp đó. |
+| `Gói chưa liên kết sản phẩm của nhà cung cấp` | Gói mất mã sản phẩm ở nguồn. Bấm **Đồng bộ ngay**, hoặc tắt gói. |
+| `Thiếu thông tin cấu hình API` | Nhập lại khoá ở khối **Kết nối**. |
+| `Nhà cung cấp huỷ đơn` | Shop nguồn huỷ. Đã hoàn tiền phần chưa giao. |
+
+## Gói hoặc sản phẩm tự tắt
+
+**Dấu hiệu**: gói lấy hàng từ nhà cung cấp tự chuyển **Đã tắt**, khách không thấy.
+
+**Nguyên nhân**: lượt đồng bộ không còn thấy gói đó ở shop nguồn (shop nguồn xoá, ẩn hoặc đổi mã sản phẩm). Hệ thống tắt gói, không bao giờ xoá. Nếu đang bật **Đồng bộ chuyên mục và sản phẩm**, sản phẩm và chuyên mục không còn ở nguồn cũng bị tắt.
+
+**Cách xử lý**:
+
+- Nếu shop nguồn chỉ tạm ẩn: gói xuất hiện lại ở lượt đồng bộ sau thì được cập nhật lại tồn kho. Kiểm tra và bật lại gói nếu cần.
+- Nếu shop nguồn đổi mã sản phẩm: gói mới được tạo ở lượt đồng bộ. Gói cũ giữ lịch sử đơn, để tắt.
+- Nếu shop nguồn lỗi, không trả sản phẩm nào: hệ thống bỏ qua dọn dẹp, gói không bị tắt hàng loạt. Nhật ký ghi `API không trả về dữ liệu, bỏ qua dọn dẹp`.
+
+## Đồng bộ không chạy
+
+**Dấu hiệu**: cột **Đồng bộ** báo thời gian rất lâu, số dư không đổi, đơn nhà cung cấp đứng ở **Đang xử lý**, nhật ký không có dòng mới.
+
+**Nguyên nhân**: worker nền không chạy hoặc mất kết nối Valkey/Redis.
+
+**Cách xử lý**: xem [Worker không chạy](/defeat-mmostore/worker-not-running).
+
+Vẫn không xử lý được, <ContactLink>liên hệ DEFEAT</ContactLink> kèm ảnh chụp tab **Nhật ký** (đã che khoá).
+
+<Cards>
+  <Card title="Nhà cung cấp nguồn hàng" href="/defeat-mmostore/providers" />
+  <Card title="Đơn chờ, lỗi và hoàn tiền" href="/defeat-mmostore/order-issues" />
+</Cards>
