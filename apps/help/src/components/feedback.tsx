@@ -1,6 +1,6 @@
 import { Button } from "@defeat/ui/components/button";
+import { ArrowIcon } from "@defeat/ui/components/icons";
 import { ToggleGroup, ToggleGroupItem } from "@defeat/ui/components/toggle-group";
-import { CircleCheck, LifeBuoy, MessageCircleQuestion, RotateCcw, ThumbsDown, ThumbsUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { links } from "~/config/site";
 
@@ -9,24 +9,47 @@ type Saved = { opinion: Opinion; reasons: string[] };
 
 const REASONS = ["Thiếu bước", "Sai thông tin", "Khó hiểu", "Khác"];
 
+const LINE = { fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const DRAW = "[stroke-dasharray:1] motion-safe:animate-[fb-draw_0.55s_cubic-bezier(0.65,0,0.35,1)_both]";
+
 const OPTIONS = [
   {
     value: "good",
-    Icon: ThumbsUp,
     label: "Có",
-    tone: "aria-pressed:border-green-500/40 aria-pressed:bg-green-500/10 aria-pressed:text-green-700 dark:aria-pressed:border-green-400/30 dark:aria-pressed:bg-green-400/10 dark:aria-pressed:text-green-400",
-    ripple: "bg-green-500/25",
-    spin: "motion-safe:-spin-in-12",
+    flip: "",
+    tone: "hover:text-emerald-600 dark:hover:text-emerald-400 aria-pressed:border-emerald-500/50 aria-pressed:bg-emerald-500/10 aria-pressed:text-emerald-700 aria-pressed:hover:bg-emerald-500/15 dark:aria-pressed:border-emerald-400/40 dark:aria-pressed:bg-emerald-400/10 dark:aria-pressed:text-emerald-300",
   },
   {
     value: "bad",
-    Icon: ThumbsDown,
     label: "Không",
-    tone: "aria-pressed:border-red-500/40 aria-pressed:bg-red-500/10 aria-pressed:text-red-700 dark:aria-pressed:border-red-400/30 dark:aria-pressed:bg-red-400/10 dark:aria-pressed:text-red-400",
-    ripple: "bg-red-500/25",
-    spin: "motion-safe:spin-in-12",
+    flip: "rotate-180",
+    tone: "hover:text-rose-600 dark:hover:text-rose-400 aria-pressed:border-rose-500/50 aria-pressed:bg-rose-500/10 aria-pressed:text-rose-700 aria-pressed:hover:bg-rose-500/15 dark:aria-pressed:border-rose-400/40 dark:aria-pressed:bg-rose-400/10 dark:aria-pressed:text-rose-300",
   },
 ] as const;
+
+function Thumb({ drawn, className = "" }: { drawn: boolean; className?: string }) {
+  const draw = drawn ? DRAW : "";
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={`size-4.5 shrink-0 ${className}`}>
+      <path pathLength={1} className={draw} d="M3.5 10H7v9.5H3.5z" {...LINE} />
+      <path
+        pathLength={1}
+        className={`${draw} motion-safe:[animation-delay:120ms]`}
+        d="M7 10l3.6-6.3c.3-.5.8-.7 1.4-.7 1 0 1.8.9 1.6 1.9L13 9.5h5.3c1.2 0 2.1 1.1 1.9 2.3l-1.2 6c-.2 1-1 1.7-2 1.7H7"
+        {...LINE}
+      />
+    </svg>
+  );
+}
+
+function CheckCircle() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400">
+      <circle pathLength={1} cx="12" cy="12" r="9" transform="rotate(-90 12 12)" className={DRAW} {...LINE} />
+      <path pathLength={1} d="M8 12.4l2.7 2.7 5.3-5.6" className={`${DRAW} motion-safe:[animation-delay:350ms]`} {...LINE} />
+    </svg>
+  );
+}
 
 function read(raw: string | null): Saved | null {
   if (raw === "good" || raw === "bad") return { opinion: raw, reasons: [] };
@@ -44,6 +67,7 @@ function read(raw: string | null): Saved | null {
 export function Feedback({ path }: { path: string }) {
   const key = `feedback:${path}`;
   const [saved, setSaved] = useState<Saved | null>(null);
+  const [touched, setTouched] = useState(false);
   const opinion = saved?.opinion ?? null;
 
   useEffect(() => setSaved(read(localStorage.getItem(key))), [key]);
@@ -51,25 +75,21 @@ export function Feedback({ path }: { path: string }) {
   function save(next: Saved | null) {
     if (!next) localStorage.removeItem(key);
     else localStorage.setItem(key, next.reasons.length ? JSON.stringify(next) : next.opinion);
+    setTouched(true);
     setSaved(next);
   }
 
   return (
     <section aria-labelledby="feedback-title" className="not-prose mt-12 rounded-2xl border bg-fd-card p-5 text-fd-card-foreground sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full border bg-fd-background text-fd-muted-foreground">
-            <MessageCircleQuestion className="size-4.5" />
-          </span>
-          <div className="space-y-0.5">
-            <h2 id="feedback-title" className="text-sm font-semibold">
-              Bài viết có hữu ích không?
-            </h2>
-            <p className="text-sm text-fd-muted-foreground">Phản hồi của bạn giúp chúng tôi hoàn thiện tài liệu.</p>
-          </div>
+        <div className="space-y-1">
+          <h2 id="feedback-title" className="text-sm font-semibold">
+            Bài viết có hữu ích không?
+          </h2>
+          <p className="text-sm text-fd-muted-foreground">Phản hồi của bạn giúp chúng tôi hoàn thiện tài liệu.</p>
         </div>
-        <div className="flex gap-2 ps-12 sm:ps-0">
-          {OPTIONS.map(({ value, Icon, label, tone, ripple, spin }) => {
+        <div className="flex gap-2">
+          {OPTIONS.map(({ value, label, flip, tone }) => {
             const active = opinion === value;
             return (
               <Button
@@ -77,22 +97,16 @@ export function Feedback({ path }: { path: string }) {
                 variant="outline"
                 aria-pressed={active}
                 onClick={() => save(active ? null : { opinion: value, reasons: [] })}
-                className={`relative h-9 min-w-24 gap-2 rounded-full px-4 transition-[color,background-color,border-color,transform] duration-200 motion-safe:active:scale-95 ${tone}`}
+                className={`group h-9 min-w-24 gap-2 rounded-full px-4 text-fd-muted-foreground transition-[color,background-color,border-color,scale] duration-200 motion-safe:active:scale-95 ${tone}`}
               >
-                {active && (
+                <span className={flip}>
                   <span
-                    aria-hidden
-                    className={`pointer-events-none absolute inset-0 rounded-full motion-safe:animate-out motion-safe:zoom-out-150 motion-safe:fade-out motion-safe:duration-700 motion-safe:fill-mode-forwards motion-reduce:hidden ${ripple}`}
-                  />
-                )}
-                <Icon
-                  key={String(active)}
-                  className={
-                    active
-                      ? `size-4 fill-current/20 motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-500 motion-safe:ease-out ${spin}`
-                      : "size-4"
-                  }
-                />
+                    key={String(active && touched)}
+                    className={`block transition-transform duration-300 group-hover:-rotate-12 ${active && touched ? "motion-safe:animate-[fb-press_0.5s_cubic-bezier(0.34,1.56,0.64,1)]" : ""}`}
+                  >
+                    <Thumb drawn={active && touched} />
+                  </span>
+                </span>
                 {label}
               </Button>
             );
@@ -106,18 +120,16 @@ export function Feedback({ path }: { path: string }) {
       >
         <div className="overflow-hidden">
           {opinion && (
-            <div
-              key={opinion}
-              className="mt-5 border-t pt-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300"
-            >
+            <div key={opinion} className="mt-5 border-t pt-5 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300">
               {opinion === "good" ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="flex items-center gap-2 text-sm">
-                    <CircleCheck className="size-4 text-green-600 motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:delay-150 motion-safe:fill-mode-both dark:text-green-400" />
-                    Cảm ơn bạn đã phản hồi!
+                  <p className="flex items-center gap-2.5 text-sm">
+                    <CheckCircle />
+                    <span className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-1 motion-safe:delay-300 motion-safe:fill-mode-both">
+                      Cảm ơn bạn đã phản hồi!
+                    </span>
                   </p>
                   <Button variant="ghost" size="sm" className="text-fd-muted-foreground" onClick={() => save(null)}>
-                    <RotateCcw />
                     Chọn lại
                   </Button>
                 </div>
@@ -141,26 +153,30 @@ export function Feedback({ path }: { path: string }) {
                       <ToggleGroupItem
                         key={reason}
                         value={reason}
-                        className="rounded-full px-3.5 text-fd-muted-foreground transition-[color,background-color,border-color,transform] duration-200 motion-safe:active:scale-95 data-[state=on]:border-red-500/40 data-[state=on]:bg-red-500/10 data-[state=on]:text-red-700 dark:data-[state=on]:border-red-400/30 dark:data-[state=on]:bg-red-400/10 dark:data-[state=on]:text-red-400"
+                        className="group gap-1.5 rounded-full px-3.5 text-fd-muted-foreground transition-[color,background-color,border-color,scale] duration-200 hover:text-fd-foreground motion-safe:active:scale-95 data-[state=on]:border-rose-500/50 data-[state=on]:bg-rose-500/10 data-[state=on]:text-rose-700 dark:data-[state=on]:border-rose-400/40 dark:data-[state=on]:bg-rose-400/10 dark:data-[state=on]:text-rose-300"
                       >
+                        <svg viewBox="0 0 16 16" aria-hidden className="hidden size-3.5 group-data-[state=on]:block">
+                          <path pathLength={1} d="M3.5 8.5l3 3 6-6.5" className={DRAW} {...LINE} strokeWidth={2} />
+                        </svg>
                         {reason}
                       </ToggleGroupItem>
                     ))}
                   </ToggleGroup>
-                  {saved && saved.reasons.length > 0 && (
-                    <p className="text-sm text-fd-muted-foreground motion-safe:animate-in motion-safe:fade-in">Đã ghi nhận, cảm ơn bạn!</p>
-                  )}
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button asChild size="sm">
+                    <Button asChild size="sm" className="group">
                       <a href={links.contact}>
-                        <LifeBuoy />
                         Liên hệ hỗ trợ
+                        <ArrowIcon className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </a>
                     </Button>
                     <Button variant="ghost" size="sm" className="text-fd-muted-foreground" onClick={() => save(null)}>
-                      <RotateCcw />
                       Huỷ
                     </Button>
+                    {saved && saved.reasons.length > 0 && (
+                      <span className="ms-auto text-sm text-fd-muted-foreground motion-safe:animate-in motion-safe:fade-in">
+                        Đã ghi nhận, cảm ơn bạn!
+                      </span>
+                    )}
                   </div>
                 </div>
               )}
