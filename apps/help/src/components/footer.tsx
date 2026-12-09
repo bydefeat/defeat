@@ -4,6 +4,7 @@ import { host, URLS } from "@defeat/ui/lib/brand";
 import { ArrowUpRightIcon, MailIcon, PhoneIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { FooterDrawing } from "~/components/footer-drawing";
 import { contact, links } from "~/config/site";
 
 const ITEM =
@@ -103,10 +104,7 @@ export function Footer({ products = [] }: { products?: { name: string; url: stri
         </div>
       </div>
 
-      <BrandWordmark
-        aria-hidden
-        className="pointer-events-none mx-auto -mb-[2.5%] block h-auto w-full max-w-(--fd-layout-width) px-4 text-fd-foreground/[0.04] md:px-6"
-      />
+      <FooterDrawing />
     </footer>
   );
 }
