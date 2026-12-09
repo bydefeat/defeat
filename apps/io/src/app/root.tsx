@@ -2,6 +2,7 @@ import { RootProvider } from "fumadocs-ui/provider/react-router";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { IntroProvider } from "@defeat/ui/components/site-intro";
 import IoSearch from "~/components/search";
+import { useLenis } from "@defeat/ui/hooks/use-lenis";
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -44,6 +45,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  useLenis({ allowNestedScroll: true });
   return <Outlet />;
 }
 

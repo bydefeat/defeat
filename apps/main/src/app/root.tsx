@@ -8,7 +8,7 @@ import { SiteHeader } from "~/components/site-header";
 import { site } from "~/config/site";
 import { SiteFooter } from "~/components/site-footer";
 import { IntroContext, LogoIntro } from "~/features/intro/logo-intro";
-import { useLenis } from "~/hooks/use-lenis";
+import { useLenis } from "@defeat/ui/hooks/use-lenis";
 import { useOffscreenPause } from "~/hooks/use-offscreen-pause";
 import { useRestoreLocale } from "~/lib/i18n";
 import "./app.css";

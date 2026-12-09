@@ -12,7 +12,8 @@ import { Link } from "react-router";
 import { Footer } from "~/components/footer";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { site } from "~/config/site";
-import { baseOptions } from "~/lib/layout.shared";
+import { homeOptions } from "~/lib/layout.shared";
+import { SiteHeader } from "~/components/site-header";
 import { folderUrl, groupFolder, text } from "~/lib/overview";
 import { source } from "~/lib/source";
 import type { Route } from "./+types/home";
@@ -147,7 +148,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const productFolders = products.map((p) => ({ ...p, folder: folders.find((f) => folderUrl(f) === p.url) })).filter((p) => p.folder);
   const total = products.reduce((n, p) => n + p.count, 0);
   return (
-    <HomeLayout {...baseOptions()}>
+    <HomeLayout {...homeOptions}>
+      <SiteHeader />
       <section className="relative isolate overflow-hidden border-b">
         <HeroFibers />
         <div className="mx-auto flex w-full max-w-(--fd-layout-width) flex-col items-center gap-7 px-4 pt-20 pb-16 text-center md:px-6 md:pt-28 md:pb-20">
@@ -185,7 +187,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       </section>
 
       <main className="mx-auto w-full max-w-(--fd-layout-width) px-4 py-16 md:px-6 md:py-24">
-        <section>
+        <section id="san-pham" className="scroll-mt-24">
           <SectionHeading
             eyebrow="Sản phẩm"
             title="Chọn sản phẩm bạn đang dùng"
@@ -199,7 +201,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         </section>
 
         {popular.length > 0 && (
-          <section className="mt-24">
+          <section id="bai-viet" className="mt-24 scroll-mt-24">
             <SectionHeading
               eyebrow="Bắt đầu nhanh"
               title="Bài viết nên đọc trước"
