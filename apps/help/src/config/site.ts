@@ -2,8 +2,9 @@ import { CONTACT, URLS } from "@defeat/ui/lib/brand";
 
 export const site = {
   name: "DEFEAT Trợ giúp",
-  title: "Chúng tôi có thể giúp gì cho bạn?",
-  description: "Hướng dẫn cài đặt, cấu hình và vận hành sản phẩm DEFEAT, làm việc cùng đội ngũ dịch vụ, thanh toán và nhận hỗ trợ.",
+  title: "Hướng dẫn quản trị website DEFEAT",
+  description:
+    "Hướng dẫn cài đặt, cấu hình và vận hành sản phẩm DEFEAT cho người quản trị: máy chủ, thanh toán, email, bảo mật và xử lý sự cố.",
   url: URLS.help,
 };
 

@@ -6,7 +6,7 @@ import type { Folder } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
-import { ArrowRightIcon, ArrowUpRightIcon, LifeBuoyIcon, SearchIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon, BookOpenIcon, SearchIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Footer } from "~/components/footer";
@@ -66,18 +66,9 @@ function SearchButton() {
       className="h-14 w-full max-w-xl justify-start gap-3 rounded-2xl bg-fd-background/80 px-5 text-base text-fd-muted-foreground shadow-xl shadow-black/5 backdrop-blur hover:bg-fd-accent"
     >
       <SearchIcon className="size-5" />
-      <span className="flex-1 truncate text-left">Tìm bài viết, ví dụ: cài đặt, cổng thanh toán…</span>
+      <span className="flex-1 truncate text-left">Tìm hướng dẫn, ví dụ: Cloudflare, SMTP, Binance Pay…</span>
       <Kbd className="max-sm:hidden">⌘ K</Kbd>
     </Button>
-  );
-}
-
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="flex items-baseline gap-1.5">
-      <span className="text-base font-semibold text-fd-foreground tabular-nums">{value}</span>
-      <span>{label}</span>
-    </div>
   );
 }
 
@@ -155,26 +146,41 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const folders = tree.children.filter((n): n is Folder => n.type === "folder");
   const productFolders = products.map((p) => ({ ...p, folder: folders.find((f) => folderUrl(f) === p.url) })).filter((p) => p.folder);
   const total = products.reduce((n, p) => n + p.count, 0);
-  const topics = Object.values(groups).reduce((n, g) => n + g.length, 0);
   return (
     <HomeLayout {...baseOptions()}>
       <section className="relative isolate overflow-hidden border-b">
         <HeroFibers />
         <div className="mx-auto flex w-full max-w-(--fd-layout-width) flex-col items-center gap-7 px-4 pt-20 pb-16 text-center md:px-6 md:pt-28 md:pb-20">
-          <Badge variant="outline" className="h-7 gap-1.5 rounded-full bg-fd-background px-3 text-fd-muted-foreground">
-            <LifeBuoyIcon />
-            {site.name}
+          <Badge variant="outline" className="h-7 gap-1.5 rounded-full bg-fd-background/80 px-3 text-fd-muted-foreground backdrop-blur">
+            <BookOpenIcon />
+            {total} bài hướng dẫn cho người quản trị
           </Badge>
-          <h1 className="max-w-4xl text-4xl font-semibold tracking-tighter text-balance md:text-6xl lg:text-7xl">{site.title}</h1>
-          <p className="max-w-2xl text-base text-balance text-fd-muted-foreground md:text-lg">{site.description}</p>
+          <h1 className="max-w-4xl text-4xl font-semibold tracking-tighter md:text-6xl lg:text-7xl">
+            Hướng dẫn quản trị
+            <br />
+            website DEFEAT
+          </h1>
+          <p className="max-w-2xl text-base text-balance text-fd-muted-foreground md:text-lg">
+            Từ cài đặt máy chủ, kết nối cổng thanh toán đến xử lý sự cố. Từng bước rõ ràng, kèm ảnh chụp màn hình thật.
+          </p>
           <SearchButton />
-          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-fd-muted-foreground">
-            <Stat value={products.length} label="sản phẩm" />
-            <span className="size-1 rounded-full bg-fd-border" />
-            <Stat value={total} label="bài hướng dẫn" />
-            <span className="size-1 rounded-full bg-fd-border" />
-            <Stat value={topics} label="chủ đề" />
-          </div>
+          <nav aria-label="Đi tới sản phẩm" className="flex flex-wrap items-center justify-center gap-2 text-sm text-fd-muted-foreground">
+            <span className="me-1 max-sm:hidden">Đi tới:</span>
+            {products.map((p) => (
+              <Button
+                key={p.url}
+                asChild
+                variant="outline"
+                size="sm"
+                className="h-8 gap-2 rounded-full bg-fd-background/80 ps-1.5 pe-3 backdrop-blur"
+              >
+                <Link to={p.url}>
+                  {p.logo && <img src={p.logo} alt="" width={20} height={20} className="size-5 rounded-full object-cover" />}
+                  {p.name}
+                </Link>
+              </Button>
+            ))}
+          </nav>
         </div>
       </section>
 
