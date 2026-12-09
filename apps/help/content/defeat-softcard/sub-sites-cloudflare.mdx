@@ -3,7 +3,7 @@ title: Kết nối Cloudflare cho website con
 description: Nhập API Token, Account ID, IP máy chủ ở Website con › Tên miền & máy chủ để hệ thống tự tạo zone cho tên miền của khách.
 ---
 
-Mỗi website con cần một zone Cloudflare. Hệ thống dùng tài khoản Cloudflare của bạn để tạo zone, thêm bản ghi DNS và bật SSL cho tên miền của khách. Bạn chỉ cần cấu hình một lần ở **Website con › Tên miền & máy chủ**.
+Mỗi website con cần một zone <Tech icon="cloudflare">Cloudflare</Tech>. Hệ thống dùng tài khoản Cloudflare của bạn để tạo zone, thêm bản ghi DNS và bật SSL cho tên miền của khách. Bạn chỉ cần cấu hình một lần ở **Website con › Tên miền & máy chủ**.
 
 <Callout type="error" title="Duyệt website con sẽ XOÁ toàn bộ bản ghi DNS của zone">
   Khi duyệt một website con, hệ thống tạo zone cho tên miền trong tài khoản Cloudflare của bạn, **xoá hết bản ghi DNS đang có trong zone đó**, rồi thêm 3 bản ghi A (`@`, `www`, `developer`) trỏ về IP máy chủ, bật proxy.
@@ -27,7 +27,7 @@ Khoá được lưu mã hoá. Sau khi lưu, ô khoá chỉ hiện vài ký tự 
 
 ## Tạo API Token trên Cloudflare
 
-1. Đăng nhập Cloudflare, mở **My Profile › API Tokens**, bấm **Create Token**.
+1. Đăng nhập Cloudflare, mở [My Profile › API Tokens](https://dash.cloudflare.com/profile/api-tokens), bấm **Create Token**.
 2. Chọn **Create Custom Token**.
 3. Ở **Permissions**, thêm 3 quyền:
    - Zone · Zone · Edit
@@ -35,6 +35,11 @@ Khoá được lưu mã hoá. Sau khi lưu, ô khoá chỉ hiện vài ký tự 
    - Zone · Zone Settings · Edit
 4. Ở **Account Resources** và **Zone Resources**, chọn tài khoản dùng cho website con (Zone Resources: tất cả zone của tài khoản đó).
 5. Bấm **Continue to summary**, rồi **Create Token**. Chép token ngay, Cloudflare chỉ hiện một lần.
+6. Về trang quản trị, dán token vào ô **API Token**.
+
+Token cấp tài khoản (tạo ở **Manage Account › API Tokens**) cũng dùng được: nút Kiểm tra kết nối thử cả hai loại.
+
+Dùng **Global API Key + email** thì lấy khoá ở cùng trang [API Tokens](https://dash.cloudflare.com/profile/api-tokens), mục **Global API Key › View**, và nhập email đăng nhập Cloudflare.
 
 <Shot
   name="softcard-cloudflare-token-permissions"
@@ -43,7 +48,7 @@ Khoá được lưu mã hoá. Sau khi lưu, ô khoá chỉ hiện vài ký tự 
 
 ## Lấy Account ID
 
-Account ID nằm ở trang **Overview** của Cloudflare, cột bên phải. Dán vào ô **Account ID**.
+Account ID nằm ở trang **Overview** của một tên miền bất kỳ trong tài khoản, cột bên phải (mục API). Nếu tài khoản chưa có tên miền nào, mở [dash.cloudflare.com](https://dash.cloudflare.com), bấm menu **⋯** cạnh tên tài khoản › **Copy account ID**. Dán vào ô **Account ID**.
 
 <Shot name="softcard-cloudflare-account-id" caption="Cloudflare › Overview: Account ID ở cột bên phải" />
 
@@ -54,7 +59,7 @@ Account ID nằm ở trang **Overview** của Cloudflare, cột bên phải. Dá
 | Bản ghi tạo cho mỗi website con    | Cố định: `@` (tên miền chính), `www`, `developer`. Đều proxied về IP máy chủ. `developer` dùng cho trang tài liệu API                                              |
 | Chế độ SSL                         | **Full** (mặc định) hoặc **Full (strict)**. Full (strict) cần chứng chỉ Origin hợp lệ trên máy chủ cho từng zone, và vhost phải chọn chứng chỉ theo tên miền (SNI) |
 | Proxy qua Cloudflare (đám mây cam) | Luôn bật, không tắt được. IP khách, chặn IP, giới hạn tốc độ đều dựa trên Cloudflare                                                                               |
-| Luôn dùng HTTPS                    | Bật thì Cloudflare chuyển mọi truy cập HTTP sang HTTPS                                                                                                             |
+| Luôn dùng HTTPS                    | Mặc định bật. Cloudflare chuyển mọi truy cập HTTP sang HTTPS                                                                                                       |
 
 ## Máy chủ
 
@@ -63,27 +68,30 @@ Account ID nằm ở trang **Overview** của Cloudflare, cột bên phải. Dá
 | Ô                       | Nhập gì                                                                                                                                                           |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | IP máy chủ              | IP của VPS đang chạy ứng dụng. Chỉ dùng trong Cloudflare của bạn, **không bao giờ hiện cho khách hay chủ web con**. Chỉ người có quyền `websites.manage` mới thấy |
-| Web server              | **Apache (aaPanel)** hoặc **Nginx**                                                                                                                               |
-| Cổng ứng dụng           | Cổng ứng dụng đang nghe, ví dụ `3000`                                                                                                                             |
+| Web server              | **Apache (aaPanel)** (mặc định) hoặc **Nginx**                                                                                                                    |
+| Cổng ứng dụng           | Cổng ứng dụng đang nghe (mặc định `3010`). Phải khớp cổng trong lệnh chạy ứng dụng và vhost                                                                       |
 | Vhost nhận mọi tên miền | Bật khi bạn đã có một vhost mặc định chuyển mọi tên miền lạ về cổng ứng dụng                                                                                      |
 
 <Callout type="warn" title="Các ô này không tự cấu hình máy chủ">
   Web server, cổng ứng dụng và công tắc vhost chỉ ghi lại cấu hình của bạn. Bạn vẫn phải tự tạo vhost nhận mọi tên miền trên máy chủ, proxy về `127.0.0.1:<cổng ứng dụng>` và giữ nguyên Host. Tên miền không thuộc website con nào sẽ trả 404.
 </Callout>
 
-Máy chủ chỉ nên nhận cổng 80/443 từ dải IP Cloudflare và chặn mọi IP khác ở tường lửa, để không ai vượt Cloudflare đánh thẳng vào máy chủ.
+Máy chủ chỉ nên nhận cổng 80/443 từ [dải IP Cloudflare](https://www.cloudflare.com/ips/) và chặn mọi IP khác ở tường lửa, để không ai vượt Cloudflare đánh thẳng vào máy chủ.
+
+Chỉnh xong các ô trên trang, bấm **Lưu thay đổi** ở thanh dưới cùng.
 
 ## Kiểm tra kết nối
 
-1. Bấm **Lưu thay đổi**.
-2. Bấm **Kiểm tra kết nối** ở đầu trang (nút chỉ bấm được khi không còn thay đổi chưa lưu).
+1. Lưu thay đổi (nếu còn).
+2. Bấm **Kiểm tra kết nối** ở khung thông báo đầu trang (nút chỉ bấm được khi không còn thay đổi chưa lưu).
 3. Kết quả đúng: "Kết nối Cloudflare được, Account ID đúng". Nếu chưa nhập IP, thông báo thêm "Chưa nhập IP máy chủ".
 
-| Thông báo                                 | Cách xử lý                                                                                        |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Chưa nhập Account ID hoặc khoá Cloudflare | Nhập đủ rồi lưu lại                                                                               |
-| Cloudflare: …                             | Lỗi do Cloudflare trả về, thường là token sai, hết hạn hoặc thiếu quyền. Tạo lại token đủ 3 quyền |
-| Không kết nối được Cloudflare             | Máy chủ không gọi được `api.cloudflare.com`. Kiểm tra mạng ra ngoài của VPS                       |
+| Thông báo                                 | Cách xử lý                                                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Chưa nhập Account ID hoặc khoá Cloudflare | Nhập đủ rồi lưu lại                                                                                 |
+| Cloudflare: …                             | Lỗi do Cloudflare trả về, thường là token sai, hết hạn hoặc thiếu quyền. Tạo lại token đủ 3 quyền   |
+| Không xoá được zone Cloudflare của …      | Cảnh báo khi huỷ, từ chối hay xoá hẳn website. Vào Cloudflare xoá tay zone có id ghi trong cảnh báo |
+| Không kết nối được Cloudflare             | Máy chủ không gọi được `api.cloudflare.com`. Kiểm tra mạng ra ngoài của VPS                         |
 
 Website con chỉ duyệt được khi đã có khoá Cloudflare và IP máy chủ. Thiếu thì nút Duyệt báo "Chưa cấu hình Cloudflare ở trang Tên miền & máy chủ" hoặc "Chưa nhập IP máy chủ ở trang Tên miền & máy chủ".
 

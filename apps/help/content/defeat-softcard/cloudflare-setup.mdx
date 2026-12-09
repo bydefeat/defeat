@@ -7,7 +7,10 @@ Softcard được thiết kế để chạy sau Cloudflare. Ứng dụng tin IP 
 
 ## 1. DNS
 
-Vào trang quản lý tên miền trên Cloudflare › **DNS › Records**. Tạo bản ghi `A` trỏ về IP máy chủ và **bật proxy (mây cam)** cho mọi tên miền của Softcard: tên miền chính, tên miền tài liệu API (nếu có), website con (nếu có).
+1. Đăng nhập [dash.cloudflare.com](https://dash.cloudflare.com), bấm **Add a domain** (hoặc **Add site**), nhập tên miền, chọn gói (Free dùng được).
+2. Cloudflare cho hai **nameserver**. Vào trang quản lý tên miền ở nhà đăng ký (nơi bạn mua tên miền), thay nameserver cũ bằng hai nameserver này. Chờ tới khi Cloudflare báo tên miền **Active** (thường vài phút tới vài giờ).
+3. Vào tên miền trên <Tech icon="cloudflare">Cloudflare</Tech> › **DNS › Records**, bấm **Add record**. **Type** `A`, **Name** `@` (tên miền chính), **IPv4 address** là IP máy chủ, **Proxy status** bật (mây cam). Bấm **Save**.
+4. Làm tương tự cho mọi tên miền khác của Softcard: tên miền tài liệu API (nếu có, ví dụ Name `docs`), website con (nếu có).
 
 <Shot name="softcard-cloudflare-dns-proxied" caption="Cloudflare › DNS › Records: bản ghi A bật proxy (mây cam)" />
 
@@ -17,8 +20,11 @@ Vào trang quản lý tên miền trên Cloudflare › **DNS › Records**. Tạ
 
 ## 2. SSL
 
-1. Vào **SSL/TLS › Overview**, chọn **Full (strict)**.
-2. Vào **SSL/TLS › Origin Server**, tạo chứng chỉ Origin CA cho tên miền, cài chứng chỉ và khoá vào vhost trên máy chủ.
+1. Vào **SSL/TLS › Origin Server**, bấm **Create Certificate**. Giữ **Generate private key and CSR with Cloudflare**, ô **Hostnames** để `tenmien-cua-ban.com` và `*.tenmien-cua-ban.com`, thời hạn mặc định 15 năm. Bấm **Create**.
+2. Cloudflare hiện **Origin Certificate** và **Private Key** (dạng PEM). Chép từng phần vào hai tệp trên máy chủ, ví dụ `/etc/nginx/ssl/tenmien-cua-ban.pem` và `/etc/nginx/ssl/tenmien-cua-ban.key`. Private Key chỉ hiện một lần. Trên aaPanel thì dán vào mục **SSL** của site.
+3. Khai báo hai tệp trong vhost (`ssl_certificate`, `ssl_certificate_key`, xem [nginx và aaPanel](/defeat-softcard/nginx-aapanel)) rồi nạp lại web server.
+4. Vào **SSL/TLS › Overview**, chọn **Full (strict)**.
+5. Vào **SSL/TLS › Edge Certificates**, bật **Always Use HTTPS**.
 
 Nếu chưa có chứng chỉ trên máy chủ thì tạm dùng **Full**, nhưng nên chuyển sang Full (strict) càng sớm càng tốt.
 
@@ -26,10 +32,20 @@ Nếu chưa có chứng chỉ trên máy chủ thì tạm dùng **Full**, nhưng
 
 ## 3. Authenticated Origin Pulls
 
-Bật tính năng này để máy chủ chỉ nhận kết nối do Cloudflare của chính tên miền bạn gửi tới. Không bật thì một tên miền Cloudflare khác hoặc Cloudflare Workers trỏ vào IP máy chủ vẫn đi từ IP Cloudflare và tự khai được IP giả.
+Bật tính năng này để nginx chỉ nhận kết nối mang chứng chỉ của Cloudflare. Không bật thì một tên miền Cloudflare khác hoặc Cloudflare Workers trỏ vào IP máy chủ vẫn đi từ IP Cloudflare và tự khai được IP giả.
 
-1. Trên Cloudflare: **SSL/TLS › Origin Server**, bật **Authenticated Origin Pulls** (dùng chứng chỉ riêng cho tên miền).
-2. Trên nginx: cấu hình chứng chỉ client của Cloudflare và bật `ssl_verify_client on`.
+1. Trên Cloudflare: **SSL/TLS › Origin Server**, bật **Authenticated Origin Pulls**. Làm bước này trước, nếu không website báo lỗi 400 khi nginx đã bắt đầu đòi chứng chỉ.
+2. Tải chứng chỉ CA của Cloudflare dùng cho Authenticated Origin Pulls (đường tải trong [tài liệu Cloudflare](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/set-up/zone-level/)) về máy chủ, ví dụ `/etc/nginx/ssl/cloudflare-origin-pull-ca.pem`.
+3. Thêm vào khối `server` cổng 443 của vhost:
+
+   ```nginx
+   ssl_client_certificate /etc/nginx/ssl/cloudflare-origin-pull-ca.pem;
+   ssl_verify_client on;
+   ```
+
+4. Chạy `nginx -t && nginx -s reload`. Mở website qua tên miền vẫn bình thường là đúng.
+
+Chứng chỉ chung của Cloudflare (mức zone) giống nhau cho mọi tài khoản Cloudflare. Muốn chặn hẳn tên miền Cloudflare của người khác, dùng [chứng chỉ riêng cho từng hostname](https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/set-up/per-hostname/) (thao tác qua API của Cloudflare). Nếu không tự làm được, <ContactLink>liên hệ DEFEAT</ContactLink>.
 
 <Shot
   name="softcard-cloudflare-authenticated-origin-pulls"
@@ -38,7 +54,20 @@ Bật tính năng này để máy chủ chỉ nhận kết nối do Cloudflare c
 
 ## 4. Chỉ nhận kết nối từ Cloudflare
 
-Trên máy chủ, chặn truy cập thẳng vào IP gốc. Chỉ mở cổng 80 và 443 cho dải IP Cloudflare (danh sách ở https://www.cloudflare.com/ips), bằng tường lửa máy chủ hoặc `allow` / `deny` trong nginx.
+Trên máy chủ, chặn truy cập thẳng vào IP gốc. Chỉ mở cổng 80 và 443 cho dải IP Cloudflare (danh sách ở [cloudflare.com/ips](https://www.cloudflare.com/ips/)), bằng tường lửa máy chủ hoặc `allow` / `deny` trong nginx.
+
+Ví dụ với `ufw` trên Ubuntu (chạy bằng root, nhớ giữ cổng SSH):
+
+```bash
+ufw allow OpenSSH
+for ip in $(curl -s https://www.cloudflare.com/ips-v4) $(curl -s https://www.cloudflare.com/ips-v6); do
+  ufw allow proto tcp from "$ip" to any port 80,443
+done
+ufw delete allow 80/tcp; ufw delete allow 443/tcp
+ufw enable && ufw status
+```
+
+Nếu máy chủ dùng aaPanel, sửa ở mục **Security** của aaPanel: xoá luật mở 80/443 cho mọi IP và thêm luật cho từng dải Cloudflare. Nhà cung cấp VPS có tường lửa riêng (Security group) thì làm tương tự ở đó.
 
 <Callout type="error" title="Vì sao bắt buộc">
   Nếu ai cũng kết nối thẳng được tới máy chủ gốc, họ tự khai IP tuỳ ý. Khi đó mọi lớp chặn theo IP đều bị vượt: danh sách IP quản trị, IP
@@ -47,7 +76,15 @@ Trên máy chủ, chặn truy cập thẳng vào IP gốc. Chỉ mở cổng 80 
 
 ## 5. Bỏ qua thử thách cho API đối tác
 
-Đối tác và nhà cung cấp gọi API bằng máy, không giải được thử thách JavaScript. Nếu bật **Bot Fight Mode** hoặc thử thách, thêm quy tắc bỏ qua (Security › WAF › Custom rules, hành động Skip) cho các đường:
+Đối tác và nhà cung cấp gọi API bằng máy, không giải được thử thách JavaScript. Nếu bật thử thách hoặc quy tắc chặn bot, thêm quy tắc bỏ qua ở **Security › WAF › Custom rules › Create rule**: bấm **Edit expression**, dán biểu thức dưới, hành động **Skip**, tích các mục cần bỏ qua, rồi **Deploy**.
+
+```
+starts_with(http.request.uri.path, "/chargingws/") or starts_with(http.request.uri.path, "/api/cardws") or starts_with(http.request.uri.path, "/api/rechargews") or starts_with(http.request.uri.path, "/ingest/v2/private/cron")
+```
+
+**Bot Fight Mode** (gói Free) không bỏ qua được bằng quy tắc Skip. Nếu đối tác bị chặn khi đang bật nó, hãy tắt Bot Fight Mode.
+
+Các đường biểu thức trên bao gồm:
 
 | Mục đích                            | Đường dẫn                             |
 | ----------------------------------- | ------------------------------------- |
@@ -57,7 +94,7 @@ Trên máy chủ, chặn truy cập thẳng vào IP gốc. Chỉ mở cổng 80 
 | Nhà cung cấp đổi thẻ gọi callback   | `/chargingws/provider/callback`       |
 | Nhà cung cấp nạp topup gọi callback | `/api/rechargews/callback`            |
 
-URL cron `/ingest/v2/private/cron` cũng do máy gọi, không bật thử thách cho đường này.
+URL cron `/ingest/v2/private/cron` cũng do máy gọi nên đã có trong biểu thức.
 
 <Shot
   name="softcard-cloudflare-waf-skip-partner"
@@ -75,6 +112,10 @@ URL cron `/ingest/v2/private/cron` cũng do máy gọi, không bật thử thác
 
 Đặt mức ở Cloudflare cao hơn mức trong ứng dụng để đối tác bình thường không bị chặn. Cloudflare chỉ nên cắt các đợt gọi dồn dập rõ ràng.
 
+Cách tạo: **Security › WAF › Rate limiting rules › Create rule**, đặt tên, bấm **Edit expression** rồi dán biểu thức ở bảng, chọn **IP** ở mục đếm, điền số request và khoảng thời gian, chọn hành động, bấm **Deploy**.
+
+Gói Free chỉ cho một quy tắc và khoảng thời gian 10 giây. Khi đó chỉ tạo quy tắc đầu, quy đổi mức tương ứng (ví dụ 100 request / 10 giây).
+
 <Shot name="softcard-cloudflare-rate-limit" caption="Cloudflare › Security › WAF › Rate limiting rules" />
 
 ## 7. Máy chủ phải gọi được chính tên miền
@@ -84,7 +125,7 @@ Một số chức năng (ví dụ AI Agent) để máy chủ tự gọi lại t�
 ## Kiểm tra
 
 - Mở website qua tên miền: trang hiện bình thường, có khoá SSL.
-- Mở thẳng `https://<IP máy chủ>` từ máy ngoài: phải bị từ chối.
+- Từ máy ngoài, chạy `curl -kI https://<IP máy chủ>`: phải hết thời gian chờ hoặc bị từ chối, không ra trang website.
 - Đăng nhập rồi xem **Quản trị & bảo mật › Nhật ký đăng nhập**: IP phải là IP thật của bạn, không phải IP Cloudflare. Nếu sai, xem [Sai IP khách khi chạy sau Cloudflare](/defeat-softcard/cloudflare-client-ip).
 
 <Cards>

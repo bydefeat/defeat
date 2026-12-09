@@ -7,15 +7,20 @@ Mỗi thành viên có một link giới thiệu riêng (trang đăng ký kèm `
 
 Trang quản lý ở **Người dùng › Hoa hồng giới thiệu**, gồm 3 tab: **Lịch sử hoa hồng**, **Người giới thiệu**, **Cấu hình**. Cần quyền `affiliates.view` để xem, `affiliates.manage` để duyệt, huỷ, chạy thanh toán và sửa cấu hình.
 
+Thành viên lấy link ở menu tài khoản **Hoa hồng** (`/application/commission`): trang có **Mã giới thiệu**, **Link giới thiệu**, **Mã QR giới thiệu**, nút chia sẻ và thống kê lượt nhấp, thành viên, hoa hồng đã nhận.
+
 ## Bật chương trình
 
-Vào tab **Cấu hình**, bật **Bật chương trình giới thiệu**. Mặc định chương trình đang tắt.
+1. Vào **Người dùng › Hoa hồng giới thiệu**, mở tab **Cấu hình**.
+2. Bật **Bật chương trình giới thiệu** (mặc định tắt).
+3. Bật ít nhất một mô-đun ở **Hoa hồng theo đơn** hoặc một loại **Thưởng CPA**, điền mức thưởng.
+4. Bấm **Lưu thay đổi** ở thanh dưới cùng (**Hoàn tác** để bỏ thay đổi chưa lưu).
+5. Bật tác vụ **Thanh toán hoa hồng giới thiệu** ở **Hệ thống › Tự động hoá** (xem mục Thanh toán hoa hồng bên dưới).
 
 Khi tắt: không phát sinh hoa hồng hay thưởng CPA mới, lần chạy thanh toán tự động bị bỏ qua. Khoản đã ghi nhận vẫn được giữ và vẫn duyệt hoặc huỷ tay được.
 
 <Callout type="warn" title="Bật chương trình chưa đủ">
-  Phải bật thêm ít nhất một mô-đun ở **Hoa hồng theo đơn** hoặc một loại **Thưởng CPA**. Nếu không, trang sẽ báo "Chưa bật mô-đun hay thưởng
-  CPA nào nên chưa có khoản nào được tính."
+  Thiếu bước 3 thì trang báo "Chưa bật mô-đun hay thưởng CPA nào nên chưa có khoản nào được tính."
 </Callout>
 
 ## Hoa hồng theo đơn
@@ -99,6 +104,19 @@ Duyệt tay vẫn bị chặn nếu đơn gốc chưa có kết quả, đơn g�
 - **Số thưởng CPA tối đa mỗi ngày cho một người giới thiệu**: tính theo ngày giờ Việt Nam, chỉ áp dụng phần thưởng của người giới thiệu. 0 là không giới hạn.
 
 Xem thêm [Xác minh danh tính](/defeat-softcard/kyc-verification) để duyệt hồ sơ KYC.
+
+## Kiểm tra đã chạy
+
+1. Đăng nhập một tài khoản thử, mở **Hoa hồng**, chép **Link giới thiệu**.
+2. Mở link ở cửa sổ ẩn danh (mạng khác nếu đang bật chặn trùng IP), đăng ký tài khoản mới.
+3. Ở tab **Người giới thiệu**, tài khoản thử hiện cột **Lượt nhấp** và **Thành viên** tăng. Bấm vào số thành viên để xem danh sách; dòng bị gắn cờ "Đăng ký trùng IP với người giới thiệu" sẽ không mang lại thưởng.
+4. Cho tài khoản mới làm một đơn thành công ở mô-đun đã bật. Tab **Lịch sử hoa hồng** hiện một dòng **Chờ thanh toán**; hết số ngày giữ, cron chuyển sang **Đã thanh toán**.
+
+| Hiện tượng                                             | Kiểm tra                                                                                                                                                        |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Không có dòng hoa hồng nào                             | Chương trình và mô-đun đã bật chưa; đơn có đạt **Đơn tối thiểu** không; người được giới thiệu có bị gắn cờ không                                                |
+| Dòng đứng mãi ở Chờ thanh toán                         | Tác vụ `affiliate-payout` có bật và chạy không ([Cron không chạy](/defeat-softcard/cron-not-running)); đơn gốc còn chờ; người nhận chưa KYC khi bật yêu cầu KYC |
+| Thành viên báo "Chương trình giới thiệu đang tạm dừng" | Đang tắt **Bật chương trình giới thiệu**                                                                                                                        |
 
 <Cards>
   <Card title="Tự động hoá" href="/defeat-softcard/automation" />

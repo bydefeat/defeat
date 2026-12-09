@@ -59,8 +59,9 @@ Trong danh sách cổng có các công tắc:
 Hệ thống không đăng nhập vào tài khoản ngân hàng của bạn. Nó gọi một link API lịch sử giao dịch (do nhà cung cấp dịch vụ lấy lịch sử ngân hàng cấp) theo lịch, rồi tự khớp tiền vào với hoá đơn theo nội dung chuyển khoản và số tiền.
 
 1. Ở trang sửa cổng, dán link vào ô **Link API lịch sử giao dịch**. Dán nguyên link đầy đủ, đã gồm token. Link được mã hoá, không gửi xuống trình duyệt.
-2. Bấm lưu.
-3. Ở khung **Kiểm tra lấy lịch sử**, bấm **Kiểm tra ngay**.
+2. Bấm **Lưu thay đổi** ở thanh lưu cuối trang.
+3. Ở khung **Kiểm tra lấy lịch sử**, bấm **Kiểm tra ngay**. Kết quả đúng: cửa sổ **Kiểm tra lịch sử** hiện danh sách giao dịch gần nhất của tài khoản. Báo lỗi thì xem mục **Lỗi thường gặp khi lấy lịch sử** bên dưới.
+4. Bật công tắc **Trạng thái** và **Nạp** (và **Cho thanh toán** nếu muốn) ở danh sách cổng.
 
 Cổng chưa có link hiện "Duyệt tay" ở cột **Nạp tự động**: bạn phải tự kiểm tra sao kê và duyệt từng đơn nạp.
 
@@ -89,6 +90,8 @@ Hệ thống cũng nhận các tên trường tương đương:
 - Nội dung: `content`, `remark`.
 - Thời gian: `date`, `time`.
 - Loại: `IN`/`OUT`, `CREDIT`/`DEBIT`, hoặc số tiền âm là tiền ra.
+- Danh sách giao dịch có thể nằm ở `data` thay cho `transactions`.
+- Thời gian dạng `dd/mm/yyyy hh:mm:ss` hoặc `yyyy-mm-dd hh:mm:ss`, hiểu theo giờ Việt Nam nếu không ghi múi giờ.
 
 Sai định dạng thì lần kiểm tra báo lỗi và không có hoá đơn nào được khớp.
 
@@ -104,7 +107,23 @@ Sai định dạng thì lần kiểm tra báo lỗi và không có hoá đơn n�
 2. Khớp tiền vào với hoá đơn nạp, đơn mua thẻ và đơn nạp cước/game chuyển khoản (đúng nội dung, đúng số tiền).
 3. Huỷ hoá đơn và đơn quá hạn.
 
-Muốn lấy ngay, vào **Thanh toán › Giao dịch ngân hàng** và bấm **Đồng bộ ngay**. Xem cách cài cron ở [Cài đặt cron](/defeat-softcard/cron-setup) và [Tự động hoá](/defeat-softcard/automation).
+Muốn lấy ngay, vào **Thanh toán › Giao dịch ngân hàng** và bấm **Đồng bộ ngay**. Đồng bộ chạy đúng thì giao dịch mới hiện trong bảng, thẻ **Tiền vào hôm nay** tăng, và hoá đơn khớp chuyển sang hoàn thành. Xem cách cài cron ở [Cài đặt cron](/defeat-softcard/cron-setup) và [Tự động hoá](/defeat-softcard/automation).
+
+### Lỗi thường gặp khi lấy lịch sử
+
+| Thông báo                                                        | Cách xử lý                                                                                            |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `<mã cổng>` chưa có link API lịch sử giao dịch                   | Dán link vào ô **Link API lịch sử giao dịch** rồi lưu.                                                |
+| Link phải là địa chỉ http:// hoặc https:// đầy đủ                | Dán lại nguyên link, có `https://` ở đầu.                                                             |
+| Link không được trỏ tới địa chỉ IP nội bộ hoặc dành riêng        | Link phải là địa chỉ công khai trên Internet, không dùng `localhost` hay IP mạng nội bộ.              |
+| Dữ liệu trả về không phải JSON đúng định dạng lịch sử giao dịch… | Link trả về trang HTML hoặc sai cấu trúc. Mở link trên trình duyệt để xem, liên hệ nhà cung cấp link. |
+| Không giải mã được link API lịch sử của `<mã cổng>`…             | Biến `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` đã đổi. Dán lại link và lưu.                     |
+| Lỗi trạng thái khác (token hết hạn, sai token)                   | Nội dung lỗi lấy từ phản hồi của link. Lấy link mới ở nhà cung cấp rồi dán lại.                       |
+
+<Callout type="warn" title="Giữ bí mật link API">
+  Link chứa token đọc lịch sử tài khoản ngân hàng. Không gửi link qua chat, không đặt trong mã nguồn giao diện. Vai trò chỉ có quyền xem
+  cổng thanh toán chỉ thấy 4 ký tự cuối của link. Lộ link thì yêu cầu nhà cung cấp cấp token mới.
+</Callout>
 
 ## Phí và nhóm được dùng cổng
 

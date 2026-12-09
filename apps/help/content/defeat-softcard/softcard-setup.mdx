@@ -26,18 +26,18 @@ Giá bán đặt ở tab **Chiết khấu**: `giá khách trả = mệnh giá ×
 
 Vào **Bán thẻ cào › Nhà cung cấp**, bấm **Thêm nhà cung cấp**. Hệ thống dùng giao thức Softcard cardws.
 
-| Trường                        | Nhập gì                                                                                                         |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Tên hiển thị, Mã nhà cung cấp | Mã dùng trong file CSV và chuỗi NCC, chữ thường không dấu.                                                      |
-| URL API                       | Chỉ nhập tên miền, ví dụ `https://nappay.vn`. Hệ thống tự gọi `POST /api/cardws` và `GET /api/cardws/products`. |
-| Kiểu gửi dữ liệu              | Mặc định JSON; chọn Form nếu NCC chỉ nhận form. Lệnh mua luôn gửi POST.                                         |
-| Partner ID, Partner Key       | Lấy ở trang tích hợp API mua thẻ của NCC.                                                                       |
-| Số ví (wallet_number)         | Số ví bên NCC dùng để trả tiền mua thẻ.                                                                         |
-| Thời gian chờ                 | Để trống là 60 giây. Quá thời gian chờ thì giữ đơn và tải lại thẻ sau, không chuyển NCC.                        |
-| Cảnh báo số dư dưới           | Báo ở Thông báo quản trị và Telegram khi số dư thấp hơn ngưỡng, tối đa 6 giờ một lần.                           |
-| Tự bỏ qua khi kết nối lỗi     | Mọi chuỗi có NCC này bỏ qua nó khi lần gọi API gần nhất (trong 10 phút) bị lỗi.                                 |
-| Đổi mã loại thẻ               | Mỗi dòng `mã_dịch_vụ=MÃ_NCC`, ví dụ `viettel=VTT`, nếu NCC dùng mã khác.                                        |
-| Hoạt động                     | Bật khi đã nhập đủ Partner ID, Partner Key và số ví.                                                            |
+| Trường                        | Nhập gì                                                                                                                                      |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tên hiển thị, Mã nhà cung cấp | Mã dùng trong file CSV và chuỗi NCC, chữ thường không dấu.                                                                                   |
+| URL API                       | Chỉ nhập tên miền, ví dụ `https://nappay.vn`. Hệ thống tự gọi `POST /api/cardws` và `GET /api/cardws/products`.                              |
+| Kiểu gửi dữ liệu              | Mặc định JSON; chọn Form nếu NCC chỉ nhận form. Lệnh mua luôn gửi POST.                                                                      |
+| Partner ID, Partner Key       | Lấy ở trang tích hợp API mua thẻ của NCC. Nếu NCC bắt khai IP, khai IP máy chủ của bạn bên NCC, nếu không sẽ bị mã 114 "Gọi sai IP đăng ký". |
+| Số ví (wallet_number)         | Số ví bên NCC dùng để trả tiền mua thẻ.                                                                                                      |
+| Thời gian chờ                 | Từ 1 đến 60 giây, để trống là 60 giây. Quá thời gian chờ thì giữ đơn và tải lại thẻ sau, không chuyển NCC.                                   |
+| Cảnh báo số dư dưới           | Báo ở Thông báo quản trị và Telegram khi số dư thấp hơn ngưỡng, tối đa 6 giờ một lần.                                                        |
+| Tự bỏ qua khi kết nối lỗi     | Mọi chuỗi có NCC này bỏ qua nó khi lần gọi API gần nhất (trong 10 phút) bị lỗi.                                                              |
+| Đổi mã loại thẻ               | Mỗi dòng `mã_dịch_vụ=MÃ_NCC`, ví dụ `viettel=VTT`, nếu NCC dùng mã khác.                                                                     |
+| Hoạt động                     | Bật khi đã nhập đủ Partner ID, Partner Key và số ví.                                                                                         |
 
 Partner Key và số ví được mã hoá, không hiện lại sau khi lưu. Đổi `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` thì phải nhập lại cả hai.
 
@@ -69,7 +69,7 @@ Bật **Gửi email mã thẻ khi đơn hoàn tất** để gửi mã thẻ tớ
 
 ## 6. Bật tác vụ tự động
 
-Ở **Hệ thống › Tự động hoá**:
+Ở **Hệ thống › Tự động hoá** (cần đã [cài cron](/defeat-softcard/cron-setup)):
 
 | Tác vụ                            | Khuyên dùng | Khi nào cần                                                                                |
 | --------------------------------- | ----------- | ------------------------------------------------------------------------------------------ |
@@ -79,5 +79,21 @@ Bật **Gửi email mã thẻ khi đơn hoàn tất** để gửi mã thẻ tớ
 | Huỷ đơn mua thẻ quá hạn           | 5 phút      | Luôn nên bật.                                                                              |
 | Đồng bộ giao dịch ngân hàng       | 1 phút      | Khách trả bằng chuyển khoản. Xem [Thanh toán ngân hàng](/defeat-softcard/bank-payments).   |
 | Cộng tiền thẻ bảo lưu đã bán      | 5 phút      | Dùng Thẻ bảo lưu. Xem [Kho thẻ và thẻ bảo lưu](/defeat-softcard/card-stock).               |
+
+## Kiểm tra nhanh
+
+1. Ở **Bán thẻ cào › Nhà cung cấp**, bấm **Kiểm tra số dư** ở dòng NCC. Thấy số dư là kết nối và khoá đúng.
+2. Bật sản phẩm và mệnh giá, đặt chiết khấu, rồi mua thử 1 thẻ mệnh giá nhỏ ở trang khách.
+3. Mở **Bán thẻ cào › Đơn hàng**: đơn đúng là **Hoàn thành**, mỗi dòng thẻ ghi nguồn **Kho nội bộ** hoặc **Nhà cung cấp**. Đơn đứng ở **Chờ xử lý** với nguồn **Tự xử lý** nghĩa là kho hết và mệnh giá chưa có chuỗi NCC.
+4. Lỗi khi gọi NCC: xem tab **Nhật ký gọi API** ở trang Nhà cung cấp.
+
+| Mã NCC trả về | Nghĩa              | Cách xử lý                                            |
+| ------------- | ------------------ | ----------------------------------------------------- |
+| 102           | Số dư ví không đủ  | Nạp thêm tiền vào ví ở NCC, kiểm tra lại **Số ví**.   |
+| 114           | Gọi sai IP đăng ký | Khai IP máy chủ của bạn trong trang tích hợp của NCC. |
+| 116           | Sai chữ ký sign    | Nhập lại Partner ID và Partner Key cho đúng.          |
+| 118           | Sản phẩm đã hết    | NCC hết thẻ; thêm NCC thứ hai vào chuỗi của mệnh giá. |
+
+Lỗi khác: xem [Lỗi nhà cung cấp](/defeat-softcard/provider-errors).
 
 Nhập thẻ có sẵn vào kho: xem [Kho thẻ và thẻ bảo lưu](/defeat-softcard/card-stock).

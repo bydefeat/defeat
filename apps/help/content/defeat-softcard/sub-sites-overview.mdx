@@ -18,12 +18,19 @@ Website con cho phép thành viên thuê một website đổi thẻ, bán thẻ,
 - Tài khoản của khách web con không tồn tại ở web mẹ, không đăng nhập được ở web mẹ.
 - Web mẹ xem và xử lý thẻ, đơn của web con ở các trang lịch sử như bình thường (có cột và bộ lọc Domain).
 
-## Trước khi bật
-
-Bật tính năng theo 2 bước tách biệt:
+## Lộ trình bật
 
 1. Cập nhật code với cờ **tắt** (`DEFEAT_MULTI_SITE_ENABLED=0`), chạy ổn vài ngày.
-2. Chuẩn bị đủ các mục bên dưới, thử trên VPS thử nghiệm, rồi mới bật cờ.
+2. Chuẩn bị quyền <Tech icon="postgresql">PostgreSQL</Tech>, số kết nối, vhost và tường lửa (các mục bên dưới).
+3. Đặt `DEFEAT_MULTI_SITE_ENABLED=1`, khởi động lại ứng dụng, xoá bộ nhớ đệm, kiểm tra web mẹ vẫn chạy như cũ.
+4. Nhập <Tech icon="cloudflare">Cloudflare</Tech> và IP máy chủ ở **Website con › Tên miền & máy chủ**: [Kết nối Cloudflare cho website con](/defeat-softcard/sub-sites-cloudflare).
+5. Tạo gói thuê và bật **Cho thành viên thuê website con**: [Gói thuê và cấu hình](/defeat-softcard/sub-sites-plans).
+6. Bật tác vụ **Vòng đời website con** (`website-lifecycle`, 10 phút) ở **Hệ thống › Tự động hoá**.
+7. Dùng một tài khoản thành viên đăng ký thử một tên miền, duyệt, trỏ nameserver, cài đặt: [Duyệt và vận hành website con](/defeat-softcard/sub-sites-lifecycle).
+
+Làm hết trên VPS thử nghiệm trước, rồi mới lặp lại trên web thật.
+
+## Chuẩn bị trước khi bật cờ
 
 ### Biến môi trường
 
@@ -71,8 +78,8 @@ psql -U postgres -c "ALTER SYSTEM SET max_connections = 200"
 
 ### Máy chủ web và tường lửa
 
-- **Một vhost nhận mọi tên miền**, chuyển về `127.0.0.1:<cổng ứng dụng>` và **giữ nguyên Host**. Nhờ vậy thêm website con không cần tạo vhost mới. Tên miền không thuộc site nào sẽ trả 404. Trên aaPanel, đừng làm hỏng `0.default.conf` và các site khác.
-- **Tường lửa chỉ nhận cổng 80/443 từ dải IP Cloudflare.** Nếu ai cũng kết nối thẳng được vào máy chủ, họ có thể giả IP và vượt mọi lớp chặn theo IP (danh sách IP quản trị, IP đối tác, giới hạn tốc độ). Xem [IP khách sai sau Cloudflare](/defeat-softcard/cloudflare-client-ip).
+- **Một vhost nhận mọi tên miền**, chuyển về `127.0.0.1:<cổng ứng dụng>` và **giữ nguyên Host**. Nhờ vậy thêm website con không cần tạo vhost mới. Tên miền không thuộc site nào sẽ trả 404. Trên aaPanel, đừng làm hỏng `0.default.conf` và các site khác. Cấu hình reverse proxy cơ bản xem ở [nginx và aaPanel](/defeat-softcard/nginx-aapanel).
+- **Tường lửa chỉ nhận cổng 80/443 từ [dải IP Cloudflare](https://www.cloudflare.com/ips/).** Nếu ai cũng kết nối thẳng được vào máy chủ, họ có thể giả IP và vượt mọi lớp chặn theo IP (danh sách IP quản trị, IP đối tác, giới hạn tốc độ). Xem [IP khách sai sau Cloudflare](/defeat-softcard/cloudflare-client-ip).
 - Chứng chỉ của vhost mặc định không được chứa tên miền thật của bạn.
 
 ### Cloudflare

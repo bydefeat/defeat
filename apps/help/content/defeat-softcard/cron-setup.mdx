@@ -38,11 +38,13 @@ Bấm nút sao chép ở ô **Dòng crontab mẫu (gọi mỗi phút)**. Dòng c
 * * * * * curl -fsS -H "x-cron-key: <khoá cron>" "https://<tên miền>/ingest/v2/private/cron" >/dev/null
 ```
 
-Trên máy chủ chạy `crontab -e`, dán dòng đó vào cuối tệp rồi lưu.
+Trên máy chủ chạy `crontab -e` (lần đầu có thể hỏi chọn trình soạn, chọn `nano`), dán dòng đó vào cuối tệp. Với nano: bấm `Ctrl+O`, `Enter` để lưu, `Ctrl+X` để thoát. Chạy `crontab -l` để xem dòng đã được lưu.
+
+Trên aaPanel có thể dùng **Cron › Add Task** thay cho `crontab -e`: **Type of Task** chọn **Shell Script**, chu kỳ mỗi 1 phút, ô script dán phần lệnh `curl ...` (bỏ `* * * * *` ở đầu).
 
 ## 3b. Dùng cron-job.org
 
-1. Đăng nhập cron-job.org, chọn **Create cronjob**.
+1. Đăng ký hoặc đăng nhập [console.cron-job.org](https://console.cron-job.org), chọn **Create cronjob**.
 2. Dán URL cron tổng, **bỏ phần `?key=...`** ở cuối.
 3. Chọn **Every 1 minute**.
 4. Mở **Advanced › Headers**, thêm header tên `x-cron-key`, giá trị là khoá cron.
@@ -65,9 +67,19 @@ URL cron trả lời trong tối đa 25 giây.
 
 Tác vụ chạy quá 25 giây được báo `running` và chạy nốt ở máy chủ. Khi website chưa cài xong, cron không chạy.
 
+## Thử gọi bằng tay
+
+Trước khi đợi cron, chạy thử một lần trên máy chủ (hoặc máy bất kỳ):
+
+```bash
+curl -sS -H "x-cron-key: <khoá cron>" "https://<tên miền>/ingest/v2/private/cron"
+```
+
+Đúng khoá thì nhận JSON dạng `{"ok":true,"results":[...]}`. Nhận `{"ok":false,"error":"Forbidden"}` là sai khoá. Xem [Cron không chạy](/defeat-softcard/cron-not-running).
+
 ## Kiểm tra cron đã chạy
 
-Sau vài phút, mỗi tác vụ hiện thời điểm ở ô **Cron gọi gần nhất**. Nếu vẫn ghi "Chưa có cron gọi", xem [Cron không chạy](/defeat-softcard/cron-not-running).
+Sau vài phút, mở lại **Hệ thống › Tự động hoá**. Mỗi tác vụ hiện thời điểm ở ô **Cron gọi gần nhất**, và **Lịch sử chạy** có dòng với cách kích hoạt **Cron**. Nếu vẫn ghi "Chưa có cron gọi", xem [Cron không chạy](/defeat-softcard/cron-not-running).
 
 ## Bảo vệ khoá cron
 

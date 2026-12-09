@@ -21,13 +21,13 @@ Làm một lần trước khi bật:
 
    Nếu web server đang chặn cả thư mục `/.well-known/` (thường để phục vụ chứng chỉ SSL), hãy cho riêng 2 đường dẫn này đi vào ứng dụng. `/.well-known/acme-challenge` giữ nguyên. Xem cấu hình mẫu ở [Nginx và aaPanel](/defeat-mmostore/nginx-aapanel).
 
-2. Máy chủ phải gọi được chính tên miền của mình (qua Cloudflare nếu có). Ứng dụng tự đọc khoá công khai tại `https://<tên-miền>/ingest/v1/public/auth/jwks` để kiểm token.
+2. Máy chủ phải gọi được chính tên miền của mình (qua Cloudflare nếu có). Ứng dụng tự đọc khoá công khai tại `https://tenmien-cua-ban/ingest/v1/public/auth/jwks` để kiểm token.
 3. Kiểm tra bằng lệnh:
 
 ```bash
-curl -s https://<tên-miền>/.well-known/oauth-protected-resource/ingest/v2/private/mcp
-curl -s https://<tên-miền>/.well-known/oauth-authorization-server/ingest/v1/public/auth
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<tên-miền>/ingest/v2/private/mcp
+curl -s https://tenmien-cua-ban/.well-known/oauth-protected-resource/ingest/v2/private/mcp
+curl -s https://tenmien-cua-ban/.well-known/oauth-authorization-server/ingest/v1/public/auth
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://tenmien-cua-ban/ingest/v2/private/mcp
 ```
 
 Hai lệnh đầu trả JSON, lệnh cuối trả `401` là đúng.
@@ -78,7 +78,7 @@ Không có vai trò "toàn quyền cho AI". Cần nhiều việc thì chọn nhi
 URL MCP có dạng:
 
 ```
-https://<tên-miền>/ingest/v2/private/mcp
+https://tenmien-cua-ban/ingest/v2/private/mcp
 ```
 
 URL chính xác hiện ở ô **URL MCP cho ứng dụng AI**. Không cần sao chép khoá nào.
@@ -86,7 +86,7 @@ URL chính xác hiện ở ô **URL MCP cho ứng dụng AI**. Không cần sao 
 <Tech icon="claude">**Claude Code**</Tech> (dòng lệnh):
 
 ```bash
-claude mcp add --transport http ten-web https://<tên-miền>/ingest/v2/private/mcp
+claude mcp add --transport http ten-web https://tenmien-cua-ban/ingest/v2/private/mcp
 ```
 
 Sau đó gõ `/mcp` trong Claude Code, chọn máy chủ `ten-web` để đăng nhập.
@@ -95,7 +95,7 @@ Sau đó gõ `/mcp` trong Claude Code, chọn máy chủ `ten-web` để đăng 
 
 ```toml
 [mcp_servers.ten-web]
-url = "https://<tên-miền>/ingest/v2/private/mcp"
+url = "https://tenmien-cua-ban/ingest/v2/private/mcp"
 ```
 
 Rồi chạy `codex mcp login ten-web` để đăng nhập.
@@ -105,7 +105,7 @@ Rồi chạy `codex mcp login ten-web` để đăng nhập.
 ```json
 {
   "mcpServers": {
-    "ten-web": { "httpUrl": "https://<tên-miền>/ingest/v2/private/mcp" }
+    "ten-web": { "httpUrl": "https://tenmien-cua-ban/ingest/v2/private/mcp" }
   }
 }
 ```
@@ -117,7 +117,7 @@ Rồi gõ `/mcp auth ten-web` trong Gemini CLI.
 ```json
 {
   "mcpServers": {
-    "ten-web": { "url": "https://<tên-miền>/ingest/v2/private/mcp" }
+    "ten-web": { "url": "https://tenmien-cua-ban/ingest/v2/private/mcp" }
   }
 }
 ```

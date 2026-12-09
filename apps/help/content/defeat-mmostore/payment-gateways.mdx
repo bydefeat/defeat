@@ -18,6 +18,7 @@ Dòng đầu bảng là **Chuyển khoản ngân hàng**, bấm vào để quả
 | **Sẵn sàng, đang tắt**     | Cấu hình đủ nhưng công tắc đang tắt                                                    |
 | **Chưa cấu hình**          | Thiếu khoá hoặc tỷ giá. Lý do cụ thể hiện ở trang cấu hình cổng                        |
 | **Chưa có tài khoản nhận** | Chỉ ở dòng ngân hàng: chưa có tài khoản nào bật nhận nạp                               |
+| **Đang tắt**               | Chỉ ở dòng ngân hàng: chuyển khoản ngân hàng đang tắt                                  |
 | **Callback gần nhất**      | Lần gần nhất cổng gọi về website (hoặc lần lấy lịch sử gần nhất), chữ đỏ là bị từ chối |
 | **Bật cổng**               | Công tắc bật / tắt nhanh                                                               |
 
@@ -101,7 +102,9 @@ Webhook không bắt buộc: để trống **Webhook ID** thì hệ thống tự
 2. Khai báo ví nhận tiền của bạn nếu NOWPayments yêu cầu trước khi nhận thanh toán.
 3. Vào **Settings › Payments › API keys**, tạo key mới, sao chép vào ô **API Key**.
 4. Vào **Settings › Payments › Instant payment notifications**, tạo **IPN Secret**, sao chép vào ô **IPN Secret**. Lưu lại ngay sau khi tạo.
-5. Bật **Sandbox Mode** nếu đang dùng khoá sandbox. Bấm **Kiểm tra kết nối**, điền tỷ giá, bật cổng, **Lưu thay đổi**.
+5. Chọn **Môi trường** khớp với khoá (**Thật** hoặc **Sandbox**). **Domain API** để trống.
+6. Khối **Tỷ giá và hạn mức**: **Tiền tệ hoá đơn** (ví dụ `USD`; khách trả bằng coin quy đổi theo tiền này), **Coin cố định (tuỳ chọn)** để trống cho khách tự chọn coin, tỷ giá, **Phí nạp**, **Tối thiểu** / **Tối đa**.
+7. Bấm **Kiểm tra kết nối**, bật cổng, **Lưu thay đổi**.
 
 Callback URL tự gửi kèm mỗi hoá đơn, không cần dán vào NOWPayments. Tài liệu gốc: [NOWPayments API](https://documenter.getpostman.com/view/7907941/2s93JusNJt).
 
@@ -112,8 +115,9 @@ Hai cổng dùng chung cách kết nối.
 1. Đăng nhập [app.cryptomus.com](https://app.cryptomus.com/) (Heleket: trang quản lý Heleket), tạo merchant nếu chưa có.
 2. Cryptomus: vào **Business › Merchant › Settings**. Heleket: **Business › Merchants › Merchant settings**.
 3. Sao chép **Merchant UUID** và tạo / sao chép **Payment API Key**. Dùng Payment API Key, **không** dùng Payout Key.
-4. Dán vào khối kết nối, đặt **Hoá đơn hết hạn sau** (5 đến 720 phút), **Phí cổng khách chịu** nếu muốn khách chịu phí của cổng.
-5. Bấm **Kiểm tra kết nối**, điền tỷ giá, bật cổng, **Lưu thay đổi**.
+4. Dán **Merchant UUID** và **Payment API Key** vào mục **Merchant**, đặt **Hoá đơn hết hạn sau** (5 đến 720 phút). **Domain API** giữ mặc định.
+5. Mục **Quy đổi**: **Tiền tệ hoá đơn** (**USD**: quy ra coin theo giá lúc trả, hoặc **USDT**: khách trả đúng số USDT), tỷ giá, **Phí nạp** (trừ trước khi quy đổi), **Phí cổng khách chịu** (% phí cổng cộng vào số khách phải trả).
+6. Bấm **Kiểm tra kết nối**, điền **Tối thiểu** / **Tối đa**, bật cổng, **Lưu thay đổi**.
 
 Webhook tự gửi kèm mỗi hoá đơn. Tiền chỉ được cộng khi trạng thái là `paid` hoặc `paid_over` và đúng số tiền. Tài liệu gốc: [doc.cryptomus.com](https://doc.cryptomus.com/).
 
@@ -121,8 +125,9 @@ Webhook tự gửi kèm mỗi hoá đơn. Tiền chỉ được cộng khi trạ
 
 1. Đăng nhập [app.oxapay.com](https://app.oxapay.com/), vào **Merchant Service**, tạo **Merchant API Key**.
 2. Dán vào ô **Merchant API Key**. Khoá này vừa tạo hoá đơn vừa kiểm chữ ký callback.
-3. Đặt **Thời hạn hoá đơn** (15 đến 2.880 phút), **Chấp nhận trả thiếu** (0–60%), bật **Khách trả phí OxaPay** nếu muốn.
-4. Bật **Sandbox Mode** khi chạy thử. Điền tỷ giá, bật cổng, **Lưu thay đổi**.
+3. Mục **Hoá đơn**: **Thời hạn hoá đơn** (15 đến 2.880 phút), **Chấp nhận trả thiếu** (0–60%: thiếu trong mức này OxaPay vẫn báo đã trả), **Phí OxaPay** chọn **Khách trả phí OxaPay** hoặc **Shop trả phí OxaPay**.
+4. Chọn **Môi trường** **Sandbox · hoá đơn thử nghiệm** khi chạy thử, **Thật** khi nhận tiền thật.
+5. Mục **Tỷ giá**: **Tiền tệ hoá đơn** (ví dụ `USD`, `USDT`), tỷ giá, **Phí nạp**, **Tối thiểu** / **Tối đa**. Bật cổng, **Lưu thay đổi**.
 
 Tài liệu gốc: [docs.oxapay.com](https://docs.oxapay.com/).
 
@@ -131,32 +136,156 @@ Tài liệu gốc: [docs.oxapay.com](https://docs.oxapay.com/).
 Cổng dùng máy chủ đổi thẻ theo giao thức `chargingws/v2` như [CARD24H.COM](https://card24h.com).
 
 1. Đăng ký tài khoản đối tác ở trang đổi thẻ, lấy **Partner ID** và **Partner Key** ở mục kết nối API của họ.
-2. Khai báo **Callback URL** (sao chép ở khối **Kết nối đối tác**) vào trang đối tác.
+2. Khai báo **Callback URL** (sao chép ở khối **Kết nối đối tác**) vào trang đối tác, phương thức **GET**.
 3. Dán **Partner ID**, **Partner Key**, sửa **Domain API** nếu dùng máy chủ khác `https://card24h.com`.
-4. Ở khối **Bảng phí đổi thẻ**, bấm **Tải bảng phí từ đối tác**, bật nhà mạng và mệnh giá muốn nhận.
-5. Bật cổng, **Lưu thay đổi**.
+4. Ở khối **Bảng phí đổi thẻ**, bấm **Tải bảng phí từ đối tác**, bật nhà mạng và mệnh giá muốn nhận, chỉnh **Phí đổi thẻ** và **Phí sai mệnh giá** (luôn từ phí đối tác trở lên để không lỗ). Khách nhận = mệnh giá thực − phí đổi thẻ.
+5. Khối **Khuyến mãi nạp thẻ** (tuỳ chọn): mỗi dòng `số tiền thực nhận|phần trăm`, ví dụ `100000|5`.
+6. Bật cổng, **Lưu thay đổi**. Kiểm tra: nạp thử một thẻ, thẻ hiện ở thẻ số liệu **Thẻ đang chờ xử lý** rồi chuyển trạng thái khi đối tác gọi callback.
 
 Hoá đơn thẻ cào chỉ cộng theo kết quả đối tác trả về, không duyệt tay được.
 
-### Các cổng khác
+### <Tech icon="pay-crypto">Crypto USDT</Tech>
 
-Mỗi trang cấu hình ghi rõ nơi lấy khoá. Tóm tắt:
+Cổng hoá đơn theo chuẩn API FPAYMENT. FPAYMENT.NET đã ngưng hoạt động, nên bạn cần một cổng khác có API tương tự hoặc cổng tự host.
 
-- **TriPay**: [TriPay Dashboard › Merchant](https://tripay.co.id/member) lấy API Key, Private Key, Merchant Code; dán Callback URL vào **Merchant › Callback URL**. Khoá sandbox và thật khác nhau. Tài liệu: [tripay.co.id/developer](https://tripay.co.id/developer).
-- **Korapay**: Korapay Dashboard › **Settings › API Keys** lấy Secret Key. **Proxy** dùng khi máy chủ bị Korapay chặn IP. Tài liệu: [developers.korapay.com](https://developers.korapay.com/).
-- **Squadco**: [Squad Dashboard](https://dashboard.squadco.com/) (sandbox: [sandbox.squadco.com](https://sandbox.squadco.com/)) lấy Secret Key, dán Webhook URL vào cài đặt Webhook. Tài liệu: [docs.squadco.com](https://docs.squadco.com/).
-- **OpenPix**: tạo ứng dụng API lấy AppID; tạo 2 webhook `OPENPIX:CHARGE_COMPLETED` và `OPENPIX:CHARGE_EXPIRED` trỏ về Callback URL, dán khoá HMAC của từng webhook. Thử nghiệm đổi **Domain API** sang `https://api.woovi-sandbox.com`. Tài liệu: [developers.openpix.com.br](https://developers.openpix.com.br/).
-- **Payssion**: trang quản trị [Payssion](https://www.payssion.com/) lấy API Key, Secret Key và PM ID; đặt Notify URL là địa chỉ ở khối **Notify URL**. Mỗi dòng phương thức dạng `PM ID|Tên hiển thị|Quốc gia`.
-- **MoneyMotion**: Dashboard [MoneyMotion](https://moneymotion.io/) lấy API Key; tạo webhook sự kiện `checkout_session:complete` trỏ về Webhook URL rồi dán Webhook Secret.
-- **ZEN.COM**: [my.zen.com](https://my.zen.com/) › **Store settings › Terminal** lấy Terminal UUID, Paywall Secret, IPN Secret.
-- **Ziina**: tạo API Key trong tài khoản [Ziina Business](https://ziina.com/business) với quyền tạo thanh toán và `write_webhooks`; tự đặt một chuỗi Webhook Secret, lưu cấu hình rồi bấm **Đăng ký webhook**. Tài liệu: [docs.ziina.com](https://docs.ziina.com/).
-- **Alipay (Antom)**: [Antom Dashboard](https://dashboard.antom.com/) › **Developer › Quick start › Integration resources**. Tải Public Key của bạn lên Antom, dán Merchant Private Key (RSA 2048) và Antom Public Key. Tài liệu: [docs.antom.com](https://docs.antom.com/).
-- **WeChat Pay**: [Merchant Platform](https://pay.weixin.qq.com/) › **Account Center** (thông tin merchant) và **Account Center › API Security** (chứng chỉ API, APIv3 Key).
-- **PayWay**: Merchant ID và API Key do ABA Bank gửi qua email khi mở tài khoản PayWay; nhờ PayWay whitelist IP máy chủ và tên miền. Tài liệu: [developer.payway.com.kh](https://developer.payway.com.kh/).
-- **GateNOC**: [GateNOC](https://gatenoc.com/) Dashboard › **Merchants › Integration** lấy Payment API Key và Webhook Secret.
-- **Bakong**: Profile ID và Profile Key do [RaksmeyPay](https://raksmeypay.com/) cấp.
-- **PromptPay**: tài khoản [TMWeasy](https://www.tmweasy.com/) (Username, Password, con_id).
-- **Crypto USDT**: cổng theo chuẩn API FPAYMENT. FPAYMENT.NET đã ngưng hoạt động; nhập **Domain API** của cổng khác có API tương tự hoặc cổng tự host.
+1. Lấy **Merchant ID** và **Api Key** từ trang quản trị của cổng đó.
+2. Khối **Kết nối cổng**: nhập **Domain API** của cổng (hoá đơn tạo qua `<Domain API>/api/AddInvoice`), dán **Merchant ID**, **Api Key**. Bấm **Kiểm tra kết nối**.
+3. **Callback URL** tự gửi kèm mỗi hoá đơn, chỉ khai báo ở cổng nếu cổng yêu cầu.
+4. **Hiển thị cho khách**: **Tên cổng**, **Mạng USDT hỗ trợ** (chỉ để hiển thị, mạng thật do trang thanh toán của cổng quyết định), **Lưu ý**.
+5. **Tỷ giá và hạn mức**: **Tỷ giá quy đổi** (số đồng cho 1 USDT), **Phí nạp** (%), **Tối thiểu** / **Tối đa** số USDT mỗi hoá đơn. Thêm mốc ở **Khuyến mãi nạp USDT** nếu muốn, bật cổng, **Lưu thay đổi**.
+
+### <Tech icon="pay-tripay">TriPay Indonesia</Tech>
+
+1. Đăng nhập [TriPay Member Area](https://tripay.co.id/member), mở **Merchant** để lấy **API Key**, **Private Key**, **Merchant Code**. Khoá sandbox và khoá thật khác nhau.
+2. Khối **Kết nối TriPay › Merchant**: chọn **Môi trường** (**Thật** hoặc **Sandbox**), nhập **Merchant Code**, **API Key**, **Private Key**. **Domain API riêng** để trống trừ khi đi qua máy chủ trung gian.
+3. Sao chép ô **Callback** và dán vào **Merchant › Callback URL** trên TriPay.
+4. **Tỷ giá**: số đồng cho 1 IDR (được nhập số lẻ). **Tối thiểu** / **Tối đa** tính bằng IDR. Bật cổng, **Lưu thay đổi**.
+
+Tài liệu: [tripay.co.id/developer](https://tripay.co.id/developer).
+
+### <Tech icon="pay-korapay">Korapay Africa</Tech>
+
+1. Đăng nhập [Korapay Dashboard](https://merchant.korapay.com/), vào **Settings › API Keys**, sao chép **Secret Key** (dạng `sk_live_…`).
+2. Khối **Kết nối Korapay › Khoá API**: dán **Secret Key**. **Proxy (tuỳ chọn)** chỉ dùng khi Korapay chặn IP máy chủ, dạng `IP:PORT` hoặc `IP:PORT:USER:PASS`. **Domain API** giữ mặc định `https://api.korapay.com`.
+3. Callback gửi kèm mỗi giao dịch, không cần khai báo trên Korapay.
+4. **Tiền tệ và hạn mức**: **Mã tiền tệ** thu của khách (NGN, KES, GHS, ZAR, USD…), tỷ giá cho 1 đơn vị, **Tối thiểu** / **Tối đa**. Bật cổng, **Lưu thay đổi**.
+
+Tài liệu: [developers.korapay.com](https://developers.korapay.com/).
+
+### <Tech icon="pay-squadco">Squadco</Tech>
+
+1. Đăng nhập [Squad Dashboard](https://dashboard.squadco.com/) (thử nghiệm: [sandbox.squadco.com](https://sandbox.squadco.com/)), vào phần API Keys lấy **Secret Key**.
+2. Khối **Kết nối Squad**: chọn **Chế độ** Sandbox hoặc thật, dán **Secret Key**. **Domain API** để trống trừ khi đi qua máy chủ trung gian.
+3. Sao chép **Webhook URL**, dán vào cài đặt Webhook trên Squad Dashboard.
+4. Nhập **Tiền tệ** (mặc định `NGN`), tỷ giá, **Tối thiểu** / **Tối đa**. Bật cổng, **Lưu thay đổi**.
+
+Tài liệu: [docs.squadco.com](https://docs.squadco.com/).
+
+### <Tech icon="pay-openpix">OpenPix Brazil</Tech>
+
+1. Đăng nhập [app.openpix.com.br](https://app.openpix.com.br/), vào **API/Plugins**, tạo ứng dụng API và sao chép **AppID**.
+2. Tạo 2 webhook trỏ về **Callback URL** trong trang cấu hình: sự kiện `OPENPIX:CHARGE_COMPLETED` và `OPENPIX:CHARGE_EXPIRED`. Sao chép khoá HMAC của từng webhook.
+3. Khối **Kết nối OpenPix**: dán **AppID**, **HMAC CHARGE_COMPLETED**, **HMAC CHARGE_EXPIRED**. Thiếu khoá hết hạn thì hoá đơn vẫn tự hỏi trạng thái.
+4. **Domain API** mặc định `https://api.openpix.com.br`; thử nghiệm đổi sang `https://api.woovi-sandbox.com`.
+5. **R$1 =** bao nhiêu đồng, **Tối thiểu** / **Tối đa** tính bằng R$. Bật cổng, **Lưu thay đổi**.
+
+Tài liệu: [developers.openpix.com.br](https://developers.openpix.com.br/).
+
+### <Tech icon="pay-payssion">Payssion</Tech>
+
+1. Đăng nhập trang quản trị [Payssion](https://www.payssion.com/), lấy **API Key** và **Secret Key** của ứng dụng, và PM ID của các phương thức muốn nhận.
+2. Khối **Kết nối Payssion**: chọn **Môi trường** (**Sandbox (thử nghiệm)** hoặc **Live (nhận tiền thật)**), nhập **API Key**, **Secret Key**. **Domain Payssion** chỉ nhập khi đi qua máy chủ trung gian.
+3. Sao chép **Notify URL**, đặt làm Notify URL trong trang quản trị Payssion.
+4. Khối **Phương thức thanh toán**: thêm từng dòng gồm PM ID (ví dụ `alipay_cn`), tên hiển thị và quốc gia (tuỳ chọn, để nhóm ở trang nạp).
+5. **Tỷ giá, phí và hạn mức**: **Tiền tệ** (ví dụ `USD`), tỷ giá, **Phí thanh toán** (%; để 0 nếu không thu), **Tối thiểu** / **Tối đa**. Bật cổng, **Lưu thay đổi**.
+
+### <Tech icon="pay-moneymotion">MoneyMotion</Tech>
+
+1. Đăng nhập [MoneyMotion](https://moneymotion.io/) Dashboard, tạo **API Key**. Khoá sandbox hay thật quyết định môi trường API.
+2. Tạo webhook sự kiện `checkout_session:complete` trỏ về **Webhook URL** trong trang cấu hình, sao chép **Webhook Secret**.
+3. Khối **Kết nối MoneyMotion**: chọn **Trang thanh toán** (Thật hoặc Sandbox), dán **API Key**, **Webhook Secret**. **Domain API** và **Link checkout riêng (tuỳ chọn)** để trống nếu không dùng máy chủ trung gian.
+4. **Mã tiền tệ** (USD, EUR, GBP…), tỷ giá, **Tối thiểu** / **Tối đa**. Bật cổng, **Lưu thay đổi**.
+
+### <Tech icon="pay-zen">ZEN.COM</Tech>
+
+1. Đăng nhập [my.zen.com](https://my.zen.com/), vào **Store settings › Terminal**, sao chép **Terminal UUID**, **Paywall Secret**, **IPN Secret**.
+2. Khối **Kết nối ZEN.COM**: chọn **Môi trường** (Thật `secure.zen.com` hoặc Sandbox `secure.zen-test.com`), dán 3 giá trị trên. **Terminal API Key** không bắt buộc, chỉ dùng để hỏi trạng thái khi IPN chưa tới. **Domain checkout** / **Domain API** để trống.
+3. IPN gửi kèm mỗi thanh toán, không bắt buộc dán vào my.zen.com.
+4. **Tiền tệ** (mã ISO, ví dụ `EUR`, quyết định phương thức hiện ở trang ZEN), tỷ giá, **Phí nạp**, **Tối thiểu** / **Tối đa**. Bật cổng, **Lưu thay đổi**.
+
+### <Tech icon="pay-ziina">Ziina</Tech>
+
+1. Đăng nhập [Ziina Business](https://ziina.com/business), tạo API Key (access token) có quyền tạo thanh toán và `write_webhooks`.
+2. Khối **Kết nối Ziina**: chọn **Môi trường** (**Thật** hoặc **Test · thanh toán thử, không trừ tiền**), dán **API Key**, tự đặt một chuỗi bí mật vào **Webhook Secret**. Bấm **Kiểm tra kết nối**.
+3. **Quy đổi**: **Loại tiền** (AED, USD, EUR, GBP, SAR, QAR, INR, BHD, KWD, OMR), tỷ giá, **Phí nạp**, **Thời hạn thanh toán** (5 phút tới 10.080 phút). Điền **Tối thiểu** / **Tối đa**.
+4. Bật cổng, **Lưu thay đổi**, rồi bấm **Đăng ký webhook**. Ziina chỉ giữ một webhook cho cả tài khoản: đăng ký lại sẽ ghi đè URL cũ.
+
+Tài liệu: [docs.ziina.com](https://docs.ziina.com/).
+
+### <Tech icon="pay-alipay">Alipay (Antom)</Tech>
+
+1. Đăng nhập [Antom Dashboard](https://dashboard.antom.com/), vào **Developer › Quick start › Integration resources**. Môi trường Test có Client ID và khoá riêng.
+2. Tạo cặp khoá RSA 2048, tải **Public Key** của bạn lên Antom, sao chép **Client ID** và **Antom Public Key**.
+3. Khối **Kết nối Alipay (Antom) › Antom API**: chọn **Môi trường**, dán **Client ID**, **Merchant Private Key**, **Antom Public Key**. **Domain API** mặc định `https://open-sea-global.alipay.com`, đổi sang `open-na-global` hoặc `open-de-global` theo khu vực tài khoản. Bấm **Kiểm tra kết nối**.
+4. **Quy đổi**: **Ví thanh toán** (Alipay Trung Quốc đại lục hoặc AlipayHK), **Loại tiền** (CNY, USD, EUR, GBP, HKD, SGD), **Tiền tệ nhận tiền** (loại đã ký với Antom), tỷ giá, **Phí nạp**, **Thời hạn thanh toán** (1–10 phút).
+5. Webhook gửi kèm mỗi đơn. Điền **Tối thiểu** / **Tối đa**, bật cổng, **Lưu thay đổi**.
+
+Tài liệu: [docs.antom.com](https://docs.antom.com/).
+
+### <Tech icon="pay-wechatpay">WeChat Pay</Tech>
+
+Dùng tài khoản WeChat Pay Global (cross-border).
+
+1. Đăng nhập [Merchant Platform](https://pay.weixin.qq.com/). Ở **Account Center** lấy **Merchant ID**, **AppID** (Official Account gắn với merchant) và mã MCC đã đăng ký.
+2. Ở **Account Center › API Security**: tải chứng chỉ API (`apiclient_cert.pem`, `apiclient_key.pem`), ghi lại serial của chứng chỉ, đặt **APIv3 Key** 32 ký tự.
+3. Khối **Kết nối WeChat Pay**: nhập **Merchant ID**, **AppID**, **Mã MCC**, **Serial chứng chỉ API**, dán toàn bộ `apiclient_key.pem` (cả dòng BEGIN / END) vào **Private Key**, nhập **APIv3 Key**. **Domain API** để trống (mặc định `https://apihk.mch.weixin.qq.com`). Bấm **Kiểm tra kết nối**.
+4. **Quy đổi**: **Loại tiền** định giá đơn (HKD, USD, CNY, EUR, GBP, SGD, AUD, CAD), tỷ giá, **Phí nạp**, **Thời hạn thanh toán** (5–120 phút). Điền **Tối thiểu** / **Tối đa**, bật cổng, **Lưu thay đổi**.
+
+Website phải chạy HTTPS vì thông báo thanh toán chỉ gửi về địa chỉ HTTPS.
+
+### <Tech icon="pay-payway">PayWay Cambodia</Tech>
+
+1. **Merchant ID** và **API Key** do ABA Bank gửi qua email khi mở tài khoản PayWay. Liên hệ PayWay để whitelist **IP máy chủ** và **tên miền** website.
+2. Khối **Kết nối ABA PayWay**: chọn **Môi trường**, nhập **Merchant ID**, **API Key**. **Domain API** để trống. Bấm **Kiểm tra kết nối**.
+3. **Phương thức thanh toán**: bật **ABA KHQR**, **WeChat Pay**, **Alipay** (hai phương thức sau chỉ dùng USD và cần PayWay bật QR API). **Thời hạn thanh toán** từ 3 đến 43.200 phút.
+4. **Tiền tệ giao dịch** (USD hoặc KHR), tỷ giá, **Phí nạp**, **Tối thiểu** / **Tối đa**. Bật cổng, **Lưu thay đổi**.
+
+Tài liệu: [developer.payway.com.kh](https://developer.payway.com.kh/).
+
+### <Tech icon="pay-gatenoc">GateNOC</Tech>
+
+1. Đăng nhập [GateNOC](https://gatenoc.com/) Dashboard, vào **Merchants › Integration**, sao chép **Payment API Key** và **Webhook Secret**.
+2. Khối **Kết nối GateNOC**: dán 2 khoá. **Merchant ID (tuỳ chọn)**: nhập thì webhook phải mang đúng merchant này. **Domain API** giữ mặc định.
+3. Callback gửi kèm mỗi checkout, không cần khai báo.
+4. **Tỷ giá** cho 1 USD (GateNOC tính USD, USDT 1:1), **Phí nạp**, **Tối thiểu** / **Tối đa** (USD, tối đa 2 số lẻ). Bật cổng, **Lưu thay đổi**.
+
+### <Tech icon="pay-bakong">Bakong Wallet Cambodia</Tech>
+
+1. Đăng ký merchant ở [RaksmeyPay](https://raksmeypay.com/) để nhận **Profile ID** và **Profile Key**.
+2. Khối **Kết nối RaksmeyPay**: nhập **Profile ID**, **Profile Key**. **Domain API** giữ `https://raksmeypay.com`.
+3. **Tỷ giá** cho 1 USD, **Tối thiểu** / **Tối đa** (USD, tối đa 2 số lẻ). Bật cổng, **Lưu thay đổi**.
+
+Không có callback: hệ thống tự hỏi trạng thái hoá đơn.
+
+### <Tech icon="pay-tmweasyapi">PromptPay Thailand</Tech>
+
+1. Đăng ký tài khoản [TMWeasy](https://www.tmweasy.com/), lấy **Username**, **Password** và **con_id**.
+2. Khối **Kết nối TMWeasy**: chọn **Máy chủ API** (`https://tmwallet.thaighost.net` hoặc `https://www.tmweasy.com`), nhập **con_id**, **Username**, **Password**.
+3. **Watermark mã QR** (tuỳ chọn): **Chữ in** (ví dụ tên website), **Màu chữ**, **Độ đậm**, **Cỡ chữ theo cạnh mã QR**. Để trống chữ thì không in.
+4. **Tỷ giá** cho 1 THB, **Tối thiểu** / **Tối đa** (THB). Bật cổng, **Lưu thay đổi**.
+
+Không có callback: hệ thống tự hỏi trạng thái hoá đơn trong 24 giờ.
+
+### <Tech icon="pay-pocketfi">PocketFi</Tech>
+
+1. Đăng nhập PocketFi Dashboard, lấy **Bearer Token API** và **Business ID**.
+2. Khối **Thanh toán PocketFi**: dán **Bearer Token API**, nhập **Business ID**. **Domain API** giữ `https://api.pocketfi.ng/api/v1`.
+3. Sao chép **Webhook URL**, khai báo trong PocketFi Dashboard.
+4. **Tỷ giá** cho 1 NGN, **Tối thiểu** / **Tối đa** (NGN). Bật cổng, **Lưu thay đổi**.
+
+### <Tech icon="pay-dsociopay">DSocioPay</Tech>, <Tech icon="pay-paymentpoint">PaymentPoint</Tech>, <Tech icon="pay-thesieure">Ví THESIEURE</Tech>
+
+Ba cổng cấp tài khoản nạp riêng cho từng khách. Cách lấy khoá và từng ô cấu hình ở [Tài khoản nạp riêng](/defeat-mmostore/virtual-accounts).
 
 <Callout type="info" title="Chạy thử trước khi nhận tiền thật">
   Nhiều cổng có **Sandbox Mode**, **Test Mode** hoặc **Environment**. Khoá thử nghiệm và khoá thật thường khác nhau: đổi môi trường thì nhập

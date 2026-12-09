@@ -16,6 +16,23 @@ Vào **Hệ thống › Tự động hoá**:
 
 Không có dòng nào từ "Cron" thì cron chưa gọi được tới website: xem mục 403 và mục cron-job.org. Có dòng "Bỏ qua" hay "Lỗi" thì xem lý do ở các mục sau.
 
+## Cron chưa từng gọi tới website
+
+**Dấu hiệu:** Mọi tác vụ ghi "Chưa có cron gọi", Lịch sử chạy không có dòng nào từ "Cron".
+
+**Cách xử lý:**
+
+1. Chạy thử URL cron bằng tay trên máy chủ:
+
+   ```bash
+   curl -sS -H "x-cron-key: <khoá cron>" "https://<tên miền>/ingest/v2/private/cron"
+   ```
+
+   Ra JSON `{"ok":...}` là website nhận được. Ra trang HTML (thường có chữ Cloudflare, "Just a moment…") là Cloudflare đang chặn: thêm quy tắc bỏ qua cho `/ingest/v2/private/cron` theo [Cấu hình Cloudflare](/defeat-softcard/cloudflare-setup#5-bỏ-qua-thử-thách-cho-api-đối-tác).
+
+2. Dùng crontab: chạy `crontab -l` xem dòng cron còn đó không, và `systemctl status cron` xem dịch vụ cron có đang chạy. Dòng crontab phải nằm trên một dòng, không bị xuống dòng giữa chừng.
+3. Dùng cron-job.org: mở cronjob, xem **History** của lần chạy gần nhất để biết mã HTTP trả về.
+
 ## URL cron trả 403
 
 **Dấu hiệu:** Dịch vụ cron báo HTTP 403, nội dung `{"ok":false,"error":"Forbidden"}`.
@@ -40,7 +57,7 @@ Dòng crontab mẫu có dạng:
 
 **Nguyên nhân:** Biến `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` trong `.env` đã đổi (chép `.env` từ máy khác, tạo lại khoá…). Khoá cron cũ được mã hoá bằng giá trị cũ.
 
-**Cách xử lý:** Bấm **Tạo khoá**, rồi cập nhật URL / header mới vào crontab hoặc cron-job.org.
+**Cách xử lý:** Bấm **Tạo khoá mới**, xác nhận **Tạo khoá**, rồi cập nhật URL / header mới vào crontab hoặc cron-job.org.
 
 ## Dùng cron-job.org mà vẫn 403
 
@@ -99,4 +116,4 @@ Mã trả về của URL cron:
 | 403 | Sai hoặc thiếu khoá                      |
 | 404 | Tên tác vụ trong URL riêng không tồn tại |
 
-Hướng dẫn cài cron từ đầu: [Cài đặt cron](/defeat-softcard/cron-setup). Danh sách tác vụ: [Tác vụ tự động](/defeat-softcard/automation).
+Hướng dẫn cài cron từ đầu: [Cài cron](/defeat-softcard/cron-setup). Danh sách tác vụ: [Tác vụ tự động](/defeat-softcard/automation).

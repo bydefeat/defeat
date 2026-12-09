@@ -16,10 +16,12 @@ Chép `.env.example` thành `.env` trong thư mục ứng dụng, rồi điền:
 | -------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
 | `DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL`  | Có       | Địa chỉ database, dạng `postgres://user:mật-khẩu@localhost:5432/defeat_softcard`.                            |
 | `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY`    | Có       | Khoá ký phiên đăng nhập, ít nhất 32 ký tự. Tạo bằng `openssl rand -base64 48`.                               |
-| `DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL`   | Có       | Địa chỉ website, ví dụ `https://tenmien.com`.                                                                |
+| `DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL`   | Có       | Địa chỉ website, ví dụ `https://tenmien-cua-ban.com`.                                                        |
 | `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` | Nên đặt  | Đường vào trang quản trị, mặc định `/administrator`. Nên đổi thành đường khó đoán, ví dụ `/quan-tri-bi-mat`. |
 | `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL`    | Không    | Địa chỉ Valkey, ví dụ `valkey://:mat-khau@127.0.0.1:6379`. Không dùng thì xoá dòng này.                      |
-| `DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME`        | Không    | Tên miền riêng cho trang tài liệu API, ví dụ `docs.tenmien.com`.                                             |
+| `DEFEAT_DEVELOPER_DOCUMENT_PUBLIC_HOSTNAME`        | Không    | Tên miền riêng cho trang tài liệu API, ví dụ `docs.tenmien-cua-ban.com`.                                     |
+| `DEFEAT_MULTI_SITE_ENABLED`                        | Không    | `1` để bật website con (nhận diện site theo tên miền). Mặc định `0` (tắt).                                   |
+| `DEFEAT_PARENT_DOMAIN_ALIASES`                     | Không    | Các tên miền phụ của web mẹ, cách nhau bằng dấu phẩy. Chỉ cần khi bật website con.                           |
 
 <Callout type="warn" title="Đường quản trị được nung lúc build">
   `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` được ghi vào bản build. Đổi giá trị này thì phải chạy lại `npm run build`. Đường chỉ
@@ -30,6 +32,17 @@ Chép `.env.example` thành `.env` trong thư mục ứng dụng, rồi điền:
   Đổi `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` sau khi đã chạy thì mọi phiên đăng nhập hết hạn, và khoá cron đã lưu không giải mã
   được nữa. Khi đó phải tạo khoá cron mới, xem [Cài cron](/defeat-softcard/cron-setup).
 </Callout>
+
+Ví dụ một tệp `.env` tối thiểu:
+
+```bash
+DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL="postgres://defeat:mat-khau-db@localhost:5432/defeat_softcard"
+DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY="<chuỗi in ra từ openssl rand -base64 48>"
+DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL="https://tenmien-cua-ban.com"
+DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX="/quan-tri-bi-mat"
+```
+
+Mật khẩu database có ký tự đặc biệt (`@`, `:`, `/`, `#`) thì phải mã hoá URL (ví dụ `@` thành `%40`), nếu không ứng dụng đọc sai địa chỉ.
 
 Trang cài đặt chỉ kiểm tra `.env`, không ghi vào tệp này. Sửa `.env` xong phải khởi động lại ứng dụng.
 
@@ -47,6 +60,16 @@ npm ci && npm run build && npm start
   Luôn cài và chạy bằng bản production (`npm run build && npm start`). Chế độ `npm run dev` in dữ liệu gửi lên ra console, gồm cả token cài
   đặt và mật khẩu Super Admin.
 </Callout>
+
+Để ứng dụng chạy nền và tự bật lại khi máy chủ khởi động lại, dùng một trình quản lý tiến trình, ví dụ PM2:
+
+```bash
+npm install -g pm2
+pm2 start npm --name softcard -- start
+pm2 save && pm2 startup
+```
+
+Lệnh `pm2 startup` in ra một dòng lệnh `sudo ...`, chép và chạy dòng đó. Xem log bằng `pm2 logs softcard`.
 
 Khi chưa cài, console in khung như sau:
 
@@ -79,13 +102,29 @@ Mở `https://<tên miền>/installation` và nhập token. Khi chưa cài, mọ
 5. **Cài đặt cấu hình**: tên website, thương hiệu / công ty, email và hotline hỗ trợ, ngôn ngữ mặc định, múi giờ. Phần còn lại chỉnh sau trong trang quản trị.
 6. **Hoàn tất**: bấm **Hoàn tất cài đặt**.
 
-Nếu user database không có quyền `CREATEROLE`, bước Cơ sở dữ liệu hiện đoạn SQL để người quản trị database chạy. Chạy xong, bấm chạy lại migration là đủ.
+Nếu user database không có quyền `CREATEROLE`, bước Cơ sở dữ liệu hiện đoạn SQL để người quản trị database chạy. Chạy xong, bấm chạy lại migration là đủ. Khi không bật website con, thiếu `CREATEROLE` chỉ là cảnh báo, vẫn cài được.
+
+### Lỗi thường gặp ở bước Kiểm tra môi trường
+
+Mỗi mục báo lỗi đều kèm gợi ý cách sửa ngay trên trang. Sửa xong bấm **Kiểm tra lại**. Nếu phải sửa `.env` thì khởi động lại ứng dụng trước.
+
+| Mục                                 | Dấu hiệu                                     | Cách sửa                                                                                                                            |
+| ----------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Kết nối cơ sở dữ liệu               | Hết thời gian chờ hoặc không kết nối được    | Kiểm tra PostgreSQL đã chạy (`sudo systemctl start postgresql`), host, cổng, user, mật khẩu trong `.env`.                           |
+| Phiên bản PostgreSQL                | Đang chạy bản dưới 18                        | Cài PostgreSQL 18 rồi tạo database mới.                                                                                             |
+| Locale của database                 | Database dùng locale `C`                     | Tạo lại database bằng lệnh ở [Yêu cầu hệ thống](/defeat-softcard/system-requirements#cơ-sở-dữ-liệu), sửa tên database trong `.env`. |
+| Quyền của user database             | User không tạo được bảng trong schema public | Dùng superuser chạy `GRANT CREATE ON SCHEMA public TO <user>;`                                                                      |
+| Số kết nối tối đa (max_connections) | Thấp hơn 50 (hoặc 150 khi bật website con)   | Dùng superuser chạy `ALTER SYSTEM SET max_connections = 200;` rồi khởi động lại PostgreSQL.                                         |
+| Thư mục lưu trữ (storage)           | Không ghi được `storage`                     | Tạo thư mục và cấp quyền cho user chạy ứng dụng: `mkdir -p storage/media && sudo chown -R $(whoami) storage`.                       |
+| Đường dẫn trang quản trị            | `.env` khác đường trong bản build            | Chạy lại `npm run build` rồi khởi động lại.                                                                                         |
+| Bản build                           | Không thấy `.next/BUILD_ID`, hoặc đang dev   | Chạy `npm run build` rồi `npm start`.                                                                                               |
+| Hostname khi chạy app               | Ứng dụng đang nghe `127.0.0.1`               | Chạy bằng `npm start`, không tự thêm `-H 127.0.0.1`.                                                                                |
 
 ## 5. Sau khi hoàn tất
 
 - Trang `/installation` trả 404 vĩnh viễn, tệp token bị xoá.
 - Ứng dụng ghi tệp đánh dấu `storage/.installed`.
-- Đăng nhập quản trị tại `/authentication/sign-in`.
+- Đăng nhập quản trị tại `/authentication/sign-in` bằng tài khoản Super Admin vừa tạo, rồi mở đường quản trị (mặc định `/administrator`). Thấy Bảng quản trị là cài đặt thành công.
 
 Tệp `storage/.installed` giúp ứng dụng biết mình đã cài khi database tạm thời không kết nối được: lúc đó ứng dụng báo lỗi database bình thường, không quay về trang cài đặt. Giữ thư mục `storage/` khi chuyển máy hay cập nhật.
 

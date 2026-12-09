@@ -28,14 +28,21 @@ Các câu hỏi admin hay gặp khi vận hành website. Mỗi câu trả lời 
     - Callback đổi thẻ phải đúng chữ ký. Nếu đã khai **IP được gửi callback** thì chỉ nhận từ các IP đó.
     - Gọi quá nhiều trong một phút sẽ bị trả HTTP 429.
 
-    Xem thêm [Nhà cung cấp không phản hồi](/defeat-softcard/provider-errors).
+    Xem thêm [Lỗi nhà cung cấp](/defeat-softcard/provider-errors).
 
   </FaqItem>
   <FaqItem q="Sao lưu dữ liệu thế nào?">
     Trang quản trị không có chức năng sao lưu. Trang **Hệ thống › Cơ sở dữ liệu** chỉ để xem dung lượng bảng. Toàn bộ dữ liệu nằm trong PostgreSQL, nên hãy sao lưu database định kỳ ở máy chủ. Không bao giờ chạy `npm run db:seed` trên website đang chạy: lệnh này xoá sạch dữ liệu. Nếu có website con, không khôi phục riêng được một web con, chỉ khôi phục được toàn bộ database.
   </FaqItem>
   <FaqItem q="Đổi khoá DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY có sao không?">
-    Mọi phiên đăng nhập hết hạn, mọi người phải đăng nhập lại. Các khoá đã lưu mã hoá bằng giá trị cũ không đọc được nữa: phải tạo lại khoá cron ở **Hệ thống › Tự động hoá** và nhập lại mật khẩu SMTP ở **Hệ thống › Cấu hình email**. Chỉ đổi khi thật cần, ví dụ nghi lộ khoá.
+    Có, ảnh hưởng lớn. Mọi phiên đăng nhập hết hạn. Mọi dữ liệu đã mã hoá bằng giá trị cũ không đọc được nữa, gồm:
+    - **Mã thẻ, serial trong kho bán thẻ** (kể cả thẻ bảo lưu). Thẻ chưa bán sẽ không giao được nữa.
+    - Partner Key (và số ví) của nhà cung cấp đổi thẻ, bán thẻ, nạp cước/game: phải nhập lại ở trang Nhà cung cấp của từng dịch vụ.
+    - Partner Key của các kết nối API của khách: tạo lại ở **Người dùng › Tất cả người dùng**, mở khách, tab **Kết nối API**, bấm tạo lại Partner Key, rồi báo khách lấy khoá mới.
+    - Khoá cron (**Hệ thống › Tự động hoá**), mật khẩu SMTP (**Hệ thống › Cấu hình email**), Client Secret OAuth, khoá captcha, token bot Telegram, khoá lưu trữ tệp, thông tin cổng thanh toán, khoá Cloudflare dùng cho website con.
+
+    Chỉ đổi khi thật cần, ví dụ nghi lộ khoá. Trước khi đổi, giữ lại file gốc của thẻ đã nhập kho để nhập lại.
+
   </FaqItem>
   <FaqItem q="Deploy xong thì đường quản trị trả 404?">
     Kiểm tra lệnh chạy ứng dụng. Phải chạy bằng `npm start` (nghe trên `localhost`). Đặt `-H 127.0.0.1` hoặc `HOSTNAME=127.0.0.1` làm hỏng định tuyến nội bộ: đường quản trị ẩn không vào được, tên miền tài liệu API trả 404. Xem [Cài đặt](/defeat-softcard/installation).

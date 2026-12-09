@@ -3,13 +3,14 @@ title: Website con không kích hoạt hoặc chưa có SSL
 description: Website con kẹt ở Chờ trỏ DNS, chưa có SSL, không tạo được link cài đặt hoặc mở ra trang khác.
 ---
 
-Phần lớn website con bị kẹt vì tên miền chưa trỏ đúng, Cloudflare chưa cấp SSL, hoặc máy chủ chưa nhận tên miền mới. Mở **Website con › Danh sách website › Chi tiết**, xem khối **Tên miền & Cloudflare** trước:
+Phần lớn website con bị kẹt vì tên miền chưa trỏ đúng, <Tech icon="cloudflare">Cloudflare</Tech> chưa cấp SSL, hoặc máy chủ chưa nhận tên miền mới. Mở **Website con › Danh sách website › Chi tiết**, xem khối **Tên miền & Cloudflare** trước:
 
 | Dòng            | Giá trị              | Nghĩa là                                               |
 | --------------- | -------------------- | ------------------------------------------------------ |
 | Zone Cloudflare | Chưa tạo (chờ duyệt) | Website chưa được duyệt                                |
 | Zone Cloudflare | Chờ đổi nameserver   | Chủ web chưa đổi nameserver, hoặc đổi chưa có hiệu lực |
 | Zone Cloudflare | Đang hoạt động       | Tên miền đã trỏ đúng                                   |
+| SSL Cloudflare  | Chưa có              | Zone chưa hoạt động nên chưa cấp chứng chỉ             |
 | SSL Cloudflare  | Đang cấp             | Zone đã chạy, Cloudflare đang cấp chứng chỉ            |
 | SSL Cloudflare  | Đã cấp               | SSL sẵn sàng                                           |
 
@@ -29,8 +30,9 @@ Bấm **Kiểm tra lại** để hỏi Cloudflare ngay, không cần chờ tác 
 
 1. Gửi chủ web đúng 2 nameserver ở dòng **Nameserver khách cần đặt**. Chủ web cũng thấy 2 nameserver này ở Chi tiết website trên trang Tạo website con.
 2. Nếu tên miền đang ở Cloudflare khác, chủ web phải xoá tên miền khỏi tài khoản đó trước.
-3. Chờ rồi bấm **Kiểm tra lại**. Tác vụ **Vòng đời website con** cũng tự kiểm tra mỗi lần chạy và kích hoạt khi zone active.
-4. Kiểm tra tác vụ `website-lifecycle` đang bật và có chạy ở **Hệ thống › Tự động hoá**. Xem [Cron không chạy](/defeat-softcard/cron-not-running).
+3. Tự kiểm tra nameserver đang có hiệu lực bằng lệnh `nslookup -type=NS tenmien-cua-ban.com` (Windows, macOS, Linux đều có). Kết quả phải đúng 2 nameserver ở trên; còn nameserver cũ thì nhà đăng ký chưa đổi hoặc chưa lan truyền (thường vài phút tới 24 giờ, tối đa 48 giờ). Cách đổi nameserver ở các nhà đăng ký phổ biến: [hướng dẫn của Cloudflare](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/).
+4. Chờ rồi bấm **Kiểm tra lại**. Tác vụ **Vòng đời website con** cũng tự kiểm tra mỗi lần chạy và kích hoạt khi zone active.
+5. Kiểm tra tác vụ `website-lifecycle` đang bật và có chạy ở **Hệ thống › Tự động hoá**. Xem [Cron không chạy](/defeat-softcard/cron-not-running).
 
 Quá số ngày **Chờ trỏ tên miền tối đa** (Website con › Cấu hình › Thời hạn) mà chưa trỏ, website tự huỷ và hoàn tiền. Muốn cho thêm thời gian thì tăng số ngày này trước.
 
@@ -46,13 +48,13 @@ Quá số ngày **Chờ trỏ tên miền tối đa** (Website con › Cấu hì
 
 Trước khi cấp link, máy chủ mở thử `https://<tên miền>/installation` (chờ tối đa 6 giây, không đi theo chuyển hướng) và chỉ cấp khi nhận về mã 200. Thông báo không ghi lý do cụ thể, nên bạn tự mở địa chỉ đó trên trình duyệt để xem:
 
-| Bạn thấy                                   | Nguyên nhân                                                | Cách xử lý                                                                         |
-| ------------------------------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Không mở được tên miền                     | DNS chưa có hiệu lực                                       | Chờ thêm, bấm Kiểm tra lại cho tới khi Zone "Đang hoạt động"                       |
-| Lỗi chứng chỉ, hoặc trang tải rất lâu      | Cloudflare chưa cấp SSL, hoặc máy chủ trả lời chậm         | Chờ SSL Cloudflare "Đã cấp" rồi thử lại. Kiểm tra ứng dụng đang chạy               |
-| Trang 404, trang aaPanel hoặc website khác | Chưa có vhost nhận mọi tên miền, hoặc vhost không giữ Host | Xem mục bên dưới                                                                   |
-| Trang bị chuyển sang địa chỉ khác          | Vhost hoặc quy tắc nào đó đang chuyển hướng                | Bỏ chuyển hướng cho tên miền web con                                               |
-| Trang lỗi của Cloudflare (mã 52x)          | Cloudflare không kết nối được máy chủ gốc                  | Kiểm tra tường lửa có mở 80/443 cho dải IP Cloudflare và chế độ SSL khớp với vhost |
+| Bạn thấy                                   | Nguyên nhân                                                | Cách xử lý                                                                                                                                |
+| ------------------------------------------ | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Không mở được tên miền                     | DNS chưa có hiệu lực                                       | Chờ thêm, bấm Kiểm tra lại cho tới khi Zone "Đang hoạt động"                                                                              |
+| Lỗi chứng chỉ, hoặc trang tải rất lâu      | Cloudflare chưa cấp SSL, hoặc máy chủ trả lời chậm         | Chờ SSL Cloudflare "Đã cấp" rồi thử lại. Kiểm tra ứng dụng đang chạy                                                                      |
+| Trang 404, trang aaPanel hoặc website khác | Chưa có vhost nhận mọi tên miền, hoặc vhost không giữ Host | Xem mục bên dưới                                                                                                                          |
+| Trang bị chuyển sang địa chỉ khác          | Vhost hoặc quy tắc nào đó đang chuyển hướng                | Bỏ chuyển hướng cho tên miền web con                                                                                                      |
+| Trang lỗi của Cloudflare (mã 52x)          | Cloudflare không kết nối được máy chủ gốc                  | Kiểm tra tường lửa có mở 80/443 cho [dải IP Cloudflare](https://www.cloudflare.com/ips/), ứng dụng đang chạy và chế độ SSL khớp với vhost |
 
 Các thông báo khác khi tạo link:
 

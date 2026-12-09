@@ -59,18 +59,18 @@ Callback hợp lệ thì hệ thống còn hỏi lại trạng thái thẻ ở N
 
 ## Callback nạp cước/game bị từ chối
 
-**Dấu hiệu:** NCC báo callback nhận "Yêu cầu không hợp lệ"; đơn chỉ cập nhật sau mỗi lần tác vụ chạy.
+**Dấu hiệu:** NCC báo callback nhận HTTP 400 với nội dung "Yêu cầu không hợp lệ"; đơn chỉ cập nhật sau mỗi lần tác vụ chạy.
 
 **Nguyên nhân:** ô **IP được gửi callback** của NCC trống, hoặc IP gọi không nằm trong danh sách. **Để trống là mọi callback bị từ chối.**
 
-**Cách xử lý:** khai IP hoặc dải CIDR của NCC. Bật tác vụ **Hỏi trạng thái đơn nạp cước/game** (mỗi phút) để đơn vẫn được cập nhật kể cả khi không có callback.
+**Cách xử lý:** khai IP hoặc dải CIDR của NCC (mỗi dòng một mục, ví dụ `203.0.113.10` hoặc `203.0.113.0/24`). Web chạy sau Cloudflare thì phải cấu hình [IP khách sau Cloudflare](/defeat-softcard/cloudflare-client-ip), nếu không hệ thống thấy IP của Cloudflare và từ chối. Bật tác vụ **Hỏi trạng thái đơn nạp cước/game** (mỗi phút) để đơn vẫn được cập nhật kể cả khi không có callback.
 
 ## Số dư NCC thấp
 
 **Dấu hiệu**
 
 - Nạp cước/game: khách thấy "Dịch vụ đang tạm gián đoạn, vui lòng thử lại sau" khi thanh toán; đối tác API nhận mã 102 "SO DU NGUON THE KHONG DU, VUI LONG BAO ADMIN". Hệ thống lấy số dư NCC đầu chuỗi trước khi nhận tiền, thiếu thì không tạo đơn.
-- Bán thẻ: nhật ký có mã 102 "Số dư ví không đủ".
+- Bán thẻ: khi kho nội bộ không đủ và không NCC nào trong chuỗi đủ số dư, khách cũng thấy "Dịch vụ đang tạm gián đoạn, vui lòng thử lại sau" lúc thanh toán. Nhật ký gọi API có mã 102 "Số dư ví không đủ".
 
 **Cách xử lý**
 
@@ -100,5 +100,9 @@ Mã 114 nghĩa là NCC chỉ nhận yêu cầu từ IP đã đăng ký: khai IP 
 ## Báo lỗ thẻ đổi
 
 Khi NCC trả cho một thẻ ít hơn số tiền khách đã nhận, quản trị viên nhận thông báo "Lỗ thẻ …" ở Thông báo quản trị và Telegram. Kiểm tra phí của nhóm và phí NCC ở [Biểu phí và lãi tự động](/defeat-softcard/fee-schedule).
+
+## Callback bị trả HTTP 429
+
+Mỗi IP gọi callback tối đa 600 lần mỗi phút với đổi thẻ và 120 lần mỗi phút với nạp cước/game. Vượt mức thì nhận HTTP 429 (đổi thẻ trả `TOO_MANY_REQUESTS`, nạp cước trả "Gửi quá nhiều yêu cầu, thử lại sau"). Thường do NCC gửi lặp; hỏi NCC giảm tần suất. Kết quả vẫn được chốt nhờ tác vụ hỏi trạng thái.
 
 Thẻ đổi treo hoặc lỗi: xem [Thẻ chờ, thẻ lỗi, sai mệnh giá](/defeat-softcard/pending-failed-cards).

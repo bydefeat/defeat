@@ -17,7 +17,7 @@ Làm một lần trước khi bật:
    - `/.well-known/oauth-protected-resource`
    - `/.well-known/oauth-authorization-server`
 
-   Nếu web server đang chặn cả thư mục `/.well-known/` (thường để phục vụ chứng chỉ SSL), hãy cho riêng 2 đường dẫn này đi vào ứng dụng. `/.well-known/acme-challenge` giữ nguyên.
+   Nếu web server đang chặn cả thư mục `/.well-known/` (thường để phục vụ chứng chỉ SSL), hãy cho riêng 2 đường dẫn này đi vào ứng dụng. `/.well-known/acme-challenge` giữ nguyên. Cấu hình mẫu ở [nginx và aaPanel](/defeat-softcard/nginx-aapanel).
 
 2. Máy chủ phải gọi được chính tên miền của mình (qua Cloudflare nếu có). Ứng dụng tự đọc khoá công khai tại `https://<tên-miền>/ingest/v1/public/auth/jwks` để kiểm token.
 3. Kiểm tra bằng lệnh:
@@ -101,7 +101,12 @@ url = "https://<tên-miền>/ingest/v2/private/mcp"
 "<tên>": { "httpUrl": "https://<tên-miền>/ingest/v2/private/mcp" }
 ```
 
-<Tech icon="claude">**claude.ai**</Tech> và <Tech icon="openai">**ChatGPT**</Tech>: vào phần thêm connector, dán URL MCP.
+<Tech icon="claude">**claude.ai**</Tech>: mở [claude.ai/settings/connectors](https://claude.ai/settings/connectors), bấm **Add custom
+connector**, đặt tên, dán URL MCP, bấm **Add**, rồi bấm **Connect** để đăng nhập.
+
+<Tech icon="openai">**ChatGPT**</Tech>: mở **Settings › Apps & Connectors**, bật **Developer mode** ở mục Advanced settings, bấm **Create**,
+dán URL MCP, chọn xác thực **OAuth** rồi tạo. Tài liệu chính thức:
+[help.openai.com](https://help.openai.com/en/articles/11487775-connectors-in-chatgpt).
 
 <Shot name="softcard-mcp-claude-connector" caption="claude.ai: thêm custom connector bằng URL MCP" />
 
@@ -147,6 +152,23 @@ Lưu ý:
 - **Công cụ**: danh sách mọi công cụ AI dùng được, kèm tầng và quyền cần có, để biết vai trò nào làm được gì.
 
 Mỗi kết nối được gọi tối đa 120 lần đọc và 30 lần ghi mỗi phút. Mỗi công cụ chạy tối đa 25 giây.
+
+## Kiểm tra đã chạy
+
+1. Trong ứng dụng AI, hỏi một câu chỉ đọc, ví dụ "xem tổng quan hôm nay".
+2. Mở tab **Nhật ký**: có dòng mới trạng thái **Thành công** với đúng kết nối là đã thông.
+
+## Lỗi thường gặp
+
+| Hiện tượng                                                            | Cách xử lý                                                                                                    |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Ứng dụng AI báo không tìm thấy máy chủ OAuth hoặc lỗi 404             | Hai đường dẫn `/.well-known/...` bị web server chặn. Chạy lại 3 lệnh `curl` ở phần Chuẩn bị.                  |
+| Trang đồng ý báo "Bạn chưa có kết nối dùng được"                      | Chưa tạo kết nối, kết nối đã tắt hoặc hết hạn. Tạo hoặc bật lại ở tab **Kết nối**.                            |
+| "Yêu cầu kết nối đã hết hạn, hãy thử lại từ ứng dụng AI"              | Bạn để trang đồng ý quá lâu. Thêm lại connector từ ứng dụng AI.                                               |
+| Nhật ký ghi **Bị chặn** "Không có quyền hoặc không tìm thấy dữ liệu." | Vai trò của kết nối thiếu quyền cho công cụ đó. Xem quyền cần có ở tab **Công cụ**, thêm vai trò cho kết nối. |
+| AI báo "Kết nối này không được phép truy cập"                         | Kết nối đã tắt, hết hạn, bị xoá, IP gọi không nằm trong **IP được phép**, hoặc chủ kết nối đã tắt 2FA.        |
+| AI báo "Vượt hạn mức tiền trong ngày của AI Agent."                   | Tăng **Hạn mức tiền mỗi ngày** hoặc chờ sang ngày mới.                                                        |
+| AI báo "Kết nối đang có quá nhiều yêu cầu chờ duyệt."                 | Duyệt hoặc từ chối bớt ở tab **Hàng chờ duyệt**.                                                              |
 
 ## An toàn khi dùng
 

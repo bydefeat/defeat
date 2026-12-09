@@ -21,14 +21,18 @@ Cần máy chủ riêng (VPS) có quyền chạy tiến trình Node.js lâu dài
 ## Cơ sở dữ liệu
 
 - Database phải dùng **locale UTF-8**. Locale `C` làm sai so sánh chữ có dấu (ví dụ `lower('CƯƠNG')` không ra `cương`), trình cài đặt sẽ báo lỗi.
-- Tạo database trống bằng lệnh:
+- User database phải tạo được bảng trong schema `public`. Nên dùng user riêng có quyền `CREATEROLE`, không nên dùng superuser.
+
+Tạo user và database trống: trên máy chủ chạy `sudo -u postgres psql`, rồi dán (đổi `mat-khau-db` thành mật khẩu mạnh):
 
 ```sql
-CREATE DATABASE defeat_softcard TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8' LOCALE 'C.UTF-8';
+CREATE ROLE defeat LOGIN PASSWORD 'mat-khau-db' CREATEROLE;
+CREATE DATABASE defeat_softcard OWNER defeat TEMPLATE template0 ENCODING 'UTF8' LOCALE_PROVIDER builtin BUILTIN_LOCALE 'C.UTF-8' LOCALE 'C.UTF-8';
 ```
 
-- User database phải tạo được bảng trong schema `public`. Nên dùng user riêng có quyền `CREATEROLE`, không nên dùng superuser.
-- `max_connections` của PostgreSQL nên từ 50 trở lên. Nếu bật website con thì cần từ 150 trở lên.
+Gõ `\q` để thoát. Địa chỉ database trong `.env` khi đó là `postgres://defeat:mat-khau-db@localhost:5432/defeat_softcard`.
+
+- `max_connections` của PostgreSQL nên từ 50 trở lên. Nếu bật website con thì cần từ 150 trở lên (mỗi tiến trình ứng dụng dùng tới khoảng 140 kết nối). Xem giá trị hiện tại bằng `SHOW max_connections;`.
 
 ## Tên miền
 

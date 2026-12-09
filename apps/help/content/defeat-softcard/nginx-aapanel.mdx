@@ -20,21 +20,45 @@ ss -ltnp | grep 3000
 
 Kết quả phải thấy `127.0.0.1:3000`. Nếu máy chủ của bạn ra `::1` thay vì `127.0.0.1`, đổi `127.0.0.1` thành `localhost` trong các cấu hình bên dưới.
 
-## nginx
+## <Tech icon="nginx">nginx</Tech>
 
-Khối `location` chuyển tới ứng dụng:
+Ví dụ một vhost đầy đủ (đặt ở `/etc/nginx/sites-available/softcard.conf` hoặc thư mục vhost của bạn), dùng chứng chỉ Origin CA của Cloudflare (xem [Cấu hình Cloudflare](/defeat-softcard/cloudflare-setup#2-ssl)):
 
 ```nginx
-location / {
-    proxy_pass http://127.0.0.1:3000;
-    proxy_http_version 1.1;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+server {
+    listen 80;
+    server_name tenmien-cua-ban.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name tenmien-cua-ban.com;
+
+    ssl_certificate     /etc/nginx/ssl/tenmien-cua-ban.pem;
+    ssl_certificate_key /etc/nginx/ssl/tenmien-cua-ban.key;
+
+    client_max_body_size 50m;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
 }
 ```
 
-Hai dòng quan trọng nhất:
+`client_max_body_size` nên bằng hoặc lớn hơn **Dung lượng tối đa mỗi tệp** ở [Thư viện tệp](/defeat-softcard/file-storage#tab-cấu-hình) (mặc định 50 MB), nếu không tải tệp lớn sẽ bị nginx chặn với lỗi 413.
+
+Lưu tệp, kiểm tra cú pháp rồi nạp lại:
+
+```bash
+nginx -t && nginx -s reload
+```
+
+Trong khối `location /`, hai dòng quan trọng nhất:
 
 - `proxy_set_header Host $host;` giữ nguyên tên miền khách gõ. Website con và tên miền tài liệu dựa vào giá trị này.
 - `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` **nối** IP vào cuối chuỗi. Không được đặt `X-Forwarded-For $remote_addr`: chuỗi khi đó chỉ còn IP Cloudflare, ứng dụng không biết IP thật của khách.
@@ -42,6 +66,15 @@ Hai dòng quan trọng nhất:
 Có thể dùng thêm module `real_ip` của nginx (`set_real_ip_from <dải Cloudflare>; real_ip_header CF-Connecting-IP;`), kết quả vẫn đúng.
 
 ## aaPanel (nginx)
+
+Tạo site và reverse proxy trên aaPanel:
+
+1. Vào **Website › Add site**. Nhập tên miền (ví dụ `tenmien-cua-ban.com`), phần PHP chọn **Static** (không cần PHP), bấm **Submit**.
+2. Mở site vừa tạo › **SSL**. Dán chứng chỉ và khoá Origin CA của Cloudflare vào mục chứng chỉ có sẵn, bấm **Save**, bật **Force HTTPS**.
+3. Mở **Reverse proxy › Add reverse proxy**. **Target URL**: `http://127.0.0.1:3000`. **Sent Domain**: `$host`. Lưu.
+4. Mở tệp cấu hình của reverse proxy vừa tạo (hoặc **Config** của site), kiểm tra khối `location /` có đủ ba dòng `Host $host`, `X-Forwarded-Proto`, `X-Forwarded-For $proxy_add_x_forwarded_for` như mục nginx ở trên. Sửa dòng nào khác rồi lưu.
+
+Tên mục trên aaPanel có thể khác đôi chút giữa các phiên bản.
 
 aaPanel bật `proxy_cache cache_one` chung cho mọi site trong `/www/server/nginx/conf/proxy.conf`. Với Softcard phải tắt, nếu không mỗi lần deploy lại trang vẫn nhận CSS / JS cũ và mất giao diện.
 
@@ -55,14 +88,18 @@ proxy_cache off;
   Chỉ thêm `proxy_cache off;` trong vhost của Softcard. Sửa tệp chung sẽ ảnh hưởng mọi site khác trên máy.
 </Callout>
 
-## Apache
+## <Tech icon="apache">Apache</Tech>
 
-Bật giữ nguyên Host và chuyển mọi đường về ứng dụng:
+Bật module proxy (`a2enmod proxy proxy_http headers`), rồi trong vhost cổng 443 giữ nguyên Host và chuyển mọi đường về ứng dụng:
 
 ```apache
 ProxyPreserveHost On
+RequestHeader set X-Forwarded-Proto "https"
 ProxyPass / http://127.0.0.1:3000/
+ProxyPassReverse / http://127.0.0.1:3000/
 ```
+
+`mod_proxy` tự nối IP vào cuối `X-Forwarded-For`, không cần thêm dòng. Kiểm tra cấu hình bằng `apachectl configtest` rồi nạp lại Apache.
 
 ## Nhiều tên miền trên một ứng dụng
 
@@ -86,6 +123,12 @@ ProxyPass /.well-known/oauth-authorization-server http://127.0.0.1:3000/.well-kn
 ```
 
 Thay `3000` bằng cổng ứng dụng nếu bạn chạy cổng khác. Xem thêm [AI Agent (MCP)](/defeat-softcard/ai-agent-mcp).
+
+## Kiểm tra sau khi cấu hình
+
+- Mở `https://tenmien-cua-ban.com`: trang chủ hiện đầy đủ giao diện. Mất CSS sau khi deploy lại thì xem lại mục `proxy_cache off`.
+- Đăng nhập rồi xem **Quản trị & bảo mật › Nhật ký đăng nhập**: IP phải là IP thật của bạn. Sai thì xem [Sai IP khách khi chạy sau Cloudflare](/defeat-softcard/cloudflare-client-ip).
+- Lỗi **502 Bad Gateway**: ứng dụng chưa chạy hoặc đang nghe cổng khác. Chạy `ss -ltnp | grep 3000` và xem log ứng dụng.
 
 ## Chỉ nhận kết nối từ Cloudflare
 

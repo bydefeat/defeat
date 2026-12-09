@@ -18,7 +18,7 @@ Bài này đi theo một website con từ lúc thành viên đăng ký tới khi
 ## Từ đăng ký tới khi chạy
 
 1. **Thành viên đăng ký.** Ở trang **Tạo website con** (`/application/websites`), thành viên nhập tên miền, bấm **Kiểm tra**, chọn gói, đồng ý điều khoản và thanh toán bằng ví. Tên miền trùng web mẹ, trùng hoặc lồng với website khác sẽ bị từ chối.
-2. **Duyệt.** Nếu bật tự duyệt, hệ thống duyệt ngay. Nếu không, bạn nhận cảnh báo "Website con chờ duyệt" trên chuông. Mở Chi tiết, bấm **Duyệt**. Hệ thống tạo zone Cloudflare và gửi 2 nameserver cho chủ web. Muốn từ chối thì bấm **Từ chối và hoàn tiền**, nhập lý do: phí hoàn đủ vào ví, tên miền được giải phóng.
+2. **Duyệt.** Nếu bật tự duyệt, hệ thống duyệt ngay. Nếu không, bạn nhận cảnh báo "Website con chờ duyệt" trên chuông. Kiểm tra kỹ tên miền (duyệt sẽ xoá bản ghi DNS của zone trùng tên trong Cloudflare của bạn), rồi bấm **Duyệt** ngay trên dòng ở danh sách hoặc trong Chi tiết. Hệ thống tạo zone Cloudflare và gửi 2 nameserver cho chủ web. Muốn từ chối thì bấm **Từ chối và hoàn tiền**, nhập lý do: phí hoàn đủ vào ví, tên miền được giải phóng.
 3. **Chủ web đổi nameserver** tại nơi mua tên miền sang 2 nameserver được cấp. Tên miền đang ở một tài khoản Cloudflare khác thì phải xoá khỏi đó trước.
 4. **Kích hoạt.** Tác vụ tự động **Vòng đời website con** (`website-lifecycle`, khuyên chạy 10 phút một lần) kiểm tra nameserver và tự kích hoạt khi zone đã active. Bạn cũng có thể bấm **Kiểm tra lại** trong Chi tiết để kiểm tra ngay. Khi kích hoạt, hạn dùng bắt đầu tính, web con nhận bảng phí, giá bán khởi tạo, và chủ web nhận thông báo kèm email.
 5. **Tạo link cài đặt.** Chủ web vào Chi tiết website ở trang Tạo website con, bấm **Tạo link cài đặt**. Link chỉ tạo được khi `https://<tên miền>/installation` trả về 200, tức tên miền đã trỏ đúng và Cloudflare đã cấp SSL. Link dùng một lần, hết hạn sau 24 giờ, tạo link mới thì link cũ mất hiệu lực.
@@ -45,7 +45,7 @@ Tác vụ **Vòng đời website con** xử lý theo các mốc ở **Website co
 - Hết hạn: chạy tiếp trong số ngày ân hạn, rồi **Tạm khoá**. Tạm khoá quá số ngày cấu hình thì chuyển **Lưu trữ**.
 - Chờ trỏ tên miền quá hạn: tự huỷ, hoàn đủ phí, xoá zone.
 
-Khi cờ website con đang tắt, tác vụ này báo "Bỏ qua" và không làm gì.
+Khi cờ website con đang tắt, tác vụ này báo "Bỏ qua" và không làm gì. Hạn dùng vẫn trôi: bật lại cờ thì lượt chạy kế tiếp xử lý bù (tự gia hạn, tạm khoá, lưu trữ theo hạn thật), nên cân nhắc **Gia hạn tay** trước khi bật lại nếu đã tắt lâu.
 
 ## Thao tác quản trị
 
@@ -59,7 +59,9 @@ Khi cờ website con đang tắt, tác vụ này báo "Bỏ qua" và không làm
 | **Xoá hẳn**                         | Lưu trữ                          | Xoá vĩnh viễn, xem bên dưới                                                                                                                      |
 | **Gửi link đặt lại mật khẩu admin** | Hoạt động, Tạm khoá (đã cài đặt) | Gửi email đặt lại mật khẩu tới admin web con                                                                                                     |
 
-Bạn có thể ghi chú riêng cho từng website (chỉ quản trị web mẹ thấy) và bấm **Lưu ghi chú**.
+Bạn có thể ghi chú riêng cho từng website (chỉ quản trị web mẹ thấy) và bấm **Lưu ghi chú** (có ở mọi trạng thái trừ Chờ duyệt).
+
+Đầu trang có 4 ô số liệu: **Web con**, **Cần xử lý** (chờ duyệt + chờ DNS), **Web mẹ thu từ web con**, **Tạm khoá**. Lọc theo trạng thái hoặc tìm theo tên miền, tên, username chủ web ở thanh lọc.
 
 ### Xuất dữ liệu
 
