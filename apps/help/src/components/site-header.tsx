@@ -3,6 +3,7 @@ import { CloseIcon, MenuIcon } from "@defeat/ui/components/icons";
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "@defeat/ui/components/navigation-menu";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
 import { SiteLogo } from "@defeat/ui/components/site-intro";
+import { scrollToId } from "@defeat/ui/hooks/use-lenis";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { MoonIcon, SearchIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -18,10 +19,19 @@ const NAV = [
   { id: "bai-viet", label: "Bài viết" },
 ];
 
-function NavLink({ item, ...props }: { item: (typeof NAV)[number] } & ComponentProps<"a">) {
+function NavLink({ item, onClick, delay = 0, ...props }: { item: (typeof NAV)[number]; delay?: number } & ComponentProps<"a">) {
   const { pathname } = useLocation();
   return (
-    <a href={pathname === "/" ? `#${item.id}` : `/#${item.id}`} {...props}>
+    <a
+      href={pathname === "/" ? `#${item.id}` : `/#${item.id}`}
+      {...props}
+      onClick={(e) => {
+        onClick?.(e);
+        if (pathname !== "/" || !document.getElementById(item.id)) return;
+        e.preventDefault();
+        setTimeout(() => scrollToId(item.id), delay);
+      }}
+    >
       {item.label}
     </a>
   );
@@ -80,6 +90,7 @@ function MobileMenu() {
               key={item.id}
               item={item}
               onClick={() => setOpen(false)}
+              delay={350}
               style={{ animationDelay: `${80 + i * 60}ms` }}
               className={`${FOCUS} animate-in rounded-lg py-2 text-4xl font-semibold tracking-tight duration-500 fill-mode-both fade-in slide-in-from-bottom-3 motion-reduce:animate-none ${"text-fd-foreground/60 hover:text-fd-foreground"}`}
             />

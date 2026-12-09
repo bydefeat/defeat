@@ -45,7 +45,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  useLenis({ allowNestedScroll: true });
+  useLenis({ allowNestedScroll: true, anchors: { offset: 0 } });
   return <Outlet />;
 }
 
