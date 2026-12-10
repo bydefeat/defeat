@@ -1,13 +1,14 @@
 import type { Folder, Root } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
-import { DocsBody, MarkdownCopyButton, PageFooter, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
+import { DocsBody, MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
 import { Badge } from "@defeat/ui/components/badge";
 import { Button } from "@defeat/ui/components/button";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { Kbd } from "@defeat/ui/components/kbd";
 import { ChevronRight, Magnifier, Server, TriangleWarning } from "defeat-icons-react";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { Fragment, use } from "react";
+import { Fragment, use, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link, redirect } from "react-router";
 import { PageAside } from "~/components/aside";
 import { Footer } from "~/components/footer";
@@ -102,12 +103,36 @@ function Eyebrow({ tab, folders, title }: { tab?: Folder; folders: Folder[]; tit
   );
 }
 
+function SurroundItem({ item, next }: { item: { url: string; name: ReactNode }; next?: boolean }) {
+  const Icon = next ? ArrowRight : ArrowLeft;
+  return (
+    <Link
+      to={item.url}
+      className={`group flex flex-col gap-1 rounded-2xl border p-4 text-sm transition-colors hover:bg-fd-accent/40 @max-md:col-span-full ${next ? "col-start-2 items-end text-end" : ""}`}
+    >
+      <span className="inline-flex items-center gap-1.5 text-fd-muted-foreground">
+        {!next && <Icon className="size-3.5 transition-transform group-hover:-translate-x-0.5" />}
+        {next ? "Bài sau" : "Bài trước"}
+        {next && <Icon className="size-3.5 transition-transform group-hover:translate-x-0.5" />}
+      </span>
+      <span className="font-medium">{item.name}</span>
+    </Link>
+  );
+}
+
 function Surround({ tab, url }: { tab?: Folder; url: string }) {
   if (!tab) return null;
   const list = flatten([tab]);
   const i = list.findIndex((p) => p.url === url);
-  if (i < 0) return null;
-  return <PageFooter items={{ previous: list[i - 1], next: list[i + 1] }} />;
+  const prev = i > 0 ? list[i - 1] : undefined;
+  const next = i >= 0 ? list[i + 1] : undefined;
+  if (!prev && !next) return null;
+  return (
+    <nav aria-label="Bài trước và bài sau" className="@container mt-8 grid grid-cols-2 gap-3">
+      {prev && <SurroundItem item={prev} />}
+      {next && <SurroundItem item={next} next />}
+    </nav>
+  );
 }
 
 function Article({

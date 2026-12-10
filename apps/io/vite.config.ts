@@ -1,4 +1,4 @@
-import { flowIconUrl } from "@defeat/ui/lib/flow-icons-resolve";
+import { flowIconUrl } from "../../packages/ui/src/lib/flow-icons-resolve";
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { rehypeCodeDefaultOptions } from "fumadocs-core/mdx-plugins";
