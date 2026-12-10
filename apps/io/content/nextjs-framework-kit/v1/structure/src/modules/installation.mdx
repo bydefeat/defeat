@@ -31,21 +31,21 @@ Proxy gọi `isInstalled()` ở mọi request, nên kết quả được nhớ t
 
 ```ts title="installation.state.ts"
 export async function installationState(options: { fresh?: boolean } = {}): Promise<InstallationState> {
-  if (memo.override) return memo.override
-  if (memo.installed && memo.state) return memo.state
-  if (!options.fresh && memo.state && Date.now() - memo.checkedAt < INSTALLATION_NEGATIVE_CACHE_MS) return memo.state
+  if (memo.override) return memo.override;
+  if (memo.installed && memo.state) return memo.state;
+  if (!options.fresh && memo.state && Date.now() - memo.checkedAt < INSTALLATION_NEGATIVE_CACHE_MS) return memo.state;
   memo.inflight ??= probe().finally(() => {
-    memo.inflight = null
-  })
-  const state = await memo.inflight
-  memo.state = state
-  memo.checkedAt = Date.now()
-  if (state.kind === "installed" && !state.databaseError) memo.installed = true
-  return state
+    memo.inflight = null;
+  });
+  const state = await memo.inflight;
+  memo.state = state;
+  memo.checkedAt = Date.now();
+  if (state.kind === "installed" && !state.databaseError) memo.installed = true;
+  return state;
 }
 
 export async function isInstalled() {
-  return (await installationState()).kind === "installed"
+  return (await installationState()).kind === "installed";
 }
 ```
 
@@ -53,11 +53,11 @@ Tệp `storage/.installed` được ghi qua tệp tạm rồi `rename`, nên kh�
 
 ```ts title="installation.state.ts"
 export async function writeInstallationMarker(installedAt: string | null) {
-  const file = installationMarkerFile()
-  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
-  const temporary = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`
-  await fs.writeFile(temporary, JSON.stringify({ installedAt, writtenAt: new Date().toISOString() }), { mode: 0o644, flag: "wx" })
-  await fs.rename(temporary, file)
+  const file = installationMarkerFile();
+  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+  const temporary = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+  await fs.writeFile(temporary, JSON.stringify({ installedAt, writtenAt: new Date().toISOString() }), { mode: 0o644, flag: "wx" });
+  await fs.rename(temporary, file);
 }
 ```
 
@@ -71,12 +71,12 @@ export const INSTALLATION_SEEDS: readonly InstallationSeed[] = [
   { key: "member-groups", label: "Nhóm thành viên mặc định", run: (tx) => ensureDefaultMemberGroup(tx) },
   { key: "files", label: "Kho lưu trữ và cấu hình tải lên", run: ensureMediaDefaults },
   { key: "installation", label: "Trạng thái cài đặt", run: ensureInstallationRow },
-]
+];
 
 export async function bootstrapInstallation(tx: Transaction): Promise<BootstrapReport> {
-  await advisoryLock(tx, "defeat:installation:bootstrap")
-  for (const seed of INSTALLATION_SEEDS) items.push({ key: seed.key, label: seed.label, created: await seed.run(tx) })
-  return { items }
+  await advisoryLock(tx, "defeat:installation:bootstrap");
+  for (const seed of INSTALLATION_SEEDS) items.push({ key: seed.key, label: seed.label, created: await seed.run(tx) });
+  return { items };
 }
 ```
 

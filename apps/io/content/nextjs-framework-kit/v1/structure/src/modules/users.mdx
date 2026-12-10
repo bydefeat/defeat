@@ -32,12 +32,14 @@ export const memberGroups = pgTable(
   (table) => [
     uniqueIndex("member_groups_code_unique").on(table.code),
     uniqueIndex("member_groups_name_unique").on(sql`lower(${table.name})`),
-    uniqueIndex("member_groups_default_unique").on(table.isDefault).where(sql`${table.isDefault}`),
+    uniqueIndex("member_groups_default_unique")
+      .on(table.isDefault)
+      .where(sql`${table.isDefault}`),
     index("member_groups_created_idx").on(table.createdAt),
     check("member_groups_code_format", sql`${table.code} ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`),
     check("member_groups_default_enabled", sql`NOT ${table.isDefault} OR ${table.isEnabled}`),
   ],
-)
+);
 ```
 
 Index một phần `member_groups_default_unique` đảm bảo chỉ có một nhóm mặc định.
@@ -45,27 +47,32 @@ Index một phần `member_groups_default_unique` đảm bảo chỉ có một n
 ## query
 
 ```ts title="users.query.ts"
-import "server-only"
+import "server-only";
 
 export async function accountsByIds(ids: (string | null)[]): Promise<Map<string, AccountLabel>> {
-  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))]
-  if (unique.length === 0) return new Map()
-  const rows = await db.select({ id: user.id, name: user.name, displayUsername: user.displayUsername, username: user.username, email: user.email }).from(user).where(inArray(user.id, unique))
-  return new Map(rows.map((row) => [row.id, { id: row.id, name: row.name, username: row.displayUsername ?? row.username, email: row.email }]))
+  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
+  if (unique.length === 0) return new Map();
+  const rows = await db
+    .select({ id: user.id, name: user.name, displayUsername: user.displayUsername, username: user.username, email: user.email })
+    .from(user)
+    .where(inArray(user.id, unique));
+  return new Map(
+    rows.map((row) => [row.id, { id: row.id, name: row.name, username: row.displayUsername ?? row.username, email: row.email }]),
+  );
 }
 ```
 
 ## service
 
 ```ts title="users.service.ts"
-import "server-only"
+import "server-only";
 
 export async function ensureDefaultMemberGroup(executor: Database | Transaction) {
   const created = await executor
     .insert(memberGroups)
     .values({ ...DEFAULT_MEMBER_GROUP, isDefault: true })
     .onConflictDoNothing({ target: memberGroups.isDefault, where: sql`${memberGroups.isDefault}` })
-    .returning({ id: memberGroups.id })
-  return created.length
+    .returning({ id: memberGroups.id });
+  return created.length;
 }
 ```

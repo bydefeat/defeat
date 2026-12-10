@@ -27,37 +27,37 @@ Import tuyệt đối bằng `@/…`, trỏ vào `src/`.
 ## Ví dụ
 
 ```ts title="src/proxy.ts"
-import { NextResponse, type NextRequest } from "next/server"
-import { administratorProxy } from "@/proxies/administrator.proxy"
-import { authenticationProxy } from "@/proxies/authentication.proxy"
-import { installationProxy } from "@/proxies/installation.proxy"
-import type { ProxyContext, ProxyHandler } from "@/proxies/proxy.lib"
-import { trailingSlashProxy } from "@/proxies/trailing-slash.proxy"
+import { NextResponse, type NextRequest } from "next/server";
+import { administratorProxy } from "@/proxies/administrator.proxy";
+import { authenticationProxy } from "@/proxies/authentication.proxy";
+import { installationProxy } from "@/proxies/installation.proxy";
+import type { ProxyContext, ProxyHandler } from "@/proxies/proxy.lib";
+import { trailingSlashProxy } from "@/proxies/trailing-slash.proxy";
 
-const HANDLERS: readonly ProxyHandler[] = [trailingSlashProxy, installationProxy, authenticationProxy, administratorProxy]
+const HANDLERS: readonly ProxyHandler[] = [trailingSlashProxy, installationProxy, authenticationProxy, administratorProxy];
 
 export async function proxy(request: NextRequest) {
-  const context: ProxyContext = { request, headers: new Headers(request.headers) }
+  const context: ProxyContext = { request, headers: new Headers(request.headers) };
   for (const handler of HANDLERS) {
-    const response = await handler(context)
-    if (response) return response
+    const response = await handler(context);
+    if (response) return response;
   }
-  return NextResponse.next({ request: { headers: context.headers } })
+  return NextResponse.next({ request: { headers: context.headers } });
 }
 
 export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
-}
+};
 ```
 
 ```ts title="src/instrumentation.ts"
-import { DEFAULT_TIMEZONE } from "@/shared/constants/timezones.constant"
+import { DEFAULT_TIMEZONE } from "@/shared/constants/timezones.constant";
 
 export async function register() {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return
-  process.env.TZ = DEFAULT_TIMEZONE
-  const { announceInstallation } = await import("@/modules/installation/installation.boot")
-  await announceInstallation()
+  if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  process.env.TZ = DEFAULT_TIMEZONE;
+  const { announceInstallation } = await import("@/modules/installation/installation.boot");
+  await announceInstallation();
 }
 ```
 

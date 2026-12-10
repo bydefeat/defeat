@@ -24,23 +24,27 @@ icon: flow:folder_admin
 Mẫu chuẩn: guard → query → `AdministratorPageHeader` và component của module. Trang không tự bọc `<main>` hay khung.
 
 ```tsx title="administrator/users/roles/page.tsx"
-import type { Metadata } from "next"
-import { RoleManager } from "@/modules/authentication/components/role-manager"
-import { hasPermission, requirePagePermission } from "@/modules/authentication/authentication.guard"
-import { getRolePage } from "@/modules/authentication/authentication.query"
-import { AdministratorPageHeader } from "@/shared/components/defeat/content"
+import type { Metadata } from "next";
+import { RoleManager } from "@/modules/authentication/components/role-manager";
+import { hasPermission, requirePagePermission } from "@/modules/authentication/authentication.guard";
+import { getRolePage } from "@/modules/authentication/authentication.query";
+import { AdministratorPageHeader } from "@/shared/components/defeat/content";
 
-export const metadata: Metadata = { title: "Vai trò & phân quyền" }
+export const metadata: Metadata = { title: "Vai trò & phân quyền" };
 
 export default async function Page() {
-  const session = await requirePagePermission("/users/roles")
-  const [roles, canManage] = await Promise.all([getRolePage(), hasPermission("users.roles.manage")])
+  const session = await requirePagePermission("/users/roles");
+  const [roles, canManage] = await Promise.all([getRolePage(), hasPermission("users.roles.manage")]);
   return (
     <>
-      <AdministratorPageHeader title="Vai trò & phân quyền" description="Mỗi vai trò là một bộ quyền. Super Admin luôn có mọi quyền; Thành viên không vào được khu quản trị." readOnly={!canManage} />
+      <AdministratorPageHeader
+        title="Vai trò & phân quyền"
+        description="Mỗi vai trò là một bộ quyền. Super Admin luôn có mọi quyền; Thành viên không vào được khu quản trị."
+        readOnly={!canManage}
+      />
       <RoleManager roles={roles} grantable={[...session.permissions]} canManage={canManage} />
     </>
-  )
+  );
 }
 ```
 
@@ -50,10 +54,10 @@ Mọi trang con nằm trong một `Suspense`, nên trang được đọc cookie 
 
 ```tsx title="administrator/layout.tsx"
 async function AdministratorFrame({ children }: { children: React.ReactNode }) {
-  const { session, homePath, canViewPath } = await administratorPageFilter()
-  const allowedPaths = ADMINISTRATOR_NAV_PATHS.filter(canViewPath)
-  const [settings, cookieStore] = await Promise.all([readSystemSettings(), cookies()])
-  const openGroups = (cookieStore.get(ADMINISTRATOR_GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)
+  const { session, homePath, canViewPath } = await administratorPageFilter();
+  const allowedPaths = ADMINISTRATOR_NAV_PATHS.filter(canViewPath);
+  const [settings, cookieStore] = await Promise.all([readSystemSettings(), cookies()]);
+  const openGroups = (cookieStore.get(ADMINISTRATOR_GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean);
   return (
     <>
       <SiteThemeStyle primary={settings.primaryColor} />
@@ -68,12 +72,15 @@ async function AdministratorFrame({ children }: { children: React.ReactNode }) {
         storefrontHref={HOME_HREF}
         user={{ name: session.name, email: session.email, role: session.role.name }}
       >
-        <MediaImagePickerProvider canBrowse={session.permissions.has("files.library.view")} canUpload={session.permissions.has("files.library.manage")}>
+        <MediaImagePickerProvider
+          canBrowse={session.permissions.has("files.library.view")}
+          canUpload={session.permissions.has("files.library.manage")}
+        >
           {children}
         </MediaImagePickerProvider>
       </AdministratorShell>
     </>
-  )
+  );
 }
 
 export default function AdministratorLayout({ children }: LayoutProps<"/administrator">) {
@@ -83,7 +90,7 @@ export default function AdministratorLayout({ children }: LayoutProps<"/administ
         <AdministratorFrame>{children}</AdministratorFrame>
       </Suspense>
     </div>
-  )
+  );
 }
 ```
 

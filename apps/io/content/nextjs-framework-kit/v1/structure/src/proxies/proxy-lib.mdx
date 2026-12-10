@@ -5,47 +5,47 @@ icon: flow:typescript
 ---
 
 ```ts title="proxies/proxy.lib.ts"
-import { NextResponse, type NextRequest } from "next/server"
+import { NextResponse, type NextRequest } from "next/server";
 
-export type ProxyContext = { request: NextRequest; headers: Headers }
+export type ProxyContext = { request: NextRequest; headers: Headers };
 
-export type ProxyHandler = (context: ProxyContext) => Promise<NextResponse | null> | NextResponse | null
+export type ProxyHandler = (context: ProxyContext) => Promise<NextResponse | null> | NextResponse | null;
 
-export const PROXY_NOT_FOUND_PATH = "/_proxy-not-found"
+export const PROXY_NOT_FOUND_PATH = "/_proxy-not-found";
 
 export function hasFileExtension(pathname: string) {
-  return /\/[^/]+\.[a-z0-9]+$/i.test(pathname)
+  return /\/[^/]+\.[a-z0-9]+$/i.test(pathname);
 }
 
 export function pathWithin(pathname: string, prefix: string) {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`)
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
 export function rewriteTo(context: ProxyContext, pathname: string, init: { status?: number; headers?: Record<string, string> } = {}) {
-  const url = context.request.nextUrl.clone()
-  url.pathname = pathname
-  if (pathname === PROXY_NOT_FOUND_PATH) url.search = ""
-  return NextResponse.rewrite(url, { ...init, request: { headers: context.headers } })
+  const url = context.request.nextUrl.clone();
+  url.pathname = pathname;
+  if (pathname === PROXY_NOT_FOUND_PATH) url.search = "";
+  return NextResponse.rewrite(url, { ...init, request: { headers: context.headers } });
 }
 
 export function redirectTo(context: ProxyContext, pathname: string, search = "", status = 307) {
-  const url = context.request.nextUrl.clone()
-  url.pathname = pathname
-  url.search = search
-  return NextResponse.redirect(url, status)
+  const url = context.request.nextUrl.clone();
+  url.pathname = pathname;
+  url.search = search;
+  return NextResponse.redirect(url, status);
 }
 
 export function notFound(context: ProxyContext) {
-  return rewriteTo(context, PROXY_NOT_FOUND_PATH)
+  return rewriteTo(context, PROXY_NOT_FOUND_PATH);
 }
 ```
 
-| Hàm | Việc |
-| --- | --- |
-| `pathWithin` | đúng tiền tố, không khớp nhầm `/administrator-x` với `/administrator` |
-| `hasFileExtension` | nhận ra yêu cầu tệp tĩnh |
-| `rewriteTo` | rewrite, giữ header đã sửa trong `context.headers` |
-| `redirectTo` | redirect, mặc định 307 |
-| `notFound` | rewrite sang trang 404, không lộ đường dẫn thật |
+| Hàm                | Việc                                                                  |
+| ------------------ | --------------------------------------------------------------------- |
+| `pathWithin`       | đúng tiền tố, không khớp nhầm `/administrator-x` với `/administrator` |
+| `hasFileExtension` | nhận ra yêu cầu tệp tĩnh                                              |
+| `rewriteTo`        | rewrite, giữ header đã sửa trong `context.headers`                    |
+| `redirectTo`       | redirect, mặc định 307                                                |
+| `notFound`         | rewrite sang trang 404, không lộ đường dẫn thật                       |
 
 `context.headers` là bản sao header của request. Proxy sửa header ở đây, `proxy.ts` gửi bản đã sửa tới route.

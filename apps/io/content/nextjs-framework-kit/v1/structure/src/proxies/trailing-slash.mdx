@@ -5,24 +5,24 @@ icon: flow:typescript
 ---
 
 ```ts title="proxies/trailing-slash.proxy.ts"
-import type { ProxyHandler } from "@/proxies/proxy.lib"
-import { redirectTo } from "@/proxies/proxy.lib"
+import type { ProxyHandler } from "@/proxies/proxy.lib";
+import { redirectTo } from "@/proxies/proxy.lib";
 
 export function trailingSlashTarget(pathname: string) {
-  if (pathname === "/" || !pathname.endsWith("/")) return null
-  return pathname.replace(/\/+$/, "") || "/"
+  if (pathname === "/" || !pathname.endsWith("/")) return null;
+  return pathname.replace(/\/+$/, "") || "/";
 }
 
 export const trailingSlashProxy: ProxyHandler = (context) => {
-  const target = trailingSlashTarget(context.request.nextUrl.pathname)
-  return target ? redirectTo(context, target, context.request.nextUrl.search, 308) : null
-}
+  const target = trailingSlashTarget(context.request.nextUrl.pathname);
+  return target ? redirectTo(context, target, context.request.nextUrl.search, 308) : null;
+};
 ```
 
-| Vào | Ra |
-| --- | --- |
-| `/` | không đổi |
+| Vào             | Ra             |
+| --------------- | -------------- |
+| `/`             | không đổi      |
 | `/application/` | `/application` |
-| `/a//` | `/a` |
+| `/a//`          | `/a`           |
 
 `next.config.ts` bật `skipTrailingSlashRedirect`, nên Next không tự redirect và proxy này làm thay. Redirect 308 giữ nguyên phương thức và thân request.

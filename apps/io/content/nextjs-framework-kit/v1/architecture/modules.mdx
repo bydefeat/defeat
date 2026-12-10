@@ -15,17 +15,17 @@ icon: Package
 
 Mọi file đặt ngay trong thư mục module, tên dạng `module.loai.ts`. Component đặt trong `components/`.
 
-| Loại | Dòng đầu | Chứa | Không được chứa |
-| --- | --- | --- | --- |
-| `schema` | | `pgTable`, `pgEnum`, index | logic, truy vấn |
-| `type` | | type, `InferSelectModel` | giá trị lúc chạy |
-| `constant` | | hằng số, nhãn tiếng Việt, mặc định | I/O |
-| `rule` | | hàm thuần, schema zod | I/O, `server-only`, React |
-| `query` | `import "server-only"` | đọc dữ liệu cho trang | ghi dữ liệu |
-| `service` | `import "server-only"` | ghi dữ liệu, giao dịch, nghiệp vụ | đọc phiên từ request, `redirect` |
-| `action` | `"use server"` | server action | truy vấn trực tiếp |
-| `guard` | `import "server-only"` | đọc phiên, kiểm tra quyền, `redirect`, `notFound` | ghi dữ liệu nghiệp vụ |
-| `config`, `cookie`, loại riêng | tuỳ việc | cấu hình thư viện, cookie, `state`, `token`, `migrate`… | |
+| Loại                           | Dòng đầu               | Chứa                                                    | Không được chứa                  |
+| ------------------------------ | ---------------------- | ------------------------------------------------------- | -------------------------------- |
+| `schema`                       |                        | `pgTable`, `pgEnum`, index                              | logic, truy vấn                  |
+| `type`                         |                        | type, `InferSelectModel`                                | giá trị lúc chạy                 |
+| `constant`                     |                        | hằng số, nhãn tiếng Việt, mặc định                      | I/O                              |
+| `rule`                         |                        | hàm thuần, schema zod                                   | I/O, `server-only`, React        |
+| `query`                        | `import "server-only"` | đọc dữ liệu cho trang                                   | ghi dữ liệu                      |
+| `service`                      | `import "server-only"` | ghi dữ liệu, giao dịch, nghiệp vụ                       | đọc phiên từ request, `redirect` |
+| `action`                       | `"use server"`         | server action                                           | truy vấn trực tiếp               |
+| `guard`                        | `import "server-only"` | đọc phiên, kiểm tra quyền, `redirect`, `notFound`       | ghi dữ liệu nghiệp vụ            |
+| `config`, `cookie`, loại riêng | tuỳ việc               | cấu hình thư viện, cookie, `state`, `token`, `migrate`… |                                  |
 
 Loại riêng chỉ thêm khi trách nhiệm không khớp loại nào ở trên, và tên phải nói rõ việc nó làm.
 
@@ -33,18 +33,18 @@ Loại riêng chỉ thêm khi trách nhiệm không khớp loại nào ở trên
 
 Đọc theo hàng: file ở cột trái được import những loại nào trong cùng module.
 
-| Từ / Tới | schema | type | constant | rule | query | service | guard | action |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| **schema** | ✓ | | ✓ | | | | | |
-| **type** | ✓ (type) | ✓ | ✓ | | | | | |
-| **constant** | | ✓ | ✓ | | | | | |
-| **rule** | | ✓ | ✓ | ✓ | | | | |
-| **query** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ (đọc) | ✓ | |
-| **service** | ✓ | ✓ | ✓ | ✓ | | ✓ | | |
-| **guard** | | ✓ | ✓ | ✓ | | ✓ | ✓ | |
-| **action** | | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | |
-| **client component** | | ✓ | ✓ | ✓ | | | | ✓ |
-| **server component** | | ✓ | ✓ | ✓ | ✓ | | ✓ | ✓ |
+| Từ / Tới             | schema   | type | constant | rule | query | service | guard | action |
+| -------------------- | -------- | ---- | -------- | ---- | ----- | ------- | ----- | ------ |
+| **schema**           | ✓        |      | ✓        |      |       |         |       |        |
+| **type**             | ✓ (type) | ✓    | ✓        |      |       |         |       |        |
+| **constant**         |          | ✓    | ✓        |      |       |         |       |        |
+| **rule**             |          | ✓    | ✓        | ✓    |       |         |       |        |
+| **query**            | ✓        | ✓    | ✓        | ✓    | ✓     | ✓ (đọc) | ✓     |        |
+| **service**          | ✓        | ✓    | ✓        | ✓    |       | ✓       |       |        |
+| **guard**            |          | ✓    | ✓        | ✓    |       | ✓       | ✓     |        |
+| **action**           |          | ✓    | ✓        | ✓    | ✓     | ✓       | ✓     |        |
+| **client component** |          | ✓    | ✓        | ✓    |       |         |       | ✓      |
+| **server component** |          | ✓    | ✓        | ✓    | ✓     |         | ✓     | ✓      |
 
 Ba quy tắc quan trọng nhất:
 
@@ -76,12 +76,12 @@ File mà proxy import (`state`, `cookie`, `constant`) không được import `da
 
 ## Ngoại lệ đã biết
 
-| Chỗ | Lệch quy tắc | Hướng xử lý |
-| --- | --- | --- |
-| `system.service.ts` có `readSystemSettings` | hàm đọc nằm ở `service` | chuyển sang `system.query.ts` |
-| `authentication/components/auth-pages.tsx` | server component import `service` | đổi sang `query` sau khi tách hàm đọc |
-| `files.service.ts` gọi `hasPermission` | service tự đọc phiên | truyền quyền vào từ action hoặc query |
-| Tên server action lẫn lộn | có `signUpAction` lẫn `addRole` | code mới theo kiểu module đó đang dùng |
-| `files.schema.ts` đặt biến `mediaFiles` | tên biến khác tên bảng `files` | giữ nguyên để khớp MMO Store |
+| Chỗ                                         | Lệch quy tắc                      | Hướng xử lý                            |
+| ------------------------------------------- | --------------------------------- | -------------------------------------- |
+| `system.service.ts` có `readSystemSettings` | hàm đọc nằm ở `service`           | chuyển sang `system.query.ts`          |
+| `authentication/components/auth-pages.tsx`  | server component import `service` | đổi sang `query` sau khi tách hàm đọc  |
+| `files.service.ts` gọi `hasPermission`      | service tự đọc phiên              | truyền quyền vào từ action hoặc query  |
+| Tên server action lẫn lộn                   | có `signUpAction` lẫn `addRole`   | code mới theo kiểu module đó đang dùng |
+| `files.schema.ts` đặt biến `mediaFiles`     | tên biến khác tên bảng `files`    | giữ nguyên để khớp MMO Store           |
 
 Các bước tạo một module mới ở [Tạo module mới](/nextjs-framework-kit/v1/workflow/new-module).

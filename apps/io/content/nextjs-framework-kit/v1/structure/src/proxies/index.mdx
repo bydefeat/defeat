@@ -14,26 +14,26 @@ icon: flow:folder_middleware
 ```
 
 ```ts title="src/proxy.ts"
-const HANDLERS: readonly ProxyHandler[] = [trailingSlashProxy, installationProxy, authenticationProxy, administratorProxy]
+const HANDLERS: readonly ProxyHandler[] = [trailingSlashProxy, installationProxy, authenticationProxy, administratorProxy];
 
 export async function proxy(request: NextRequest) {
-  const context: ProxyContext = { request, headers: new Headers(request.headers) }
+  const context: ProxyContext = { request, headers: new Headers(request.headers) };
   for (const handler of HANDLERS) {
-    const response = await handler(context)
-    if (response) return response
+    const response = await handler(context);
+    if (response) return response;
   }
-  return NextResponse.next({ request: { headers: context.headers } })
+  return NextResponse.next({ request: { headers: context.headers } });
 }
 ```
 
 Proxy nào trả response thì dừng ở đó, trả `null` thì chuyển sang proxy kế tiếp.
 
-| Thứ tự | Proxy | Việc |
-| --- | --- | --- |
-| 1 | [trailing-slash](/nextjs-framework-kit/v1/structure/src/proxies/trailing-slash) | bỏ `/` cuối URL, redirect 308 |
-| 2 | [installation](/nextjs-framework-kit/v1/structure/src/proxies/installation) | chưa cài thì đưa về `/installation` |
-| 3 | [authentication](/nextjs-framework-kit/v1/structure/src/proxies/authentication) | chưa đăng nhập mà vào `/application` thì chuyển sang đăng nhập |
-| 4 | [administrator](/nextjs-framework-kit/v1/structure/src/proxies/administrator) | rewrite tiền tố bí mật, kiểm tra quyền quản trị |
+| Thứ tự | Proxy                                                                           | Việc                                                           |
+| ------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1      | [trailing-slash](/nextjs-framework-kit/v1/structure/src/proxies/trailing-slash) | bỏ `/` cuối URL, redirect 308                                  |
+| 2      | [installation](/nextjs-framework-kit/v1/structure/src/proxies/installation)     | chưa cài thì đưa về `/installation`                            |
+| 3      | [authentication](/nextjs-framework-kit/v1/structure/src/proxies/authentication) | chưa đăng nhập mà vào `/application` thì chuyển sang đăng nhập |
+| 4      | [administrator](/nextjs-framework-kit/v1/structure/src/proxies/administrator)   | rewrite tiền tố bí mật, kiểm tra quyền quản trị                |
 
 Mỗi proxy tách phần quyết định thành hàm thuần, kiểm tra bằng:
 

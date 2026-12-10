@@ -17,11 +17,11 @@ Module nhỏ nhất có bảng, nên là mẫu tốt để bắt đầu một mo
 ## constant
 
 ```ts title="system.constant.ts"
-export const SYSTEM_SETTINGS_ID = 1
+export const SYSTEM_SETTINGS_ID = 1;
 
-export const SYSTEM_SETTINGS_CACHE_TAG = "system-settings"
+export const SYSTEM_SETTINGS_CACHE_TAG = "system-settings";
 
-export const SYSTEM_SETTINGS_CACHE_SECONDS = 300
+export const SYSTEM_SETTINGS_CACHE_SECONDS = 300;
 
 export const DEFAULT_SYSTEM_SETTINGS = {
   siteName: "Defeat",
@@ -32,7 +32,7 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   accentColor: "#f59e0b",
   registrationEnabled: true,
   maxAccountsPerIp: 5,
-} as const
+} as const;
 ```
 
 ## schema
@@ -50,9 +50,12 @@ export const systemSettings = pgTable(
   },
   (table) => [
     check("system_settings_singleton", sql`${table.id} = ${sql.raw(String(SYSTEM_SETTINGS_ID))}`),
-    check("system_settings_max_accounts_per_ip_range", sql`${table.maxAccountsPerIp} BETWEEN 0 AND ${sql.raw(String(SYSTEM_LIMITS.maxAccountsPerIp))}`),
+    check(
+      "system_settings_max_accounts_per_ip_range",
+      sql`${table.maxAccountsPerIp} BETWEEN 0 AND ${sql.raw(String(SYSTEM_LIMITS.maxAccountsPerIp))}`,
+    ),
   ],
-)
+);
 ```
 
 `check` khoá `id = 1`, nên bảng không bao giờ có dòng thứ hai.
@@ -60,28 +63,28 @@ export const systemSettings = pgTable(
 ## type
 
 ```ts title="system.type.ts"
-import type { systemSettings } from "@/modules/system/system.schema"
+import type { systemSettings } from "@/modules/system/system.schema";
 
-export type SystemSettingsRow = typeof systemSettings.$inferSelect
+export type SystemSettingsRow = typeof systemSettings.$inferSelect;
 
-export type SystemSettingsValues = Omit<SystemSettingsRow, "id" | "updatedAt">
+export type SystemSettingsValues = Omit<SystemSettingsRow, "id" | "updatedAt">;
 
-export type SystemSettingsView = SystemSettingsValues & { updatedAt: string }
+export type SystemSettingsView = SystemSettingsValues & { updatedAt: string };
 ```
 
 ## rule
 
 ```ts title="system.rule.ts"
-import { z } from "zod"
+import { z } from "zod";
 
-const HEX_COLOR = /^#[0-9a-f]{6}$/i
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 function colorField(label: string) {
   return z
     .string({ required_error: `Chọn ${label}`, invalid_type_error: `Chọn ${label}` })
     .trim()
     .regex(HEX_COLOR, `${capitalize(label)} phải có dạng #RRGGBB`)
-    .transform((value) => value.toLowerCase())
+    .transform((value) => value.toLowerCase());
 }
 
 export const installationSettingsSchema = z.object({
@@ -91,33 +94,45 @@ export const installationSettingsSchema = z.object({
   email: emailField.default(""),
   primaryColor: colorField("màu chủ đạo").default(DEFAULT_SYSTEM_SETTINGS.primaryColor),
   accentColor: colorField("màu phụ").default(DEFAULT_SYSTEM_SETTINGS.accentColor),
-})
+});
 ```
 
 ## service
 
 ```ts title="system.service.ts"
-import "server-only"
+import "server-only";
 
 export async function readSystemSettings(executor: Executor = db): Promise<SystemSettingsValues> {
-  if (executor !== db) return readValues(executor)
-  return remember(SYSTEM_SETTINGS_CACHE_TAG, { ttlSeconds: SYSTEM_SETTINGS_CACHE_SECONDS, tags: [SYSTEM_SETTINGS_CACHE_TAG] }, () => readValues(db))
+  if (executor !== db) return readValues(executor);
+  return remember(SYSTEM_SETTINGS_CACHE_TAG, { ttlSeconds: SYSTEM_SETTINGS_CACHE_SECONDS, tags: [SYSTEM_SETTINGS_CACHE_TAG] }, () =>
+    readValues(db),
+  );
 }
 
 export async function ensureSystemSettings(tx: Executor) {
-  const created = await tx.insert(systemSettings).values({ id: SYSTEM_SETTINGS_ID }).onConflictDoNothing({ target: systemSettings.id }).returning({ id: systemSettings.id })
-  return created.length
+  const created = await tx
+    .insert(systemSettings)
+    .values({ id: SYSTEM_SETTINGS_ID })
+    .onConflictDoNothing({ target: systemSettings.id })
+    .returning({ id: systemSettings.id });
+  return created.length;
 }
 
 export async function saveInstallationSettings(tx: Transaction, input: InstallationSettings): Promise<SystemSettingsView> {
-  await ensureSystemSettings(tx)
+  await ensureSystemSettings(tx);
   const [saved] = await tx
     .update(systemSettings)
-    .set({ siteName: input.siteName, companyName: input.companyName || input.siteName, primaryColor: input.primaryColor, accentColor: input.accentColor, updatedAt: new Date() })
+    .set({
+      siteName: input.siteName,
+      companyName: input.companyName || input.siteName,
+      primaryColor: input.primaryColor,
+      accentColor: input.accentColor,
+      updatedAt: new Date(),
+    })
     .where(settingsRow)
-    .returning()
-  await forget(SYSTEM_SETTINGS_CACHE_TAG).catch(() => {})
-  return systemSettingsViewOf(saved)
+    .returning();
+  await forget(SYSTEM_SETTINGS_CACHE_TAG).catch(() => {});
+  return systemSettingsViewOf(saved);
 }
 ```
 
