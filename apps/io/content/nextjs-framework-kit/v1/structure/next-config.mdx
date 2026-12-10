@@ -1,0 +1,37 @@
+---
+title: "next.config.ts"
+description: "Cấu hình Next.js 16 và header bảo mật."
+icon: flow:typescript
+---
+
+```ts title="next.config.ts"
+const nextConfig: NextConfig = {
+  skipTrailingSlashRedirect: true,
+  experimental: {
+    agentFeedback: true,
+  },
+  cacheComponents: true,
+  partialPrefetching: true,
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+        as: "*.css",
+      },
+    },
+  },
+};
+```
+
+| Khoá | Ý nghĩa |
+| --- | --- |
+| `skipTrailingSlashRedirect` | để proxy `trailing-slash` tự redirect 308 |
+| `cacheComponents` | bật cache component, xem [Next.js 16 và cacheComponents](/nextjs-framework-kit/v1/architecture/cache-components) |
+| `partialPrefetching` | prefetch một phần trang |
+| `poweredByHeader` | tắt header `X-Powered-By` |
+| `headers()` | CSP và các header bảo mật, xem [Bảo mật](/nextjs-framework-kit/v1/infrastructure/security) |
+| `turbopack.rules` | Tailwind CSS 4 qua `@tailwindcss/turbopack` |
