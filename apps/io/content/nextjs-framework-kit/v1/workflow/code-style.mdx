@@ -1,0 +1,44 @@
+---
+title: "Cách viết code"
+description: "Định dạng, tách file, giao diện, dữ liệu và lỗi."
+icon: FileCode
+---
+
+## Định dạng
+
+- Thụt lề 2 dấu cách, không chấm phẩy, nháy kép.
+- File do Next, shadcn hoặc ESLint sinh ra có chấm phẩy (`layout.tsx`, `next.config.ts`, `eslint.config.mjs`) thì giữ nguyên kiểu của chúng.
+- Import tuyệt đối bằng `@/…`. Chỉ dùng đường dẫn tương đối trong `*.check.mts` và thư mục nội bộ của route.
+- Không viết comment. Ngoại lệ duy nhất là chỉ thị cho công cụ, ví dụ `/*turbopackIgnore: true*/`.
+
+## Tách file
+
+- Mỗi file làm một việc.
+- Component dài nhiều mảnh thì mỗi mảnh một file, `index.tsx` chỉ re-export.
+- Hàm thuần đặt trong `rule` hoặc `lib`, không lẫn trong component hay service.
+- Code server không được lọt sang client thì thêm `import "server-only"` ở dòng đầu.
+
+## Giao diện
+
+- Dùng component trong `shadcn/ui` và `defeat/`, không tự dựng lại.
+- shadcn chạy trên Base UI: `render={<Button />}` thay cho `asChild`.
+- Icon từ `defeat-icons-react`, icon trang trí thêm `aria-hidden`.
+- Thông báo dùng `toast` từ `@/shared/libs/toast.lib`.
+- Màu chính lấy từ cài đặt hệ thống qua `SiteThemeStyle`. Không viết cứng mã màu thương hiệu.
+
+## Dữ liệu và lỗi
+
+- Input từ người dùng qua schema zod trước khi tới service.
+- Action kiểm tra quyền trước, rồi parse input, rồi gọi service. Trả `{ ok: true, message }` hoặc `{ ok: false, error }`, không ném lỗi dự đoán được.
+- Lỗi PostgreSQL xử lý bằng `database.error.ts`.
+- Giao dịch có thể xung đột thì bọc trong `withRetry`.
+
+## File tự kiểm tra
+
+Logic không tầm thường (phân tích chuỗi, tiền, bảo mật, phân quyền) cần file `check.mts` cạnh đó, dùng `node:assert/strict`:
+
+```bash
+npx tsx src/shared/libs/ip.check.mts
+```
+
+Các file hiện có: `ip.check.mts`, `timezones.check.mts`, `database.check.mts`, `cache.check.mts`, `safe-outbound.check.mts`, `proxy.check.mts`, `authentication.check.mts`.

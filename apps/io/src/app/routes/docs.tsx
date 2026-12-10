@@ -230,7 +230,7 @@ function Hero({ entries, pages }: { entries: Record<string, string>; pages: numb
           className="h-14 w-full max-w-xl justify-start gap-3 rounded-2xl bg-fd-background/80 px-5 text-base text-fd-muted-foreground shadow-xl shadow-black/5 backdrop-blur hover:bg-fd-accent"
         >
           <Magnifier className="size-5" />
-          <span className="flex-1 truncate text-left">Tìm trong IO, ví dụ: Drizzle, BullMQ, Workers…</span>
+          <span className="flex-1 truncate text-left">Tìm trong IO, ví dụ: proxy, guard, Drizzle, Valkey…</span>
           <Kbd className="max-sm:hidden">⌘ K</Kbd>
         </Button>
         <nav aria-label="Đi tới hạ tầng" className="flex flex-wrap items-center justify-center gap-2 text-sm text-fd-muted-foreground">

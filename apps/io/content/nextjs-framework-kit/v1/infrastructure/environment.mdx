@@ -1,0 +1,38 @@
+---
+title: "Biến môi trường"
+description: "Mọi biến có tiền tố DEFEAT_, parse một lần khi khởi động."
+icon: FileCode
+---
+
+Schema nằm ở `src/shared/libs/env-schema.lib.ts`. `env.lib.ts` parse `process.env` một lần và báo lỗi nếu sai.
+
+| Biến | Bắt buộc | Ý nghĩa |
+| --- | --- | --- |
+| `DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL` | có | `postgres://user:pass@host:5432/db` |
+| `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL` | có | `valkey://host:6379` hoặc `redis://…` |
+| `DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY` | có | ít nhất 32 ký tự |
+| `DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL` | có | địa chỉ website, ví dụ `https://example.vn` |
+| `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX` | không | đường dẫn bí mật vào trang quản trị, mặc định `/administrator` |
+| `DEFEAT_REVERSE_PROXY_TRUSTED_ADDRESS_RANGES` | không | dải IP (CIDR, cách nhau dấu phẩy) của reverse proxy hoặc CDN đứng trước app |
+| `DEFEAT_SMTP_HOST`, `_PORT`, `_SECURE`, `_USERNAME`, `_PASSWORD` | không | gửi mail, người gửi là `DEFEAT_SMTP_USERNAME` |
+
+```dotenv title=".env.example"
+DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL="postgres://postgres:postgres@localhost:5432/defeat_nextjs_framework_kit"
+DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL="valkey://127.0.0.1:6379"
+DEFEAT_BETTER_AUTH_SESSION_SIGNING_SECRET_KEY=
+DEFEAT_BETTER_AUTH_PUBLIC_APPLICATION_BASE_URL="localhost:3000"
+DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX=
+DEFEAT_REVERSE_PROXY_TRUSTED_ADDRESS_RANGES=
+```
+
+Biến `DEFEAT_SMTP_*` cố ý không có trong `.env.example`. Ai cần gửi mail thì tự thêm vào `.env`.
+
+## Đặt tên biến mới
+
+Theo mẫu `DEFEAT_DICHVU_VAITRO_YNGHIA`, viết đủ nghĩa, không viết tắt, ví dụ `DEFEAT_VALKEY_PRIMARY_DATABASE_CONNECTION_URL`. Thêm biến mới thì cập nhật cả `env-schema.lib.ts`, `.env.example` và bảng này.
+
+## Nạp .env
+
+`next` và `drizzle-kit` tự nạp `.env`. Script chạy bằng `tsx` phải truyền `--env-file=.env`.
+
+File được proxy import không được import `env.lib.ts` ở cấp module, vì file đó báo lỗi ngay khi thiếu biến. Cần thì `await import(…)` bên trong hàm.

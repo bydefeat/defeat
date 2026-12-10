@@ -1,0 +1,53 @@
+---
+title: "Route và API"
+description: "Route group, API /ingest chia phiên bản và trang quản trị."
+icon: Route
+---
+
+## Route group
+
+| Group | Đường dẫn | Dùng cho |
+| --- | --- | --- |
+| `(public)` | `/` | website công khai, có header và footer |
+| `(application)` | `/application` | khu vực người dùng đã đăng nhập |
+| `(authentication)` | `/authentication/…` | đăng nhập, đăng ký, khôi phục, 2FA |
+| `(administrator)` | `/administrator/…` | trang quản trị, có shell và sidebar |
+| `(installation)` | `/installation` | wizard cài đặt lần đầu |
+| `(ingest)` | `/ingest/v1/…`, `/ingest/v2/…` | API (route handler) |
+| `(preview)` | `/preview` | xem toàn bộ component, chỉ có ở dev |
+
+## API /ingest
+
+API chia phiên bản, phân quyền nằm ngay trong đường dẫn:
+
+```txt title="ingest"
+/ingest/v1/public/…    không cần đăng nhập   auth, files/[id], mdx-icons
+/ingest/v2/private/…   cần đăng nhập         files/upload
+```
+
+- Mỗi endpoint là một `route.ts`.
+- Đổi định dạng request hoặc response theo kiểu làm hỏng client cũ thì tạo phiên bản mới, không sửa phiên bản đang chạy.
+- Khai báo đường dẫn trong `route.constant.ts` (`AUTH_API_PATH`, `MEDIA_UPLOAD_API`…), không viết cứng chuỗi.
+
+## Trang quản trị
+
+- Đường dẫn thật đặt bằng `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX`. Proxy rewrite về `/administrator/…` bên trong. Đã đổi tiền tố mà gõ thẳng `/administrator` thì nhận 404.
+- Menu nằm ở `src/shared/constants/administrator-navigation.constant.ts`. Mỗi mục cần một dòng trong `PAGE_PERMISSIONS`.
+- Mục có trong menu nhưng chưa có trang thì `[...section]/page.tsx` hiện "Trang này đang được xây dựng".
+- Trang quản trị chỉ trả về `AdministratorPageHeader` và nội dung. Shell và `Suspense` đã có ở layout.
+
+```tsx title="administrator/users/administrators/page.tsx"
+export default async function Page({ searchParams }: PageProps<"/administrator/users/administrators">) {
+  await requirePagePermission("/users/administrators")
+  const [page, canManage] = await Promise.all([
+    getAdministratorPage(parseAdministratorListParams(await searchParams)),
+    hasPermission("users.administrators.manage"),
+  ])
+  return (
+    <>
+      <AdministratorPageHeader title="Tài khoản quản trị" readOnly={!canManage} />
+      <AdministratorTable page={page} canManage={canManage} />
+    </>
+  )
+}
+```

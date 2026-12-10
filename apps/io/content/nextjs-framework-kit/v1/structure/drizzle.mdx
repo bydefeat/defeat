@@ -1,0 +1,28 @@
+---
+title: "drizzle"
+description: "Migration do drizzle-kit sinh, không sửa tay."
+icon: flow:folder_drizzle
+---
+
+```txt title="drizzle/"
+-| 0000_real_starfox.sql
+-| 0001_broken_starjammers.sql
+-| meta/
+```
+
+`drizzle-kit` đọc mọi `src/modules/**/*.schema.ts` và ghi migration vào đây. Bảng theo dõi migration là `drizzle.__drizzle_migrations`.
+
+```ts title="drizzle.config.ts"
+export default defineConfig({
+  dialect: "postgresql",
+  schema: "./src/modules/**/*.schema.ts",
+  out: "./drizzle",
+  casing: "snake_case",
+  dbCredentials: { url },
+  migrations: { schema: "drizzle", table: "__drizzle_migrations" },
+  strict: true,
+  verbose: true,
+})
+```
+
+Migration đã commit thì không sửa. Đổi schema thì `npm run db:generate` để sinh migration mới. Xem [PostgreSQL và Drizzle](/nextjs-framework-kit/v1/infrastructure/database).

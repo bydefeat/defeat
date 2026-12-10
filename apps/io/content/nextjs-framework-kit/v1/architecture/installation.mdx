@@ -1,0 +1,48 @@
+---
+title: "Cài đặt lần đầu"
+description: "Từ lúc server khởi động đến khi ghi storage/.installed."
+icon: Wand
+---
+
+## Khởi động
+
+1. `src/instrumentation.ts` đặt `TZ` mặc định rồi in token cài đặt ra console nếu hệ thống chưa cài.
+2. Khi chưa cài, `installation.proxy` chuyển mọi trang về `/installation` và trả 503 cho `/api`, `/ingest`, trừ `/preview` và API icon MDX.
+3. Xong wizard thì ghi `storage/.installed`. Từ đó `/installation` trả 404.
+
+## Các bước của wizard
+
+| Bước | Việc |
+| --- | --- |
+| `intro` | nhập token in trong console |
+| `environment` | kiểm tra ứng dụng, PostgreSQL, dịch vụ và lưu trữ |
+| `database` | chạy migration |
+| `baseline` | tạo dữ liệu khởi tạo |
+| `settings` | tên website, logo, màu, múi giờ |
+| `admin` | tạo tài khoản Super Admin |
+| `finish` | ghi dấu đã cài |
+
+Mỗi bước là một component trong `src/modules/installation/components/`.
+
+## Dữ liệu khởi tạo
+
+`installation.bootstrap.ts` khoá bằng `advisoryLock` rồi chạy lần lượt các seed. Mỗi seed chạy lại không sao.
+
+```ts title="installation.bootstrap.ts"
+export const INSTALLATION_SEEDS: readonly InstallationSeed[] = [
+  { key: "settings", label: "Bảng cấu hình mặc định", run: (tx) => ensureSystemSettings(tx) },
+  { key: "member-groups", label: "Nhóm thành viên mặc định", run: (tx) => ensureDefaultMemberGroup(tx) },
+  { key: "files", label: "Kho lưu trữ và cấu hình tải lên", run: ensureMediaDefaults },
+  { key: "installation", label: "Trạng thái cài đặt", run: ensureInstallationRow },
+]
+```
+
+Module mới cần dữ liệu mặc định thì thêm một dòng vào đây.
+
+## Lấy lại token
+
+```bash
+npm run installation:token
+```
+
+Token lưu ở `storage/.installation-token`.

@@ -1,0 +1,68 @@
+---
+title: "Xác thực và phân quyền"
+description: "Phiên đăng nhập, vai trò, quyền, guard và các ràng buộc bảo mật."
+icon: ShieldCheck
+---
+
+## Thành phần
+
+| File | Việc |
+| --- | --- |
+| `authentication.config.ts` | cấu hình better-auth: email và mật khẩu, xác thực email, 2FA (TOTP), giới hạn tần suất qua Valkey |
+| `authentication.guard.ts` | đọc phiên và kiểm tra quyền ở server |
+| `authentication.cookie.ts` | `hasSessionCookie(request)`: chỉ xem có cookie phiên hay không, dùng trong proxy |
+| `authentication.rule.ts` | hàm thuần về quyền và đường dẫn: `permissionsInclude`, `permissionForPath`, `safeNextPath`… |
+| `authentication.constant.ts` | danh sách quyền, nhóm quyền, `PAGE_PERMISSIONS`, vai trò hệ thống |
+| `@/shared/libs/auth-client.lib` | `authClient` dùng ở client |
+
+Route xử lý của better-auth: `/ingest/v1/public/auth/[...better-auth]`.
+
+## Vai trò
+
+- `super-admin`: mọi quyền, tạo trong wizard cài đặt.
+- `member`: người dùng thường, không vào được trang quản trị.
+- Vai trò khác do admin tạo ở `/administrator/users/roles`, gồm một bộ quyền tuỳ chọn.
+
+## Quyền
+
+Mẫu `nhom.tai-nguyen.hanh-dong`, hành động là `view` hoặc `manage`. Có `manage` thì tự có `view`. Kit có sẵn:
+
+```txt title="Quyền có sẵn"
+admin.access
+system.settings.view           system.settings.manage
+users.list.view                users.list.manage
+users.administrators.view      users.administrators.manage
+users.roles.view               users.roles.manage
+users.sign-in-history.view
+files.library.view             files.library.manage
+files.settings.manage          files.storages.manage
+```
+
+Thêm quyền mới:
+
+1. Thêm key và nhãn vào `authentication.constant.ts`.
+2. Thêm vào nhóm trong `PERMISSION_GROUPS`.
+3. Nếu là trang quản trị, thêm dòng vào `PAGE_PERMISSIONS` và mục menu trong `administrator-navigation.constant.ts`.
+4. Tài nguyên mới thì thêm nhãn trong `components/role-permission-picker.tsx`.
+
+## Guard
+
+| Hàm | Khi nào |
+| --- | --- |
+| `getCurrentSession()` | đọc phiên, có thể `null`; đã `cache` theo request |
+| `requireSignedIn(nextPath)` | trang cần đăng nhập |
+| `requireAdminAccess()` | trang quản trị; tự chuyển sang 2FA khi cần xác minh lại |
+| `requirePagePermission(path)` | trang quản trị cụ thể, quyền lấy từ `PAGE_PERMISSIONS` |
+| `requirePermission(key)` | cần đúng một quyền, không có thì 404 |
+| `hasPermission(key)` | ẩn hoặc hiện nút, không chuyển hướng |
+| `assertPermission(key)` | trong server action: trả lỗi thay vì chuyển hướng |
+| `administratorPageFilter()` | layout quản trị: phiên, trang chủ quản trị, hàm lọc menu |
+
+## Ràng buộc bảo mật
+
+- Proxy chỉ xem có cookie phiên hay không. Mọi trang và action đều phải gọi guard.
+- Kit không bật `authInterrupts`, nên thiếu quyền thì trả 404, không trả 403.
+- Tài khoản có `admin.access` bắt buộc bật 2FA. Chưa bật thì guard chuyển sang `/authentication/two-factor`, action trả lỗi quyền. Quản trị viên không tự tắt được 2FA; Super Admin gỡ hộ được.
+- Đăng nhập quản trị phải xác minh lại 2FA sau mỗi 8 giờ.
+- Sai 5 lần trên cùng cặp tài khoản và IP thì khoá cặp đó 15 phút. Sai tổng cộng 20 lần (`SIGN_IN_LOCKOUT.accountMaxFailures`) từ mọi IP trong 15 phút thì khoá cả tài khoản, để đổi IP không lách được.
+- IP thật lấy qua better-auth, bỏ qua các dải trong `DEFEAT_REVERSE_PROXY_TRUSTED_ADDRESS_RANGES`. Xem [Bảo mật](/nextjs-framework-kit/v1/infrastructure/security).

@@ -1,0 +1,24 @@
+---
+title: "Lưu trữ file"
+description: "Đĩa cục bộ, kho tương thích S3 và Cloudinary."
+icon: HardDrive
+---
+
+`src/shared/io/storage/storage.io.ts` hỗ trợ:
+
+- <Tech icon="nodedotjs">Đĩa cục bộ</Tech> ở `storage/files`, mặc định, đã có trong `.gitignore`.
+- <Tech icon="amazon-s3">Kho tương thích S3</Tech>: R2, MinIO, Wasabi…
+- <Tech icon="cloudinary">Cloudinary</Tech>.
+
+Kho cấu hình trong trang quản trị `/administrator/files`, không qua biến môi trường.
+
+## Chống SSRF
+
+Địa chỉ kho do admin nhập, nên được kiểm tra bằng `outbound-url.lib.ts` và `safe-outbound.io.ts` (`vetOutboundUrl`, `safeLookup`) trước khi server gọi tới. Các địa chỉ như `http://127.0.0.1`, `http://169.254.169.254`, `127.0.0.1.nip.io` phải bị chặn.
+
+## Upload
+
+- API: `/ingest/v2/private/files/upload`, cần đăng nhập.
+- Phục vụ file: `/ingest/v1/public/files/[id]`.
+- Đuôi và nội dung tệp phải khớp nhau.
+- SVG được làm sạch và phục vụ kèm CSP `sandbox`.

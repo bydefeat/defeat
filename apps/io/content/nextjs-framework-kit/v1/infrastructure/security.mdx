@@ -1,0 +1,46 @@
+---
+title: "Bảo mật"
+description: "Header bảo mật, IP thật sau reverse proxy và gọi ra ngoài an toàn."
+icon: ShieldCheck
+---
+
+## Header
+
+Khai báo trong `next.config.ts`, áp cho mọi đường dẫn:
+
+| Header | Giá trị |
+| --- | --- |
+| `Content-Security-Policy` | `default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`… |
+| `X-Frame-Options` | `DENY` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `strict-origin-when-cross-origin` |
+| `Permissions-Policy` | `camera=(self), microphone=(), geolocation=(), payment=()` |
+| `Strict-Transport-Security` | `max-age=31536000`, chỉ ở production |
+
+Ở dev, `script-src` thêm `'unsafe-eval'` cho Turbopack. `poweredByHeader` tắt.
+
+Kiểm tra:
+
+```bash
+curl -I https://example.vn
+```
+
+## IP thật sau reverse proxy
+
+Production phải đứng sau reverse proxy ghi đè hoặc nối `X-Forwarded-For`, vì Next không tự ghi đè header client gửi lên. better-auth đọc `X-Forwarded-For` từ phải sang trái, bỏ qua các IP trong `DEFEAT_REVERSE_PROXY_TRUSTED_ADDRESS_RANGES`.
+
+```dotenv title="Ví dụ: Cloudflare → nginx → app"
+DEFEAT_REVERSE_PROXY_TRUSTED_ADDRESS_RANGES="10.0.0.0/8,172.16.0.0/12"
+```
+
+IP này dùng cho khoá đăng nhập, xem [Xác thực và phân quyền](/nextjs-framework-kit/v1/architecture/authentication).
+
+## Gọi ra ngoài
+
+URL do người dùng nhập (endpoint S3, webhook…) phải đi qua `safe-outbound.io` (`vetOutboundUrl` hoặc `safeLookup`) trước khi server gọi tới.
+
+## Bí mật
+
+- Không log mật khẩu, token, khoá API.
+- Không commit `.env`.
+- `npm audit --omit=dev` không còn lỗ hổng mức high trở lên, hoặc ghi rõ vì sao chấp nhận.

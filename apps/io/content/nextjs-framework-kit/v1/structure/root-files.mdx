@@ -1,0 +1,47 @@
+---
+title: "Tệp ở thư mục gốc"
+description: "Cấu hình Next.js, Drizzle, shadcn và biến môi trường."
+icon: flow:file
+---
+
+| Tệp | Việc |
+| --- | --- |
+| `next.config.ts` | `cacheComponents`, `partialPrefetching`, `skipTrailingSlashRedirect`, header bảo mật |
+| `drizzle.config.ts` | nơi đọc schema và ghi migration |
+| `components.json` | cấu hình shadcn: style `base-nova`, alias vào `@/shared/…` |
+| `.env.example` | mẫu biến môi trường |
+| `eslint.config.mjs` | ESLint |
+| `tsconfig.json` | alias `@/*` trỏ vào `src/` |
+| `AGENTS.md`, `CLAUDE.md` | quy tắc cho AI agent |
+
+## next.config.ts
+
+```ts title="next.config.ts"
+const nextConfig: NextConfig = {
+  skipTrailingSlashRedirect: true,
+  cacheComponents: true,
+  partialPrefetching: true,
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+};
+```
+
+Danh sách header ở [Bảo mật](/nextjs-framework-kit/v1/infrastructure/security).
+
+## components.json
+
+```json title="components.json"
+{
+  "style": "base-nova",
+  "rsc": true,
+  "aliases": {
+    "components": "@/shared/components/shadcn",
+    "ui": "@/shared/components/shadcn/ui",
+    "utils": "@/shared/libs/utils",
+    "lib": "@/shared/libs",
+    "hooks": "@/shared/hooks"
+  }
+}
+```

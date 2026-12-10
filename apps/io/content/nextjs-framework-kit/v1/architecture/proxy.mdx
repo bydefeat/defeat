@@ -1,0 +1,45 @@
+---
+title: "Chuỗi proxy"
+description: "Bốn proxy chạy lần lượt trước mọi request."
+icon: Network
+---
+
+`src/proxy.ts` chạy lần lượt các proxy trong `HANDLERS`. Proxy nào trả về response thì dừng ở đó, trả `null` thì chuyển sang proxy kế tiếp.
+
+| Thứ tự | Proxy | Việc |
+| --- | --- | --- |
+| 1 | `trailing-slash` | bỏ dấu `/` cuối URL bằng redirect 308 |
+| 2 | `installation` | chưa cài: trang chuyển về `/installation`, API trả 503. Đã cài: `/installation` trả 404. Luôn cho qua `/preview` và API icon MDX |
+| 3 | `authentication` | chưa có cookie phiên mà vào `/application` thì chuyển sang đăng nhập kèm `?next=` |
+| 4 | `administrator` | rewrite tiền tố bí mật, kiểm tra quyền quản trị; không đạt thì 404 |
+
+## Nguyên tắc
+
+- Proxy chỉ kiểm tra nhanh. Kiểm tra thật (phiên trong database, quyền) nằm ở guard của trang.
+- Phần quyết định là hàm thuần (`installationDecision`, `authenticationRedirect`, `administratorDecision`), kiểm tra trong `proxy.check.mts`.
+- Không import file có `server-only` hoặc kết nối database ở đầu file. Cần thì `await import(…)` đúng nhánh cần dùng, như `administrator.proxy.ts` làm với guard.
+- Hàm dùng chung nằm trong `proxy.lib.ts`: `pathWithin`, `hasFileExtension`, `rewriteTo`, `redirectTo`, `notFound`.
+
+## Thêm proxy mới
+
+<Steps>
+<Step>
+
+Tạo `src/proxies/ten.proxy.ts` export một `ProxyHandler`.
+
+</Step>
+<Step>
+
+Thêm vào `HANDLERS` trong `src/proxy.ts` đúng thứ tự.
+
+</Step>
+<Step>
+
+Viết hàm quyết định thành hàm thuần và thêm ca kiểm tra vào `proxy.check.mts`:
+
+```bash
+npx tsx src/proxies/proxy.check.mts
+```
+
+</Step>
+</Steps>

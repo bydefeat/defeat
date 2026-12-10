@@ -1,0 +1,52 @@
+---
+title: "Tổng quan kiến trúc"
+description: "Các lớp của ứng dụng, luồng request và luồng dữ liệu."
+icon: Layers
+---
+
+## Các lớp
+
+| Lớp | Việc |
+| --- | --- |
+| `proxy.ts`, `proxies/` | chạy trước mọi request, chỉ kiểm tra nhanh |
+| `app/` | route: trang, layout, route handler; chỉ ghép nối |
+| `modules/` | nghiệp vụ theo miền: schema, quy tắc, đọc, ghi, action, component |
+| `shared/` | dùng chung: kết nối ra ngoài, hàm thuần, hằng số, component |
+
+```txt title="Chiều phụ thuộc"
+app      →  modules  →  shared
+proxies  →  modules (phần an toàn cho proxy)  →  shared
+```
+
+- `shared` không import `modules` hay `app`.
+- Module được import module khác khi cần, nhưng chỉ qua `service`, `query`, `guard`, `type`, `constant`, `schema`, `rule`.
+- `app` chỉ ghép nối: đọc tham số, gọi guard, gọi query, render component.
+
+## Luồng request
+
+```txt title="Luồng request"
+Trình duyệt
+  → src/proxy.ts
+      trailing-slash → installation → authentication → administrator
+  → app/(group)/…/page.tsx hoặc route.ts
+      → *.guard.ts     kiểm tra phiên và quyền
+      → *.query.ts     đọc dữ liệu
+      → components     render
+```
+
+## Luồng dữ liệu trong module
+
+```txt title="Đọc và ghi"
+Đọc:  page.tsx → guard → query → database.io / cache.util
+Ghi:  form (client) → action ("use server") → rule (zod) → service → database.io
+                                                   ↘ trả { ok: true, message } | { ok: false, error }
+```
+
+Server action không ném lỗi ra giao diện. Lỗi dự đoán được trả về `{ ok: false, error: "thông báo tiếng Việt" }`.
+
+<Cards>
+  <Card title="Quy tắc module" href="/nextjs-framework-kit/v1/architecture/modules" />
+  <Card title="Chuỗi proxy" href="/nextjs-framework-kit/v1/architecture/proxy" />
+  <Card title="Xác thực và phân quyền" href="/nextjs-framework-kit/v1/architecture/authentication" />
+  <Card title="Next.js 16 và cacheComponents" href="/nextjs-framework-kit/v1/architecture/cache-components" />
+</Cards>

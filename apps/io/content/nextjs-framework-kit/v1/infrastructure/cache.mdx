@@ -1,0 +1,35 @@
+---
+title: "Valkey"
+description: "Cache có tag, giới hạn tần suất, khoá phân tán và hàng đợi."
+icon: /tech/valkey.svg
+---
+
+## Kết nối
+
+`src/shared/io/cache/cache.io.ts` export `cache`, `createCacheClient({ blocking })`, `pingCache()`, `closeCache()`.
+
+- Mọi khoá có tiền tố `defeat:`.
+- Client cho BullMQ (`blocking: true`) không có tiền tố.
+
+## Tiện ích
+
+`cache.util.ts`:
+
+| Hàm | Khoá | Việc |
+| --- | --- | --- |
+| `remember(key, { ttlSeconds, tags }, load)` | `cache:…`, `cache-tag:…` | đọc cache, thiếu thì gọi `load()`. Valkey lỗi thì vẫn trả dữ liệu |
+| `forget(...tags)` | | xoá mọi khoá thuộc tag |
+| `rateLimit(name, key, { limit, windowMs })` | `rate:…` | đếm theo cửa sổ thời gian |
+| `withLock(key, ttlMs, fn)` | `lock:…` | khoá phân tán, chỉ chủ khoá được nhả |
+
+```ts
+const settings = await remember("system:settings", { ttlSeconds: 300, tags: ["system"] }, readSystemSettings)
+
+await forget("system")
+```
+
+## Khoá
+
+Mẫu `defeat:loai:ten`, ví dụ `defeat:cache:…`, `defeat:rate:…`, `defeat:lock:…`.
+
+`cache.check.mts` cần Valkey đang chạy.

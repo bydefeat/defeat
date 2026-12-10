@@ -1,0 +1,29 @@
+---
+title: "proxies"
+description: "Các bước chặn request, ghép thành chuỗi trong src/proxy.ts."
+icon: flow:folder_server
+---
+
+```txt title="src/proxies/"
+-| trailing-slash.proxy.ts
+-| installation.proxy.ts
+-| authentication.proxy.ts
+-| administrator.proxy.ts
+-| proxy.lib.ts            # ProxyHandler, pathWithin, rewriteTo, redirectTo, notFound…
+-| proxy.check.mts         # kiểm tra các hàm quyết định
+```
+
+```ts title="src/proxy.ts"
+const HANDLERS: readonly ProxyHandler[] = [trailingSlashProxy, installationProxy, authenticationProxy, administratorProxy]
+
+export async function proxy(request: NextRequest) {
+  const context: ProxyContext = { request, headers: new Headers(request.headers) }
+  for (const handler of HANDLERS) {
+    const response = await handler(context)
+    if (response) return response
+  }
+  return NextResponse.next({ request: { headers: context.headers } })
+}
+```
+
+Xem [Chuỗi proxy](/nextjs-framework-kit/v1/architecture/proxy).
