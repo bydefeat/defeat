@@ -6,9 +6,9 @@ icon: Wand
 
 ## Khởi động
 
-1. `src/instrumentation.ts` đặt `TZ` mặc định rồi in token cài đặt ra console nếu hệ thống chưa cài.
-2. Khi chưa cài, `installation.proxy` chuyển mọi trang về `/installation` và trả 503 cho `/api`, `/ingest`, trừ `/preview` và API icon MDX.
-3. Xong wizard thì ghi `storage/.installed`. Từ đó `/installation` trả 404.
+1. `src/instrumentation.ts` đặt `TZ` mặc định (`Asia/Ho_Chi_Minh`) rồi kiểm tra `.env`, sai thì in lỗi. Chưa cài thì in token mới ra console; token cũ còn hiệu lực (dưới 24 giờ kể từ lúc tạo) thì chỉ báo thời điểm tạo.
+2. Khi chưa cài, `installation.proxy` chuyển mọi trang về `/installation` và trả 503 cho `/api`, `/ingest` và mọi request không phải `GET`, `HEAD`. Luôn cho qua `/preview`, API icon MDX, `/_next/…` và tệp tĩnh.
+3. Xong wizard thì ghi `installed_at` vào bảng `app_installation` và tệp dự phòng `storage/.installed`. Từ đó `/installation` trả 404 (ở dev vẫn xem lại được bằng `?preview=ten-buoc`).
 
 ## Các bước của wizard
 
@@ -18,7 +18,7 @@ icon: Wand
 | `environment` | kiểm tra ứng dụng, PostgreSQL, dịch vụ và lưu trữ |
 | `database`    | chạy migration                                    |
 | `baseline`    | tạo dữ liệu khởi tạo                              |
-| `settings`    | tên website, logo, màu, múi giờ                   |
+| `settings`    | tên website, hotline, email hỗ trợ, màu chủ đạo   |
 | `admin`       | tạo tài khoản Super Admin                         |
 | `finish`      | ghi dấu đã cài                                    |
 
@@ -34,7 +34,7 @@ export const INSTALLATION_SEEDS: readonly InstallationSeed[] = [
   { key: "member-groups", label: "Nhóm thành viên mặc định", run: (tx) => ensureDefaultMemberGroup(tx) },
   { key: "files", label: "Kho lưu trữ và cấu hình tải lên", run: ensureMediaDefaults },
   { key: "installation", label: "Trạng thái cài đặt", run: ensureInstallationRow },
-];
+]
 ```
 
 Module mới cần dữ liệu mặc định thì thêm một dòng vào đây.
@@ -45,4 +45,4 @@ Module mới cần dữ liệu mặc định thì thêm một dòng vào đây.
 npm run installation:token
 ```
 
-Token lưu ở `storage/.installation-token`.
+`storage/.installation-token` chỉ lưu mã băm của token (hiệu lực 24 giờ, xoá khi cài xong), nên không đọc lại token từ file được. Lệnh trên tạo token mới, token cũ mất hiệu lực.

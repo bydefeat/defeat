@@ -18,6 +18,7 @@ icon: flow:folder_api
 
 | Đường dẫn                         | Đăng nhập | Việc                                           |
 | --------------------------------- | --------- | ---------------------------------------------- |
+| `/ingest/v1`                      | không     | trả `{ version: "v1" }`                        |
 | `/ingest/v1/public/auth/…`        | không     | better-auth                                    |
 | `/ingest/v1/public/files/[id]`    | không     | phục vụ file, file giới hạn thì kiểm tra quyền |
 | `/ingest/v1/public/mdx-icons`     | không     | icon cho MDX, mở cả khi chưa cài               |
@@ -26,10 +27,10 @@ icon: flow:folder_api
 ## better-auth
 
 ```ts title="v1/public/auth/[...better-auth]/route.ts"
-import { toNextJsHandler } from "better-auth/next-js";
-import { auth } from "@/modules/authentication/authentication.config";
+import { toNextJsHandler } from "better-auth/next-js"
+import { auth } from "@/modules/authentication/authentication.config"
 
-export const { GET, POST } = toNextJsHandler(auth);
+export const { GET, POST } = toNextJsHandler(auth)
 ```
 
 ## Upload
@@ -38,30 +39,67 @@ API tự kiểm tra quyền và trả mã lỗi HTTP thay vì chuyển hướng.
 
 ```ts title="v2/private/files/upload/route.ts"
 export async function POST(request: NextRequest) {
-  if (!sameOriginRequest(request.headers)) return failure("Yêu cầu tải lên phải gửi từ chính trang quản trị", 403);
-  const access = await checkPermission("files.library.manage");
+  if (!sameOriginRequest(request.headers)) return failure("Yêu cầu tải lên phải gửi từ chính trang quản trị", 403)
+  const access = await checkPermission("files.library.manage")
   if (access.status !== "ok") {
     return access.status === "unauthenticated"
       ? failure("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại", 401)
-      : failure("Bạn không có quyền tải tệp lên", 403);
+      : failure("Bạn không có quyền tải tệp lên", 403)
   }
-  const contentType = request.headers.get("content-type") ?? "";
-  if (!contentType.toLowerCase().startsWith("multipart/form-data")) return failure("Yêu cầu tải lên phải dùng multipart/form-data", 415);
+  const userId = access.session.userId
+  const contentType = request.headers.get("content-type") ?? ""
+  if (!contentType.toLowerCase().startsWith("multipart/form-data")) return failure("Yêu cầu tải lên phải dùng multipart/form-data", 415)
+  if (!request.body) return failure("Chưa có tệp nào được gửi lên", 400)
 
-  const perFile = await mediaUploadLimitBytes();
-  const limit = perFile * MEDIA_LIMITS.filesPerRequest + MEDIA_LIMITS.multipartOverheadBytes;
-  const form = await new Response(limitedBody(request.body, limit), { headers: { "Content-Type": contentType } }).formData();
+  const perFile = await mediaUploadLimitBytes()
+  const limit = perFile * MEDIA_LIMITS.filesPerRequest + MEDIA_LIMITS.multipartOverheadBytes
+  const declared = Number(request.headers.get("content-length") ?? "")
+  const tooLarge = `Dữ liệu tải lên vượt giới hạn ${Math.round(perFile / 1024 / 1024)} MB mỗi tệp, tối đa ${MEDIA_LIMITS.filesPerRequest} tệp mỗi lần`
+  if (Number.isFinite(declared) && declared > limit) return failure(tooLarge, 413)
 
-  const results: MediaUploadResponseItem[] = [];
+  let form: FormData
+  try {
+    form = await new Response(limitedBody(request.body, limit), { headers: { "Content-Type": contentType } }).formData()
+  } catch (error) {
+    if (error instanceof BodyTooLargeError || (error instanceof Error && error.cause instanceof BodyTooLargeError))
+      return failure(tooLarge, 413)
+    return failure("Dữ liệu tải lên không hợp lệ hoặc bị ngắt giữa chừng", 400)
+  }
+
+  const files = [...form.getAll("files[]"), ...form.getAll("files"), ...form.getAll("file")].filter(
+    (entry): entry is File => entry instanceof File,
+  )
+  if (files.length === 0) return failure("Chưa có tệp nào được gửi lên", 400)
+  if (files.length > MEDIA_LIMITS.filesPerRequest) return failure(`Mỗi lần tải tối đa ${MEDIA_LIMITS.filesPerRequest} tệp`, 400)
+
+  const storageField = form.get("storageId")
+  const storageId = typeof storageField === "string" && storageField.trim() ? storageField.trim() : null
+  if (storageId && !isUuid(storageId)) return failure("Kho lưu trữ không hợp lệ", 400)
+  const folderField = form.get("folder")
+  const folder = typeof folderField === "string" ? folderField : null
+  const folderIdField = form.get("folderId")
+  const folderId = typeof folderIdField === "string" && folderIdField.trim() ? folderIdField.trim().toLowerCase() : null
+  if (folderId && !isUuid(folderId)) return failure("Thư mục không hợp lệ", 400)
+
+  const results: MediaUploadResponseItem[] = []
   for (const file of files) {
-    const result = await uploadMedia({ file, storageId, folder, folderId, userId: access.session.userId });
+    const result = await uploadMedia({ file, storageId, folder, folderId, userId })
     results.push(
       result.ok
         ? { ok: true, name: file.name, message: result.message, reused: result.reused, file: result.file }
         : { ok: false, name: file.name, message: result.error, reused: false, file: null },
-    );
+    )
   }
-  return reply({ ok: succeeded > 0, message, results }, succeeded > 0 ? 200 : 422);
+  const succeeded = results.filter((item) => item.ok).length
+  const message =
+    succeeded === results.length
+      ? `Đã tải lên ${succeeded} tệp`
+      : succeeded === 0
+        ? results.length === 1
+          ? results[0].message
+          : `Không tải lên được tệp nào`
+        : `Đã tải lên ${succeeded}/${results.length} tệp`
+  return reply({ ok: succeeded > 0, message, results }, succeeded > 0 ? 200 : 422)
 }
 ```
 

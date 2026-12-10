@@ -18,7 +18,7 @@ Mọi file đặt ngay trong thư mục module, tên dạng `module.loai.ts`. Co
 | Loại                           | Dòng đầu               | Chứa                                                    | Không được chứa                  |
 | ------------------------------ | ---------------------- | ------------------------------------------------------- | -------------------------------- |
 | `schema`                       |                        | `pgTable`, `pgEnum`, index                              | logic, truy vấn                  |
-| `type`                         |                        | type, `InferSelectModel`                                | giá trị lúc chạy                 |
+| `type`                         |                        | type, `typeof bang.$inferSelect`                        | giá trị lúc chạy                 |
 | `constant`                     |                        | hằng số, nhãn tiếng Việt, mặc định                      | I/O                              |
 | `rule`                         |                        | hàm thuần, schema zod                                   | I/O, `server-only`, React        |
 | `query`                        | `import "server-only"` | đọc dữ liệu cho trang                                   | ghi dữ liệu                      |
@@ -58,30 +58,32 @@ File mà proxy import (`state`, `cookie`, `constant`) không được import `da
 
 - Chỉ import `type`, `constant`, `rule`, `query`, `service`, `guard`, `schema` của module khác. Không import `action` hay `components/`, trừ component dùng chung có chủ đích như provider của `files` gắn ở layout quản trị.
 - Không import vòng. A cần B và B cần A thì tách phần chung ra `shared/` hoặc đổi chiều phụ thuộc.
-- Module nền tảng mà module khác được phụ thuộc: `authentication`, `system`, `mail`.
+- Module nền tảng mà module khác được phụ thuộc: `authentication`, `system`, `mail`, `users`.
 - `installation` được import seed của module khác để chạy khi cài; module khác không import `installation`, trừ proxy.
 
 ## Hợp đồng dữ liệu
 
 - Input từ người dùng phải qua schema zod trong `rule` trước khi tới `service`.
 - `service` nhận dữ liệu đã sạch và người thực hiện (`actor`) đã được kiểm tra quyền.
-- `action` theo đúng thứ tự: kiểm tra quyền → parse input → gọi service → làm mới cache (`refresh`, `forget`) → trả kết quả.
-- Dữ liệu đưa xuống client là kiểu "view": chuỗi ISO thay cho `Date`, không có trường nhạy cảm, đặt tên dạng `UserView`.
+- `action` theo đúng thứ tự: kiểm tra quyền → parse input → gọi service → `refresh()` (và `forget` nếu service chưa làm) → trả kết quả.
+- Dữ liệu đưa xuống client là kiểu "view": chuỗi ISO thay cho `Date`, không có trường nhạy cảm, đặt tên dạng `TenView`, ví dụ `MediaFileView`, `SystemSettingsView`.
 
 ## Database của module
 
 - Bảng nằm trong `schema` của module sở hữu. Module khác chỉ đọc qua `query` hoặc `service` của module đó. Ngoại lệ: bảng `user` của `authentication` dùng để join hoặc làm khoá ngoại.
 - Khoá chính dùng `id()` (uuidv7 của PostgreSQL), thời gian dùng `timestamps`.
-- Cần dữ liệu mặc định thì export hàm `ensure…Defaults(tx)` chạy lại không sao, rồi đăng ký trong `INSTALLATION_SEEDS`.
+- Cần dữ liệu mặc định thì export hàm `ensure…(tx)` chạy lại không sao (ví dụ `ensureSystemSettings`, `ensureMediaDefaults`), rồi đăng ký trong `INSTALLATION_SEEDS`.
 
 ## Ngoại lệ đã biết
 
-| Chỗ                                         | Lệch quy tắc                      | Hướng xử lý                            |
-| ------------------------------------------- | --------------------------------- | -------------------------------------- |
-| `system.service.ts` có `readSystemSettings` | hàm đọc nằm ở `service`           | chuyển sang `system.query.ts`          |
-| `authentication/components/auth-pages.tsx`  | server component import `service` | đổi sang `query` sau khi tách hàm đọc  |
-| `files.service.ts` gọi `hasPermission`      | service tự đọc phiên              | truyền quyền vào từ action hoặc query  |
-| Tên server action lẫn lộn                   | có `signUpAction` lẫn `addRole`   | code mới theo kiểu module đó đang dùng |
-| `files.schema.ts` đặt biến `mediaFiles`     | tên biến khác tên bảng `files`    | giữ nguyên để khớp MMO Store           |
+| Chỗ                                                                                       | Lệch quy tắc                                                                     | Hướng xử lý                                             |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `system.service.ts` có `readSystemSettings`                                               | hàm đọc nằm ở `service`                                                          | chuyển sang `system.query.ts`                           |
+| `authentication/components/auth-pages.tsx`                                                | server component import `service`                                                | đổi sang `query` sau khi tách hàm đọc                   |
+| `files.service.ts` gọi `hasPermission`                                                    | service tự đọc phiên                                                             | truyền quyền vào từ action hoặc query                   |
+| Tên server action lẫn lộn                                                                 | có `signUpAction` lẫn `addRole`                                                  | code mới theo kiểu module đó đang dùng                  |
+| `files.schema.ts` đặt biến `mediaFiles`, `mediaFolders`, `mediaStorages`, `mediaSettings` | tên biến khác tên bảng `files`, `file_folders`, `file_storages`, `file_settings` | giữ nguyên để khớp MMO Store                            |
+| `files.action.ts` cập nhật tag bằng `db`                                                  | action ghi dữ liệu, import `schema`                                              | chuyển vào `files.service.ts`                           |
+| `files.service.ts` sinh id bằng `newId()` khi upload                                      | ứng dụng tự sinh id                                                              | giữ nguyên: cần id để đặt khoá lưu trữ trước khi insert |
 
 Các bước tạo một module mới ở [Tạo module mới](/nextjs-framework-kit/v1/workflow/new-module).

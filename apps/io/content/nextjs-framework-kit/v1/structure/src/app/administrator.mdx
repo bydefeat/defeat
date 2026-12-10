@@ -6,7 +6,7 @@ icon: flow:folder_admin
 
 ```bash title="app/(administrator)/administrator/"
 -| layout.tsx                 # shell, sidebar, Suspense
--| page.tsx                   # trang chủ quản trị
+-| page.tsx                   # chuyển tới trang đầu tiên được xem
 -| error.tsx
 -| not-found.tsx
 -| [...section]/page.tsx      # mục có trong menu nhưng chưa có trang
@@ -24,17 +24,17 @@ icon: flow:folder_admin
 Mẫu chuẩn: guard → query → `AdministratorPageHeader` và component của module. Trang không tự bọc `<main>` hay khung.
 
 ```tsx title="administrator/users/roles/page.tsx"
-import type { Metadata } from "next";
-import { RoleManager } from "@/modules/authentication/components/role-manager";
-import { hasPermission, requirePagePermission } from "@/modules/authentication/authentication.guard";
-import { getRolePage } from "@/modules/authentication/authentication.query";
-import { AdministratorPageHeader } from "@/shared/components/defeat/content";
+import type { Metadata } from "next"
+import { RoleManager } from "@/modules/authentication/components/role-manager"
+import { hasPermission, requirePagePermission } from "@/modules/authentication/authentication.guard"
+import { getRolePage } from "@/modules/authentication/authentication.query"
+import { AdministratorPageHeader } from "@/shared/components/defeat/content"
 
-export const metadata: Metadata = { title: "Vai trò & phân quyền" };
+export const metadata: Metadata = { title: "Vai trò & phân quyền" }
 
 export default async function Page() {
-  const session = await requirePagePermission("/users/roles");
-  const [roles, canManage] = await Promise.all([getRolePage(), hasPermission("users.roles.manage")]);
+  const session = await requirePagePermission("/users/roles")
+  const [roles, canManage] = await Promise.all([getRolePage(), hasPermission("users.roles.manage")])
   return (
     <>
       <AdministratorPageHeader
@@ -44,7 +44,7 @@ export default async function Page() {
       />
       <RoleManager roles={roles} grantable={[...session.permissions]} canManage={canManage} />
     </>
-  );
+  )
 }
 ```
 
@@ -54,10 +54,10 @@ Mọi trang con nằm trong một `Suspense`, nên trang được đọc cookie 
 
 ```tsx title="administrator/layout.tsx"
 async function AdministratorFrame({ children }: { children: React.ReactNode }) {
-  const { session, homePath, canViewPath } = await administratorPageFilter();
-  const allowedPaths = ADMINISTRATOR_NAV_PATHS.filter(canViewPath);
-  const [settings, cookieStore] = await Promise.all([readSystemSettings(), cookies()]);
-  const openGroups = (cookieStore.get(ADMINISTRATOR_GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean);
+  const { session, homePath, canViewPath } = await administratorPageFilter()
+  const allowedPaths = ADMINISTRATOR_NAV_PATHS.filter(canViewPath)
+  const [settings, cookieStore] = await Promise.all([readSystemSettings(), cookies()])
+  const openGroups = (cookieStore.get(ADMINISTRATOR_GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)
   return (
     <>
       <SiteThemeStyle primary={settings.primaryColor} />
@@ -80,17 +80,23 @@ async function AdministratorFrame({ children }: { children: React.ReactNode }) {
         </MediaImagePickerProvider>
       </AdministratorShell>
     </>
-  );
+  )
 }
 
 export default function AdministratorLayout({ children }: LayoutProps<"/administrator">) {
   return (
-    <div data-administrator className={`${vietnameseFont.className} flex min-h-dvh flex-1 flex-col`}>
-      <Suspense>
-        <AdministratorFrame>{children}</AdministratorFrame>
-      </Suspense>
-    </div>
-  );
+    <>
+      <style
+        href="administrator-font"
+        precedence="default"
+      >{`body:has([data-administrator]){font-family:${vietnameseFont.style.fontFamily}}`}</style>
+      <div data-administrator className={`${vietnameseFont.className} flex min-h-dvh flex-1 flex-col`}>
+        <Suspense>
+          <AdministratorFrame>{children}</AdministratorFrame>
+        </Suspense>
+      </div>
+    </>
+  )
 }
 ```
 

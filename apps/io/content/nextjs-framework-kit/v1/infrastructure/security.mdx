@@ -29,9 +29,11 @@ curl -I https://example.vn
 
 Production phải đứng sau reverse proxy ghi đè hoặc nối `X-Forwarded-For`, vì Next không tự ghi đè header client gửi lên. better-auth đọc `X-Forwarded-For` từ phải sang trái, bỏ qua các IP trong `DEFEAT_REVERSE_PROXY_TRUSTED_ADDRESS_RANGES`.
 
-```dotenv title="Ví dụ: Cloudflare → nginx → app"
+```dotenv title="Ví dụ: nginx (mạng nội bộ) → app"
 DEFEAT_REVERSE_PROXY_TRUSTED_ADDRESS_RANGES="10.0.0.0/8,172.16.0.0/12"
 ```
+
+Có Cloudflare đứng trước nginx thì IP ngoài cùng bên phải trong `X-Forwarded-For` là IP của Cloudflare. Khi đó hoặc thêm các dải IP của Cloudflare vào biến trên, hoặc cho nginx dùng `real_ip` (`set_real_ip_from` các dải Cloudflare, `real_ip_header CF-Connecting-IP`) rồi ghi đè `X-Forwarded-For` bằng `$remote_addr`.
 
 IP này dùng cho khoá đăng nhập, xem [Xác thực và phân quyền](/nextjs-framework-kit/v1/architecture/authentication).
 

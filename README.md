@@ -8,6 +8,7 @@ Chỉ có frontend: mỗi site được prerender thành HTML tĩnh và chạy t
 | `apps/main` | defeat.vn      | Trang chính                         |
 | `apps/help` | help.defeat.vn | Hướng dẫn cho khách hàng            |
 | `apps/docs` | docs.defeat.vn | Tài liệu nội bộ, ghi chú, linh tinh |
+| `apps/io`   | io.defeat.vn   | Tài liệu kỹ thuật các bộ khung code |
 
 ## Lệnh
 
@@ -15,15 +16,15 @@ Chạy ở thư mục gốc:
 
 ```bash
 npm install
-npm run dev:main       # hoặc dev:help, dev:docs
+npm run dev:main       # hoặc dev:help, dev:docs, dev:io
 npm run typecheck      # cả monorepo
 npm run check          # Vite+: Oxlint + Oxfmt + kiểm tra kiểu (npm run fix để tự sửa)
 npm test               # Vitest
 npm run build          # cả monorepo
-npm run deploy:main    # hoặc deploy:help, deploy:docs
+npm run deploy:main    # hoặc deploy:help, deploy:docs, deploy:io
 ```
 
-Muốn đổi cổng thì chạy trong thư mục app: `cd apps/help && npx react-router dev --port 5190`.
+Cổng dev cố định để link chéo giữa các site chạy đúng: main `5173`, help `5174`, docs `5175`, io `5176` (khớp `packages/ui/src/lib/brand.ts`). Cổng bận thì lệnh dừng (`--strictPort`) thay vì nhảy sang cổng khác. Muốn đổi cổng: `cd apps/help && npx react-router dev --port 5190`, rồi chạy app khác kèm biến tương ứng để link chéo trỏ đúng: `VITE_HELP_URL=http://localhost:5190 npm run dev:main`.
 
 ## Cấu trúc
 
@@ -38,7 +39,10 @@ apps/
 ├── help/                 # help.defeat.vn, chạy trên Fumadocs
 │   ├── content/          #   các trang .mdx và meta.json
 │   └── src/              #   root, route, cấu hình site
-└── docs/                 # docs.defeat.vn, dùng docs-kit
+├── docs/                 # docs.defeat.vn, dùng docs-kit
+└── io/                   # io.defeat.vn, Fumadocs, tài liệu theo phiên bản
+    ├── content/          #   <bộ khung>/<phiên bản>/… .mdx và meta.json
+    └── src/              #   root, route, header chọn phiên bản
 packages/
 ├── ui/                   # dùng chung cho mọi app
 │   ├── src/components/   #   shadcn/ui

@@ -14,13 +14,13 @@ icon: flow:folder_mail
 Module không có bảng.
 
 ```ts title="mail.service.ts"
-import "server-only";
-import nodemailer, { type Transporter } from "nodemailer";
+import "server-only"
+import nodemailer, { type Transporter } from "nodemailer"
 
-const globalForMail = globalThis as unknown as { defeatMailTransport?: Transporter };
+const globalForMail = globalThis as unknown as { defeatMailTransport?: Transporter }
 
 function transport() {
-  if (!env.DEFEAT_SMTP_HOST) return null;
+  if (!env.DEFEAT_SMTP_HOST) return null
   return (globalForMail.defeatMailTransport ??= nodemailer.createTransport({
     host: env.DEFEAT_SMTP_HOST,
     port: env.DEFEAT_SMTP_PORT,
@@ -29,29 +29,29 @@ function transport() {
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 20_000,
-  }));
+  }))
 }
 
 export async function sendMail(to: string, message: MailMessage, toName?: string | null): Promise<boolean> {
-  const transporter = transport();
-  const from = env.DEFEAT_SMTP_USERNAME;
+  const transporter = transport()
+  const from = env.DEFEAT_SMTP_USERNAME
   if (!transporter || !from) {
-    console.error("[mail] Chưa cấu hình SMTP (DEFEAT_SMTP_HOST, DEFEAT_SMTP_USERNAME), không gửi được email");
-    return false;
+    console.error("[mail] Chưa cấu hình SMTP (DEFEAT_SMTP_HOST, DEFEAT_SMTP_USERNAME), không gửi được email")
+    return false
   }
   try {
-    const { siteName } = await readSystemSettings();
+    const { siteName } = await readSystemSettings()
     await transporter.sendMail({
       from: { name: siteName, address: from },
       to: toName ? { name: toName, address: to } : to,
       subject: message.subject,
       html: message.html,
       text: message.text,
-    });
-    return true;
+    })
+    return true
   } catch (error) {
-    console.error("[mail] Gửi email thất bại", error instanceof Error ? error.message : error);
-    return false;
+    console.error("[mail] Gửi email thất bại", error instanceof Error ? error.message : error)
+    return false
   }
 }
 ```

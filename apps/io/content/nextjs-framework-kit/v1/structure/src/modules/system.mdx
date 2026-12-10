@@ -12,27 +12,41 @@ icon: flow:folder_config
 -| system.service.ts
 ```
 
-Module nhỏ nhất có bảng, nên là mẫu tốt để bắt đầu một module mới.
+Module gọn, bảng một dòng, có `constant`, `schema`, `type`, `rule`, `service` (chưa có `query`, `action`; hàm đọc `readSystemSettings` còn nằm ở `service`, xem bảng lệch quy tắc trong [Module](/nextjs-framework-kit/v1/architecture/modules)), nên dễ đọc khi mới làm quen với module.
 
 ## constant
 
 ```ts title="system.constant.ts"
-export const SYSTEM_SETTINGS_ID = 1;
+export const SYSTEM_SETTINGS_ID = 1
 
-export const SYSTEM_SETTINGS_CACHE_TAG = "system-settings";
+export const SYSTEM_SETTINGS_CACHE_TAG = "system-settings"
 
-export const SYSTEM_SETTINGS_CACHE_SECONDS = 300;
+export const SYSTEM_SETTINGS_CACHE_SECONDS = 300
+
+export const DEFAULT_SITE_NAME = "Defeat"
 
 export const DEFAULT_SYSTEM_SETTINGS = {
-  siteName: "Defeat",
-  companyName: "Defeat",
+  siteName: DEFAULT_SITE_NAME,
+  companyName: DEFAULT_SITE_NAME,
   hotline: "",
   email: "",
   primaryColor: "#f22135",
   accentColor: "#f59e0b",
   registrationEnabled: true,
+  registrationApproval: false,
+  usernameEnabled: true,
+  requirePhone: false,
+  requireStrongPassword: false,
   maxAccountsPerIp: 5,
-} as const;
+} as const
+
+export const SYSTEM_LIMITS = {
+  siteName: 60,
+  companyName: 150,
+  email: 254,
+  hotline: 20,
+  maxAccountsPerIp: 1_000,
+} as const
 ```
 
 ## schema
@@ -55,7 +69,7 @@ export const systemSettings = pgTable(
       sql`${table.maxAccountsPerIp} BETWEEN 0 AND ${sql.raw(String(SYSTEM_LIMITS.maxAccountsPerIp))}`,
     ),
   ],
-);
+)
 ```
 
 `check` khoá `id = 1`, nên bảng không bao giờ có dòng thứ hai.
@@ -63,28 +77,28 @@ export const systemSettings = pgTable(
 ## type
 
 ```ts title="system.type.ts"
-import type { systemSettings } from "@/modules/system/system.schema";
+import type { systemSettings } from "@/modules/system/system.schema"
 
-export type SystemSettingsRow = typeof systemSettings.$inferSelect;
+export type SystemSettingsRow = typeof systemSettings.$inferSelect
 
-export type SystemSettingsValues = Omit<SystemSettingsRow, "id" | "updatedAt">;
+export type SystemSettingsValues = Omit<SystemSettingsRow, "id" | "updatedAt">
 
-export type SystemSettingsView = SystemSettingsValues & { updatedAt: string };
+export type SystemSettingsView = SystemSettingsValues & { updatedAt: string }
 ```
 
 ## rule
 
 ```ts title="system.rule.ts"
-import { z } from "zod";
+import { z } from "zod"
 
-const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 function colorField(label: string) {
   return z
     .string({ required_error: `Chọn ${label}`, invalid_type_error: `Chọn ${label}` })
     .trim()
     .regex(HEX_COLOR, `${capitalize(label)} phải có dạng #RRGGBB`)
-    .transform((value) => value.toLowerCase());
+    .transform((value) => value.toLowerCase())
 }
 
 export const installationSettingsSchema = z.object({
@@ -94,19 +108,19 @@ export const installationSettingsSchema = z.object({
   email: emailField.default(""),
   primaryColor: colorField("màu chủ đạo").default(DEFAULT_SYSTEM_SETTINGS.primaryColor),
   accentColor: colorField("màu phụ").default(DEFAULT_SYSTEM_SETTINGS.accentColor),
-});
+})
 ```
 
 ## service
 
 ```ts title="system.service.ts"
-import "server-only";
+import "server-only"
 
 export async function readSystemSettings(executor: Executor = db): Promise<SystemSettingsValues> {
-  if (executor !== db) return readValues(executor);
+  if (executor !== db) return readValues(executor)
   return remember(SYSTEM_SETTINGS_CACHE_TAG, { ttlSeconds: SYSTEM_SETTINGS_CACHE_SECONDS, tags: [SYSTEM_SETTINGS_CACHE_TAG] }, () =>
     readValues(db),
-  );
+  )
 }
 
 export async function ensureSystemSettings(tx: Executor) {
@@ -114,25 +128,27 @@ export async function ensureSystemSettings(tx: Executor) {
     .insert(systemSettings)
     .values({ id: SYSTEM_SETTINGS_ID })
     .onConflictDoNothing({ target: systemSettings.id })
-    .returning({ id: systemSettings.id });
-  return created.length;
+    .returning({ id: systemSettings.id })
+  return created.length
 }
 
 export async function saveInstallationSettings(tx: Transaction, input: InstallationSettings): Promise<SystemSettingsView> {
-  await ensureSystemSettings(tx);
+  await ensureSystemSettings(tx)
   const [saved] = await tx
     .update(systemSettings)
     .set({
       siteName: input.siteName,
       companyName: input.companyName || input.siteName,
+      hotline: input.hotline,
+      email: input.email,
       primaryColor: input.primaryColor,
       accentColor: input.accentColor,
       updatedAt: new Date(),
     })
     .where(settingsRow)
-    .returning();
-  await forget(SYSTEM_SETTINGS_CACHE_TAG).catch(() => {});
-  return systemSettingsViewOf(saved);
+    .returning()
+  await forget(SYSTEM_SETTINGS_CACHE_TAG).catch(() => {})
+  return systemSettingsViewOf(saved)
 }
 ```
 
