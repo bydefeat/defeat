@@ -37,3 +37,174 @@ icon: flow:folder_plugin
 | `users` | thành viên, nhóm thành viên |
 
 Không có thư mục con nào ngoài `components/`. Nhìn tên file là biết file chạy ở đâu và được làm gì. Quy tắc đầy đủ ở [Quy tắc module](/nextjs-framework-kit/v1/architecture/modules).
+
+## Ví dụ: module system
+
+Module nhỏ nhất có bảng: một bảng cấu hình một dòng, đọc qua cache.
+
+```ts title="modules/system/system.constant.ts"
+export const SYSTEM_SETTINGS_ID = 1
+
+export const SYSTEM_SETTINGS_CACHE_TAG = "system-settings"
+
+export const SYSTEM_SETTINGS_CACHE_SECONDS = 300
+
+export const DEFAULT_SYSTEM_SETTINGS = {
+  siteName: "Defeat",
+  companyName: "Defeat",
+  hotline: "",
+  email: "",
+  primaryColor: "#f22135",
+  accentColor: "#f59e0b",
+  registrationEnabled: true,
+  maxAccountsPerIp: 5,
+} as const
+```
+
+```ts title="modules/system/system.schema.ts"
+export const systemSettings = pgTable(
+  "system_settings",
+  {
+    id: smallint().primaryKey().default(SYSTEM_SETTINGS_ID),
+    siteName: text().notNull().default(D.siteName),
+    primaryColor: text().notNull().default(D.primaryColor),
+    registrationEnabled: boolean().notNull().default(D.registrationEnabled),
+    maxAccountsPerIp: integer().notNull().default(D.maxAccountsPerIp),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("system_settings_singleton", sql`${table.id} = ${sql.raw(String(SYSTEM_SETTINGS_ID))}`),
+    check("system_settings_max_accounts_per_ip_range", sql`${table.maxAccountsPerIp} BETWEEN 0 AND ${sql.raw(String(SYSTEM_LIMITS.maxAccountsPerIp))}`),
+  ],
+)
+```
+
+```ts title="modules/system/system.type.ts"
+import type { systemSettings } from "@/modules/system/system.schema"
+
+export type SystemSettingsRow = typeof systemSettings.$inferSelect
+
+export type SystemSettingsValues = Omit<SystemSettingsRow, "id" | "updatedAt">
+
+export type SystemSettingsView = SystemSettingsValues & { updatedAt: string }
+```
+
+```ts title="modules/system/system.rule.ts"
+import { z } from "zod"
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
+
+function colorField(label: string) {
+  return z
+    .string({ required_error: `Chọn ${label}`, invalid_type_error: `Chọn ${label}` })
+    .trim()
+    .regex(HEX_COLOR, `${capitalize(label)} phải có dạng #RRGGBB`)
+    .transform((value) => value.toLowerCase())
+}
+
+export const installationSettingsSchema = z.object({
+  siteName: requiredText("tên website", L.siteName),
+  companyName: plainText("tên công ty", L.companyName).default(""),
+  hotline: hotlineField.default(""),
+  email: emailField.default(""),
+  primaryColor: colorField("màu chủ đạo").default(DEFAULT_SYSTEM_SETTINGS.primaryColor),
+  accentColor: colorField("màu phụ").default(DEFAULT_SYSTEM_SETTINGS.accentColor),
+})
+```
+
+```ts title="modules/system/system.service.ts"
+import "server-only"
+
+export async function readSystemSettings(executor: Executor = db): Promise<SystemSettingsValues> {
+  if (executor !== db) return readValues(executor)
+  return remember(SYSTEM_SETTINGS_CACHE_TAG, { ttlSeconds: SYSTEM_SETTINGS_CACHE_SECONDS, tags: [SYSTEM_SETTINGS_CACHE_TAG] }, () => readValues(db))
+}
+
+export async function ensureSystemSettings(tx: Executor) {
+  const created = await tx.insert(systemSettings).values({ id: SYSTEM_SETTINGS_ID }).onConflictDoNothing({ target: systemSettings.id }).returning({ id: systemSettings.id })
+  return created.length
+}
+
+export async function saveInstallationSettings(tx: Transaction, input: InstallationSettings): Promise<SystemSettingsView> {
+  await ensureSystemSettings(tx)
+  const [saved] = await tx
+    .update(systemSettings)
+    .set({ siteName: input.siteName, companyName: input.companyName || input.siteName, primaryColor: input.primaryColor, accentColor: input.accentColor, updatedAt: new Date() })
+    .where(settingsRow)
+    .returning()
+  await forget(SYSTEM_SETTINGS_CACHE_TAG).catch(() => {})
+  return systemSettingsViewOf(saved)
+}
+```
+
+`ensureSystemSettings` chạy lại không sao nhờ `onConflictDoNothing`, nên được đăng ký trong `INSTALLATION_SEEDS`.
+
+## Ví dụ: query, service và action của authentication
+
+```ts title="modules/authentication/authentication.query.ts"
+export async function getRolePage(): Promise<RoleRow[]> {
+  const viewer = await requirePermission("users.roles.view")
+  const actor = actorOf(viewer)
+  const [list, members] = await Promise.all([allRoles(), db.select({ role: user.role, total: count() }).from(user).groupBy(user.role)])
+  const memberCount = new Map(members.map((row) => [row.role, row.total]))
+  return list.map((role) => ({
+    code: role.code,
+    name: role.name,
+    description: role.description,
+    permissions: [...role.subject.permissions],
+    fullAccess: role.code === SUPER_ADMIN_ROLE,
+  }))
+}
+```
+
+```ts title="modules/authentication/authentication.service.ts"
+export async function createRole(actor: RoleActor, input: RoleInput): Promise<AuthResult<{ code: string }>> {
+  const parsed = roleCreateSchema.safeParse(input)
+  if (!parsed.success) return fail(firstIssue(parsed.error))
+  const permissions = normalizePermissions(parsed.data.permissions)
+  const issue = roleWriteIssue(actor, null, parsed.data.code, permissions)
+  if (issue) return fail(issue)
+  return withDuplicates(() =>
+    db.transaction(async (tx) => {
+      await advisoryLock(tx, "roles:sort-order")
+      const [{ next }] = await tx.select({ next: sql<number>`coalesce(max(${roles.sortOrder}), 0) + 1` }).from(roles)
+      const [row] = await tx
+        .insert(roles)
+        .values({ code: parsed.data.code, name: parsed.data.name, description: parsed.data.description, permissions, sortOrder: Number(next) })
+        .returning({ code: roles.code })
+      return { ok: true as const, message: `Đã tạo vai trò ${parsed.data.name}`, data: { code: row.code } }
+    }),
+  )
+}
+```
+
+```ts title="modules/authentication/authentication.action.ts"
+"use server"
+
+export async function addRole(input: RoleInput): Promise<AuthResult<{ code: string }>> {
+  const access = await actorFor("users.roles.manage")
+  if ("denied" in access) return access.denied
+  return settle(await createRole(access.actor, input))
+}
+
+export async function editRole(code: string, input: RoleUpdateInput): Promise<AuthResult> {
+  const access = await actorFor("users.roles.manage")
+  if ("denied" in access) return access.denied
+  const parsed = roleCodeSchema.safeParse(code)
+  if (!parsed.success) return { ok: false, error: "Vai trò không tồn tại" }
+  return settle(await updateRole(access.actor, parsed.data, input))
+}
+```
+
+```ts title="modules/authentication/authentication.guard.ts"
+export async function requirePagePermission(path: string): Promise<CurrentSession> {
+  return requirePermission(permissionForPath(path))
+}
+
+export async function assertPermission(required: PermissionRequirement): Promise<PermissionDenied | null> {
+  const session = await getCurrentSession()
+  if (!session || adminTwoFactorPending(session) || !session.permissions.has(ADMIN_ACCESS_PERMISSION)) return { ok: false, error: PERMISSION_DENIED_MESSAGE }
+  if (!permissionsInclude(session.permissions, required)) return { ok: false, error: PERMISSION_DENIED_MESSAGE }
+  return null
+}
+```
