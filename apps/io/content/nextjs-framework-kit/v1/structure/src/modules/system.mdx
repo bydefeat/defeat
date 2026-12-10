@@ -12,7 +12,7 @@ icon: flow:folder_config
 -| system.service.ts
 ```
 
-Module nhỏ nhất có bảng, nên là mẫu tốt để bắt đầu một module mới.
+Module gọn, bảng một dòng, đủ các loại file thường gặp, nên là mẫu tốt để bắt đầu một module mới.
 
 ## constant
 
@@ -33,7 +33,19 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   primaryColor: "#f22135",
   accentColor: "#f59e0b",
   registrationEnabled: true,
+  registrationApproval: false,
+  usernameEnabled: true,
+  requirePhone: false,
+  requireStrongPassword: false,
   maxAccountsPerIp: 5,
+} as const
+
+export const SYSTEM_LIMITS = {
+  siteName: 60,
+  companyName: 150,
+  email: 254,
+  hotline: 20,
+  maxAccountsPerIp: 1_000,
 } as const
 ```
 
@@ -127,6 +139,8 @@ export async function saveInstallationSettings(tx: Transaction, input: Installat
     .set({
       siteName: input.siteName,
       companyName: input.companyName || input.siteName,
+      hotline: input.hotline,
+      email: input.email,
       primaryColor: input.primaryColor,
       accentColor: input.accentColor,
       updatedAt: new Date(),

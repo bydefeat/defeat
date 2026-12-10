@@ -29,6 +29,7 @@ Mẫu `nhom.tai-nguyen.hanh-dong`, hành động là `view` hoặc `manage`. Có
 
 ```txt title="Quyền có sẵn"
 admin.access
+dashboard.view
 system.settings.view           system.settings.manage
 users.list.view                users.list.manage
 users.administrators.view      users.administrators.manage
@@ -47,22 +48,22 @@ Thêm quyền mới:
 
 ## Guard
 
-| Hàm                           | Khi nào                                                  |
-| ----------------------------- | -------------------------------------------------------- |
-| `getCurrentSession()`         | đọc phiên, có thể `null`; đã `cache` theo request        |
-| `requireSignedIn(nextPath)`   | trang cần đăng nhập                                      |
-| `requireAdminAccess()`        | trang quản trị; tự chuyển sang 2FA khi cần xác minh lại  |
-| `requirePagePermission(path)` | trang quản trị cụ thể, quyền lấy từ `PAGE_PERMISSIONS`   |
-| `requirePermission(key)`      | cần đúng một quyền, không có thì 404                     |
-| `hasPermission(key)`          | ẩn hoặc hiện nút, không chuyển hướng                     |
-| `assertPermission(key)`       | trong server action: trả lỗi thay vì chuyển hướng        |
-| `administratorPageFilter()`   | layout quản trị: phiên, trang chủ quản trị, hàm lọc menu |
+| Hàm                           | Khi nào                                                     |
+| ----------------------------- | ----------------------------------------------------------- |
+| `getCurrentSession()`         | đọc phiên, có thể `null`; đã `cache` theo request           |
+| `requireSignedIn(nextPath)`   | trang cần đăng nhập                                         |
+| `requireAdminAccess()`        | trang quản trị; tự chuyển sang 2FA khi cần xác minh lại     |
+| `requirePagePermission(path)` | trang quản trị cụ thể, quyền lấy từ `PAGE_PERMISSIONS`      |
+| `requirePermission(key)`      | cần một quyền (mảng: một trong các quyền), không có thì 404 |
+| `hasPermission(key)`          | ẩn hoặc hiện nút, không chuyển hướng                        |
+| `assertPermission(key)`       | trong server action: trả lỗi thay vì chuyển hướng           |
+| `administratorPageFilter()`   | layout quản trị: phiên, trang chủ quản trị, hàm lọc menu    |
 
 ## Ràng buộc bảo mật
 
-- Proxy chỉ xem có cookie phiên hay không. Mọi trang và action đều phải gọi guard.
+- Proxy `authentication` chỉ xem có cookie phiên hay không; proxy `administrator` đọc phiên và kiểm tra `admin.access`, không đạt thì 404. Dù vậy mọi trang và action vẫn phải gọi guard.
 - Kit không bật `authInterrupts`, nên thiếu quyền thì trả 404, không trả 403.
-- Tài khoản có `admin.access` bắt buộc bật 2FA. Chưa bật thì guard chuyển sang `/authentication/two-factor`, action trả lỗi quyền. Quản trị viên không tự tắt được 2FA; Super Admin gỡ hộ được.
+- Tài khoản có `admin.access` bắt buộc bật 2FA. Chưa bật thì guard chuyển sang `/authentication/two-factor`, action trả lỗi quyền. Quản trị viên không tự tắt được 2FA; người có `users.administrators.manage` ở cấp cao hơn gỡ hộ được.
 - Đăng nhập quản trị phải xác minh lại 2FA sau mỗi 8 giờ.
 - Sai 5 lần trên cùng cặp tài khoản và IP thì khoá cặp đó 15 phút. Sai tổng cộng 20 lần (`SIGN_IN_LOCKOUT.accountMaxFailures`) từ mọi IP trong 15 phút thì khoá cả tài khoản, để đổi IP không lách được.
 - IP thật lấy qua better-auth, bỏ qua các dải trong `DEFEAT_REVERSE_PROXY_TRUSTED_ADDRESS_RANGES`. Xem [Bảo mật](/nextjs-framework-kit/v1/infrastructure/security).

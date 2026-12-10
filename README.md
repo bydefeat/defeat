@@ -24,7 +24,7 @@ npm run build          # cả monorepo
 npm run deploy:main    # hoặc deploy:help, deploy:docs, deploy:io
 ```
 
-Cổng dev cố định để link chéo giữa các site chạy đúng: main `5173`, help `5174`, docs `5175`, io `5176` (khớp `packages/ui/src/lib/brand.ts`). Đổi cổng của một app thì chạy các app còn lại kèm biến tương ứng để link chéo trỏ đúng, ví dụ help chạy ở `5190` thì `VITE_HELP_URL=http://localhost:5190 npm run dev:main`.
+Cổng dev cố định để link chéo giữa các site chạy đúng: main `5173`, help `5174`, docs `5175`, io `5176` (khớp `packages/ui/src/lib/brand.ts`). Cổng bận thì lệnh dừng (`--strictPort`) thay vì nhảy sang cổng khác. Muốn đổi cổng: `cd apps/help && npx react-router dev --port 5190`, rồi chạy app khác kèm biến tương ứng để link chéo trỏ đúng: `VITE_HELP_URL=http://localhost:5190 npm run dev:main`.
 
 ## Cấu trúc
 
