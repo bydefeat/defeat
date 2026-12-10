@@ -4,22 +4,22 @@ import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuL
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
 import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { isPlainClick, scrollToId } from "@defeat/ui/hooks/use-lenis";
-import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { MoonIcon, SearchIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ComponentType, type SVGProps } from "react";
 import { Link, useLocation } from "react-router";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-fd-ring";
 const ICON =
   "size-11 rounded-full bg-fd-foreground/[0.04] text-fd-foreground/80 ring-1 ring-fd-foreground/15 backdrop-blur-md hover:bg-fd-foreground/[0.08] hover:text-fd-foreground";
 
-const NAV = [
-  { id: "san-pham", label: "Sản phẩm" },
-  { id: "bai-viet", label: "Bài viết" },
-];
+export type HeaderNavItem = { id: string; label: string };
+type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+export type HeaderIcons = { search: Icon; sun: Icon; moon: Icon };
 
-function NavLink({ item, onClick, delay = 0, ...props }: { item: (typeof NAV)[number]; delay?: number } & ComponentProps<"a">) {
+const DEFAULT_ICONS: HeaderIcons = { search: SearchIcon, sun: SunIcon, moon: MoonIcon };
+
+function NavLink({ item, onClick, delay = 0, ...props }: { item: HeaderNavItem; delay?: number } & ComponentProps<"a">) {
   const { pathname } = useLocation();
   if (pathname !== "/")
     return (
@@ -43,16 +43,7 @@ function NavLink({ item, onClick, delay = 0, ...props }: { item: (typeof NAV)[nu
   );
 }
 
-function SearchButton() {
-  const { setOpenSearch } = useSearchContext();
-  return (
-    <Button variant="ghost" aria-label="Tìm kiếm" className={ICON} onClick={() => setOpenSearch(true)}>
-      <SearchIcon className="size-5" />
-    </Button>
-  );
-}
-
-function ThemeButton() {
+function ThemeButton({ icons }: { icons: HeaderIcons }) {
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <Button
@@ -61,13 +52,13 @@ function ThemeButton() {
       className={ICON}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <SunIcon className="size-5 dark:hidden" />
-      <MoonIcon className="hidden size-5 dark:block" />
+      <icons.sun className="size-5 dark:hidden" />
+      <icons.moon className="hidden size-5 dark:block" />
     </Button>
   );
 }
 
-function MobileMenu() {
+function MobileMenu({ nav }: { nav: HeaderNavItem[] }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -91,7 +82,7 @@ function MobileMenu() {
           </SheetClose>
         </div>
         <nav className="flex flex-1 flex-col justify-center gap-1 pb-24">
-          {NAV.map((item, i) => (
+          {nav.map((item, i) => (
             <NavLink
               key={item.id}
               item={item}
@@ -107,13 +98,23 @@ function MobileMenu() {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({
+  nav,
+  label,
+  onSearch,
+  icons = DEFAULT_ICONS,
+}: {
+  nav: HeaderNavItem[];
+  label: string;
+  onSearch: () => void;
+  icons?: HeaderIcons;
+}) {
   return (
     <header className="sticky top-0 z-40 bg-linear-to-b from-fd-background via-fd-background/90 to-fd-background/70 backdrop-blur-md">
       <div className="relative mx-auto flex h-20 max-w-7xl items-center gap-3 px-5 sm:px-8">
         <Link
           to="/"
-          aria-label="DEFEAT Trợ giúp"
+          aria-label={label}
           className={`${FOCUS} flex shrink-0 items-center gap-3 rounded-md [&>svg:last-of-type]:max-[420px]:hidden`}
         >
           <SiteLogo />
@@ -123,7 +124,7 @@ export function SiteHeader() {
           className="absolute left-1/2 hidden h-11 -translate-x-1/2 rounded-full bg-fd-foreground/[0.04] p-1 ring-1 ring-fd-foreground/10 backdrop-blur-xl md:flex"
         >
           <NavigationMenuList className="gap-0.5">
-            {NAV.map((item) => (
+            {nav.map((item) => (
               <NavigationMenuItem key={item.id}>
                 <NavigationMenuLink
                   asChild
@@ -136,9 +137,11 @@ export function SiteHeader() {
           </NavigationMenuList>
         </NavigationMenu>
         <div className="ml-auto flex items-center gap-2">
-          <SearchButton />
-          <ThemeButton />
-          <MobileMenu />
+          <Button variant="ghost" aria-label="Tìm kiếm" className={ICON} onClick={onSearch}>
+            <icons.search className="size-5" />
+          </Button>
+          <ThemeButton icons={icons} />
+          <MobileMenu nav={nav} />
         </div>
       </div>
     </header>
