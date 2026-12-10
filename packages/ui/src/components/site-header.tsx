@@ -6,7 +6,7 @@ import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { isPlainClick, scrollToId } from "@defeat/ui/hooks/use-lenis";
 import { MoonIcon, SearchIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useState, type ComponentProps, type ComponentType, type SVGProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { Link, useLocation } from "react-router";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-fd-ring";
@@ -14,10 +14,6 @@ const ICON =
   "size-11 rounded-full bg-fd-foreground/[0.04] text-fd-foreground/80 ring-1 ring-fd-foreground/15 backdrop-blur-md hover:bg-fd-foreground/[0.08] hover:text-fd-foreground";
 
 export type HeaderNavItem = { id: string; label: string };
-type Icon = ComponentType<SVGProps<SVGSVGElement>>;
-export type HeaderIcons = { search: Icon; sun: Icon; moon: Icon };
-
-const DEFAULT_ICONS: HeaderIcons = { search: SearchIcon, sun: SunIcon, moon: MoonIcon };
 
 function NavLink({ item, onClick, delay = 0, ...props }: { item: HeaderNavItem; delay?: number } & ComponentProps<"a">) {
   const { pathname } = useLocation();
@@ -43,7 +39,7 @@ function NavLink({ item, onClick, delay = 0, ...props }: { item: HeaderNavItem; 
   );
 }
 
-function ThemeButton({ icons }: { icons: HeaderIcons }) {
+function ThemeButton() {
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <Button
@@ -52,8 +48,8 @@ function ThemeButton({ icons }: { icons: HeaderIcons }) {
       className={ICON}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <icons.sun className="size-5 dark:hidden" />
-      <icons.moon className="hidden size-5 dark:block" />
+      <SunIcon className="size-5 dark:hidden" />
+      <MoonIcon className="hidden size-5 dark:block" />
     </Button>
   );
 }
@@ -98,17 +94,7 @@ function MobileMenu({ nav }: { nav: HeaderNavItem[] }) {
   );
 }
 
-export function SiteHeader({
-  nav,
-  label,
-  onSearch,
-  icons = DEFAULT_ICONS,
-}: {
-  nav: HeaderNavItem[];
-  label: string;
-  onSearch: () => void;
-  icons?: HeaderIcons;
-}) {
+export function SiteHeader({ nav, label, onSearch }: { nav: HeaderNavItem[]; label: string; onSearch: () => void }) {
   return (
     <header className="sticky top-0 z-40 bg-linear-to-b from-fd-background via-fd-background/90 to-fd-background/70 backdrop-blur-md">
       <div className="relative mx-auto flex h-20 max-w-7xl items-center gap-3 px-5 sm:px-8">
@@ -138,9 +124,9 @@ export function SiteHeader({
         </NavigationMenu>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" aria-label="Tìm kiếm" className={ICON} onClick={onSearch}>
-            <icons.search className="size-5" />
+            <SearchIcon className="size-5" />
           </Button>
-          <ThemeButton icons={icons} />
+          <ThemeButton />
           <MobileMenu nav={nav} />
         </div>
       </div>

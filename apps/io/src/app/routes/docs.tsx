@@ -5,7 +5,7 @@ import { Badge } from "@defeat/ui/components/badge";
 import { Button } from "@defeat/ui/components/button";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { Kbd } from "@defeat/ui/components/kbd";
-import { ArrowLeft, ArrowRight, ChevronRight, Magnifier, Moon, Server, Sun, TriangleWarning } from "defeat-icons-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Magnifier, Server, TriangleWarning } from "defeat-icons-react";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { Fragment, use } from "react";
 import { Link, redirect } from "react-router";
@@ -299,11 +299,10 @@ function Catalog({ entries }: { entries: Record<string, string> }) {
 }
 
 const HOME_NAV = [{ id: "ha-tang", label: "Hạ tầng" }];
-const HOME_ICONS = { search: Magnifier, sun: Sun, moon: Moon };
 
 function HomeHeader() {
   const { setOpenSearch } = useSearchContext();
-  return <SiteHeader nav={HOME_NAV} label="DEFEAT IO" onSearch={() => setOpenSearch(true)} icons={HOME_ICONS} />;
+  return <SiteHeader nav={HOME_NAV} label="DEFEAT IO" onSearch={() => setOpenSearch(true)} />;
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
