@@ -3,7 +3,7 @@ import { CloseIcon, MenuIcon } from "@defeat/ui/components/icons";
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "@defeat/ui/components/navigation-menu";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
 import { SiteLogo } from "@defeat/ui/components/site-intro";
-import { scrollToId } from "@defeat/ui/hooks/use-lenis";
+import { isPlainClick, scrollToId } from "@defeat/ui/hooks/use-lenis";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { MoonIcon, SearchIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -21,13 +21,19 @@ const NAV = [
 
 function NavLink({ item, onClick, delay = 0, ...props }: { item: (typeof NAV)[number]; delay?: number } & ComponentProps<"a">) {
   const { pathname } = useLocation();
+  if (pathname !== "/")
+    return (
+      <Link to={{ pathname: "/", hash: item.id }} onClick={onClick} {...props}>
+        {item.label}
+      </Link>
+    );
   return (
     <a
-      href={pathname === "/" ? `#${item.id}` : `/#${item.id}`}
+      href={`#${item.id}`}
       {...props}
       onClick={(e) => {
         onClick?.(e);
-        if (pathname !== "/" || !document.getElementById(item.id)) return;
+        if (!isPlainClick(e) || !document.getElementById(item.id)) return;
         e.preventDefault();
         setTimeout(() => scrollToId(item.id), delay);
       }}

@@ -5,7 +5,7 @@ import { TOCProvider, TOCScrollArea, useTOCItems } from "fumadocs-ui/components/
 import { TOCItem, TOCItems } from "fumadocs-ui/components/toc/block";
 import { ArrowUpRight, ChevronDown, Envelope, TextAlignLeft } from "defeat-icons-react";
 import { useState } from "react";
-import { scrollToId } from "@defeat/ui/hooks/use-lenis";
+import { isPlainClick, scrollToId } from "@defeat/ui/hooks/use-lenis";
 import { contact, SITES } from "~/config/site";
 
 const LINK = "group inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground";
@@ -46,10 +46,15 @@ export function PageAside({ toc }: { toc: TOCItemType[] }) {
       aria-label="Trong trang này"
       onClickCapture={(e) => {
         const href = (e.target as HTMLElement).closest("a")?.getAttribute("href");
-        if (href?.startsWith("#") && scrollToId(decodeURIComponent(href.slice(1)))) {
-          e.preventDefault();
-          e.stopPropagation();
-        }
+        if (!href?.startsWith("#") || !isPlainClick(e)) return;
+        let id = href.slice(1);
+        try {
+          id = decodeURIComponent(id);
+        } catch {}
+        if (!scrollToId(id)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
       }}
       className="sticky top-(--header-full) z-10 order-first -mx-4 flex max-h-[calc(100vh-var(--header-full))] flex-col overflow-y-auto bg-fd-background/75 px-4 backdrop-blur-sm sm:-mx-6 sm:px-6 lg:order-last lg:col-span-2 lg:mx-0 lg:bg-transparent lg:px-0 lg:backdrop-blur-none"
     >

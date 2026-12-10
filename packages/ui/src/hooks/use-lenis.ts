@@ -11,9 +11,12 @@ export function scrollToId(id: string, offset = 0) {
     current.resize();
     current.scrollTo(el, { offset, duration: 1.2 });
   } else el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  history.replaceState(null, "", `#${id}`);
+  history.replaceState(history.state, "", `#${id}`);
   return true;
 }
+
+export const isPlainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
+  e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 export function useLenis(options?: LenisOptions) {
   const lenis = useRef<Lenis | null>(null);
@@ -23,8 +26,9 @@ export function useLenis(options?: LenisOptions) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     lenis.current = current = new Lenis({ autoRaf: true, anchors: { offset: -96 }, ...options });
     return () => {
+      if (current === lenis.current) current = null;
       lenis.current?.destroy();
-      lenis.current = current = null;
+      lenis.current = null;
     };
   }, []);
 
