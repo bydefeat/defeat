@@ -38,16 +38,21 @@ API chia phiên bản, phân quyền nằm ngay trong đường dẫn:
 
 ```tsx title="administrator/users/administrators/page.tsx"
 export default async function Page({ searchParams }: PageProps<"/administrator/users/administrators">) {
-  await requirePagePermission("/users/administrators");
-  const [page, canManage] = await Promise.all([
-    getAdministratorPage(parseAdministratorListParams(await searchParams)),
+  await requirePagePermission("/users/administrators")
+  const [page, roles, canManage] = await Promise.all([
+    searchParams.then((params) => getAdministratorPage(parseAdministratorListParams(params))),
+    getAssignableRoles(),
     hasPermission("users.administrators.manage"),
-  ]);
+  ])
   return (
     <>
-      <AdministratorPageHeader title="Tài khoản quản trị" readOnly={!canManage} />
-      <AdministratorTable page={page} canManage={canManage} />
+      <AdministratorPageHeader
+        title="Tài khoản quản trị"
+        description="Tài khoản có vai trò vào được khu quản trị. Khoá, đặt lại mật khẩu, gỡ 2FA hoặc đăng xuất từ xa."
+        readOnly={!canManage}
+      />
+      <AdministratorTable page={page} roles={roles} canManage={canManage} />
     </>
-  );
+  )
 }
 ```

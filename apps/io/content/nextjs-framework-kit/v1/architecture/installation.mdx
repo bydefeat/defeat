@@ -7,7 +7,7 @@ icon: Wand
 ## Khởi động
 
 1. `src/instrumentation.ts` đặt `TZ` mặc định rồi in token cài đặt ra console nếu hệ thống chưa cài.
-2. Khi chưa cài, `installation.proxy` chuyển mọi trang về `/installation` và trả 503 cho `/api`, `/ingest`, trừ `/preview` và API icon MDX.
+2. Khi chưa cài, `installation.proxy` chuyển mọi trang về `/installation` và trả 503 cho `/api`, `/ingest` và mọi request không phải `GET`, `HEAD`. Luôn cho qua `/preview`, API icon MDX, `/_next/…` và tệp tĩnh.
 3. Xong wizard thì ghi `storage/.installed`. Từ đó `/installation` trả 404.
 
 ## Các bước của wizard
@@ -34,7 +34,7 @@ export const INSTALLATION_SEEDS: readonly InstallationSeed[] = [
   { key: "member-groups", label: "Nhóm thành viên mặc định", run: (tx) => ensureDefaultMemberGroup(tx) },
   { key: "files", label: "Kho lưu trữ và cấu hình tải lên", run: ensureMediaDefaults },
   { key: "installation", label: "Trạng thái cài đặt", run: ensureInstallationRow },
-];
+]
 ```
 
 Module mới cần dữ liệu mặc định thì thêm một dòng vào đây.

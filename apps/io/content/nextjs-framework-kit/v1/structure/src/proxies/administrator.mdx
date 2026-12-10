@@ -5,29 +5,28 @@ icon: flow:typescript
 ---
 
 ```ts title="proxies/administrator.proxy.ts"
-import { notFound, pathWithin, rewriteTo, type ProxyContext } from "@/proxies/proxy.lib";
-import { ADMINISTRATOR_INTERNAL_PREFIX, ADMINISTRATOR_PATH_HEADER } from "@/shared/constants/route.constant";
+import { notFound, pathWithin, rewriteTo, type ProxyContext } from "@/proxies/proxy.lib"
+import { ADMINISTRATOR_INTERNAL_PREFIX, ADMINISTRATOR_PATH_HEADER } from "@/shared/constants/route.constant"
 
-export type AdministratorDecision = { kind: "rewrite"; pathname: string } | { kind: "not-found" } | null;
+export type AdministratorDecision = { kind: "rewrite"; pathname: string } | { kind: "not-found" } | null
 
 export function administratorDecision(pathname: string, configuredPrefix: string | undefined): AdministratorDecision {
-  const prefix = configuredPrefix?.trim().replace(/\/+$/, "") || ADMINISTRATOR_INTERNAL_PREFIX;
-  if (pathWithin(pathname, prefix))
-    return { kind: "rewrite", pathname: `${ADMINISTRATOR_INTERNAL_PREFIX}${pathname.slice(prefix.length)}` };
-  if (pathWithin(pathname, ADMINISTRATOR_INTERNAL_PREFIX)) return { kind: "not-found" };
-  return null;
+  const prefix = configuredPrefix?.trim().replace(/\/+$/, "") || ADMINISTRATOR_INTERNAL_PREFIX
+  if (pathWithin(pathname, prefix)) return { kind: "rewrite", pathname: `${ADMINISTRATOR_INTERNAL_PREFIX}${pathname.slice(prefix.length)}` }
+  if (pathWithin(pathname, ADMINISTRATOR_INTERNAL_PREFIX)) return { kind: "not-found" }
+  return null
 }
 
 export async function administratorProxy(context: ProxyContext) {
-  context.headers.delete(ADMINISTRATOR_PATH_HEADER);
-  const { pathname, search } = context.request.nextUrl;
-  const decision = administratorDecision(pathname, process.env.DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX);
-  if (!decision) return null;
-  if (decision.kind === "not-found") return notFound(context);
-  const { administratorAccess } = await import("@/modules/authentication/authentication.guard");
-  if ((await administratorAccess(context.request.headers)) !== "allowed") return notFound(context);
-  context.headers.set(ADMINISTRATOR_PATH_HEADER, `${pathname}${search}`);
-  return rewriteTo(context, decision.pathname);
+  context.headers.delete(ADMINISTRATOR_PATH_HEADER)
+  const { pathname, search } = context.request.nextUrl
+  const decision = administratorDecision(pathname, process.env.DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX)
+  if (!decision) return null
+  if (decision.kind === "not-found") return notFound(context)
+  const { administratorAccess } = await import("@/modules/authentication/authentication.guard")
+  if ((await administratorAccess(context.request.headers)) !== "allowed") return notFound(context)
+  context.headers.set(ADMINISTRATOR_PATH_HEADER, `${pathname}${search}`)
+  return rewriteTo(context, decision.pathname)
 }
 ```
 

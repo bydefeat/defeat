@@ -23,9 +23,13 @@ icon: /tech/valkey.svg
 | `withLock(key, ttlMs, fn)`                  | `lock:…`                 | khoá phân tán, chỉ chủ khoá được nhả                              |
 
 ```ts
-const settings = await remember("system:settings", { ttlSeconds: 300, tags: ["system"] }, readSystemSettings);
+const settings = await remember(
+  SYSTEM_SETTINGS_CACHE_TAG,
+  { ttlSeconds: SYSTEM_SETTINGS_CACHE_SECONDS, tags: [SYSTEM_SETTINGS_CACHE_TAG] },
+  () => readValues(db),
+)
 
-await forget("system");
+await forget(SYSTEM_SETTINGS_CACHE_TAG)
 ```
 
 ## Khoá
