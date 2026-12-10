@@ -1,11 +1,11 @@
 import type { Folder, Root } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
-import { DocsBody, MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
+import { DocsBody, MarkdownCopyButton, PageFooter, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
 import { Badge } from "@defeat/ui/components/badge";
 import { Button } from "@defeat/ui/components/button";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { Kbd } from "@defeat/ui/components/kbd";
-import { ArrowLeft, ArrowRight, ChevronRight, Magnifier, Server, TriangleWarning } from "defeat-icons-react";
+import { ChevronRight, Magnifier, Server, TriangleWarning } from "defeat-icons-react";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { Fragment, use } from "react";
 import { Link, redirect } from "react-router";
@@ -106,36 +106,8 @@ function Surround({ tab, url }: { tab?: Folder; url: string }) {
   if (!tab) return null;
   const list = flatten([tab]);
   const i = list.findIndex((p) => p.url === url);
-  const prev = i > 0 ? list[i - 1] : undefined;
-  const next = i >= 0 ? list[i + 1] : undefined;
-  if (!prev && !next) return null;
-  const card = "group block rounded-lg border p-6 transition-colors hover:bg-fd-accent/50";
-  const arrow =
-    "inline-flex size-8 items-center justify-center rounded-full ring ring-fd-border transition-colors ring-inset group-hover:bg-fd-accent group-hover:ring-brand/40";
-  return (
-    <nav aria-label="Bài trước và bài sau" className="grid gap-8 sm:grid-cols-2">
-      {prev ? (
-        <Link to={prev.url} className={card}>
-          <span className={arrow}>
-            <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-          </span>
-          <span className="mt-4 block text-[0.9375rem] font-medium">{prev.name}</span>
-          {prev.description && <span className="mt-1 line-clamp-2 block text-sm text-fd-muted-foreground">{prev.description}</span>}
-        </Link>
-      ) : (
-        <span className="max-sm:hidden" />
-      )}
-      {next && (
-        <Link to={next.url} className={`${card} text-right`}>
-          <span className={`${arrow} ms-auto flex`}>
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-          </span>
-          <span className="mt-4 block text-[0.9375rem] font-medium">{next.name}</span>
-          {next.description && <span className="mt-1 line-clamp-2 block text-sm text-fd-muted-foreground">{next.description}</span>}
-        </Link>
-      )}
-    </nav>
-  );
+  if (i < 0) return null;
+  return <PageFooter items={{ previous: list[i - 1], next: list[i + 1] }} />;
 }
 
 function Article({
@@ -184,20 +156,6 @@ function Article({
           <DocsBody className="max-w-none">
             <Mdx components={useMDXComponents()} />
           </DocsBody>
-          <div className="flex items-center gap-4 text-sm text-fd-muted-foreground">
-            <span className="h-px flex-1 bg-fd-border" />
-            <a href={markdownUrl} className="font-medium transition-colors hover:text-fd-foreground">
-              Xem Markdown
-            </a>
-            <span>hoặc</span>
-            <a
-              href={`mailto:contact@defeat.vn?subject=${encodeURIComponent(`Góp ý: ${page.title}`)}`}
-              className="font-medium transition-colors hover:text-fd-foreground"
-            >
-              Góp ý bài viết
-            </a>
-            <span className="h-px flex-1 bg-fd-border" />
-          </div>
           <Surround tab={tab} url={url} />
         </div>
       </div>

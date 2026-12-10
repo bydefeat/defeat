@@ -1,14 +1,10 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@defeat/ui/components/collapsible";
-import { ChannelIcon, GithubIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
 import type { TOCItemType } from "fumadocs-core/toc";
 import { TOCProvider, TOCScrollArea, useTOCItems } from "fumadocs-ui/components/toc";
 import { TOCItem, TOCItems } from "fumadocs-ui/components/toc/block";
-import { ArrowUpRight, ChevronDown, Envelope, TextAlignLeft } from "defeat-icons-react";
+import { ChevronDown, TextAlignLeft } from "defeat-icons-react";
 import { useState } from "react";
 import { isPlainClick, scrollToId } from "@defeat/ui/hooks/use-lenis";
-import { contact, SITES } from "~/config/site";
-
-const LINK = "group inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground";
 
 function Heading() {
   return (
@@ -31,13 +27,6 @@ function TocList() {
     </TOCScrollArea>
   );
 }
-
-const SOCIAL = [
-  { label: "Zalo", url: contact.zalo, Icon: ZaloIcon },
-  { label: "Telegram", url: contact.telegram, Icon: TelegramIcon },
-  { label: "Kênh tin tức", url: contact.news, Icon: ChannelIcon },
-  { label: "GitHub", url: contact.github, Icon: GithubIcon },
-];
 
 export function PageAside({ toc }: { toc: TOCItemType[] }) {
   const [open, setOpen] = useState(false);
@@ -80,38 +69,6 @@ export function PageAside({ toc }: { toc: TOCItemType[] }) {
           </>
         )}
       </TOCProvider>
-
-      <div className="hidden flex-col gap-6 py-8 lg:flex">
-        <div className={`flex flex-col gap-2 ${toc.length ? "border-t border-dashed pt-6" : ""}`}>
-          <p className="mb-1 text-sm font-semibold">Hệ sinh thái DEFEAT</p>
-          {SITES.filter((s) => !s.active).map((s) => (
-            <a key={s.text} href={s.url} target="_blank" rel="noopener" className={LINK}>
-              {s.text}
-              <ArrowUpRight className="size-2.5 -translate-y-1 opacity-60" />
-            </a>
-          ))}
-          <a href={`mailto:${contact.email}`} className={LINK}>
-            <Envelope className="size-4" />
-            {contact.email}
-          </a>
-        </div>
-
-        <div className="flex items-center gap-1 border-t border-dashed pt-6">
-          {SOCIAL.map(({ label, url, Icon }) => (
-            <a
-              key={label}
-              href={url}
-              target="_blank"
-              rel="noopener"
-              aria-label={label}
-              title={label}
-              className="flex size-8 items-center justify-center rounded-md text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
-            >
-              <Icon className="size-4.5" />
-            </a>
-          ))}
-        </div>
-      </div>
     </nav>
   );
 }

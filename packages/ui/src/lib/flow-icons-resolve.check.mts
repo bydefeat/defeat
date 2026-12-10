@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { flowIconName as f } from "./flow-icons-resolve";
+assert.equal(f("next.config.ts", "ts"), "typescript");
+assert.equal(f("app/(administrator)/administrator/users/roles/page.tsx", "tsx"), "react_ts");
+assert.equal(f("package.json", "json"), "nodejs");
+assert.equal(f("tsconfig.json", "json"), "tsconfig");
+assert.equal(f(".env.example", "dotenv"), "tune");
+assert.equal(f("src/modules/", "bash"), "folder_plugin");
+assert.equal(f("Cấu trúc thư mục", "bash", true), "folder_gray");
+assert.equal(f("Luồng request", "txt"), "document");
+assert.equal(f("CLAUDE.md", "md"), "claude");
+assert.equal(f("proxies/proxy.lib.ts", "ts"), "typescript");
+assert.equal(f("scripts/qa.mts", "ts") !== "file", true);
+assert.equal(f("Ví dụ: Cloudflare → nginx → app", "dotenv"), "tune");
