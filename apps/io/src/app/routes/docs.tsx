@@ -5,12 +5,13 @@ import { Badge } from "@defeat/ui/components/badge";
 import { Button } from "@defeat/ui/components/button";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { Kbd } from "@defeat/ui/components/kbd";
-import { ArrowLeft, ArrowRight, ChevronRight, Magnifier, Server, TriangleWarning } from "defeat-icons-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Magnifier, Moon, Server, Sun, TriangleWarning } from "defeat-icons-react";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { Fragment, use } from "react";
 import { Link, redirect } from "react-router";
 import { PageAside } from "~/components/aside";
 import { Footer } from "~/components/footer";
+import { SiteHeader } from "@defeat/ui/components/site-header";
 import { Header, InfraIcon, StatusBadge, type Tab } from "~/components/header";
 import { useMDXComponents } from "~/components/mdx";
 import { Sidebar } from "~/components/sidebar";
@@ -256,7 +257,7 @@ function Hero({ entries, pages }: { entries: Record<string, string>; pages: numb
 
 function Catalog({ entries }: { entries: Record<string, string> }) {
   return (
-    <section className="py-16 md:py-24">
+    <section id="ha-tang" className="py-16 md:py-24">
       <p className="text-sm font-semibold text-brand">Danh mục</p>
       <h2 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">Chọn hạ tầng và phiên bản</h2>
       <p className="mt-3 max-w-2xl text-fd-muted-foreground">
@@ -297,6 +298,14 @@ function Catalog({ entries }: { entries: Record<string, string> }) {
   );
 }
 
+const HOME_NAV = [{ id: "ha-tang", label: "Hạ tầng" }];
+const HOME_ICONS = { search: Magnifier, sun: Sun, moon: Moon };
+
+function HomeHeader() {
+  const { setOpenSearch } = useSearchContext();
+  return <SiteHeader nav={HOME_NAV} label="DEFEAT IO" onSearch={() => setOpenSearch(true)} icons={HOME_ICONS} />;
+}
+
 export default function Page({ loaderData }: Route.ComponentProps) {
   const data = useFumadocsLoader(loaderData);
   const tree = data.pageTree;
@@ -312,20 +321,13 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   const version = infra?.versions.find((v) => !data.home && v.slug === data.version);
   const newest = infra && latest(infra);
 
-  const tabs: Tab[] = data.home
-    ? catalog.map((i) => ({
-        title: i.title,
-        url: versionUrl(i.slug, latest(i)?.slug ?? ""),
-        icon: <InfraIcon src={i.icon} />,
-        active: false,
-      }))
-    : tabNodes.map((t) => ({ title: t.name, url: folderUrl(t) ?? "/", icon: t.icon, active: t === activeTab }));
+  const tabs: Tab[] = tabNodes.map((t) => ({ title: t.name, url: folderUrl(t) ?? "/", icon: t.icon, active: t === activeTab }));
 
   const sidebar = <Sidebar tab={activeTab} url={url} />;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header tabs={tabs} infra={infra} version={version} versionUrl={versionUrl} sidebar={data.home ? undefined : sidebar} />
+      {data.home ? <HomeHeader /> : <Header tabs={tabs} infra={infra} version={version} versionUrl={versionUrl} sidebar={sidebar} />}
       {data.home && <Hero entries={data.entries} pages={data.pages} />}
       <main className="relative min-h-[calc(100vh-var(--header-full))]">
         <div className={CONTAINER}>

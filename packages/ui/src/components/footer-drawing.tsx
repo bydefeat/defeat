@@ -9,12 +9,10 @@ const VARS = {
   "--fp-guide": mix(16),
   "--fp-circle": mix(45),
   "--fp-measure": mix(40),
-  "--fp-key-stroke": mix(22),
   "--fp-mark": mix(7),
   "--fp-mark-2": mix(11),
   "--fp-plus": "var(--color-fd-foreground)",
   "--fp-label": "var(--color-fd-muted-foreground)",
-  "--fp-key-fill": "var(--color-fd-card)",
   "--fp-accent": "var(--color-fd-foreground)",
 } as CSSProperties;
 
@@ -95,31 +93,6 @@ export function FooterDrawing() {
           <circle cx="633.62" cy="131.75" r="2" fill="var(--fp-measure)" />
           <text x="577.62" y="114.25" textAnchor="end" fill="var(--fp-label)" style={MONO}>
             r 34.6
-          </text>
-        </g>
-
-        <g className="@max-[34rem]/drawing:hidden">
-          <rect x="324" y="276" width="24" height="24" rx="6" fill="var(--fp-key-fill)" stroke="var(--fp-key-stroke)" strokeWidth="0.75" />
-          <path d="M331 288H341" stroke="var(--fp-circle)" strokeLinecap="round" strokeWidth="4" />
-          <text x="358" y="292.5" fill="var(--fp-label)" style={MONO}>
-            Nét 69.2
-          </text>
-          <rect x="324" y="316" width="24" height="24" rx="6" fill="var(--fp-key-fill)" stroke="var(--fp-key-stroke)" strokeWidth="0.75" />
-          <path d="M331 324.5H341M331 331.5H341" stroke="var(--fp-circle)" strokeLinecap="round" strokeWidth="1.25" />
-          <text x="358" y="332.5" fill="var(--fp-label)" style={MONO}>
-            Khe 55.5
-          </text>
-        </g>
-
-        <g className="@max-[82.75rem]/drawing:hidden">
-          <text x="1104" y="128" fill="var(--fp-label)" style={MONO}>
-            Tỉ lệ 1 : 1.95
-          </text>
-          <text x="1104" y="148" fill="var(--fp-label)" style={MONO}>
-            Khung 500 × 500
-          </text>
-          <text x="1104" y="168" fill="var(--fp-label)" style={MONO}>
-            Cung r 220.5 / 144.6
           </text>
         </g>
       </svg>
