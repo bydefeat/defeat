@@ -30,10 +30,7 @@ export function installationDecision(input: {
 
 export async function installationProxy(context: ProxyContext) {
   const { request } = context
-  const preview =
-    process.env.NODE_ENV !== "production" &&
-    request.method === "GET" &&
-    (request.nextUrl.searchParams.has("preview") || request.nextUrl.searchParams.has("mode"))
+  const preview = process.env.NODE_ENV !== "production" && request.method === "GET" && request.nextUrl.searchParams.has("preview")
   const decision = installationDecision({
     installed: await isInstalled(),
     pathname: request.nextUrl.pathname,
@@ -60,6 +57,6 @@ export async function installationProxy(context: ProxyContext) {
 | chưa cài   | `/api/…`, `/ingest/…` hoặc không phải GET/HEAD                  | 503 kèm `Retry-After: 60`   |
 | chưa cài   | trang khác                                                      | redirect về `/installation` |
 
-Ở dev, mở `/installation?preview=ten-buoc` (thêm `&state=ok|error|loading` nếu cần) để xem lại từng bước của wizard sau khi đã cài, với dữ liệu giả. Proxy cũng cho qua khi có `?mode`, nhưng hiện không trang nào đọc tham số này.
+Ở dev, mở `/installation?preview=ten-buoc` (thêm `&state=ok|error|loading` nếu cần) để xem lại từng bước của wizard sau khi đã cài, với dữ liệu giả.
 
 `isInstalled()` được nhớ trên `globalThis`, nên không truy vấn database ở mọi request. Xem module [installation](/nextjs-framework-kit/v1/structure/src/modules/installation).
