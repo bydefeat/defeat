@@ -1,0 +1,124 @@
+---
+title: "system"
+description: "Cài đặt hệ thống: bảng một dòng, đọc qua cache."
+icon: flow:folder_config
+---
+
+```bash title="modules/system/"
+-| system.constant.ts
+-| system.schema.ts    # system_settings
+-| system.type.ts
+-| system.rule.ts
+-| system.service.ts
+```
+
+Module nhỏ nhất có bảng, nên là mẫu tốt để bắt đầu một module mới.
+
+## constant
+
+```ts title="system.constant.ts"
+export const SYSTEM_SETTINGS_ID = 1
+
+export const SYSTEM_SETTINGS_CACHE_TAG = "system-settings"
+
+export const SYSTEM_SETTINGS_CACHE_SECONDS = 300
+
+export const DEFAULT_SYSTEM_SETTINGS = {
+  siteName: "Defeat",
+  companyName: "Defeat",
+  hotline: "",
+  email: "",
+  primaryColor: "#f22135",
+  accentColor: "#f59e0b",
+  registrationEnabled: true,
+  maxAccountsPerIp: 5,
+} as const
+```
+
+## schema
+
+```ts title="system.schema.ts"
+export const systemSettings = pgTable(
+  "system_settings",
+  {
+    id: smallint().primaryKey().default(SYSTEM_SETTINGS_ID),
+    siteName: text().notNull().default(D.siteName),
+    primaryColor: text().notNull().default(D.primaryColor),
+    registrationEnabled: boolean().notNull().default(D.registrationEnabled),
+    maxAccountsPerIp: integer().notNull().default(D.maxAccountsPerIp),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    check("system_settings_singleton", sql`${table.id} = ${sql.raw(String(SYSTEM_SETTINGS_ID))}`),
+    check("system_settings_max_accounts_per_ip_range", sql`${table.maxAccountsPerIp} BETWEEN 0 AND ${sql.raw(String(SYSTEM_LIMITS.maxAccountsPerIp))}`),
+  ],
+)
+```
+
+`check` khoá `id = 1`, nên bảng không bao giờ có dòng thứ hai.
+
+## type
+
+```ts title="system.type.ts"
+import type { systemSettings } from "@/modules/system/system.schema"
+
+export type SystemSettingsRow = typeof systemSettings.$inferSelect
+
+export type SystemSettingsValues = Omit<SystemSettingsRow, "id" | "updatedAt">
+
+export type SystemSettingsView = SystemSettingsValues & { updatedAt: string }
+```
+
+## rule
+
+```ts title="system.rule.ts"
+import { z } from "zod"
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
+
+function colorField(label: string) {
+  return z
+    .string({ required_error: `Chọn ${label}`, invalid_type_error: `Chọn ${label}` })
+    .trim()
+    .regex(HEX_COLOR, `${capitalize(label)} phải có dạng #RRGGBB`)
+    .transform((value) => value.toLowerCase())
+}
+
+export const installationSettingsSchema = z.object({
+  siteName: requiredText("tên website", L.siteName),
+  companyName: plainText("tên công ty", L.companyName).default(""),
+  hotline: hotlineField.default(""),
+  email: emailField.default(""),
+  primaryColor: colorField("màu chủ đạo").default(DEFAULT_SYSTEM_SETTINGS.primaryColor),
+  accentColor: colorField("màu phụ").default(DEFAULT_SYSTEM_SETTINGS.accentColor),
+})
+```
+
+## service
+
+```ts title="system.service.ts"
+import "server-only"
+
+export async function readSystemSettings(executor: Executor = db): Promise<SystemSettingsValues> {
+  if (executor !== db) return readValues(executor)
+  return remember(SYSTEM_SETTINGS_CACHE_TAG, { ttlSeconds: SYSTEM_SETTINGS_CACHE_SECONDS, tags: [SYSTEM_SETTINGS_CACHE_TAG] }, () => readValues(db))
+}
+
+export async function ensureSystemSettings(tx: Executor) {
+  const created = await tx.insert(systemSettings).values({ id: SYSTEM_SETTINGS_ID }).onConflictDoNothing({ target: systemSettings.id }).returning({ id: systemSettings.id })
+  return created.length
+}
+
+export async function saveInstallationSettings(tx: Transaction, input: InstallationSettings): Promise<SystemSettingsView> {
+  await ensureSystemSettings(tx)
+  const [saved] = await tx
+    .update(systemSettings)
+    .set({ siteName: input.siteName, companyName: input.companyName || input.siteName, primaryColor: input.primaryColor, accentColor: input.accentColor, updatedAt: new Date() })
+    .where(settingsRow)
+    .returning()
+  await forget(SYSTEM_SETTINGS_CACHE_TAG).catch(() => {})
+  return systemSettingsViewOf(saved)
+}
+```
+
+`readSystemSettings` hiện nằm ở `service` dù là hàm đọc. Đây là ngoại lệ đã biết, khi động tới thì chuyển sang `system.query.ts`.

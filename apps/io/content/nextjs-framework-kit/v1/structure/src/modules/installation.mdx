@@ -1,0 +1,83 @@
+---
+title: "installation"
+description: "Wizard cài đặt, migration, seed và trạng thái đã cài."
+icon: flow:folder_download
+---
+
+```bash title="modules/installation/"
+-| installation.schema.ts      # app_installation
+-| installation.type.ts
+-| installation.constant.ts    # INSTALLATION_PATH, INSTALLATION_STEPS
+-| installation.rule.ts
+-| installation.query.ts
+-| installation.service.ts
+-| installation.action.ts
+-| installation.guard.ts
+-| installation.cookie.ts
+-| installation.state.ts       # isInstalled, proxy dùng
+-| installation.token.ts       # token in ra console
+-| installation.migrate.ts     # chạy migration trong wizard
+-| installation.bootstrap.ts   # INSTALLATION_SEEDS
+-| installation.boot.ts        # instrumentation gọi khi khởi động
+-| installation.check.ts       # kiểm tra môi trường
+-| installation.font.ts
+-| installation.mock.ts
+-| components/
+```
+
+## state
+
+Proxy gọi `isInstalled()` ở mọi request, nên kết quả được nhớ trên `globalThis`. Đã cài thì nhớ mãi; chưa cài thì kiểm tra lại sau một khoảng ngắn.
+
+```ts title="installation.state.ts"
+export async function installationState(options: { fresh?: boolean } = {}): Promise<InstallationState> {
+  if (memo.override) return memo.override
+  if (memo.installed && memo.state) return memo.state
+  if (!options.fresh && memo.state && Date.now() - memo.checkedAt < INSTALLATION_NEGATIVE_CACHE_MS) return memo.state
+  memo.inflight ??= probe().finally(() => {
+    memo.inflight = null
+  })
+  const state = await memo.inflight
+  memo.state = state
+  memo.checkedAt = Date.now()
+  if (state.kind === "installed" && !state.databaseError) memo.installed = true
+  return state
+}
+
+export async function isInstalled() {
+  return (await installationState()).kind === "installed"
+}
+```
+
+Tệp `storage/.installed` được ghi qua tệp tạm rồi `rename`, nên không bao giờ bị ghi dở:
+
+```ts title="installation.state.ts"
+export async function writeInstallationMarker(installedAt: string | null) {
+  const file = installationMarkerFile()
+  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 })
+  const temporary = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`
+  await fs.writeFile(temporary, JSON.stringify({ installedAt, writtenAt: new Date().toISOString() }), { mode: 0o644, flag: "wx" })
+  await fs.rename(temporary, file)
+}
+```
+
+Database không kết nối được nhưng đã có `.installed` thì vẫn coi là đã cài, để website không quay về wizard khi database tạm sập.
+
+## bootstrap
+
+```ts title="installation.bootstrap.ts"
+export const INSTALLATION_SEEDS: readonly InstallationSeed[] = [
+  { key: "settings", label: "Bảng cấu hình mặc định", run: (tx) => ensureSystemSettings(tx) },
+  { key: "member-groups", label: "Nhóm thành viên mặc định", run: (tx) => ensureDefaultMemberGroup(tx) },
+  { key: "files", label: "Kho lưu trữ và cấu hình tải lên", run: ensureMediaDefaults },
+  { key: "installation", label: "Trạng thái cài đặt", run: ensureInstallationRow },
+]
+
+export async function bootstrapInstallation(tx: Transaction): Promise<BootstrapReport> {
+  await advisoryLock(tx, "defeat:installation:bootstrap")
+  for (const seed of INSTALLATION_SEEDS) items.push({ key: seed.key, label: seed.label, created: await seed.run(tx) })
+  return { items }
+}
+```
+
+`installation` là module duy nhất được import seed của module khác.

@@ -1,0 +1,94 @@
+---
+title: "(administrator)"
+description: "Trang quản trị: shell, sidebar, menu lọc theo quyền."
+icon: flow:folder_admin
+---
+
+```bash title="app/(administrator)/administrator/"
+-| layout.tsx                 # shell, sidebar, Suspense
+-| page.tsx                   # trang chủ quản trị
+-| error.tsx
+-| not-found.tsx
+-| [...section]/page.tsx      # mục có trong menu nhưng chưa có trang
+-| files/page.tsx
+-| users/
+---| administrators/page.tsx
+---| roles/page.tsx
+---| sign-in-history/page.tsx
+```
+
+Đường dẫn thật đặt bằng `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX`, proxy `administrator` rewrite về `/administrator/…`.
+
+## Trang
+
+Mẫu chuẩn: guard → query → `AdministratorPageHeader` và component của module. Trang không tự bọc `<main>` hay khung.
+
+```tsx title="administrator/users/roles/page.tsx"
+import type { Metadata } from "next"
+import { RoleManager } from "@/modules/authentication/components/role-manager"
+import { hasPermission, requirePagePermission } from "@/modules/authentication/authentication.guard"
+import { getRolePage } from "@/modules/authentication/authentication.query"
+import { AdministratorPageHeader } from "@/shared/components/defeat/content"
+
+export const metadata: Metadata = { title: "Vai trò & phân quyền" }
+
+export default async function Page() {
+  const session = await requirePagePermission("/users/roles")
+  const [roles, canManage] = await Promise.all([getRolePage(), hasPermission("users.roles.manage")])
+  return (
+    <>
+      <AdministratorPageHeader title="Vai trò & phân quyền" description="Mỗi vai trò là một bộ quyền. Super Admin luôn có mọi quyền; Thành viên không vào được khu quản trị." readOnly={!canManage} />
+      <RoleManager roles={roles} grantable={[...session.permissions]} canManage={canManage} />
+    </>
+  )
+}
+```
+
+## Layout
+
+Mọi trang con nằm trong một `Suspense`, nên trang được đọc cookie và phiên mà không cần tự bọc.
+
+```tsx title="administrator/layout.tsx"
+async function AdministratorFrame({ children }: { children: React.ReactNode }) {
+  const { session, homePath, canViewPath } = await administratorPageFilter()
+  const allowedPaths = ADMINISTRATOR_NAV_PATHS.filter(canViewPath)
+  const [settings, cookieStore] = await Promise.all([readSystemSettings(), cookies()])
+  const openGroups = (cookieStore.get(ADMINISTRATOR_GROUPS_COOKIE)?.value ?? "").split(",").filter(Boolean)
+  return (
+    <>
+      <SiteThemeStyle primary={settings.primaryColor} />
+      <AdministratorShell
+        prefix={administratorPrefix()}
+        homePath={homePath}
+        allowedPaths={allowedPaths}
+        openGroups={openGroups}
+        sidebarOpen={cookieStore.get(ADMINISTRATOR_SIDEBAR_COOKIE)?.value !== "0"}
+        siteName={settings.siteName}
+        contextLabel="Trang quản trị"
+        storefrontHref={HOME_HREF}
+        user={{ name: session.name, email: session.email, role: session.role.name }}
+      >
+        <MediaImagePickerProvider canBrowse={session.permissions.has("files.library.view")} canUpload={session.permissions.has("files.library.manage")}>
+          {children}
+        </MediaImagePickerProvider>
+      </AdministratorShell>
+    </>
+  )
+}
+
+export default function AdministratorLayout({ children }: LayoutProps<"/administrator">) {
+  return (
+    <div data-administrator className={`${vietnameseFont.className} flex min-h-dvh flex-1 flex-col`}>
+      <Suspense>
+        <AdministratorFrame>{children}</AdministratorFrame>
+      </Suspense>
+    </div>
+  )
+}
+```
+
+## Thêm trang
+
+1. Thêm mục menu trong `administrator-navigation.constant.ts`.
+2. Thêm dòng `{ path, permission }` vào `PAGE_PERMISSIONS`.
+3. Tạo `page.tsx` theo mẫu ở trên. Chưa tạo thì `[...section]` hiện "Trang này đang được xây dựng".

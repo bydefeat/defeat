@@ -1,0 +1,43 @@
+---
+title: "administrator.proxy.ts"
+description: "Rewrite đường dẫn bí mật về /administrator và kiểm tra quyền quản trị."
+icon: flow:typescript
+---
+
+```ts title="proxies/administrator.proxy.ts"
+import { notFound, pathWithin, rewriteTo, type ProxyContext } from "@/proxies/proxy.lib"
+import { ADMINISTRATOR_INTERNAL_PREFIX, ADMINISTRATOR_PATH_HEADER } from "@/shared/constants/route.constant"
+
+export type AdministratorDecision = { kind: "rewrite"; pathname: string } | { kind: "not-found" } | null
+
+export function administratorDecision(pathname: string, configuredPrefix: string | undefined): AdministratorDecision {
+  const prefix = configuredPrefix?.trim().replace(/\/+$/, "") || ADMINISTRATOR_INTERNAL_PREFIX
+  if (pathWithin(pathname, prefix)) return { kind: "rewrite", pathname: `${ADMINISTRATOR_INTERNAL_PREFIX}${pathname.slice(prefix.length)}` }
+  if (pathWithin(pathname, ADMINISTRATOR_INTERNAL_PREFIX)) return { kind: "not-found" }
+  return null
+}
+
+export async function administratorProxy(context: ProxyContext) {
+  context.headers.delete(ADMINISTRATOR_PATH_HEADER)
+  const { pathname, search } = context.request.nextUrl
+  const decision = administratorDecision(pathname, process.env.DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX)
+  if (!decision) return null
+  if (decision.kind === "not-found") return notFound(context)
+  const { administratorAccess } = await import("@/modules/authentication/authentication.guard")
+  if ((await administratorAccess(context.request.headers)) !== "allowed") return notFound(context)
+  context.headers.set(ADMINISTRATOR_PATH_HEADER, `${pathname}${search}`)
+  return rewriteTo(context, decision.pathname)
+}
+```
+
+Với `DEFEAT_ADMINISTRATOR_DASHBOARD_ENTRY_PATH_PREFIX="/quan-tri-7f3a"`:
+
+| Vào | Kết quả |
+| --- | --- |
+| `/quan-tri-7f3a/users/roles` | rewrite tới `/administrator/users/roles` nếu có quyền |
+| `/administrator/users/roles` | 404 |
+| `/quan-tri-7f3a` khi không có quyền | 404 |
+
+- Không đủ quyền thì trả 404 chứ không phải 403, để không lộ là trang quản trị có tồn tại.
+- Guard được nạp bằng `await import(…)` trong nhánh cần dùng, nên proxy không kéo database vào mọi request.
+- Header `x-defeat-administrator-path` luôn bị xoá trước, để client không tự gửi giá trị giả. Layout quản trị đọc header này để biết đường dẫn thật.

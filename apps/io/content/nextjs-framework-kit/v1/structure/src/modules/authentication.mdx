@@ -1,0 +1,111 @@
+---
+title: "authentication"
+description: "Phiên, vai trò, quyền, 2FA và lịch sử đăng nhập."
+icon: flow:folder_secure
+---
+
+```bash title="modules/authentication/"
+-| authentication.schema.ts      # roles, user, session, account, two_factor…
+-| authentication.type.ts
+-| authentication.constant.ts    # PERMISSIONS, PERMISSION_GROUPS, PAGE_PERMISSIONS
+-| authentication.rule.ts        # permissionsInclude, permissionForPath, safeNextPath
+-| authentication.query.ts
+-| authentication.service.ts
+-| authentication.action.ts
+-| authentication.guard.ts
+-| authentication.config.ts      # cấu hình better-auth
+-| authentication.cookie.ts      # hasSessionCookie, proxy dùng
+-| authentication.check.mts
+-| components/
+---| sign-in-form.tsx  sign-up-form.tsx  two-factor-form.tsx  two-factor-setup-form.tsx
+---| forgot-password-form.tsx  reset-password-form.tsx  verify-email-panel.tsx
+---| administrator-table.tsx  role-manager.tsx  role-permission-picker.tsx
+---| sign-in-history-table.tsx  account-dialogs.tsx  auth-shell.tsx  …
+```
+
+Module nền tảng: module khác được import guard, quyền và bảng `user` của nó.
+
+## query
+
+```ts title="authentication.query.ts"
+export async function getRolePage(): Promise<RoleRow[]> {
+  const viewer = await requirePermission("users.roles.view")
+  const actor = actorOf(viewer)
+  const [list, members] = await Promise.all([allRoles(), db.select({ role: user.role, total: count() }).from(user).groupBy(user.role)])
+  const memberCount = new Map(members.map((row) => [row.role, row.total]))
+  return list.map((role) => ({
+    code: role.code,
+    name: role.name,
+    description: role.description,
+    permissions: [...role.subject.permissions],
+    fullAccess: role.code === SUPER_ADMIN_ROLE,
+  }))
+}
+```
+
+## service
+
+```ts title="authentication.service.ts"
+export async function createRole(actor: RoleActor, input: RoleInput): Promise<AuthResult<{ code: string }>> {
+  const parsed = roleCreateSchema.safeParse(input)
+  if (!parsed.success) return fail(firstIssue(parsed.error))
+  const permissions = normalizePermissions(parsed.data.permissions)
+  const issue = roleWriteIssue(actor, null, parsed.data.code, permissions)
+  if (issue) return fail(issue)
+  return withDuplicates(() =>
+    db.transaction(async (tx) => {
+      await advisoryLock(tx, "roles:sort-order")
+      const [{ next }] = await tx.select({ next: sql<number>`coalesce(max(${roles.sortOrder}), 0) + 1` }).from(roles)
+      const [row] = await tx
+        .insert(roles)
+        .values({ code: parsed.data.code, name: parsed.data.name, description: parsed.data.description, permissions, sortOrder: Number(next) })
+        .returning({ code: roles.code })
+      return { ok: true as const, message: `Đã tạo vai trò ${parsed.data.name}`, data: { code: row.code } }
+    }),
+  )
+}
+```
+
+## action
+
+```ts title="authentication.action.ts"
+"use server"
+
+export async function addRole(input: RoleInput): Promise<AuthResult<{ code: string }>> {
+  const access = await actorFor("users.roles.manage")
+  if ("denied" in access) return access.denied
+  return settle(await createRole(access.actor, input))
+}
+
+export async function editRole(code: string, input: RoleUpdateInput): Promise<AuthResult> {
+  const access = await actorFor("users.roles.manage")
+  if ("denied" in access) return access.denied
+  const parsed = roleCodeSchema.safeParse(code)
+  if (!parsed.success) return { ok: false, error: "Vai trò không tồn tại" }
+  return settle(await updateRole(access.actor, parsed.data, input))
+}
+```
+
+## guard
+
+```ts title="authentication.guard.ts"
+export async function requirePagePermission(path: string): Promise<CurrentSession> {
+  return requirePermission(permissionForPath(path))
+}
+
+export async function assertPermission(required: PermissionRequirement): Promise<PermissionDenied | null> {
+  const session = await getCurrentSession()
+  if (!session || adminTwoFactorPending(session) || !session.permissions.has(ADMIN_ACCESS_PERMISSION)) return { ok: false, error: PERMISSION_DENIED_MESSAGE }
+  if (!permissionsInclude(session.permissions, required)) return { ok: false, error: PERMISSION_DENIED_MESSAGE }
+  return null
+}
+
+export async function checkPermission(required: PermissionRequirement): Promise<PermissionCheck> {
+  const session = await getCurrentSession()
+  if (!session || adminTwoFactorPending(session)) return { status: "unauthenticated" }
+  if (!session.permissions.has(ADMIN_ACCESS_PERMISSION) || !permissionsInclude(session.permissions, required)) return { status: "forbidden" }
+  return { status: "ok", session }
+}
+```
+
+Bảng guard đầy đủ và quy tắc 2FA ở [Xác thực và phân quyền](/nextjs-framework-kit/v1/architecture/authentication).

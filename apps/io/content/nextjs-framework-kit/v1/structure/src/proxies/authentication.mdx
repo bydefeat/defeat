@@ -1,0 +1,26 @@
+---
+title: "authentication.proxy.ts"
+description: "Chưa có cookie phiên mà vào /application thì chuyển sang đăng nhập."
+icon: flow:typescript
+---
+
+```ts title="proxies/authentication.proxy.ts"
+import { hasSessionCookie } from "@/modules/authentication/authentication.cookie"
+import { pathWithin, redirectTo, type ProxyContext } from "@/proxies/proxy.lib"
+import { APPLICATION_HREF, AUTHENTICATION_HREF } from "@/shared/constants/route.constant"
+
+export function authenticationRedirect(pathname: string, search: string, signedIn: boolean) {
+  if (signedIn || !pathWithin(pathname, APPLICATION_HREF)) return null
+  return new URLSearchParams({ next: `${pathname}${search}` }).toString()
+}
+
+export function authenticationProxy(context: ProxyContext) {
+  const { pathname, search } = context.request.nextUrl
+  const query = authenticationRedirect(pathname, search, hasSessionCookie(context.request))
+  return query === null ? null : redirectTo(context, AUTHENTICATION_HREF.signIn, `?${query}`)
+}
+```
+
+Ví dụ: chưa đăng nhập mà mở `/application/orders?page=2` thì chuyển sang `/authentication/sign-in?next=%2Fapplication%2Forders%3Fpage%3D2`. Đăng nhập xong quay lại đúng trang đó.
+
+Proxy chỉ xem có cookie phiên hay không, không đọc database. Cookie giả vẫn qua được proxy, nên trang phải tự gọi guard như `requireSignedIn`.

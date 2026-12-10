@@ -1,0 +1,33 @@
+---
+title: "hooks"
+description: "React hook dùng chung."
+icon: flow:folder_hook
+---
+
+```bash title="shared/hooks/"
+-| list-navigation.hook.ts   # đồng bộ tìm kiếm, lọc, trang với URL
+-| retained-value.hook.ts
+-| use-mobile.ts             # do shadcn sinh
+-| use-mounted.ts            # do shadcn sinh
+```
+
+```ts title="list-navigation.hook.ts"
+"use client"
+
+export function useListNavigation<P extends ListParams<string>>(params: P, toQuery: (params: P) => URLSearchParams, defaultStatus: P["status"], extraDefaults: Partial<P> = {}) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const [navigating, startNavigation] = useTransition()
+  const [keyword, setKeyword] = useState(params.q)
+  const [syncedQ, setSyncedQ] = useState(params.q)
+
+  if (syncedQ !== params.q) {
+    setSyncedQ(params.q)
+    setKeyword(params.q)
+  }
+}
+```
+
+Bảng quản trị lưu tìm kiếm, bộ lọc và trang trên URL, nên tải lại trang hoặc gửi link vẫn giữ nguyên trạng thái.
+
+Hook mới đặt tên `ten.hook.ts`. `use-mobile.ts` và `use-mounted.ts` giữ tên do shadcn sinh.

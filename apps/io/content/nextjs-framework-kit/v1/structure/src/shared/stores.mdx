@@ -1,0 +1,43 @@
+---
+title: "stores"
+description: "Store phía client bằng zustand."
+icon: flow:folder_store
+---
+
+```bash title="shared/stores/"
+-| preferences.store.ts
+```
+
+```ts title="preferences.store.ts"
+"use client"
+
+import { create } from "zustand"
+import { persist } from "zustand/middleware"
+
+type PreferencesState = {
+  hydrated: boolean
+  welcomeSnoozedUntil: number
+  snoozeWelcome: (seconds: number) => void
+}
+
+export const usePreferences = create<PreferencesState>()(
+  persist(
+    (set) => ({
+      hydrated: false,
+      welcomeSnoozedUntil: 0,
+      snoozeWelcome: (seconds) => set({ welcomeSnoozedUntil: Date.now() + seconds * 1000 }),
+    }),
+    {
+      name: "defeat-preferences",
+      version: 1,
+      skipHydration: true,
+      partialize: ({ welcomeSnoozedUntil }) => ({ welcomeSnoozedUntil }),
+      onRehydrateStorage: () => () => usePreferences.setState({ hydrated: true }),
+    },
+  ),
+)
+```
+
+`skipHydration` tránh lệch giữa HTML server render và `localStorage`. Component đọc `hydrated` trước khi dùng giá trị đã lưu.
+
+Store chỉ giữ trạng thái giao diện. Dữ liệu nghiệp vụ đi qua query và action.

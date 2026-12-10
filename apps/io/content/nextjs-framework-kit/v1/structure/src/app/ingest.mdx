@@ -1,0 +1,64 @@
+---
+title: "(ingest)"
+description: "API chia phiên bản, phân quyền nằm trong đường dẫn."
+icon: flow:folder_api
+---
+
+```bash title="app/(ingest)/ingest/"
+-| v1/
+---| route.ts
+---| public/
+-----| auth/[...better-auth]/route.ts
+-----| files/[id]/route.ts
+-----| mdx-icons/route.ts
+-| v2/
+---| private/
+-----| files/upload/route.ts
+```
+
+| Đường dẫn | Đăng nhập | Việc |
+| --- | --- | --- |
+| `/ingest/v1/public/auth/…` | không | better-auth |
+| `/ingest/v1/public/files/[id]` | không | phục vụ file, file giới hạn thì kiểm tra quyền |
+| `/ingest/v1/public/mdx-icons` | không | icon cho MDX, mở cả khi chưa cài |
+| `/ingest/v2/private/files/upload` | có | tải file lên |
+
+## better-auth
+
+```ts title="v1/public/auth/[...better-auth]/route.ts"
+import { toNextJsHandler } from "better-auth/next-js"
+import { auth } from "@/modules/authentication/authentication.config"
+
+export const { GET, POST } = toNextJsHandler(auth)
+```
+
+## Upload
+
+API tự kiểm tra quyền và trả mã lỗi HTTP thay vì chuyển hướng.
+
+```ts title="v2/private/files/upload/route.ts"
+export async function POST(request: NextRequest) {
+  if (!sameOriginRequest(request.headers)) return failure("Yêu cầu tải lên phải gửi từ chính trang quản trị", 403)
+  const access = await checkPermission("files.library.manage")
+  if (access.status !== "ok") {
+    return access.status === "unauthenticated" ? failure("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại", 401) : failure("Bạn không có quyền tải tệp lên", 403)
+  }
+  const contentType = request.headers.get("content-type") ?? ""
+  if (!contentType.toLowerCase().startsWith("multipart/form-data")) return failure("Yêu cầu tải lên phải dùng multipart/form-data", 415)
+
+  const perFile = await mediaUploadLimitBytes()
+  const limit = perFile * MEDIA_LIMITS.filesPerRequest + MEDIA_LIMITS.multipartOverheadBytes
+  const form = await new Response(limitedBody(request.body, limit), { headers: { "Content-Type": contentType } }).formData()
+
+  const results: MediaUploadResponseItem[] = []
+  for (const file of files) {
+    const result = await uploadMedia({ file, storageId, folder, folderId, userId: access.session.userId })
+    results.push(result.ok ? { ok: true, name: file.name, message: result.message, reused: result.reused, file: result.file } : { ok: false, name: file.name, message: result.error, reused: false, file: null })
+  }
+  return reply({ ok: succeeded > 0, message, results }, succeeded > 0 ? 200 : 422)
+}
+```
+
+Thân request được đếm từng byte qua `limitedBody`, vượt giới hạn thì dừng ngay và trả 413, không đọc hết vào bộ nhớ.
+
+Đổi định dạng request hoặc response theo kiểu làm hỏng client cũ thì tạo phiên bản mới, không sửa phiên bản đang chạy.

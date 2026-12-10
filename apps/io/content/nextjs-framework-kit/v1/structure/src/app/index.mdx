@@ -1,0 +1,40 @@
+---
+title: "app"
+description: "Route group của App Router. Chỉ ghép nối, không chứa nghiệp vụ."
+icon: flow:folder_app
+---
+
+```bash title="src/app/"
+-| layout.tsx          # root layout: font, theme, tooltip, toast
+-| globals.css
+-| (public)/
+-| (application)/
+-| (authentication)/
+-| (administrator)/
+-| (installation)/
+-| (ingest)/
+-| (preview)/
+```
+
+Thư mục trong ngoặc đơn chỉ để nhóm, không xuất hiện trong URL. Mỗi group có layout riêng.
+
+`page.tsx` chỉ làm ba việc: gọi guard, gọi query, render component của module. Không viết truy vấn trong `page.tsx`.
+
+```tsx title="app/layout.tsx"
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="vi" suppressHydrationWarning className={`${geistSans.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <TooltipProvider>
+            {children}
+            <Toaster />
+          </TooltipProvider>
+        </ThemeProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+`layout.tsx` do Next sinh nên giữ chấm phẩy. Bảng đường dẫn của từng group ở [Route và API](/nextjs-framework-kit/v1/architecture/routing).

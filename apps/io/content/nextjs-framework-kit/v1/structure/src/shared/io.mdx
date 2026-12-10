@@ -1,0 +1,111 @@
+---
+title: "io"
+description: "Kết nối ra ngoài: PostgreSQL, Valkey, kho file, gọi mạng."
+icon: flow:folder_connection
+---
+
+```bash title="shared/io/"
+-| database/
+---| database.io.ts       # db, Database, Transaction
+---| database.column.ts   # id(), timestamps
+---| database.error.ts    # isUniqueViolation, PG_ERROR_CODE…
+---| database.util.ts     # withRetry, advisoryLock, nextSortOrder
+---| database.check.mts
+-| cache/
+---| cache.io.ts          # cache, createCacheClient
+---| cache.util.ts        # remember, forget, rateLimit, withLock
+---| cache.check.mts
+-| storage/
+---| storage.io.ts        # đĩa, S3, Cloudinary
+-| safe-outbound/
+---| safe-outbound.io.ts  # vetOutboundUrl, safeLookup
+---| safe-outbound.check.mts
+-| icon/
+---| icon.io.ts
+```
+
+Module dùng các kết nối này, không tự tạo kết nối mới.
+
+## database
+
+```ts title="database/database.io.ts"
+import "server-only"
+import { sql } from "drizzle-orm"
+import { drizzle } from "drizzle-orm/postgres-js"
+import postgres from "postgres"
+
+const url = process.env.DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL
+if (!url) throw new Error("Thiếu DEFEAT_POSTGRES_PRIMARY_DATABASE_CONNECTION_URL")
+
+function createDatabase() {
+  const client = postgres(url!, {
+    max: 10,
+    idle_timeout: 20,
+    max_lifetime: 60 * 30,
+    connect_timeout: 10,
+    onnotice: () => {},
+    connection: { TimeZone: "UTC", statement_timeout: 30_000, idle_in_transaction_session_timeout: 30_000 },
+  })
+  return drizzle({ client, casing: "snake_case" })
+}
+
+export type Database = ReturnType<typeof createDatabase>
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0]
+
+const globalForDatabase = globalThis as unknown as { defeatDatabase?: Database }
+export const db = (globalForDatabase.defeatDatabase ??= createDatabase())
+```
+
+Kết nối giữ trên `globalThis`, nên hot reload ở dev không mở thêm pool mới.
+
+```ts title="database/database.column.ts"
+import { sql } from "drizzle-orm"
+import { timestamp, uuid } from "drizzle-orm/pg-core"
+
+export const id = () => uuid().primaryKey().default(sql`uuidv7()`)
+
+export const timestamps = {
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}
+```
+
+## cache
+
+```ts title="cache/cache.util.ts"
+export async function remember<T>(key: string, { ttlSeconds, tags = [] }: { ttlSeconds: number; tags?: string[] }, load: () => Promise<T>): Promise<T> {
+  try {
+    const hit = await cache.get(valueKey(key))
+    if (hit !== null) return (JSON.parse(hit, reviveDates) as { value: T }).value
+  } catch {
+    return load()
+  }
+  const value = await load()
+  const write = cache.multi().set(valueKey(key), JSON.stringify({ value }), "EX", ttlSeconds)
+  for (const tag of tags) write.sadd(tagKey(tag), valueKey(key)).expire(tagKey(tag), TAG_TTL_SECONDS)
+  write.exec().catch(() => {})
+  return value
+}
+
+export async function forget(...tags: string[]) {
+  for (const tag of tags) {
+    const keys = await cache.smembers(tagKey(tag))
+    await cache.del(tagKey(tag), ...keys)
+  }
+}
+
+export async function withLock<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<{ acquired: true; value: T } | { acquired: false }> {
+  const lockKey = `lock:${key}`
+  const token = randomUUID()
+  if ((await cache.set(lockKey, token, "PX", ttlMs, "NX")) !== "OK") return { acquired: false }
+  try {
+    return { acquired: true, value: await fn() }
+  } finally {
+    await cache.eval(RELEASE_LOCK, 1, lockKey, token).catch(() => {})
+  }
+}
+```
+
+Valkey lỗi thì `remember` vẫn gọi `load()` và trả dữ liệu, trang không sập theo cache.
+
+Chi tiết từng kết nối ở tab [Hạ tầng](/nextjs-framework-kit/v1/infrastructure).
