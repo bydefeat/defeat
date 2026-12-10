@@ -1,6 +1,7 @@
 import { llms, loader } from "fumadocs-core/source";
 import { pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
+import { flowIcon, type FlowIcon } from "@defeat/ui/lib/flow-icons";
 import { createElement } from "react";
 import { ICONS } from "~/lib/icons";
 import { techTone } from "~/lib/tone";
@@ -15,6 +16,7 @@ export const docs = defineDocs({
 
 export function icon(name?: string) {
   if (!name) return;
+  if (name.startsWith("flow:")) return <img src={flowIcon(name.slice(5) as FlowIcon)} alt="" className="size-full object-contain" />;
   if (name.startsWith("/")) return <img src={name} alt="" className={`size-full object-contain ${techTone(name)}`} />;
   if (name in ICONS) return createElement(ICONS[name]);
 }
