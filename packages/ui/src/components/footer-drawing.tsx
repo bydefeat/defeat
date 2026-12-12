@@ -16,7 +16,7 @@ const VARS = {
   "--fp-accent": "var(--color-fd-foreground)",
 } as CSSProperties;
 
-const MONO = { fontFamily: "var(--font-mono, ui-monospace, monospace)", fontSize: 13 };
+const LABEL = { fontFamily: "inherit", fontSize: 13, fontVariantNumeric: "tabular-nums" };
 const COLS = Array.from({ length: 23 }, (_, i) => 16 + i * 64).filter((x) => x !== 528 && x !== 784);
 const ROWS = [48, 176, 240, 304, 432];
 const BAR_EDGES = [126.57, 161.98, 190.41, 225.82, 254.05, 289.46, 317.89, 353.31];
@@ -70,20 +70,20 @@ export function FooterDrawing() {
         <line x1="678.85" x2="783.74" y1="239.93" y2="239.93" stroke="var(--fp-accent)" />
         <circle cx="783.74" cy="239.93" r="2.25" fill="var(--fp-accent)" />
         <line x1="783.74" x2="808" y1="239.93" y2="239.93" stroke="var(--fp-accent)" strokeDasharray="2 2" strokeWidth="0.75" />
-        <text x="816" y="244.43" fill="var(--fp-accent)" style={MONO}>
+        <text x="816" y="244.43" fill="var(--fp-accent)" style={LABEL}>
           r 220.5
         </text>
 
         <line x1="529" x2="783" y1="392" y2="392" stroke="var(--fp-measure)" strokeWidth="0.75" />
         <path d="M528 392l7 -3.5v7zM784 392l-7 -3.5v7z" fill="var(--fp-measure)" />
-        <text x="656" y="416" textAnchor="middle" fill="var(--fp-label)" style={MONO}>
+        <text x="656" y="416" textAnchor="middle" fill="var(--fp-label)" style={LABEL}>
           500
         </text>
 
         <g className="@max-[21.25rem]/drawing:hidden">
           <line x1="504" x2="504" y1="113" y2="367" stroke="var(--fp-measure)" strokeWidth="0.75" />
           <path d="M504 112l-3.5 7h7zM504 368l-3.5 -7h7z" fill="var(--fp-measure)" />
-          <text x="490" y="244.5" textAnchor="end" fill="var(--fp-label)" style={MONO}>
+          <text x="490" y="244.5" textAnchor="end" fill="var(--fp-label)" style={LABEL}>
             500
           </text>
         </g>
@@ -91,7 +91,7 @@ export function FooterDrawing() {
         <g className="@max-[24.25rem]/drawing:hidden">
           <path d="M633.62 131.75l-22 -22h-26" stroke="var(--fp-measure)" strokeWidth="0.75" />
           <circle cx="633.62" cy="131.75" r="2" fill="var(--fp-measure)" />
-          <text x="577.62" y="114.25" textAnchor="end" fill="var(--fp-label)" style={MONO}>
+          <text x="577.62" y="114.25" textAnchor="end" fill="var(--fp-label)" style={LABEL}>
             r 34.6
           </text>
         </g>
