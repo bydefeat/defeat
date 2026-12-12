@@ -1,5 +1,14 @@
 type Status = "current" | "deprecated" | "beta";
-type InfraMeta = { title?: string; description?: string; icon?: string; framework?: string; language?: string; pages?: string[] };
+type InfraMeta = {
+  title?: string;
+  description?: string;
+  icon?: string;
+  framework?: string;
+  language?: string;
+  accent?: string;
+  glow?: string;
+  pages?: string[];
+};
 type VersionMeta = { title?: string; status?: Status; released?: string };
 
 const INFRA = import.meta.glob<InfraMeta>("../../content/*/meta.json", { eager: true, import: "default" });

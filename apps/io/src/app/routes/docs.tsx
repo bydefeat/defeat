@@ -12,7 +12,7 @@ import { Link, redirect } from "react-router";
 import { PageAside } from "~/components/aside";
 import { Footer } from "~/components/footer";
 import { SiteHeader } from "@defeat/ui/components/site-header";
-import { Header, InfraIcon, StatusBadge, type Tab } from "~/components/header";
+import { Header, InfraIcon, type Tab } from "~/components/header";
 import { useMDXComponents } from "~/components/mdx";
 import { Sidebar } from "~/components/sidebar";
 import { site } from "~/config/site";
@@ -238,6 +238,72 @@ function Hero({ entries, pages }: { entries: Record<string, string>; pages: numb
   );
 }
 
+const OUTLINE = [
+  "0.5px 0 0",
+  "-0.5px 0 0",
+  "0 0.5px 0",
+  "0 -0.5px 0",
+  "0.35px 0.35px 0",
+  "-0.35px 0.35px 0",
+  "0.35px -0.35px 0",
+  "-0.35px -0.35px 0",
+]
+  .map((o) => `${o} color-mix(in oklab, var(--color-fd-foreground) 65%, transparent)`)
+  .join(", ");
+
+function InfraCover({ stack, accent, glow }: { stack: { label: string; icon?: string }[]; accent?: string; glow?: string }) {
+  const list = stack;
+  const step = list.length > 1 ? 44 / (list.length - 1) : 0;
+  return (
+    <figure className="@container relative m-0 aspect-video w-full overflow-hidden rounded-xl bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border)]">
+      {accent && (
+        <div aria-hidden className="absolute top-1/2 left-[27%] size-[24cqw] -translate-1/2 select-none">
+          <img src={accent} alt="" className="absolute inset-0 size-full scale-110 object-contain opacity-70 blur-[3cqw]" />
+          <img
+            src={accent}
+            alt=""
+            className="relative size-full object-contain"
+            style={glow ? { filter: `drop-shadow(0 0 1.2cqw ${glow})` } : undefined}
+          />
+        </div>
+      )}
+      <div aria-hidden className="absolute inset-0 text-[4.57cqw] select-none [mask-image:linear-gradient(to_right,black_80%,transparent)]">
+        {list.map((item, n) => {
+          const front = n === list.length - 1;
+          return (
+            <div
+              key={item.label}
+              className="absolute top-[17%] flex min-h-full flex-col gap-[0.625em] rounded-t-[0.625em] border border-fd-border bg-fd-background px-[0.75em] pt-[0.25em]"
+              style={{ left: `${53.5625 - (list.length - 1 - n) * step}%`, width: "55%" }}
+            >
+              <div className="flex h-[1em] items-center">
+                <div className="mt-[0.25em] flex gap-[0.25em]">
+                  {[0, 1, 2].map((d) => (
+                    <span key={d} className="size-[0.4375em] rounded-full bg-fd-border" />
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col gap-[0.5em]">
+                <div className="flex items-center gap-[0.35em] text-[1.25em] font-bold tracking-[-0.01em] whitespace-nowrap">
+                  <InfraIcon src={item.icon} className="size-[0.9em]" />
+                  <span className="text-fd-background" style={{ textShadow: OUTLINE }}>
+                    {item.label}
+                  </span>
+                </div>
+                <div className="h-[1.3125em] w-3/4 shrink-0 rounded-[3px] bg-fd-foreground/[0.06]" />
+                <div className="mt-px h-[3.625em] shrink-0 rounded-[3px] bg-linear-to-b from-fd-foreground/[0.06] to-transparent" />
+              </div>
+              {!front && (
+                <span className="pointer-events-none absolute -inset-px rounded-t-[inherit] bg-linear-to-r from-transparent from-[13%] to-[color-mix(in_oklab,var(--color-fd-background)_60%,transparent)] to-40%" />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </figure>
+  );
+}
+
 function topicsOf(tree: Root, url: string) {
   const infra = tree.children.find((n): n is Folder => n.type === "folder" && contains(n, url));
   const ver = infra?.children.find((n): n is Folder => n.type === "folder" && contains(n, url));
@@ -264,18 +330,7 @@ function Catalog({ entries, tree }: { entries: Record<string, string>; tree: Roo
           const total = topics.reduce((n, t) => n + t.count, 0);
           return (
             <li key={i.slug} className="group relative flex flex-col rounded-2xl bg-fd-muted/60 p-1.5 dark:bg-fd-foreground/[0.035]">
-              <div className="relative grid aspect-[16/9] place-items-center overflow-hidden rounded-xl bg-fd-background bg-[radial-gradient(color-mix(in_oklab,var(--color-fd-foreground)_12%,transparent)_1px,transparent_1px)] [background-size:16px_16px] shadow-[0_0_0_1px_var(--color-fd-border)]">
-                <div className="absolute inset-0 bg-[radial-gradient(closest-side,var(--color-fd-background),transparent)]" />
-                <span className="relative grid size-20 place-items-center rounded-3xl bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border),0_8px_24px_-8px_rgb(0_0_0/0.15)]">
-                  <InfraIcon src={i.icon} className="size-10" />
-                </span>
-                {cur && (
-                  <span className="absolute top-3 left-3 inline-flex items-center gap-2 text-xs font-medium text-fd-muted-foreground">
-                    {cur.title}
-                    <StatusBadge status={cur.status} />
-                  </span>
-                )}
-              </div>
+              <InfraCover stack={[{ label: i.framework ?? i.title, icon: i.icon }]} accent={i.accent} glow={i.glow} />
               <div className="flex flex-1 flex-col px-4 pt-5 pb-4">
                 <Link
                   to={curUrl}
