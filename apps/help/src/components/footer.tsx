@@ -1,10 +1,12 @@
 import { Button } from "@defeat/ui/components/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@defeat/ui/components/tooltip";
 import { WordmarkGlow } from "@defeat/ui/components/wordmark-glow";
 import { URLS } from "@defeat/ui/lib/brand";
-import { ArrowUp, ArrowUpRight } from "defeat-icons-react";
+import { ArrowUpRight, FilesContent, Robot, Sitemap } from "defeat-icons-react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
 import { ChannelGlyph, GithubGlyph, TelegramGlyph, ZaloGlyph } from "~/components/social-icons";
+import { ThemeSwitch } from "~/components/theme-switch";
 import { contact, links } from "~/config/site";
 
 type Product = { name: string; url: string; count?: number };
@@ -21,6 +23,12 @@ const SOCIAL_BTN = [
   "dark:hover:bg-[radial-gradient(120%_100%_at_50%_0%,rgb(255_255_255/0.2)_0%,rgb(255_255_255/0.05)_55%,rgb(255_255_255/0.02)_100%)]",
 ].join(" ");
 
+const MACHINE: { label: string; url: string; icon: Icon }[] = [
+  { label: "llms.txt: mục lục tài liệu cho AI", url: "/llms.txt", icon: Robot },
+  { label: "llms-full.txt: toàn bộ nội dung cho AI", url: "/llms-full.txt", icon: FilesContent },
+  { label: "sitemap.xml: sơ đồ trang", url: "/sitemap.xml", icon: Sitemap },
+];
+
 const RESOURCES = [
   { text: "Trang chủ DEFEAT", url: links.home },
   { text: "Tài liệu kỹ thuật", url: URLS.docs },
@@ -33,6 +41,15 @@ const SOCIAL: { label: string; url: string; icon: Icon }[] = [
   { label: "Kênh tin", url: contact.news, icon: ChannelGlyph },
   { label: "GitHub", url: contact.github, icon: GithubGlyph },
 ];
+
+function Tip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent sideOffset={6}>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -54,90 +71,104 @@ function External({ href, children }: { href: string; children: ReactNode }) {
 
 export function Footer({ products = [] }: { products?: Product[] }) {
   return (
-    <footer className="relative mt-auto overflow-hidden bg-fd-background">
-      <div className={`${SHELL} pt-16 text-fd-foreground md:pt-24`}>
-        <div className="relative aspect-[1330/178]">
-          <div className="absolute inset-x-0 top-0">
-            <WordmarkGlow />
+    <TooltipProvider delayDuration={200}>
+      <footer className="relative mt-auto overflow-hidden bg-fd-background">
+        <div className={`${SHELL} pt-16 text-fd-foreground md:pt-24`}>
+          <div className="relative aspect-[1330/178]">
+            <div className="absolute inset-x-0 top-0">
+              <WordmarkGlow />
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="relative z-10 border-t bg-fd-background">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-0 left-1/2 hidden h-px w-[40%] max-w-full -translate-1/2 bg-linear-to-r from-transparent via-[rgb(143_143_143/0.67)] to-transparent dark:block"
-        />
-        <div className={`${SHELL} grid gap-12 py-14 md:py-20 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)] lg:gap-20`}>
-          <div className="flex flex-col gap-6">
-            <p className="max-w-sm text-sm leading-relaxed text-pretty text-fd-muted-foreground">
-              Trung tâm trợ giúp chính thức của DEFEAT: hướng dẫn từng bước cài đặt, cấu hình và vận hành sản phẩm, từ máy chủ, thanh toán
-              đến bảo mật và xử lý sự cố. Viết rõ ràng cho người quản trị website, được cập nhật theo từng phiên bản.
-            </p>
-            <div className="flex items-center gap-4">
-              {SOCIAL.map(({ label, url, icon: Icon }) => (
-                <Button key={url} asChild variant="ghost" size="icon" className={SOCIAL_BTN}>
-                  <a href={url} target="_blank" rel="noopener" aria-label={label} title={label}>
-                    <Icon className="size-[1.125rem] drop-shadow-[0_1px_1px_rgb(0_0_0/0.4)]" />
+        <div className="relative z-10 border-t bg-fd-background">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute top-0 left-1/2 hidden h-px w-[40%] max-w-full -translate-1/2 bg-linear-to-r from-transparent via-[rgb(143_143_143/0.67)] to-transparent dark:block"
+          />
+          <div className={`${SHELL} grid gap-12 py-14 md:py-20 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,2fr)] lg:gap-20`}>
+            <div className="flex flex-col gap-6">
+              <p className="max-w-sm text-sm leading-relaxed text-pretty text-fd-muted-foreground">
+                Trung tâm trợ giúp chính thức của DEFEAT: hướng dẫn từng bước cài đặt, cấu hình và vận hành sản phẩm, từ máy chủ, thanh toán
+                đến bảo mật và xử lý sự cố. Viết rõ ràng cho người quản trị website, được cập nhật theo từng phiên bản.
+              </p>
+              <div className="flex items-center gap-4">
+                {SOCIAL.map(({ label, url, icon: Icon }) => (
+                  <Tip key={url} label={label}>
+                    <Button asChild variant="ghost" size="icon" className={SOCIAL_BTN}>
+                      <a href={url} target="_blank" rel="noopener" aria-label={label}>
+                        <Icon className="size-[1.125rem] drop-shadow-[0_1px_1px_rgb(0_0_0/0.4)]" />
+                      </a>
+                    </Button>
+                  </Tip>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-8 gap-y-12 sm:grid-cols-3">
+              <Column title="Sản phẩm">
+                {products.map((p) => (
+                  <li key={p.url}>
+                    <Link to={p.url} className={LINK}>
+                      {p.name}
+                      {p.count !== undefined && <span className="text-xs text-fd-muted-foreground/60 tabular-nums">{p.count}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </Column>
+
+              <Column title="Tài nguyên">
+                {RESOURCES.map((l) => (
+                  <li key={l.url}>
+                    <External href={l.url}>{l.text}</External>
+                  </li>
+                ))}
+              </Column>
+
+              <Column title="Liên hệ">
+                <li>
+                  <a href={`mailto:${contact.email}`} className={LINK}>
+                    {contact.email}
                   </a>
-                </Button>
-              ))}
+                </li>
+                <li>
+                  <a href={`tel:${contact.tel}`} className={`${LINK} tabular-nums`}>
+                    {contact.phone}
+                  </a>
+                </li>
+                <li>
+                  <External href={links.contact}>Gửi yêu cầu hỗ trợ</External>
+                </li>
+              </Column>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-12 sm:grid-cols-3">
-            <Column title="Sản phẩm">
-              {products.map((p) => (
-                <li key={p.url}>
-                  <Link to={p.url} className={LINK}>
-                    {p.name}
-                    {p.count !== undefined && <span className="text-xs text-fd-muted-foreground/60 tabular-nums">{p.count}</span>}
-                  </Link>
-                </li>
-              ))}
-            </Column>
-
-            <Column title="Tài nguyên">
-              {RESOURCES.map((l) => (
-                <li key={l.url}>
-                  <External href={l.url}>{l.text}</External>
-                </li>
-              ))}
-            </Column>
-
-            <Column title="Liên hệ">
-              <li>
-                <a href={`mailto:${contact.email}`} className={LINK}>
-                  {contact.email}
-                </a>
-              </li>
-              <li>
-                <a href={`tel:${contact.tel}`} className={`${LINK} tabular-nums`}>
-                  {contact.phone}
-                </a>
-              </li>
-              <li>
-                <External href={links.contact}>Gửi yêu cầu hỗ trợ</External>
-              </li>
-            </Column>
+          <div className="border-t">
+            <div className={`${SHELL} flex flex-col-reverse items-center gap-5 py-6 sm:flex-row sm:justify-between sm:gap-4 sm:py-5`}>
+              <p className="text-center text-xs text-fd-muted-foreground">© {new Date().getFullYear()} DEFEAT. Bảo lưu mọi quyền.</p>
+              <div className="flex items-center gap-2">
+                <ThemeSwitch />
+                <div className="flex items-center rounded-full border border-fd-border p-0.5">
+                  {MACHINE.map(({ label, url, icon: Icon }) => (
+                    <Tip key={url} label={label}>
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="icon"
+                        className="size-6 rounded-full text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring"
+                      >
+                        <a href={url} target="_blank" rel="noopener" aria-label={label}>
+                          <Icon className="size-3.5" />
+                        </a>
+                      </Button>
+                    </Tip>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-
-        <div className="border-t">
-          <div className={`${SHELL} flex items-center justify-between gap-4 py-5`}>
-            <p className="text-xs text-fd-muted-foreground">© {new Date().getFullYear()} DEFEAT. Bảo lưu mọi quyền.</p>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="group gap-1.5 text-xs text-fd-muted-foreground hover:text-fd-foreground"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            >
-              Lên đầu trang
-              <ArrowUp className="size-3.5 transition-transform group-hover:-translate-y-0.5" />
-            </Button>
-          </div>
-        </div>
-      </div>
-    </footer>
+      </footer>
+    </TooltipProvider>
   );
 }

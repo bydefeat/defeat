@@ -6,7 +6,7 @@ import type { Folder } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
-import { ArrowRight, ArrowUpRight, BookOpen, Magnifier } from "defeat-icons-react";
+import { ArrowRight, BookOpen, Magnifier } from "defeat-icons-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Footer } from "~/components/footer";
@@ -208,16 +208,24 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               description="Những hướng dẫn giúp bạn đưa website vào hoạt động nhanh nhất."
             />
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {popular.map((p) => (
+              {popular.map((p, i) => (
                 <Link
                   key={p.url}
                   to={p.url}
-                  className="group relative flex flex-col gap-2 rounded-xl border bg-fd-card p-5 transition-all hover:-translate-y-0.5 hover:border-fd-foreground/20 hover:shadow-lg hover:shadow-black/5"
+                  className="group flex min-h-60 flex-col rounded-2xl bg-fd-muted/60 p-6 focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none dark:bg-fd-foreground/[0.035]"
                 >
-                  <span className="text-xs font-medium text-fd-muted-foreground">{p.space}</span>
-                  <span className="pr-6 font-semibold leading-snug">{p.title}</span>
-                  {p.description && <span className="line-clamp-3 text-sm text-fd-muted-foreground">{p.description}</span>}
-                  <ArrowUpRight className="absolute top-5 right-5 size-4 text-fd-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-fd-foreground" />
+                  <span className="flex items-center justify-between text-xs text-fd-muted-foreground">
+                    <span className="font-medium">{p.space}</span>
+                    <span className="tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                  </span>
+                  <span className="mt-10 text-lg leading-snug font-medium tracking-tight text-balance">{p.title}</span>
+                  {p.description && (
+                    <span className="mt-2 line-clamp-3 text-sm leading-relaxed text-fd-muted-foreground">{p.description}</span>
+                  )}
+                  <span className="mt-auto inline-flex items-center gap-1.5 pt-8 text-sm font-medium text-fd-muted-foreground transition-colors group-hover:text-fd-foreground">
+                    Đọc bài
+                    <ArrowRight className="size-3.5" />
+                  </span>
                 </Link>
               ))}
             </div>
