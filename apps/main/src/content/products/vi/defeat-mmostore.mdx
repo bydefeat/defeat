@@ -1,0 +1,166 @@
+---
+title: "DEFEAT MMOStore"
+summary: "Mã nguồn shop bán tài nguyên MMO tự động 24/7: kho tài khoản, gói giao ngay và làm tay, nhà cung cấp, cộng tác viên, API bán sỉ, website con và trang quản trị đầy đủ."
+category: source-code
+cover: "/products/defeat-mmostore/thumbnail.webp"
+coverAlt: "DEFEAT MMOStore: shop tài nguyên MMO tự động"
+icon: "/products/defeat-mmostore/icon.webp"
+techStack: ["Next.js 16", "React 19", "TypeScript", "PostgreSQL", "Drizzle ORM", "Valkey", "BullMQ", "Better Auth", "Tailwind CSS", "MCP"]
+features:
+  - "Bán tài khoản, key, proxy, VPS và dịch vụ làm tay"
+  - "Kho mã hoá, nhập theo lô, kiểm tài khoản còn sống"
+  - "Nhà cung cấp: đồng bộ giá, tồn kho, mua hộ tự động"
+  - "Combo, mã giảm giá, flash sale, chiết khấu theo nhóm"
+  - "API bán sỉ tương thích ShopKey và Defeat MMOS API"
+  - "Cộng tác viên tự bán hàng, tiếp thị liên kết"
+  - "Cho thuê website con với thương hiệu riêng"
+  - "Nhiều cổng thanh toán, tự khớp chuyển khoản, AI Agent qua MCP"
+featured: false
+order: 2
+---
+
+## Tổng quan
+
+**DEFEAT MMOStore** là bộ mã nguồn vận hành shop bán tài nguyên số cho dân MMO: **tài khoản**, **key**, **proxy và VPS**, **dịch vụ làm tay**. Khách nạp tiền, chọn gói, thanh toán và nhận hàng ngay; đơn làm tay được giao khi nhân viên xử lý xong. Mọi bước từ lấy kho, gọi nhà cung cấp đến hoàn tiền đều chạy tự động.
+
+Hệ thống viết mới hoàn toàn trên Next.js 16 và PostgreSQL, giữ hành vi quen thuộc của các shop đang chạy và sửa những lỗi thường gặp như lấy trùng tài khoản hay mất tiền khi nhà cung cấp lỗi. Bạn sở hữu mã nguồn và tự vận hành trên máy chủ của mình.
+
+<Highlights>
+  <Highlight title="Kho lớn vẫn nhanh">Thiết kế cho kho hàng triệu tài khoản, lấy hàng không trùng kể cả khi nhiều khách mua cùng lúc.</Highlight>
+  <Highlight title="Tiền không thất thoát">Mọi biến động số dư có khoá chống trùng; gọi nhà cung cấp tách khỏi giao dịch trừ tiền.</Highlight>
+  <Highlight title="Nhiều nguồn hàng">Hàng của shop, hàng của cộng tác viên và hàng lấy từ nhà cung cấp chạy chung một luồng mua.</Highlight>
+  <Highlight title="Sẵn sàng bán sỉ">API cho shop khác, bot và công cụ tự động, cùng website con cho đại lý thuê.</Highlight>
+</Highlights>
+
+## Tính năng cốt lõi
+
+### Sản phẩm, gói và kho
+
+- Sản phẩm chia thành nhiều gói; mỗi gói **giao ngay** từ kho hoặc **làm tay** với trường khách nhập khi mua.
+- **Combo**: bán nhiều gói của nhiều sản phẩm với một giá, tự tách thành từng dòng đơn khi giao.
+- Kho tài khoản **mã hoá AES-GCM**, chặn trùng; quản trị viên chỉ xem được tài khoản khi có quyền và mỗi lần xem đều ghi nhật ký.
+- **Nhập kho theo lô** từ TXT, CSV, XLSX: mẫu trường theo gói, xem trước dòng mới, dòng sai, dòng trùng; lịch sử nhập và hoàn tác cả lô.
+- **Kiểm tài khoản còn sống** trước khi mở bán và định kỳ trong kho, tự tắt tài khoản đã chết.
+
+### Mua hàng và khuyến mãi
+
+- Giỏ hàng, mua ngay, yêu thích, sản phẩm vừa xem, đánh giá sau khi mua.
+- Mã giảm giá, flash sale, chiết khấu theo nhóm thành viên.
+- Lịch sử đơn và tải tài khoản đã mua, xuất Excel.
+- Bảo hành và hoàn tiền tự động khi đơn lỗi.
+
+### Nhà cung cấp
+
+- Kết nối nhiều nhà cung cấp, kể cả các shop dùng chuẩn ShopKey.
+- **Đồng bộ giá và tồn kho** định kỳ, có thể chép nguyên cây danh mục của shop nguồn.
+- Khách mua gói của nhà cung cấp thì hệ thống **mua hộ tự động** qua hàng đợi, thử lại an toàn không mua trùng.
+
+### API cho đối tác
+
+- **API tương thích ShopKey v1**: các shop đang kết nối theo chuẩn cũ dùng được ngay.
+- **Defeat MMOS API**: REST, OpenAPI 3.1, xác thực Bearer, khoá chống trùng cho mọi lệnh ghi, **webhook** báo giao đơn, hoàn tiền, hết hàng.
+- Trang tài liệu API có ví dụ, mã lỗi và môi trường thử.
+
+### Cộng tác viên và tiếp thị liên kết
+
+- **Cộng tác viên (CTV)** đăng ký, được duyệt rồi tự đăng hàng, nhập kho và xem đơn của mình trong chính trang quản trị, phạm vi dữ liệu do phân quyền chặn.
+- **Tiếp thị liên kết**: link giới thiệu, hoa hồng, rút hoa hồng, API thống kê cho người giới thiệu, chấm điểm rủi ro để chặn gian lận.
+
+### Website con
+
+- Thành viên **thuê website con** với tên miền, thương hiệu, thành viên, ví và bảng giá riêng, bán hàng của web mẹ với giá tự đặt.
+- Dữ liệu các site tách bằng bảo mật cấp dòng của PostgreSQL ngay từ tầng cơ sở dữ liệu.
+- Vòng đời thuê, gia hạn, khoá và đơn hai tầng giữa web mẹ và web con chạy tự động.
+
+### Ví và thanh toán
+
+- Ví thành viên, biến động số dư, hạn mức theo ngày.
+- **Tự khớp chuyển khoản ngân hàng** theo nội dung, tự huỷ hoá đơn quá hạn.
+- Nhiều cổng thanh toán quốc tế và tiền mã hoá: PayPal, Binance Pay, Cryptomus, NOWPayments, OxaPay, Alipay, WeChat Pay, thẻ cào qua THESIEURE và nhiều cổng khác.
+- Nhiều tiền tệ hiển thị, nhiều ngôn ngữ.
+
+### Bảo mật
+
+- Đăng nhập bằng passkey, mạng xã hội, xác thực 2 bước, xác minh danh tính.
+- Phân quyền theo vai trò, tường lửa IP, nhật ký quản trị và nhật ký đăng nhập.
+
+### AI trong quản trị
+
+- Cấu hình nhà cung cấp và mô hình AI, prompt theo mục đích, hạn mức chi phí, nhật ký sử dụng.
+- Khung chat hỏi báo cáo ngay trong trang quản trị, AI viết mô tả sản phẩm và dịch nội dung.
+- **Kết nối AI Agent qua chuẩn MCP**: thêm website vào Claude, ChatGPT... đăng nhập một lần rồi ra lệnh bằng lời; quyền theo đúng vai trò, mọi thao tác đều ghi nhật ký.
+
+## Trang quản trị có gì
+
+<Modules>
+  <Module title="Cửa hàng">Danh mục, sản phẩm, gói, combo, kho, nhập kho, đơn hàng, đánh giá, mã giảm giá, flash sale, nhà cung cấp.</Module>
+  <Module title="Người dùng">Tài khoản, nhóm, vai trò, cộng tác viên, xác minh danh tính, thông báo, nhật ký đăng nhập.</Module>
+  <Module title="Ví và thanh toán">Biến động số dư, hoá đơn, tài khoản ngân hàng, lịch sử ngân hàng, cổng thanh toán, tiền tệ.</Module>
+  <Module title="Đối tác">API key của khách, tiếp thị liên kết, website con, kết nối AI Agent.</Module>
+  <Module title="Nội dung">Tin tức, trang tĩnh, banner, menu, tệp, SEO, ngôn ngữ, chiến dịch email, trình soạn email.</Module>
+  <Module title="Hỗ trợ và báo cáo">Phiếu hỗ trợ, thống kê doanh thu và đơn hàng, ghi chú quản trị, tìm nhanh.</Module>
+  <Module title="Hệ thống" wide>
+    Email, đăng nhập mạng xã hội, hàng đợi, tác vụ tự động, tường lửa IP, bảo trì và dọn dữ liệu cũ, AI và mô hình.
+  </Module>
+</Modules>
+
+## Tự động hoá
+
+Các tác vụ chạy nền qua hàng đợi và lịch định kỳ:
+
+- Đồng bộ giá, tồn kho và đơn với nhà cung cấp.
+- Kiểm tài khoản còn sống trong kho.
+- Đồng bộ giao dịch ngân hàng, cộng tiền hoá đơn vừa thanh toán, huỷ hoá đơn quá hạn.
+- Gửi webhook cho đối tác, gia hạn và khoá website con.
+- Thanh toán hoa hồng, dọn nhật ký cũ.
+
+## Quy trình một đơn hàng
+
+1. **Khách chọn gói**: trên web hoặc qua API, kèm mã giảm giá nếu có.
+2. **Kiểm tra**: số dư, tồn kho, hạn mức và giới hạn khuyến mãi.
+3. **Lấy hàng**: từ kho của shop, của cộng tác viên hoặc mua hộ từ nhà cung cấp.
+4. **Giao và đối soát**: giao tài khoản, gửi webhook, ghi nhận doanh thu, hoa hồng và báo cáo.
+
+## Bạn nhận được gì
+
+- Toàn bộ mã nguồn ứng dụng, cơ sở dữ liệu và tài liệu kiến trúc, triển khai.
+- Cài đặt lên máy chủ của bạn, cấu hình tên miền, email và cổng thanh toán.
+- Hướng dẫn vận hành: thêm sản phẩm, nhập kho, kết nối nhà cung cấp, duyệt cộng tác viên.
+- Đổi logo, màu thương hiệu, nội dung trang theo đơn vị của bạn.
+
+## Yêu cầu triển khai
+
+- Máy chủ riêng (VPS) chạy Node.js, PostgreSQL và Valkey (tương thích Redis).
+- Tên miền trỏ qua Cloudflare, nginx làm proxy phía trước ứng dụng.
+- Tài khoản email gửi thư (SMTP) và tài khoản các cổng thanh toán bạn dùng.
+
+## Câu hỏi thường gặp
+
+<Faq>
+  <FaqItem q="Tôi đang chạy shop theo chuẩn ShopKey, có chuyển sang được không?">
+    Được. API ShopKey v1 được giữ tương thích nên các shop và đối tác đang kết nối vào bạn không phải sửa gì. DEFEAT hỗ trợ chuyển dữ liệu
+    khi bàn giao.
+  </FaqItem>
+  <FaqItem q="Kho lớn có chạy nổi không?">
+    Hệ thống được đo trên kho khoảng 3 triệu tài khoản: nhập, tra trùng và lấy hàng vẫn nhanh. Máy chủ cụ thể tuỳ lưu lượng của bạn, DEFEAT
+    tư vấn cấu hình phù hợp.
+  </FaqItem>
+  <FaqItem q="Có đổi được giao diện và thương hiệu không?">
+    Logo, banner, menu, trang tĩnh, ngôn ngữ và SEO chỉnh trực tiếp trong quản trị. Tuỳ biến sâu về giao diện hoặc thêm tính năng riêng được
+    báo giá theo yêu cầu.
+  </FaqItem>
+  <FaqItem q="Chạy trên hosting thường được không?">
+    Không. Hệ thống cần máy chủ riêng chạy Node.js, PostgreSQL và Valkey. DEFEAT tư vấn cấu hình máy chủ phù hợp.
+  </FaqItem>
+  <FaqItem q="Giá và thanh toán như thế nào?">
+    Giá tuỳ theo gói tính năng và mức hỗ trợ, [liên hệ DEFEAT](/contact) để nhận báo giá và thông tin thanh toán.
+  </FaqItem>
+</Faq>
+
+## Phù hợp với
+
+- Đơn vị muốn mở shop bán tài khoản, key, proxy, VPS với hệ thống của riêng mình.
+- Shop đang chạy mã nguồn cũ cần nâng cấp mà vẫn giữ kết nối với đối tác.
+- Đại lý cần bán sỉ qua API, có cộng tác viên hoặc cho thuê website con.
+
+<Note>Hệ thống chỉ hỗ trợ kinh doanh hàng hoá và dịch vụ hợp pháp. DEFEAT tư vấn, cài đặt và hướng dẫn vận hành khi bàn giao.</Note>
