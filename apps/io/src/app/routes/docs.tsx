@@ -256,84 +256,57 @@ function Catalog({ entries, tree }: { entries: Record<string, string>; tree: Roo
           cấp.
         </p>
       </div>
-      <div className="flex flex-col gap-6">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {catalog.map((i) => {
           const cur = latest(i);
           const curUrl = entries[`${i.slug}/${cur?.slug}`] ?? "/";
           const topics = topicsOf(tree, curUrl);
           const total = topics.reduce((n, t) => n + t.count, 0);
           return (
-            <article key={i.slug} className="grid gap-0 rounded-3xl bg-fd-muted/60 lg:grid-cols-[24rem_1fr] dark:bg-fd-foreground/[0.035]">
-              <div className="flex flex-col p-6 md:p-10">
-                <span className="grid size-16 place-items-center rounded-2xl bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border),0_1px_2px_rgb(0_0_0/0.06)]">
-                  <InfraIcon src={i.icon} className="size-8" />
+            <li key={i.slug} className="group relative flex flex-col rounded-2xl bg-fd-muted/60 p-1.5 dark:bg-fd-foreground/[0.035]">
+              <div className="relative grid aspect-[16/9] place-items-center overflow-hidden rounded-xl bg-fd-background bg-[radial-gradient(color-mix(in_oklab,var(--color-fd-foreground)_12%,transparent)_1px,transparent_1px)] [background-size:16px_16px] shadow-[0_0_0_1px_var(--color-fd-border)]">
+                <div className="absolute inset-0 bg-[radial-gradient(closest-side,var(--color-fd-background),transparent)]" />
+                <span className="relative grid size-20 place-items-center rounded-3xl bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border),0_8px_24px_-8px_rgb(0_0_0/0.15)]">
+                  <InfraIcon src={i.icon} className="size-10" />
                 </span>
-                <h3 className="mt-8 text-2xl font-medium tracking-tight">{i.title}</h3>
-                {i.description && <p className="mt-3 text-sm leading-relaxed text-pretty text-fd-muted-foreground">{i.description}</p>}
-                <p className="mt-6 flex items-center gap-2 text-sm text-fd-muted-foreground tabular-nums">
-                  <span>
-                    <span className="font-medium text-fd-foreground">{total}</span> bài viết
+                {cur && (
+                  <span className="absolute top-3 left-3 inline-flex items-center gap-2 text-xs font-medium text-fd-muted-foreground">
+                    {cur.title}
+                    <StatusBadge status={cur.status} />
                   </span>
-                  <span className="size-1 rounded-full bg-fd-muted-foreground/40" aria-hidden />
-                  <span>
-                    <span className="font-medium text-fd-foreground">{topics.length}</span> chủ đề
-                  </span>
-                </p>
-                <div className="mt-auto flex flex-wrap gap-2 pt-10">
-                  <Button asChild className="rounded-full px-5">
-                    <Link to={curUrl}>
-                      Bắt đầu
-                      <ArrowRight />
-                    </Link>
-                  </Button>
-                </div>
+                )}
               </div>
-              <div className="m-2 flex flex-col rounded-[1.25rem] bg-fd-background px-6 py-4 shadow-[0_0_0_1px_var(--color-fd-border)] md:px-8 md:py-6 lg:ml-0">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fd-border/60 pb-4">
-                  <p className="flex items-center gap-2 text-sm text-fd-muted-foreground">
-                    {[i.framework, i.language].filter(Boolean).map((t, n) => (
-                      <Fragment key={t}>
-                        {n > 0 && <span className="size-1 rounded-full bg-fd-muted-foreground/40" aria-hidden />}
-                        <span className="font-medium text-fd-foreground">{t}</span>
-                      </Fragment>
-                    ))}
-                  </p>
-                  <nav aria-label={`Phiên bản ${i.title}`} className="flex flex-wrap gap-1.5">
+              <div className="flex flex-1 flex-col px-4 pt-5 pb-4">
+                <Link
+                  to={curUrl}
+                  className="text-lg leading-snug font-medium tracking-tight after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-fd-ring"
+                >
+                  {i.title}
+                </Link>
+                <p className="mt-1 text-xs text-fd-muted-foreground tabular-nums">
+                  {[i.framework, i.language, `${topics.length} chủ đề`, `${total} bài`].filter(Boolean).join(" · ")}
+                </p>
+                {i.description && <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-fd-muted-foreground">{i.description}</p>}
+                <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                  <div className="relative z-10 flex flex-wrap gap-1.5">
                     {i.versions.map((v) => (
                       <Link
                         key={v.slug}
                         to={entries[`${i.slug}/${v.slug}`] ?? "/"}
-                        aria-current={v.slug === cur?.slug ? "true" : undefined}
-                        className="inline-flex h-7 items-center gap-2 rounded-full ps-3 pe-1.5 text-xs font-medium text-fd-muted-foreground shadow-[0_0_0_1px_var(--color-fd-border)] transition-colors hover:text-fd-foreground aria-[current]:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
+                        aria-label={`Phiên bản ${v.title}`}
+                        className="inline-flex h-6 items-center rounded-full bg-fd-background px-2.5 text-xs font-medium text-fd-muted-foreground shadow-[0_0_0_1px_var(--color-fd-border)] transition-colors hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
                       >
                         {v.title}
-                        <StatusBadge status={v.status} />
                       </Link>
                     ))}
-                  </nav>
+                  </div>
+                  <ArrowRight className="size-4 text-fd-muted-foreground transition-colors group-hover:text-fd-foreground" />
                 </div>
-                <nav aria-label={`Chủ đề ${i.title}`} className="grid content-start gap-x-10 sm:grid-cols-2 xl:grid-cols-3">
-                  {topics.map((t, n) => (
-                    <Link
-                      key={t.url}
-                      to={t.url}
-                      className="group flex items-baseline gap-4 border-b border-fd-border/60 py-4 text-sm focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
-                    >
-                      <span className="w-5 shrink-0 text-xs text-fd-muted-foreground/60 tabular-nums">
-                        {String(n + 1).padStart(2, "0")}
-                      </span>
-                      <span className="min-w-0 flex-1 leading-snug font-medium text-fd-foreground/80 transition-colors group-hover:text-fd-foreground">
-                        {t.title}
-                      </span>
-                      <span className="shrink-0 text-xs text-fd-muted-foreground tabular-nums">{t.count}</span>
-                    </Link>
-                  ))}
-                </nav>
               </div>
-            </article>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }
