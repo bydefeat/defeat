@@ -12,7 +12,7 @@ const RESOURCES = [
 export function Footer({ entries }: { entries: Record<string, string> }) {
   return (
     <DocFooter
-      shell="mx-auto w-full max-w-360 px-4 sm:px-6 lg:px-8"
+      shell="mx-auto w-full max-w-350 px-4 md:px-6"
       description="Hạ tầng, kiến trúc và quy trình phía sau các sản phẩm DEFEAT, chia sẻ công khai: từ cấu trúc mã nguồn, cách triển khai đến lịch sử từng phiên bản. Viết cho kỹ sư muốn hiểu cách DEFEAT được xây dựng."
       primary={{
         title: "Hạ tầng",
