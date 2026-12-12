@@ -6,7 +6,7 @@ export const SERVICE_SLUGS = [
   "source-code-solutions",
   "cloud-devops",
 ] as const;
-export const PRODUCT_SLUGS = ["defeat-softcard"] as const;
+export const PRODUCT_SLUGS = ["defeat-softcard", "defeat-mmostore"] as const;
 
 export const PAGES = [
   "/",

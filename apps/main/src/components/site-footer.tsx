@@ -85,6 +85,11 @@ export function SiteFooter() {
             </Link>
           </li>
           <li>
+            <Link to="/products/defeat-mmostore" className={ITEM}>
+              DEFEAT MMOStore
+            </Link>
+          </li>
+          <li>
             <Link to="/products" className={ITEM}>
               {t("nav.products")}
             </Link>
