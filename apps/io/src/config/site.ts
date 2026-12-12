@@ -10,7 +10,6 @@ export const SITES = [
   { text: "Trang chủ", url: URLS.main },
   { text: "Trợ giúp", url: URLS.help },
   { text: "Tài liệu", url: URLS.docs },
-  { text: "IO", url: "/", active: true },
 ];
 
 export const contact = CONTACT;

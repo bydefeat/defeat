@@ -150,7 +150,7 @@ export function Header({
               <li key={s.text}>
                 <a
                   href={s.url}
-                  className={`px-2.5 py-1.5 text-sm font-medium transition-colors ${s.active ? "text-brand" : "text-fd-muted-foreground hover:text-fd-foreground"}`}
+                  className="px-2.5 py-1.5 text-sm font-medium text-fd-muted-foreground transition-colors hover:text-fd-foreground"
                 >
                   {s.text}
                 </a>
@@ -188,7 +188,7 @@ export function Header({
               <ul className="border-t px-4 py-4">
                 {SITES.map((s) => (
                   <li key={s.text}>
-                    <a href={s.url} className={`block py-1.5 text-sm ${s.active ? "text-brand" : "text-fd-muted-foreground"}`}>
+                    <a href={s.url} className="block py-1.5 text-sm text-fd-muted-foreground">
                       {s.text}
                     </a>
                   </li>
