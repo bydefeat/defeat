@@ -1,4 +1,5 @@
 import {
+  BoltLightning,
   BookBookmark,
   BookOpen,
   Box,
@@ -8,6 +9,7 @@ import {
   CodeBranch,
   CreditCard,
   Cubes,
+  Database,
   Envelope,
   FileContent,
   Files,
@@ -62,6 +64,8 @@ export const ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   Palette,
   Rocket,
   Route,
+  Database,
+  Zap: BoltLightning,
   Server,
   ShieldCheck,
   Terminal,
