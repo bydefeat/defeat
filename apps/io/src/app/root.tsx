@@ -13,10 +13,31 @@ export const links: Route.LinksFunction = () => [
 ];
 
 const translations = {
+  "Search(search trigger)": "Tìm trong IO",
   "Search(search dialog)": "Tìm trong IO",
   "No results found(search dialog)": "Không tìm thấy kết quả",
   "Search failed(search dialog)": "Tìm kiếm lỗi",
+  "On this page(table of contents)": "Trong trang này",
+  "Table of Contents(inline table of contents)": "Mục lục",
+  "No Headings(table of contents)": "Không có mục nào",
+  "Next Page(pagination)": "Bài sau",
+  "Previous Page(pagination)": "Bài trước",
+  "Last updated on(page footer)": "Cập nhật lần cuối",
+  "Hide Sidebar(sidebar)": "Ẩn thanh bên",
+  "Show Sidebar(sidebar)": "Hiện thanh bên",
+  "Collapse Sidebar(sidebar)(aria-label)": "Thu gọn thanh bên",
+  "Open Sidebar(sidebar)(aria-label)": "Mở thanh bên",
+  "Close Sidebar(sidebar)(aria-label)": "Đóng thanh bên",
+  "Open Sidebar(aria-label)": "Mở thanh bên",
+  "Close Sidebar(aria-label)": "Đóng thanh bên",
+  "Open Search(search trigger)(aria-label)": "Mở tìm kiếm",
   "Close Search(search dialog)(aria-label)": "Đóng tìm kiếm",
+  "Toggle Menu(home layout header)(aria-label)": "Mở menu",
+  "Skip to Content(skip link)": "Bỏ qua đến nội dung",
+  "Page Not Found(404 not found page)": "Không tìm thấy trang",
+  "Back to Home(404 not found page)": "Về trang chủ",
+  "The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.(404 not found page)":
+    "Trang bạn tìm có thể đã bị xoá, đổi tên hoặc tạm thời không truy cập được.",
   "Copy Text(code block)(aria-label)": "Sao chép",
   "Copied Text(code block)(aria-label)": "Đã sao chép",
   "Copy Anchor Link(heading anchor)(aria-label)": "Sao chép liên kết",
@@ -33,7 +54,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Meta />
         <Links />
       </head>
-      <body className="antialiased">
+      <body className="flex min-h-screen flex-col antialiased">
         <RootProvider search={{ SearchDialog: IoSearch }} theme={{ defaultTheme: "dark" }} i18n={{ locale: "vi", translations }}>
           <IntroProvider>{children}</IntroProvider>
         </RootProvider>

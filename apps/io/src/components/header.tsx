@@ -35,7 +35,15 @@ export function StatusBadge({ status }: { status: Version["status"] }) {
   return <span className={`rounded px-1.5 py-px text-[0.6875rem] leading-4 font-medium ring ring-inset ${s.tone}`}>{s.label}</span>;
 }
 
-function VersionSelect({ infra, version, versionUrl }: { infra?: Infra; version?: Version; versionUrl: (i: string, v: string) => string }) {
+export function VersionSelect({
+  infra,
+  version,
+  versionUrl,
+}: {
+  infra?: Infra;
+  version?: Version;
+  versionUrl: (i: string, v: string) => string;
+}) {
   const navigate = useNavigate();
   const label = version ? version.title : "Chọn hạ tầng";
   return (

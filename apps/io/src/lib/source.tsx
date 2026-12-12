@@ -16,8 +16,8 @@ export const docs = defineDocs({
 
 export function icon(name?: string) {
   if (!name) return;
-  if (name.startsWith("flow:")) return <img src={flowIcon(name.slice(5) as FlowIcon)} alt="" className="size-full object-contain" />;
-  if (name.startsWith("/")) return <img src={name} alt="" className={`size-full object-contain ${techTone(name)}`} />;
+  if (name.startsWith("flow:")) return <img src={flowIcon(name.slice(5) as FlowIcon)} alt="" className="size-4 shrink-0 object-contain" />;
+  if (name.startsWith("/")) return <img src={name} alt="" className={`size-4 shrink-0 object-contain ${techTone(name)}`} />;
   if (name in ICONS) return createElement(ICONS[name]);
 }
 

@@ -1,27 +1,42 @@
 import type { Folder, Root } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
-import { DocsBody, MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
+import { DocsLayout } from "fumadocs-ui/layouts/spacious";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle, MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
+import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { Badge } from "@defeat/ui/components/badge";
 import { Button } from "@defeat/ui/components/button";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { Kbd } from "@defeat/ui/components/kbd";
 import { ArrowLeft, ArrowRight, ChevronRight, Magnifier, Server, TriangleWarning } from "defeat-icons-react";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { Fragment, use, type ReactNode } from "react";
+import { Fragment, use, useSyncExternalStore, type ReactNode } from "react";
 import { Link, redirect } from "react-router";
 import { PageAside } from "~/components/aside";
 import { Footer } from "~/components/footer";
 import { SiteHeader } from "@defeat/ui/components/site-header";
-import { Header, InfraIcon, type Tab } from "~/components/header";
+import { Header, InfraIcon, VersionSelect, type Tab } from "~/components/header";
 import { useMDXComponents } from "~/components/mdx";
 import { Sidebar } from "~/components/sidebar";
-import { site } from "~/config/site";
+import { site, urls } from "~/config/site";
 import { catalog, latest } from "~/lib/catalog";
 import { docs, source } from "~/lib/source";
 import { contains, flatten, folderUrl, tabsOf, trail } from "~/lib/tree";
 import type { Route } from "./+types/docs";
 
 const CONTAINER = "mx-auto w-full max-w-360 px-4 sm:px-6 lg:px-8";
+const MOBILE = "(max-width: 1023px)";
+const subscribe = (cb: () => void) => {
+  const m = window.matchMedia(MOBILE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+const useMobile = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(MOBILE).matches,
+    () => false,
+  );
+
 const HOME_CONTAINER = "mx-auto w-full max-w-350 px-4 md:px-6";
 
 function entriesOf(tree: Root) {
@@ -186,6 +201,51 @@ function Article({
       </div>
       <PageAside toc={toc} />
     </>
+  );
+}
+
+function MobileArticle({
+  path,
+  markdownUrl,
+  deprecated,
+  version,
+}: {
+  path: string;
+  markdownUrl: string;
+  deprecated?: { latest: string; url: string };
+  version: ReactNode;
+}) {
+  const page = docs.getPage(path);
+  if (!page) throw new Error(`unknown page: ${path}`);
+  const { toc } = use(page.load());
+  const Mdx = page.body;
+  return (
+    <DocsPage toc={toc}>
+      <DocsTitle>{page.title}</DocsTitle>
+      <DocsDescription>{page.description}</DocsDescription>
+      <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
+        <MarkdownCopyButton markdownUrl={markdownUrl} />
+        <ViewOptionsPopover markdownUrl={markdownUrl} />
+        {version}
+      </div>
+      <DocsBody>
+        {deprecated && (
+          <div
+            role="note"
+            className="not-prose mb-8 flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm"
+          >
+            <TriangleWarning className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <p>
+              Bạn đang xem một phiên bản đã lỗi thời và không còn được duy trì.{" "}
+              <Link to={deprecated.url} className="font-medium text-fd-foreground underline underline-offset-4">
+                Xem phiên bản {deprecated.latest}
+              </Link>
+            </p>
+          </div>
+        )}
+        <Mdx components={useMDXComponents()} />
+      </DocsBody>
+    </DocsPage>
   );
 }
 
@@ -391,6 +451,28 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   const tabs: Tab[] = tabNodes.map((t) => ({ title: t.name, url: folderUrl(t) ?? "/", icon: t.icon, active: t === activeTab }));
 
   const sidebar = <Sidebar tab={activeTab} url={url} />;
+  const mobile = useMobile();
+  const deprecated =
+    version?.status === "deprecated" && newest && newest.slug !== version.slug
+      ? { latest: newest.title, url: versionUrl(infra!.slug, newest.slug) }
+      : undefined;
+
+  if (!data.home && mobile)
+    return (
+      <DocsLayout
+        nav={{ title: <SiteLogo />, url: "/" }}
+        links={[{ text: "Liên hệ hỗ trợ", url: `${urls.main}/contact`, external: true }]}
+        tree={{ name: infra?.title ?? "", children: versionNode?.children ?? [] }}
+      >
+        <MobileArticle
+          key={data.path}
+          path={data.path}
+          markdownUrl={data.markdownUrl}
+          version={<VersionSelect infra={infra} version={version} versionUrl={versionUrl} />}
+          deprecated={deprecated}
+        />
+      </DocsLayout>
+    );
 
   return (
     <div className="flex min-h-screen flex-col">
