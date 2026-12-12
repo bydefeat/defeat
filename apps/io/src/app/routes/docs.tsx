@@ -238,7 +238,14 @@ function Hero({ entries, pages }: { entries: Record<string, string>; pages: numb
   );
 }
 
-function Catalog({ entries }: { entries: Record<string, string> }) {
+function topicsOf(tree: Root, url: string) {
+  const infra = tree.children.find((n): n is Folder => n.type === "folder" && contains(n, url));
+  const ver = infra?.children.find((n): n is Folder => n.type === "folder" && contains(n, url));
+  if (!ver) return [];
+  return tabsOf({ name: "", children: ver.children }).map((t) => ({ title: t.name, url: folderUrl(t) ?? "/", count: flatten([t]).length }));
+}
+
+function Catalog({ entries, tree }: { entries: Record<string, string>; tree: Root }) {
   return (
     <section id="ha-tang" className="scroll-mt-24 py-16 md:py-24">
       <div className="mb-8 max-w-2xl">
@@ -252,64 +259,77 @@ function Catalog({ entries }: { entries: Record<string, string> }) {
       <div className="flex flex-col gap-6">
         {catalog.map((i) => {
           const cur = latest(i);
-          const stack = [i.framework, i.language].filter(Boolean);
+          const curUrl = entries[`${i.slug}/${cur?.slug}`] ?? "/";
+          const topics = topicsOf(tree, curUrl);
+          const total = topics.reduce((n, t) => n + t.count, 0);
           return (
             <article key={i.slug} className="grid gap-0 rounded-3xl bg-fd-muted/60 lg:grid-cols-[24rem_1fr] dark:bg-fd-foreground/[0.035]">
               <div className="flex flex-col p-6 md:p-10">
                 <span className="grid size-16 place-items-center rounded-2xl bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border),0_1px_2px_rgb(0_0_0/0.06)]">
-                  <InfraIcon src={i.icon} className="size-9" />
+                  <InfraIcon src={i.icon} className="size-8" />
                 </span>
                 <h3 className="mt-8 text-2xl font-medium tracking-tight">{i.title}</h3>
                 {i.description && <p className="mt-3 text-sm leading-relaxed text-pretty text-fd-muted-foreground">{i.description}</p>}
-                <p className="mt-6 flex flex-wrap items-center gap-2 text-sm text-fd-muted-foreground">
-                  {stack.map((t, n) => (
-                    <Fragment key={t}>
-                      {n > 0 && <span className="size-1 rounded-full bg-fd-muted-foreground/40" aria-hidden />}
-                      <span className="font-medium text-fd-foreground">{t}</span>
-                    </Fragment>
-                  ))}
-                  {stack.length > 0 && <span className="size-1 rounded-full bg-fd-muted-foreground/40" aria-hidden />}
-                  <span className="tabular-nums">
-                    <span className="font-medium text-fd-foreground">{i.versions.length}</span> phiên bản
+                <p className="mt-6 flex items-center gap-2 text-sm text-fd-muted-foreground tabular-nums">
+                  <span>
+                    <span className="font-medium text-fd-foreground">{total}</span> bài viết
+                  </span>
+                  <span className="size-1 rounded-full bg-fd-muted-foreground/40" aria-hidden />
+                  <span>
+                    <span className="font-medium text-fd-foreground">{topics.length}</span> chủ đề
                   </span>
                 </p>
                 <div className="mt-auto flex flex-wrap gap-2 pt-10">
                   <Button asChild className="rounded-full px-5">
-                    <Link to={entries[`${i.slug}/${cur?.slug}`] ?? "/"}>
-                      Đọc {cur?.title}
+                    <Link to={curUrl}>
+                      Bắt đầu
                       <ArrowRight />
                     </Link>
                   </Button>
                 </div>
               </div>
-              <nav
-                aria-label={`Phiên bản ${i.title}`}
-                className="m-2 flex flex-col rounded-[1.25rem] bg-fd-background px-6 py-4 shadow-[0_0_0_1px_var(--color-fd-border)] md:px-8 md:py-6 lg:ml-0"
-              >
-                {i.versions.map((v) => (
-                  <Link
-                    key={v.slug}
-                    to={entries[`${i.slug}/${v.slug}`] ?? "/"}
-                    className="group flex items-center gap-4 border-b border-fd-border/60 py-5 last:border-b-0 focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2.5">
-                        <span className="text-base font-medium text-fd-foreground/80 transition-colors group-hover:text-fd-foreground">
-                          {v.title}
-                        </span>
+              <div className="m-2 flex flex-col rounded-[1.25rem] bg-fd-background px-6 py-4 shadow-[0_0_0_1px_var(--color-fd-border)] md:px-8 md:py-6 lg:ml-0">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-fd-border/60 pb-4">
+                  <p className="flex items-center gap-2 text-sm text-fd-muted-foreground">
+                    {[i.framework, i.language].filter(Boolean).map((t, n) => (
+                      <Fragment key={t}>
+                        {n > 0 && <span className="size-1 rounded-full bg-fd-muted-foreground/40" aria-hidden />}
+                        <span className="font-medium text-fd-foreground">{t}</span>
+                      </Fragment>
+                    ))}
+                  </p>
+                  <nav aria-label={`Phiên bản ${i.title}`} className="flex flex-wrap gap-1.5">
+                    {i.versions.map((v) => (
+                      <Link
+                        key={v.slug}
+                        to={entries[`${i.slug}/${v.slug}`] ?? "/"}
+                        aria-current={v.slug === cur?.slug ? "true" : undefined}
+                        className="inline-flex h-7 items-center gap-2 rounded-full ps-3 pe-1.5 text-xs font-medium text-fd-muted-foreground shadow-[0_0_0_1px_var(--color-fd-border)] transition-colors hover:text-fd-foreground aria-[current]:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
+                      >
+                        {v.title}
                         <StatusBadge status={v.status} />
+                      </Link>
+                    ))}
+                  </nav>
+                </div>
+                <nav aria-label={`Chủ đề ${i.title}`} className="grid content-start gap-x-10 sm:grid-cols-2 xl:grid-cols-3">
+                  {topics.map((t, n) => (
+                    <Link
+                      key={t.url}
+                      to={t.url}
+                      className="group flex items-baseline gap-4 border-b border-fd-border/60 py-4 text-sm focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
+                    >
+                      <span className="w-5 shrink-0 text-xs text-fd-muted-foreground/60 tabular-nums">
+                        {String(n + 1).padStart(2, "0")}
                       </span>
-                      {v.released && (
-                        <span className="mt-1 block text-xs text-fd-muted-foreground tabular-nums">Phát hành {v.released}</span>
-                      )}
-                    </span>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-fd-muted-foreground transition-colors group-hover:text-fd-foreground">
-                      Xem tài liệu
-                      <ArrowRight className="size-3.5" />
-                    </span>
-                  </Link>
-                ))}
-              </nav>
+                      <span className="min-w-0 flex-1 leading-snug font-medium text-fd-foreground/80 transition-colors group-hover:text-fd-foreground">
+                        {t.title}
+                      </span>
+                      <span className="shrink-0 text-xs text-fd-muted-foreground tabular-nums">{t.count}</span>
+                    </Link>
+                  ))}
+                </nav>
+              </div>
             </article>
           );
         })}
@@ -351,7 +371,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
       <main className="relative min-h-[calc(100vh-var(--header-full))]">
         <div className={data.home ? HOME_CONTAINER : CONTAINER}>
           {data.home ? (
-            <Catalog entries={data.entries} />
+            <Catalog entries={data.entries} tree={tree} />
           ) : (
             <div className="flex flex-col lg:grid lg:grid-cols-10 lg:gap-10">
               <aside className="hidden overflow-y-auto py-8 lg:sticky lg:top-(--header-full) lg:col-span-2 lg:-ms-4 lg:block lg:max-h-[calc(100vh-var(--header-full))] lg:ps-4 lg:pe-6.5">
