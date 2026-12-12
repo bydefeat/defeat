@@ -88,55 +88,57 @@ type Group = { title: ReactNode; url: string; count: number };
 function ProductCard({ folder, count, groups }: { folder: Folder; count: number; groups: Group[] }) {
   const url = folderUrl(folder) ?? "/";
   return (
-    <Card className="group/card grid gap-0 overflow-hidden bg-fd-card py-0 ring-fd-border transition-shadow hover:shadow-xl hover:shadow-black/5 lg:grid-cols-[22rem_1fr]">
-      <div className="relative flex flex-col gap-5 p-6 md:p-8">
-        <div className="absolute inset-0 -z-0 bg-[radial-gradient(ellipse_80%_60%_at_0%_0%,color-mix(in_oklab,var(--color-fd-foreground)_5%,transparent),transparent)]" />
-        <span className="relative grid size-14 place-items-center overflow-hidden rounded-2xl border bg-fd-secondary shadow-sm [&_img]:size-full [&_img]:rounded-none">
+    <Card className="grid gap-0 rounded-3xl bg-fd-muted/60 py-0 ring-0 lg:grid-cols-[24rem_1fr] dark:bg-fd-foreground/[0.035]">
+      <div className="flex flex-col p-6 md:p-10">
+        <span className="grid size-16 place-items-center overflow-hidden rounded-2xl bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border),0_1px_2px_rgb(0_0_0/0.06)] [&_img]:size-full [&_img]:rounded-none">
           {folder.icon}
         </span>
-        <div className="relative">
-          <h3 className="text-xl font-semibold tracking-tight">{folder.name}</h3>
-          {folder.description && <p className="mt-2 text-sm leading-relaxed text-fd-muted-foreground">{folder.description}</p>}
-        </div>
-        <div className="relative flex flex-wrap gap-2">
-          <Badge variant="secondary">{count} bài viết</Badge>
-          <Badge variant="outline">{groups.length} chủ đề</Badge>
-        </div>
-        <div className="relative mt-auto flex flex-wrap gap-2 pt-2">
+        <h3 className="mt-8 text-2xl font-medium tracking-tight">{folder.name}</h3>
+        {folder.description && <p className="mt-3 text-sm leading-relaxed text-pretty text-fd-muted-foreground">{folder.description}</p>}
+        <p className="mt-6 flex items-center gap-2 text-sm text-fd-muted-foreground tabular-nums">
+          <span>
+            <span className="font-medium text-fd-foreground">{count}</span> bài viết
+          </span>
+          <span className="size-1 rounded-full bg-fd-muted-foreground/40" aria-hidden />
+          <span>
+            <span className="font-medium text-fd-foreground">{groups.length}</span> chủ đề
+          </span>
+        </p>
+        <div className="mt-auto flex flex-wrap gap-2 pt-10">
           {groups[0] && (
-            <Button asChild className="rounded-full">
+            <Button asChild className="rounded-full px-5">
               <Link to={groups[0].url}>
                 Bắt đầu
                 <ArrowRight />
               </Link>
             </Button>
           )}
-          <Button asChild variant="outline" className="rounded-full">
-            <Link to={url}>Mục lục</Link>
+          <Button
+            asChild
+            variant="ghost"
+            className="rounded-full px-5 text-fd-muted-foreground hover:bg-transparent hover:text-fd-foreground"
+          >
+            <Link to={url}>Xem mục lục</Link>
           </Button>
         </div>
       </div>
       <nav
         aria-label={`Chủ đề ${text(folder.name)}`}
-        className="grid grid-cols-2 gap-px border-t bg-fd-border lg:border-t-0 lg:border-l xl:grid-cols-3"
+        className="m-2 grid content-start gap-x-10 rounded-[1.25rem] bg-fd-background px-6 py-4 shadow-[0_0_0_1px_var(--color-fd-border)] sm:grid-cols-2 md:px-8 md:py-6 lg:ml-0 xl:grid-cols-3"
       >
-        {groups.map((g) => (
+        {groups.map((g, i) => (
           <Link
             key={g.url}
             to={g.url}
-            className="group flex items-center justify-between gap-3 bg-fd-card px-4 py-3.5 text-sm transition-colors hover:bg-fd-accent sm:px-5 sm:py-4"
+            className="group flex items-baseline gap-4 border-b border-fd-border/60 py-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
           >
-            <span className="min-w-0">
-              <span className="block leading-snug font-medium">{g.title}</span>
-              <span className="text-xs text-fd-muted-foreground">{g.count} bài</span>
+            <span className="w-5 shrink-0 text-xs text-fd-muted-foreground/60 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+            <span className="min-w-0 flex-1 leading-snug font-medium text-fd-foreground/80 transition-colors group-hover:text-fd-foreground">
+              {g.title}
             </span>
-            <ArrowRight className="size-4 shrink-0 -translate-x-1 text-fd-muted-foreground opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
+            <span className="shrink-0 text-xs text-fd-muted-foreground tabular-nums">{g.count}</span>
           </Link>
         ))}
-        {groups.length % 2 !== 0 && <div className="bg-fd-card xl:hidden" />}
-        {groups.length % 3 !== 0 && (
-          <div className="hidden bg-fd-card xl:block" style={{ gridColumn: `span ${3 - (groups.length % 3)}` }} />
-        )}
       </nav>
     </Card>
   );
