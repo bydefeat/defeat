@@ -1,8 +1,8 @@
 import { llms, loader } from "fumadocs-core/source";
 import { pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
-import { icons } from "lucide-react";
-import { createElement } from "react";
+import { Box, Cloud, Code, Globe, LifeRing, Mobile, Users } from "defeat-icons-react";
+import { createElement, type ComponentType, type SVGProps } from "react";
 import { z } from "zod";
 
 export const docs = defineDocs({
@@ -18,10 +18,20 @@ export const docs = defineDocs({
   },
 });
 
+const ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
+  Cloud,
+  Code,
+  Globe,
+  LifeBuoy: LifeRing,
+  Package: Box,
+  Smartphone: Mobile,
+  Users,
+};
+
 export function icon(name?: string) {
   if (!name) return;
   if (name.startsWith("/")) return <img src={name} alt="" className="size-full rounded-md object-cover" />;
-  if (name in icons) return createElement(icons[name as keyof typeof icons]);
+  if (name in ICONS) return createElement(ICONS[name]);
 }
 
 export const source = loader({

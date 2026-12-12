@@ -8,12 +8,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@defeat/ui/components/dropdown-menu";
-import { GithubIcon, MenuIcon } from "@defeat/ui/components/icons";
+import { GithubIcon } from "@defeat/ui/components/icons";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
 import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { ChevronDown } from "defeat-icons-react";
-import { MoonIcon, SearchIcon, SunIcon } from "lucide-react";
+import { ChevronDown, Magnifier, MenuBars, Moon, Sun } from "defeat-icons-react";
 import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
@@ -86,8 +85,8 @@ function ThemeToggle() {
       className={ICON_BTN}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <SunIcon className="size-5 dark:hidden" />
-      <MoonIcon className="hidden size-5 dark:block" />
+      <Sun className="size-5 dark:hidden" />
+      <Moon className="hidden size-5 dark:block" />
     </Button>
   );
 }
@@ -154,7 +153,7 @@ export function Header({
 
         <div className="flex items-center justify-end gap-1.5 lg:flex-1">
           <Button variant="ghost" size="icon" aria-label="Tìm kiếm" className={ICON_BTN} onClick={() => setOpenSearch(true)}>
-            <SearchIcon className="size-5" />
+            <Magnifier className="size-5" />
           </Button>
           <ThemeToggle />
           <Button asChild variant="ghost" size="icon" className={ICON_BTN}>
@@ -165,7 +164,7 @@ export function Header({
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Mở menu" className={`${ICON_BTN} lg:hidden`}>
-                <MenuIcon className="size-5" />
+                <MenuBars className="size-5" />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-fd-background p-0 sm:max-w-sm">

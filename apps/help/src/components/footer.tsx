@@ -1,6 +1,7 @@
 import { BrandMark, BrandWordmark } from "@defeat/ui/components/brand";
 import { Button } from "@defeat/ui/components/button";
-import { ArrowIcon, ChannelIcon, GithubIcon, MailIcon, PhoneIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
+import { GithubIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
+import { ArrowUpRight, Envelope, Megaphone, Phone } from "defeat-icons-react";
 import { URLS } from "@defeat/ui/lib/brand";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
@@ -23,7 +24,7 @@ const RESOURCES = [
 const SOCIAL: { label: string; url: string; icon: Icon }[] = [
   { label: "Zalo", url: contact.zalo, icon: ZaloIcon },
   { label: "Telegram", url: contact.telegram, icon: TelegramIcon },
-  { label: "Kênh tin tức Telegram", url: contact.news, icon: ChannelIcon },
+  { label: "Kênh tin tức Telegram", url: contact.news, icon: Megaphone },
   { label: "GitHub", url: contact.github, icon: GithubIcon },
 ];
 
@@ -40,7 +41,7 @@ function External({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener" className={LINK}>
       {children}
-      <ArrowIcon className="size-3 opacity-40 transition-[opacity,translate] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
+      <ArrowUpRight className="size-3 opacity-40 transition-[opacity,translate] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
     </a>
   );
 }
@@ -81,13 +82,13 @@ export function Footer({ products = [] }: { products?: Product[] }) {
         <Column title="Liên hệ">
           <li>
             <a href={`mailto:${contact.email}`} className={LINK}>
-              <MailIcon className={ICON} />
+              <Envelope className={ICON} />
               {contact.email}
             </a>
           </li>
           <li>
             <a href={`tel:${contact.tel}`} className={`${LINK} tabular-nums`}>
-              <PhoneIcon className={ICON} />
+              <Phone className={ICON} />
               {contact.phone}
             </a>
           </li>

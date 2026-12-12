@@ -6,7 +6,7 @@ import type { Folder } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { HomeLayout } from "fumadocs-ui/layouts/home";
-import { ArrowRightIcon, ArrowUpRightIcon, BookOpenIcon, SearchIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Magnifier } from "defeat-icons-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Footer } from "~/components/footer";
@@ -66,7 +66,7 @@ function SearchButton() {
       onClick={() => setOpenSearch(true)}
       className="h-14 w-full max-w-xl justify-start gap-3 rounded-2xl bg-fd-background/80 px-5 text-base text-fd-muted-foreground shadow-xl shadow-black/5 backdrop-blur hover:bg-fd-accent"
     >
-      <SearchIcon className="size-5" />
+      <Magnifier className="size-5" />
       <span className="flex-1 truncate text-left">Tìm hướng dẫn, ví dụ: Cloudflare, SMTP, Binance Pay…</span>
       <Kbd className="max-sm:hidden">⌘ K</Kbd>
     </Button>
@@ -107,7 +107,7 @@ function ProductCard({ folder, count, groups }: { folder: Folder; count: number;
             <Button asChild className="rounded-full">
               <Link to={groups[0].url}>
                 Bắt đầu
-                <ArrowRightIcon />
+                <ArrowRight />
               </Link>
             </Button>
           )}
@@ -130,7 +130,7 @@ function ProductCard({ folder, count, groups }: { folder: Folder; count: number;
               <span className="block leading-snug font-medium">{g.title}</span>
               <span className="text-xs text-fd-muted-foreground">{g.count} bài</span>
             </span>
-            <ArrowRightIcon className="size-4 shrink-0 -translate-x-1 text-fd-muted-foreground opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
+            <ArrowRight className="size-4 shrink-0 -translate-x-1 text-fd-muted-foreground opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
           </Link>
         ))}
         {groups.length % 2 !== 0 && <div className="bg-fd-card xl:hidden" />}
@@ -154,7 +154,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         <HeroFibers />
         <div className="mx-auto flex w-full max-w-(--fd-layout-width) flex-col items-center gap-7 px-4 pt-20 pb-16 text-center md:px-6 md:pt-28 md:pb-20">
           <Badge variant="outline" className="h-7 gap-1.5 rounded-full bg-fd-background/80 px-3 text-fd-muted-foreground backdrop-blur">
-            <BookOpenIcon />
+            <BookOpen />
             {total} bài hướng dẫn cho người quản trị
           </Badge>
           <h1 className="max-w-4xl text-4xl font-semibold tracking-tighter md:text-6xl lg:text-7xl">
@@ -217,7 +217,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                   <span className="text-xs font-medium text-fd-muted-foreground">{p.space}</span>
                   <span className="pr-6 font-semibold leading-snug">{p.title}</span>
                   {p.description && <span className="line-clamp-3 text-sm text-fd-muted-foreground">{p.description}</span>}
-                  <ArrowUpRightIcon className="absolute top-5 right-5 size-4 text-fd-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-fd-foreground" />
+                  <ArrowUpRight className="absolute top-5 right-5 size-4 text-fd-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-fd-foreground" />
                 </Link>
               ))}
             </div>

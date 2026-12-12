@@ -1,5 +1,5 @@
 import { Button } from "@defeat/ui/components/button";
-import { ArrowIcon } from "@defeat/ui/components/icons";
+import { ArrowUpRight } from "defeat-icons-react";
 import { ToggleGroup, ToggleGroupItem } from "@defeat/ui/components/toggle-group";
 import { useEffect, useState } from "react";
 import { links } from "~/config/site";
@@ -166,7 +166,7 @@ export function Feedback({ path }: { path: string }) {
                     <Button asChild size="sm" className="group">
                       <a href={links.contact}>
                         Liên hệ hỗ trợ
-                        <ArrowIcon className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </a>
                     </Button>
                     <Button variant="ghost" size="sm" className="text-fd-muted-foreground" onClick={() => save(null)}>

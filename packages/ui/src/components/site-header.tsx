@@ -1,10 +1,9 @@
 import { Button } from "@defeat/ui/components/button";
-import { CloseIcon, MenuIcon } from "@defeat/ui/components/icons";
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "@defeat/ui/components/navigation-menu";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
 import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { isPlainClick, scrollToId } from "@defeat/ui/hooks/use-lenis";
-import { MoonIcon, SearchIcon, SunIcon } from "lucide-react";
+import { Magnifier, MenuBars, Moon, Sun, Xmark } from "defeat-icons-react";
 import { useTheme } from "next-themes";
 import { useState, type ComponentProps } from "react";
 import { Link, useLocation } from "react-router";
@@ -48,8 +47,8 @@ function ThemeButton() {
       className={ICON}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <SunIcon className="size-5 dark:hidden" />
-      <MoonIcon className="hidden size-5 dark:block" />
+      <Sun className="size-5 dark:hidden" />
+      <Moon className="hidden size-5 dark:block" />
     </Button>
   );
 }
@@ -60,7 +59,7 @@ function MobileMenu({ nav }: { nav: HeaderNavItem[] }) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" aria-label="Mở menu" className={`${ICON} md:hidden`}>
-          <MenuIcon className="size-5" />
+          <MenuBars className="size-5" />
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -73,7 +72,7 @@ function MobileMenu({ nav }: { nav: HeaderNavItem[] }) {
           <span />
           <SheetClose asChild>
             <Button variant="ghost" aria-label="Đóng" className={ICON}>
-              <CloseIcon className="size-5" />
+              <Xmark className="size-5" />
             </Button>
           </SheetClose>
         </div>
@@ -124,7 +123,7 @@ export function SiteHeader({ nav, label, onSearch }: { nav: HeaderNavItem[]; lab
         </NavigationMenu>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" aria-label="Tìm kiếm" className={ICON} onClick={onSearch}>
-            <SearchIcon className="size-5" />
+            <Magnifier className="size-5" />
           </Button>
           <ThemeButton />
           <MobileMenu nav={nav} />

@@ -1,8 +1,8 @@
 import { BrandMark, BrandWordmark } from "@defeat/ui/components/brand";
 import { Button } from "@defeat/ui/components/button";
 import { FooterDrawing } from "@defeat/ui/components/footer-drawing";
-import { ChannelIcon, GithubIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
-import { ArrowUpRight, Envelope, Phone } from "defeat-icons-react";
+import { GithubIcon, TelegramIcon, ZaloIcon } from "@defeat/ui/components/icons";
+import { ArrowUpRight, Envelope, Megaphone, Phone } from "defeat-icons-react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
 import { contact, urls } from "~/config/site";
@@ -24,7 +24,7 @@ const RESOURCES = [
 const SOCIAL: { label: string; url: string; icon: Icon }[] = [
   { label: "Zalo", url: contact.zalo, icon: ZaloIcon },
   { label: "Telegram", url: contact.telegram, icon: TelegramIcon },
-  { label: "Kênh tin tức Telegram", url: contact.news, icon: ChannelIcon },
+  { label: "Kênh tin tức Telegram", url: contact.news, icon: Megaphone },
   { label: "GitHub", url: contact.github, icon: GithubIcon },
 ];
 
