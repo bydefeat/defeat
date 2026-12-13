@@ -1,6 +1,6 @@
 import type { Config } from "@react-router/dev/config";
 import { createGetUrl, getSlugs } from "fumadocs-core/source";
-import { glob, readdir } from "node:fs/promises";
+import { glob } from "node:fs/promises";
 
 const getUrl = createGetUrl("/");
 
@@ -13,11 +13,8 @@ export default {
       const url = getUrl(getSlugs(entry));
       paths.push(url, `/llms.mdx${url}.md`);
     }
-    for (const kit of await readdir("content", { withFileTypes: true })) {
-      if (!kit.isDirectory()) continue;
-      const versions = (await readdir(`content/${kit.name}`, { withFileTypes: true })).filter((v) => v.isDirectory());
-      const scope = versions.length === 1 ? `${kit.name}/${versions[0].name}` : kit.name;
-      paths.push(`/llms.mdx/${scope}/llms-full.txt`);
+    for await (const tab of glob("*/*/*/", { cwd: "content" })) {
+      paths.push(`/llms.mdx/${tab.replace(/\/$/, "")}/llms-full.txt`);
     }
     return paths;
   },
