@@ -12,6 +12,17 @@ type Item = { name: string; url: string; meta?: ReactNode };
 type Resource = { text: string; url: string };
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
+const LABELS = {
+  resources: "Tài nguyên",
+  contact: "Liên hệ",
+  support: "Gửi yêu cầu hỗ trợ",
+  rights: "Bảo lưu mọi quyền.",
+  news: "Kênh tin",
+  llms: "llms.txt: mục lục tài liệu cho AI",
+  llmsFull: "llms-full.txt: toàn bộ nội dung cho AI",
+  sitemap: "sitemap.xml: sơ đồ trang",
+};
+
 const FOCUS = "rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-ring";
 const LINK = `group inline-flex w-fit items-center gap-1.5 text-sm text-fd-muted-foreground transition-colors hover:text-fd-foreground ${FOCUS}`;
 
@@ -22,16 +33,16 @@ const SOCIAL_BTN = [
   "dark:hover:bg-[radial-gradient(120%_100%_at_50%_0%,rgb(255_255_255/0.2)_0%,rgb(255_255_255/0.05)_55%,rgb(255_255_255/0.02)_100%)]",
 ].join(" ");
 
-const MACHINE: { label: string; url: string; icon: Icon }[] = [
-  { label: "llms.txt: mục lục tài liệu cho AI", url: "/llms.txt", icon: Robot },
-  { label: "llms-full.txt: toàn bộ nội dung cho AI", url: "/llms-full.txt", icon: FilesContent },
-  { label: "sitemap.xml: sơ đồ trang", url: "/sitemap.xml", icon: Sitemap },
+const MACHINE: { key: "llms" | "llmsFull" | "sitemap"; url: string; icon: Icon }[] = [
+  { key: "llms", url: "/llms.txt", icon: Robot },
+  { key: "llmsFull", url: "/llms-full.txt", icon: FilesContent },
+  { key: "sitemap", url: "/sitemap.xml", icon: Sitemap },
 ];
 
 const SOCIAL: { label: string; url: string; icon: Icon }[] = [
   { label: "Zalo", url: CONTACT.zalo, icon: ZaloGlyph },
   { label: "Telegram", url: CONTACT.telegram, icon: TelegramGlyph },
-  { label: "Kênh tin", url: CONTACT.news, icon: ChannelGlyph },
+  { label: "news", url: CONTACT.news, icon: ChannelGlyph },
   { label: "GitHub", url: CONTACT.github, icon: GithubGlyph },
 ];
 
@@ -64,15 +75,20 @@ function External({ href, children }: { href: string; children: ReactNode }) {
 
 export function DocFooter({
   description,
-  primary,
+  columns,
   resources,
   shell = "mx-auto w-full max-w-(--fd-layout-width) px-4 md:px-6",
+  theme = true,
+  labels: custom,
 }: {
-  description: string;
-  primary: { title: string; items: Item[] };
+  description: ReactNode;
+  columns: { title: string; items: Item[] }[];
   resources: Resource[];
   shell?: string;
+  theme?: boolean;
+  labels?: Partial<typeof LABELS>;
 }) {
+  const labels = { ...LABELS, ...custom };
   return (
     <TooltipProvider delayDuration={200}>
       <footer className="relative mt-auto overflow-hidden bg-fd-background">
@@ -93,31 +109,36 @@ export function DocFooter({
             <div className="flex flex-col gap-6">
               <p className="max-w-sm text-sm leading-relaxed text-pretty text-fd-muted-foreground">{description}</p>
               <div className="flex items-center gap-4">
-                {SOCIAL.map(({ label, url, icon: Icon }) => (
-                  <Tip key={url} label={label}>
-                    <Button asChild variant="ghost" size="icon" className={SOCIAL_BTN}>
-                      <a href={url} target="_blank" rel="noopener" aria-label={label}>
-                        <Icon className="size-[1.125rem] drop-shadow-[0_1px_1px_rgb(0_0_0/0.4)]" />
-                      </a>
-                    </Button>
-                  </Tip>
-                ))}
+                {SOCIAL.map(({ label: raw, url, icon: Icon }) => {
+                  const label = raw === "news" ? labels.news : raw;
+                  return (
+                    <Tip key={url} label={label}>
+                      <Button asChild variant="ghost" size="icon" className={SOCIAL_BTN}>
+                        <a href={url} target="_blank" rel="noopener" aria-label={label}>
+                          <Icon className="size-[1.125rem] drop-shadow-[0_1px_1px_rgb(0_0_0/0.4)]" />
+                        </a>
+                      </Button>
+                    </Tip>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-8 gap-y-12 sm:grid-cols-3">
-              <Column title={primary.title}>
-                {primary.items.map((p) => (
-                  <li key={p.url}>
-                    <Link to={p.url} className={LINK}>
-                      {p.name}
-                      {p.meta !== undefined && <span className="text-xs text-fd-muted-foreground/60 tabular-nums">{p.meta}</span>}
-                    </Link>
-                  </li>
-                ))}
-              </Column>
+            <div className={`grid grid-cols-2 gap-x-8 gap-y-12 ${columns.length > 1 ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+              {columns.map((col) => (
+                <Column key={col.title} title={col.title}>
+                  {col.items.map((p) => (
+                    <li key={p.url}>
+                      <Link to={p.url} className={LINK}>
+                        {p.name}
+                        {p.meta !== undefined && <span className="text-xs text-fd-muted-foreground/60 tabular-nums">{p.meta}</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </Column>
+              ))}
 
-              <Column title="Tài nguyên">
+              <Column title={labels.resources}>
                 {resources.map((l) => (
                   <li key={l.url}>
                     <External href={l.url}>{l.text}</External>
@@ -125,7 +146,7 @@ export function DocFooter({
                 ))}
               </Column>
 
-              <Column title="Liên hệ">
+              <Column title={labels.contact}>
                 <li>
                   <a href={`mailto:${CONTACT.email}`} className={LINK}>
                     {CONTACT.email}
@@ -137,7 +158,7 @@ export function DocFooter({
                   </a>
                 </li>
                 <li>
-                  <External href={`${URLS.main}/contact`}>Gửi yêu cầu hỗ trợ</External>
+                  <External href={`${URLS.main}/contact`}>{labels.support}</External>
                 </li>
               </Column>
             </div>
@@ -145,19 +166,21 @@ export function DocFooter({
 
           <div className="border-t">
             <div className={`${shell} flex flex-col-reverse items-center gap-5 py-6 sm:flex-row sm:justify-between sm:gap-4 sm:py-5`}>
-              <p className="text-center text-xs text-fd-muted-foreground">© {new Date().getFullYear()} DEFEAT. Bảo lưu mọi quyền.</p>
+              <p className="text-center text-xs text-fd-muted-foreground">
+                © {new Date().getFullYear()} DEFEAT. {labels.rights}
+              </p>
               <div className="flex items-center gap-2">
-                <ThemeSwitch />
+                {theme && <ThemeSwitch />}
                 <div className="flex items-center rounded-full border border-fd-border p-0.5">
-                  {MACHINE.map(({ label, url, icon: Icon }) => (
-                    <Tip key={url} label={label}>
+                  {MACHINE.map(({ key, url, icon: Icon }) => (
+                    <Tip key={url} label={labels[key]}>
                       <Button
                         asChild
                         variant="ghost"
                         size="icon"
                         className="size-6 rounded-full text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring"
                       >
-                        <a href={url} target="_blank" rel="noopener" aria-label={label}>
+                        <a href={url} target="_blank" rel="noopener" aria-label={labels[key]}>
                           <Icon className="size-3.5" />
                         </a>
                       </Button>
