@@ -2,22 +2,20 @@ import { Button } from "@defeat/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@defeat/ui/components/dropdown-menu";
 import { GithubIcon } from "@defeat/ui/components/icons";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
 import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { ChevronDown, Magnifier, MenuBars, Moon, Sun } from "defeat-icons-react";
+import { Check, ChevronDown, Magnifier, MenuBars, Moon, Sun } from "defeat-icons-react";
 import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { contact, SITES } from "~/config/site";
-import { catalog, STATUS, type Infra, type Version } from "~/lib/catalog";
+import { catalog, type Infra, type Version } from "~/lib/catalog";
 import { techTone } from "~/lib/tone";
 
 export type Tab = { title: ReactNode; url: string; icon?: ReactNode; active: boolean };
@@ -30,11 +28,6 @@ export function InfraIcon({ src, className = "size-5" }: { src?: string; classNa
   return <img src={src} alt="" width={20} height={20} className={`shrink-0 object-contain ${techTone(src)} ${className}`} />;
 }
 
-export function StatusBadge({ status }: { status: Version["status"] }) {
-  const s = STATUS[status];
-  return <span className={`rounded px-1.5 py-px text-[0.6875rem] leading-4 font-medium ring ring-inset ${s.tone}`}>{s.label}</span>;
-}
-
 export function VersionSelect({
   infra,
   version,
@@ -45,39 +38,45 @@ export function VersionSelect({
   versionUrl: (i: string, v: string) => string;
 }) {
   const navigate = useNavigate();
-  const label = version ? version.title : "Chọn hạ tầng";
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex max-w-56 min-w-0 items-center gap-1 rounded-md bg-brand/10 px-1.5 py-0.5 text-xs font-semibold text-brand ring ring-brand/25 transition-colors ring-inset hover:bg-brand/15"
+          className="inline-flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-full bg-fd-background ps-1 pe-2 text-xs font-medium text-fd-foreground shadow-[0_0_0_1px_var(--color-fd-border)] transition-colors hover:bg-fd-accent data-[state=open]:bg-fd-accent"
         >
-          {infra && <InfraIcon src={infra.icon} className="size-3.5" />}
-          <span className="truncate">{label}</span>
-          <ChevronDown className="size-3.5 shrink-0" />
+          <span className="grid size-5 place-items-center rounded-full bg-fd-muted">
+            {infra && <InfraIcon src={infra.icon} className="size-3" />}
+          </span>
+          <span className="truncate">{infra && version ? `${infra.framework ?? infra.title} ${version.title}` : "Chọn hạ tầng"}</span>
+          <ChevronDown className="size-3 shrink-0 text-fd-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={8} className="max-h-[70vh] w-72 overflow-y-auto">
-        {catalog.map((i, n) => (
-          <DropdownMenuGroup key={i.slug}>
-            {n > 0 && <DropdownMenuSeparator />}
-            <DropdownMenuLabel className="flex items-center gap-2 text-xs text-fd-muted-foreground">
-              <InfraIcon src={i.icon} className="size-4" />
-              {i.title}
-            </DropdownMenuLabel>
-            {i.versions.map((v) => (
+      <DropdownMenuContent align="start" sideOffset={10} className="max-h-[70vh] w-80 overflow-y-auto rounded-2xl p-1.5">
+        <DropdownMenuLabel className="px-2.5 pt-1.5 pb-2 text-xs font-medium text-fd-muted-foreground">Bộ hạ tầng</DropdownMenuLabel>
+        {catalog.flatMap((i) =>
+          i.versions.map((v) => {
+            const active = i.slug === infra?.slug && v.slug === version?.slug;
+            return (
               <DropdownMenuItem
-                key={v.slug}
+                key={`${i.slug}/${v.slug}`}
                 onSelect={() => navigate(versionUrl(i.slug, v.slug))}
-                className={`justify-between ps-8 ${i.slug === infra?.slug && v.slug === version?.slug ? "font-semibold text-brand" : ""}`}
+                className="gap-3 rounded-xl px-2.5 py-2"
               >
-                {v.title}
-                <StatusBadge status={v.status} />
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border)]">
+                  <InfraIcon src={i.icon} className="size-4.5" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{i.title}</span>
+                  <span className="block truncate text-xs text-fd-muted-foreground">
+                    {[v.title, i.framework, i.language].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                {active && <Check className="size-4 shrink-0" />}
               </DropdownMenuItem>
-            ))}
-          </DropdownMenuGroup>
-        ))}
+            );
+          }),
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -20,12 +20,20 @@ export function WordmarkGlow({ className }: { className?: string }) {
   const svg = useRef<SVGSVGElement>(null);
   const layer = useRef<SVGSVGElement>(null);
 
+  const frame = useRef(0);
+
   function move(e: PointerEvent<HTMLDivElement>) {
+    const { clientX, clientY } = e;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => paint(clientX, clientY));
+  }
+
+  function paint(clientX: number, clientY: number) {
     const el = svg.current;
     const fx = layer.current;
     const m = el?.getScreenCTM()?.inverse();
     if (!el || !fx || !m) return;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    const p = new DOMPoint(clientX, clientY).matrixTransform(m);
     for (const g of fx.querySelectorAll("radialGradient")) {
       g.setAttribute("cx", String(p.x));
       g.setAttribute("cy", String(p.y));
@@ -40,6 +48,7 @@ export function WordmarkGlow({ className }: { className?: string }) {
   }
 
   function leave() {
+    cancelAnimationFrame(frame.current);
     if (layer.current) layer.current.style.opacity = "0";
   }
 
@@ -67,20 +76,20 @@ export function WordmarkGlow({ className }: { className?: string }) {
             <stop offset="0%" stopColor="currentColor" />
             <stop offset="10%" stopColor="currentColor" stopOpacity={0} />
           </radialGradient>
-          <filter id={`${id}bloom`} x="-100%" y="-100%" width="300%" height="300%">
+          <filter id={`${id}bloom`} x="-20%" y="-60%" width="140%" height="220%">
             <feGaussianBlur result="b1" stdDeviation={7} />
-            <feGaussianBlur in="SourceGraphic" result="b2" stdDeviation={87} />
+            <feGaussianBlur in="SourceGraphic" result="b2" stdDeviation={28} />
             <feMerge>
               <feMergeNode in="b2" />
               <feMergeNode in="b1" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
-          <filter id={`${id}ambient`} x="-200%" y="-200%" width="500%" height="500%">
-            <feGaussianBlur stdDeviation={60} />
+          <filter id={`${id}ambient`} x="-20%" y="-60%" width="140%" height="220%">
+            <feGaussianBlur stdDeviation={24} />
           </filter>
-          <filter id={`${id}soft`} x="-100%" y="-100%" width="300%" height="300%">
-            <feGaussianBlur stdDeviation={14} />
+          <filter id={`${id}soft`} x="-10%" y="-30%" width="120%" height="160%">
+            <feGaussianBlur stdDeviation={6} />
           </filter>
           <mask id={`${id}mask`}>
             <rect x={VB.x - 420} y={VB.y - 420} width={VB.w + 840} height={VB.h + 840} fill={`url(#${id}glow)`} />
@@ -91,8 +100,6 @@ export function WordmarkGlow({ className }: { className?: string }) {
         </g>
         <g filter={`url(#${id}bloom)`}>
           <Paths {...STROKE} stroke={`url(#${id}glow)`} strokeWidth={0.7} />
-        </g>
-        <g filter={`url(#${id}bloom)`}>
           <Paths {...STROKE} stroke={`url(#${id}wash)`} strokeWidth={1.4} />
         </g>
         <g filter={`url(#${id}soft)`}>
