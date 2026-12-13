@@ -13,8 +13,11 @@ export default {
       const url = getUrl(getSlugs(entry));
       paths.push(url, `/llms.mdx${url}.md`);
     }
-    for (const dir of await readdir("content", { withFileTypes: true })) {
-      if (dir.isDirectory()) paths.push(`/llms.mdx/${dir.name}/llms-full.txt`);
+    for (const kit of await readdir("content", { withFileTypes: true })) {
+      if (!kit.isDirectory()) continue;
+      const versions = (await readdir(`content/${kit.name}`, { withFileTypes: true })).filter((v) => v.isDirectory());
+      const scope = versions.length === 1 ? `${kit.name}/${versions[0].name}` : kit.name;
+      paths.push(`/llms.mdx/${scope}/llms-full.txt`);
     }
     return paths;
   },
