@@ -12,10 +12,16 @@ const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-fd-ring";
 const ICON =
   "size-11 rounded-full bg-fd-foreground/[0.04] text-fd-foreground/80 ring-1 ring-fd-foreground/15 backdrop-blur-md hover:bg-fd-foreground/[0.08] hover:text-fd-foreground";
 
-export type HeaderNavItem = { id: string; label: string };
+export type HeaderNavItem = { id: string; label: string; href?: string };
 
 function NavLink({ item, onClick, delay = 0, ...props }: { item: HeaderNavItem; delay?: number } & ComponentProps<"a">) {
   const { pathname } = useLocation();
+  if (item.href)
+    return (
+      <a href={item.href} onClick={onClick} {...props}>
+        {item.label}
+      </a>
+    );
   if (pathname !== "/")
     return (
       <Link to={{ pathname: "/", hash: item.id }} onClick={onClick} {...props}>

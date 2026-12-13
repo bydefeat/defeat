@@ -1,5 +1,6 @@
 import { SiteLogo } from "@defeat/ui/components/site-intro";
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
+import { URLS } from "@defeat/ui/lib/brand";
 import { links } from "~/config/site";
 
 export function baseOptions(): BaseLayoutProps {
@@ -8,7 +9,11 @@ export function baseOptions(): BaseLayoutProps {
       title: <SiteLogo />,
       url: "/",
     },
-    links: [{ text: "Liên hệ hỗ trợ", url: links.contact, external: true }],
+    links: [
+      { text: "Trang chủ", url: URLS.main, external: true },
+      { text: "Hạ tầng", url: URLS.io, external: true },
+      { text: "Liên hệ hỗ trợ", url: links.contact, external: true },
+    ],
   };
 }
 

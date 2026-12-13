@@ -426,7 +426,11 @@ function Catalog({ entries, tree }: { entries: Record<string, string>; tree: Roo
   );
 }
 
-const HOME_NAV = [{ id: "ha-tang", label: "Hạ tầng" }];
+const HOME_NAV = [
+  { id: "ha-tang", label: "Hạ tầng" },
+  { id: "main", label: "Trang chủ", href: urls.main },
+  { id: "help", label: "Trợ giúp", href: urls.help },
+];
 
 function HomeHeader() {
   const { setOpenSearch } = useSearchContext();
@@ -461,7 +465,11 @@ export default function Page({ loaderData }: Route.ComponentProps) {
     return (
       <DocsLayout
         nav={{ title: <SiteLogo />, url: "/" }}
-        links={[{ text: "Liên hệ hỗ trợ", url: `${urls.main}/contact`, external: true }]}
+        links={[
+          { text: "Trang chủ", url: urls.main, external: true },
+          { text: "Trợ giúp", url: urls.help, external: true },
+          { text: "Liên hệ hỗ trợ", url: `${urls.main}/contact`, external: true },
+        ]}
         tree={{ name: infra?.title ?? "", children: versionNode?.children ?? [] }}
       >
         <MobileArticle
