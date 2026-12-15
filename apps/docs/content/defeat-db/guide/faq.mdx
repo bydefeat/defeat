@@ -23,9 +23,8 @@ description: "Short answers to common questions about DefeatDB: installation, da
     restore](/defeat-db/guide/backup-restore).
   </FaqItem>
   <FaqItem q="My existing bot uses core $setUserVar. Do I have to change code when adding DefeatDB?">
-    Not for variables: DefeatDB's `$setUserVar`, `$getGuildVar`, `$setGlobalVar` and the rest take the same arguments as in core. The per-scope
-    cooldowns (`$userCooldown` and friends) do change their arguments, see [Cooldowns](/defeat-db/guide/cooldowns#core-cooldowns). Old data in
-    the previous store (memory or a `sqliteStore` file) is not moved to DefeatDB automatically.
+    No. DefeatDB's variable and cooldown functions replace the core functions of the same name, with the same parameters. Note that old data
+    in the previous store (memory or a `sqliteStore` file) is not moved to DefeatDB automatically.
   </FaqItem>
   <FaqItem q="Where is the data stored?">
     In the `vars` (variables) and `kv` (cooldowns, schedules, store keys) tables. With SQLite, the default is a `defeatdb.sqlite` file in
@@ -64,7 +63,7 @@ description: "Short answers to common questions about DefeatDB: installation, da
     That user is not in the bot's cache. Use the `code` argument and fetch the name yourself, for example with `$username[$env[row;id]]`.
     See [Leaderboards](/defeat-db/guide/leaderboards).
   </FaqItem>
-  <FaqItem q="$dbTransaction on SQLite fails with Transaction code must be synchronous?">
+  <FaqItem q="$dbTransaction on SQLite rolls back even without an error?">
     Code inside the transaction awaited something asynchronous (`$wait`, sending a message, an HTTP call). On SQLite the code must be
     synchronous. Do the waiting outside the transaction. See [Transactions](/defeat-db/guide/transactions).
   </FaqItem>
@@ -73,5 +72,17 @@ description: "Short answers to common questions about DefeatDB: installation, da
   </FaqItem>
   <FaqItem q="Are cooldowns lost when the bot restarts?">
     No. DefeatDB cooldowns, and core `$cooldown` when DefeatDB is the store, are stored in the database.
+  </FaqItem>
+</Faq>
+
+## Sandbox
+
+<Faq>
+  <FaqItem q="A server reports it is out of quota but has not stored much?">
+    The quota counts both variables and cooldowns, measured by the JSON of keys and values. Delete unused data, or raise
+    `tenantLimits.storeKeys` and `storeBytes`. See [Sandbox](/defeat-db/guide/sandbox).
+  </FaqItem>
+  <FaqItem q="Why is $dbExport rejected?">
+    `$dbExport` and `$dbImport` are admin level and are rejected under sandbox. Back up from the bot's JavaScript with `db.db.export()`.
   </FaqItem>
 </Faq>

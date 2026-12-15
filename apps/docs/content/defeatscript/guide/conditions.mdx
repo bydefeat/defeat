@@ -3,7 +3,7 @@ title: Conditions
 description: "Writing conditions in DefeatScript: comparison operators, &&, ||, !, parentheses, strings with spaces; used with $if, $elseIf, $onlyIf, $switch and the restriction functions."
 ---
 
-Many functions take a **condition** as an argument: [`$if`](/defeatscript/functions/if), [`$elseIf`](/defeatscript/functions/elseif), [`$onlyIf`](/defeatscript/functions/onlyif), [`$while`](/defeatscript/functions/while), [`$checkCondition`](/defeatscript/functions/checkcondition), [`$arrayFilter`](/defeatscript/functions/arrayfilter), the `$await…` functions… Conditions have their own syntax, parsed at compile time.
+Many functions take a **condition** as an argument: [`$if`](/defeatscript/functions/if), [`$elseIf`](/defeatscript/functions/elseif), [`$onlyIf`](/defeatscript/functions/onlyif), [`$while`](/defeatscript/functions/while), [`$checkCondition`](/defeatscript/functions/checkcondition), [`$arrayFilter`](/defeatscript/functions/arrayfilter), collector filters… Conditions have their own syntax, parsed at compile time.
 
 ```
 $if[$get[n] == 3 && 2 > 1;three;other]     → other
@@ -26,11 +26,10 @@ Precedence from lowest to highest: `||`, `&&`, `==` `!=`, `<` `<=` `>` `>=`. `!`
 
 ## Equality
 
-`==` compares by value:
+`==` compares by value and is lenient about types:
 
-- Literal text in a condition that reads as a number becomes a number, so `007 == 7`, `1e3 == 1000` and `0x10 == 16` are all true.
-- Two values of the same type are compared directly. A number and text are compared **as text**: `$get[x] == 1.50` is false when `x` is the text `1.50`, because `1.50` is read as the number `1.5`. Quote it to keep it as text: `$get[x] == "1.50"`.
-- Integers too large to be exact (such as Discord IDs) stay text, so IDs compare exactly.
+- A number and text spelling the same decimal number are equal: `1.50 == $get[x]` is true when `x` is the text `1.50`, `007 == 7` is true, `1e3 == 1000` is true.
+- `0x10` and `0b10000` are **not** equal to `16`. Only decimal notation counts as a number.
 - Arrays and objects are compared by their JSON.
 - Text comparison is case-sensitive. Use [`$toLowerCase`](/defeatscript/functions/tolowercase) when needed.
 
@@ -52,19 +51,19 @@ $if[$get[a]-$get[b] == 1-2;match]
 
 - `true`, `false`, `null` and literal numbers are read as their respective types.
 - Words separated by spaces are joined: `hello world == hello world` compares two strings `hello world`.
-- Put text in double quotes `"..."` when it contains operators, parentheses, a leading `!`, or when whitespace must be kept exactly. Quotes only work around plain text: next to a function call, the `"` characters are kept as part of the value, so write `$message == ""`, not `"$message" == ""`.
+- Put text in double quotes `"..."` when it contains operators, parentheses, a leading `!`, or when whitespace must be kept exactly. Inside quotes, everything (including calls) is one string.
 - An empty side is invalid. To compare with an empty string, write `""`:
 
 ```
 $if[$get[name] == "";You have not set a name;Your name is $get[name]]
-$if[$message == "";Missing text]
+$if["$message" == "";Missing text]
 ```
 
 ## Single-value conditions
 
 A condition with no comparison operator is judged **true/false** by its value:
 
-- **False:** `false`, the text `false`, `null`, an empty value, the number `0`.
+- **False:** `false`, the text `false`, empty, the empty string, the number `0`.
 - **True:** any other value.
 
 ```

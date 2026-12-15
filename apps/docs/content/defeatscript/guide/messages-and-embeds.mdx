@@ -67,14 +67,14 @@ $timestamp
 | [`$timestamp`](/defeatscript/functions/timestamp)                                                        | `[milliseconds?;index?]`, defaults to now   |
 | [`$embedURL`](/defeatscript/functions/embedurl)                                                          | `[url;index?]`                              |
 
-**Multiple embeds:** the `index` argument (from 0) selects the embed. Left empty, it is the first embed. Discord allows at most 10 embeds per message.
+**Multiple embeds:** the `index` argument (0 to 9) selects the embed. Left empty, it is the first embed.
 
 ```
 $title[Embed 1]$description[First]
 $title[Embed 2;;1]$description[Second;1]$color[#57F287;1]
 ```
 
-Discord's embed limits apply: 6000 characters in total, title 256, description 4096, 25 fields, field name 256, field value 1024, footer 2048, author name 256. DefeatScript does not check them; a message over a limit is rejected by Discord.
+Embeds are checked before sending: at most 10 embeds, 6000 characters in total, title 256, description 4096, 25 fields, field name 256, field value 1024, footer 2048, author name 256.
 
 ## Attachments
 
@@ -85,7 +85,7 @@ $attachment[https://example.com/report.pdf;report.pdf]
 $attachment[Note content;note.txt;true]
 ```
 
-- The source is an `http`/`https` URL, downloaded as is (see [Security](/defeatscript/guide/security#network)). A local file path requires `allowUnsafe`.
+- The source is a URL, downloaded through the network checks (see [Security](/defeatscript/guide/security#network)). Reading local files requires `allowUnsafe`.
 - Set `is text` to `true` to create the file from the string you pass.
 
 Attached images can be used in embeds with `attachment://file-name.png`. [DefeatCanvas](/defeat-canvas/guide) creates images right in the script and attaches them this way.
@@ -133,7 +133,7 @@ $!editMessage[$channelID;$get[id];Done!]
 | Forward | [`$forwardMessage`](/defeatscript/functions/forwardmessage)                                                                                                                                                                                                            |
 | Read    | [`$getMessage`](/defeatscript/functions/getmessage), [`$fetchMessage`](/defeatscript/functions/fetchmessage), [`$messageContent`](/defeatscript/functions/messagecontent), [`$getEmbeds`](/defeatscript/functions/getembeds)                                           |
 
-Some action functions, such as `$editMessage`, return `true` or `false` instead of stopping the command when Discord refuses. Others, such as `$sendMessage`, throw an error. See [Errors](/defeatscript/guide/errors).
+Action functions return `false` when Discord refuses, with the reason in `$lastError`. See [Errors](/defeatscript/guide/errors#failed-operations-and-lasterror).
 
 ## Safe mentions
 
@@ -151,6 +151,12 @@ By default only **user** mentions may ping. `@everyone`, `@here` and role mentio
 
 [`$poll`](/defeatscript/functions/poll) creates a poll in the message, and [`$pollAnswer`](/defeatscript/functions/pollanswer) adds an option. [`$sticker`](/defeatscript/functions/sticker) attaches a sticker. See the [poll module](/defeatscript/functions#poll).
 
-## Message limits
+## Limits checked up front
 
-Discord's limits (2000 characters of content, the embed limits above, component limits) are not checked before sending. A message over a limit fails with a `DiscordAPIError` (`Discord API 400: ...`), reported to `onError`.
+Content over 2000 characters, embeds over their limits, too many components… are all blocked **before sending**, with a message naming exactly what is wrong:
+
+```text
+embed 1 field 3 value is 1500 long, the limit is 1024
+```
+
+The full table is in [Components](/defeatscript/guide/components#limits-checked-up-front).

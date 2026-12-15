@@ -1,6 +1,6 @@
 ---
 title: Errors
-description: "The three kinds of errors in DefeatScript: compile errors, runtime errors and failed Discord operations; catching them with $try and $#, receiving them with onError and the error event."
+description: "The three kinds of errors in DefeatScript: compile errors, runtime errors and failed Discord operations; catching them with $try, $# and $lastError, receiving them with onError and the error event."
 ---
 
 DefeatScript distinguishes three kinds of problems. Each is reported in a different place.
@@ -9,7 +9,7 @@ DefeatScript distinguishes three kinds of problems. Each is reported in a differ
 | ---------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | Compile error    | Unknown function, wrong argument count, wrong literal type, unclosed bracket                         | When the client is created or on `login()`, and in `defeat check`                |
 | Runtime error    | Wrong argument type at run time, broken JSON, a limit exceeded, Discord rejecting a required request | The client's `onError` (prints to the console by default), catchable with `$try` |
-| Failed operation | `$ban`, `$kick`, `$memberAddRoles`… rejected by Discord                                              | The function returns `false`                                                     |
+| Failed operation | `$ban`, `$kick`, `$memberAddRoles`… rejected by Discord                                              | The function returns `false` or empty, with the reason in `$lastError`           |
 
 ## Compile errors
 
@@ -36,7 +36,7 @@ new DefeatClient({
 });
 ```
 
-Without `onError`, errors are printed with `console.error`. Errors inside `$async` and timer code (`$setTimeout`, `$setInterval`) are ignored, not reported.
+Without `onError`, errors are printed with `console.error`. Errors from background code (`$async`, timers, websockets, collectors) end up here too.
 
 Error messages include the function name and position: `$sum expects a number for argument 1, got "abc" (at 2:5)`.
 
@@ -73,10 +73,8 @@ $try[
 - `$try` catches DefeatScript errors (failing functions, the step limit, rejected requests). It does not catch compile errors, since those happen before the run.
 
 ```
-$try[$wait[$message];Not a valid duration: $error]
+$try[$httpRequest[https://api.example.com/data;GET];Could not reach the API: $error]
 ```
-
-[`$httpRequest`](/defeatscript/functions/httprequest) does not throw when the server cannot be reached; it returns empty instead of a status code.
 
 ## Silent stop with $#
 
@@ -89,30 +87,42 @@ Valid data!
 
 Use it when an error only means "this input is not meant for this command", for example in a command that runs on every message.
 
-## Failed operations
+## Failed operations and $lastError
 
-Many Discord action functions **do not throw** when Discord refuses. They return `false` so the script can handle it. For example [`$ban`](/defeatscript/functions/ban), [`$kick`](/defeatscript/functions/kick), [`$timeout`](/defeatscript/functions/timeout), [`$memberAddRoles`](/defeatscript/functions/memberaddroles), [`$editMessage`](/defeatscript/functions/editmessage). [`$deleteMessage`](/defeatscript/functions/deletemessage) returns how many messages it deleted.
+Many Discord action functions **do not throw** when Discord refuses. They return `false` (or empty) so the script can handle it. For example [`$ban`](/defeatscript/functions/ban), [`$kick`](/defeatscript/functions/kick), [`$timeout`](/defeatscript/functions/timeout), [`$memberAddRoles`](/defeatscript/functions/memberaddroles), [`$editMessage`](/defeatscript/functions/editmessage), [`$deleteMessage`](/defeatscript/functions/deletemessage)…
+
+[`$lastError`](/defeatscript/functions/lasterror) gives the reason for the most recent failure **in the same run**:
 
 ```
 $if[$ban[$guildID;$mentioned[0];spam] == false;
-  Could not ban <@$mentioned[0]>. Check my permissions and role position.;
+  Could not ban: $lastError (HTTP $lastError[status]);
   Banned <@$mentioned[0]>.
 ]
 ```
 
-The reason Discord gave is not available to the script.
+| Call                                  | Returns                                                              |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| `$lastError` or `$lastError[message]` | The error message                                                    |
+| `$lastError[status]`                  | The HTTP status, for example `403`                                   |
+| `$lastError[code]`                    | Discord's JSON error code, for example `50013` (Missing Permissions) |
+| `$lastError[name]`                    | The error type name                                                  |
 
-## Discord errors
+Empty if nothing has failed. [`$clearLastError`](/defeatscript/functions/clearlasterror) clears the recorded error so you can check each operation separately.
 
-DefeatScript does not check Discord's limits (2000 characters per message, 25 embed fields, 5 component rows…) before sending. When Discord rejects a request that a command needs, for example its reply or a `$sendMessage`, the run fails with Discord's error:
+Each run has its own `$lastError`: two commands running at the same time do not see each other's errors.
+
+## Discord limit errors
+
+DefeatScript checks Discord's limits **before sending**: a message over 2000 characters, an embed over 6000 characters, more than 25 fields, more than 5 component rows, a button label over 80 characters… Instead of an obscure HTTP 400, you get an error saying exactly what is over:
 
 ```text
-$sendMessage: Discord API 400: Invalid Form Body
+embed 1 title is 300 long, the limit is 256
 ```
 
-Rate limits (HTTP 429) are waited out and retried automatically, up to 3 times.
+See the table of limits in [Components](/defeatscript/guide/components#limits-checked-up-front).
 
 ## Debugging tips
 
 - [`$log`](/defeatscript/functions/log) prints to the bot's console. [`$debug`](/defeatscript/functions/debug) shows the event's extra data (for example a schedule ID).
 - [`$executionTime`](/defeatscript/functions/executiontime) measures run time up to the call.
+- The client's `onRateLimit` reports every 429 from Discord. See [Client options](/defeatscript/guide/client-options).

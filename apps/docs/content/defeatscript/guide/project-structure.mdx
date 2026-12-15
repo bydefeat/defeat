@@ -93,7 +93,7 @@ A `messageCreate` command **without a `name`** runs on **every message**, with n
 
 ```ts
 {
-  code: "$onlyIf[$checkContains[$toLowerCase[$message];hello]]Hi there!",
+  code: "$onlyIf[$checkContains[$toLowerCase[$message];hello]]Hi there!";
 }
 ```
 
@@ -101,7 +101,7 @@ Likewise, an `interactionCreate` command without a `name` runs on every interact
 
 ## Prefixes
 
-`prefixes` is a list of prefixes. The first prefix in the list that matches wins, so put longer prefixes first: with `["!!", "!"]`, `!!ping` is read as `!!` plus `ping`.
+`prefixes` is a list of prefixes. The longest matching prefix wins, so `!!` is not read as `!` plus `!`.
 
 ```ts
 new DefeatClient({
@@ -135,12 +135,7 @@ client.addCommands(...commands.filter((c) => c.name !== "debug"));
 
 ## Reloading commands while the bot runs
 
-When `commands` is a folder, [`$updateCommands`](/defeatscript/functions/updatecommands) rereads the folder and replaces all file-based commands (commands added in code are kept). When `commands` is an array, it does nothing.
-
-<Callout type="warn" title="Check before reloading">
-  `$updateCommands` removes the old file-based commands before compiling the new ones. If one file fails to compile, the reload stops with an
-  error and the commands after it are not loaded. Run [`defeat check`](/defeatscript/guide/cli) on the folder first.
-</Callout>
+When `commands` is a folder, [`$updateCommands`](/defeatscript/functions/updatecommands) rereads the folder and replaces all file-based commands. If a new command fails to compile, the old commands are kept.
 
 ```text
 // commands/reload.ds
@@ -149,7 +144,7 @@ $updateCommands
 Commands reloaded.
 ```
 
-[`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands) does the same for slash commands. Both are ordinary functions any command can call, so guard them as above.
+[`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands) does the same for slash commands. Both functions are in the `admin` tier, so they are refused in the [sandbox](/defeatscript/guide/sandbox).
 
 ## Inspecting commands
 

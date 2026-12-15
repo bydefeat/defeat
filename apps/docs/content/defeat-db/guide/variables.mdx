@@ -67,7 +67,7 @@ DefeatDB preserves types when reading back: numbers stay numbers, `"007"` stays 
 | `global`  | The whole bot, no ID           |                                        |
 | `custom`  | A free-form ID you choose      | None, an ID must be passed             |
 
-If the ID is omitted, DefeatDB takes it from the running message or event. Calling `$getMemberVar` or `$getGuildVar` in a DM (no server) without an ID throws because there is no server to use.
+If the ID is omitted, DefeatDB takes it from the running message or event. Calling `$getMemberVar` in a DM (no server) throws because there is no server to use.
 
 ## Read, write and delete functions
 
@@ -97,7 +97,7 @@ New nickname: $getUserVar[nickname]
 $setGuildVar[prefix;?]
 $getGuildVar[prefix;;!]
 
-$setMemberVar[note;Warned for spam;$mentioned[0]]
+$setMemberVar[warns;$sum[$getMemberVar[warns;$mentioned[0]];1];$mentioned[0]]
 
 $setVar[ticket;$channelID;open]
 ```
@@ -150,22 +150,21 @@ $bulkSetVar[user;coins;{"111111111111111111": 500, "222222222222222222": 300}]
 
 Each record has `type`, `name`, `id`, `guildId`, `value`, `expires`. Matching rules:
 
-- `name` and `value` match exactly, or as a case-insensitive `LIKE` pattern when they contain `%` (then `_` also matches any single character). For example, a `name` of `quest_%` matches every variable starting with `quest_`.
-- `value` is compared as text, so `5` matches the number `5` and the string `"5"`.
-- `guild` filters on the record's `guildId`, which is only set for `member`, `channel` and `role` variables. To match a `guild` variable, pass the server ID as `id` instead.
+- `name` and `value` match exactly, or as an SQL `LIKE` pattern when they contain `%`. For example, a `name` of `quest_%` matches every variable starting with `quest_`.
+- A `value` written as a number (`0.5`, `1e21`) matches numeric values equal to it, so results are the same on every database.
 - An empty filter means no filtering on that field.
 
 ```text
 $c[Every variable of one user]
 $searchDB[;$mentioned[0];user]
 
-$c[Delete every member quest_ variable of this server]
-Deleted $deleteRecords[quest_%;;member;;$guildID] records
+$c[Delete every quest_ variable of this server]
+Deleted $deleteRecords[quest_%;;;;$guildID] records
 ```
 
-<Callout type="warn" title="$deleteRecords with no filter deletes every variable">
-  When every filter is empty (for example because the value you passed happened to be empty), `$deleteRecords` deletes **all** variables.
-  Check your filters with `$onlyIf` before calling it.
+<Callout type="warn" title="$deleteRecords needs at least one filter">
+  Calling `$deleteRecords` with every filter empty (usually because a variable happened to be empty) throws instead of wiping the database.
+  To delete everything, use `$wipeDB` deliberately.
 </Callout>
 
 ## Using it from JavaScript

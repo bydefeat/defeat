@@ -1,63 +1,100 @@
 ---
 title: Security
-description: "What DefeatScript protects you from and what it doesn't: function tiers, $eval, step and time limits, network access, Discord rate limits and mentions."
+description: "DefeatScript's default safety mechanisms: function tiers, step, time and memory limits, network checks after DNS, regex in a worker and protection against Discord rate limits."
 ---
 
-Scripts run inside the bot's process, with the bot's token and permissions. DefeatScript has a few guards, listed below, but it is **not** a sandbox for code you don't trust: treat every script as code you wrote yourself.
+DefeatScript is designed to run code you don't fully trust, for example code users enter through `$eval`, or code written by servers themselves when [sandbox](/defeatscript/guide/sandbox) mode is on. Every mechanism below is on by default.
 
 ## Function tiers
 
 Every function has a tier:
 
-| Tier     | Meaning                                                                                      | When it can be used               |
-| -------- | -------------------------------------------------------------------------------------------- | --------------------------------- |
-| `safe`   | Everything else, including Discord actions such as banning or deleting channels.             | Always.                           |
-| `unsafe` | Reads and writes files, runs processes, `$exec`, `$eval`, `$djsEval`, reads the bot token… | Only with `allowUnsafe: true`.    |
+| Tier     | Meaning                                                                                      | When it can be used                                           |
+| -------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `safe`   | Does not touch the host.                                                                     | Always.                                                       |
+| `unsafe` | Reads and writes files, runs processes, `$exec`, `$eval` of JavaScript, reads the bot token… | Only with `allowUnsafe: true`. Always refused in the sandbox. |
+| `admin`  | Affects the whole bot: profile, presence, global commands, `$botDestroy`…                    | Refused in the sandbox.                                       |
 
-Unsafe functions are refused **at compile time**, not at run time: the bot will not start if a command uses one without `allowUnsafe`.
+Forbidden functions are refused **at compile time**, not at run time: the bot will not start if a command uses an `unsafe` function without `allowUnsafe`.
 
 ```text
 $readFile is unsafe and disabled (enable allowUnsafe to use it)
 ```
 
-The `unsafe` functions: [`$exec`](/defeatscript/functions/exec), [`$eval`](/defeatscript/functions/eval), [`$djsEval`](/defeatscript/functions/djseval), [`$api`](/defeatscript/functions/api), [`$botToken`](/defeatscript/functions/bottoken), [`$coroutine`](/defeatscript/functions/coroutine), [`$function`](/defeatscript/functions/function), [`$gc`](/defeatscript/functions/gc), and the file functions [`$readFile`](/defeatscript/functions/readfile), [`$writeFile`](/defeatscript/functions/writefile), [`$appendFile`](/defeatscript/functions/appendfile), [`$deleteFile`](/defeatscript/functions/deletefile), [`$copyFile`](/defeatscript/functions/copyfile), [`$moveFile`](/defeatscript/functions/movefile), [`$renameFile`](/defeatscript/functions/renamefile), [`$truncateFile`](/defeatscript/functions/truncatefile), [`$symlink`](/defeatscript/functions/symlink), [`$readDir`](/defeatscript/functions/readdir), [`$mkdir`](/defeatscript/functions/mkdir), [`$mktdir`](/defeatscript/functions/mktdir).
-
-`allowUnsafe` also decides whether functions that take a file source (`$attachment`, `$playAudio`, `$queueAudio`…) may read a local path instead of an `http(s)` URL.
-
-Functions that change the whole bot (`$setBotName`, `$botDestroy`, `$updateCommands`, `$deleteGlobalApplicationCommands`…) are `safe`. Put them only in commands that check the caller, for example with [`$onlyForUsers`](/defeatscript/functions/onlyforusers).
+`unsafe` functions: [`$exec`](/defeatscript/functions/exec), [`$eval`](/defeatscript/functions/eval), [`$djsEval`](/defeatscript/functions/djseval), [`$readFile`](/defeatscript/functions/readfile), [`$writeFile`](/defeatscript/functions/writefile), [`$deleteFile`](/defeatscript/functions/deletefile), [`$readDir`](/defeatscript/functions/readdir), [`$pathResolve`](/defeatscript/functions/pathresolve), [`$botToken`](/defeatscript/functions/bottoken), [`$api`](/defeatscript/functions/api)… `admin` functions: [`$setStatus`](/defeatscript/functions/setstatus), [`$setBotName`](/defeatscript/functions/setbotname), [`$setBotAvatar`](/defeatscript/functions/setbotavatar), [`$botDestroy`](/defeatscript/functions/botdestroy), [`$updateCommands`](/defeatscript/functions/updatecommands), [`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands), [`$deleteGlobalApplicationCommands`](/defeatscript/functions/deleteglobalapplicationcommands), [`$createGuild`](/defeatscript/functions/createguild)… Each function's reference page lists its tier.
 
 ### $eval
 
-[`$eval`](/defeatscript/functions/eval) compiles and runs a piece of DefeatScript at run time. `$eval` itself is `unsafe`. The code it runs is **always compiled without unsafe functions**, even when `allowUnsafe` is on, because that code is usually user input (`$eval[$message]`). It runs in the same run: it shares the command's variables and step budget.
+[`$eval`](/defeatscript/functions/eval) compiles and runs a piece of DefeatScript at run time. `$eval` itself is `unsafe`. The code it runs is **always compiled without unsafe functions**, even when `allowUnsafe` is on, because that code is usually user input (`$eval[$message]`).
 
 ## Limits
 
-| Limit         | Value                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Steps         | 100,000 per run; every function call is one step. `$async` code shares this budget. Each `$setTimeout`/`$setInterval` tick starts again from 0.         |
-| Call depth    | Local functions can nest 100 levels deep (`Call depth limit of 100 exceeded`).                                                                         |
-| Time          | The client's `timeout` option, in milliseconds, unlimited by default. Checked at every step (`Run aborted`), and it also cancels `$wait` and `$httpRequest`. |
+Every script run is limited so that buggy or malicious code cannot hang the bot:
 
-There is no cap on string length, array size or memory, and regular expressions (`$replaceRegex`) run directly on the main thread, so a catastrophic pattern can freeze the bot even with a `timeout`.
+| Limit                       | Value                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Steps                       | 100,000 per run. `$async` code shares this budget.                                                                                |
+| Call nesting in source code | 200 levels.                                                                                                                       |
+| Operators in one condition  | 1000.                                                                                                                             |
+| Nested calls at run time    | 500 (`callLimits.frames`), so deep recursion stops with a clear error before overflowing the stack, on Node as well as Bun.       |
+| Time                        | Per `timeout`, unlimited by default (60 seconds in the sandbox). Checked at every step.                                           |
+| Strings                     | 10 million characters. Checked while building, not afterwards.                                                                    |
+| Arrays                      | 1 million elements, including in variables (`$textSplit`, `$arrayConcat`, `$arrayPush`…).                                         |
+| Big integers                | About 24,000 digits.                                                                                                              |
+| Buffers                     | 64 MiB in total per run, 16 MiB per buffer.                                                                                       |
+| Logs                        | `$log`, `$chalkLog` and `$logger` write at most 4000 characters per call, stripping control characters and terminal escape codes. |
 
-`timeout` covers prefix commands, event commands and schedules. Slash commands, components and other interaction handlers run without it. When `timeout` is set, `$setTimeout`/`$setInterval` code that would run after the timeout has passed is dropped.
+Resource limits per client (and per server in the sandbox), in `Resources.limits`:
+
+| Resource                               | Maximum at once                      |
+| -------------------------------------- | ------------------------------------ |
+| Timers (`$setTimeout`, `$setInterval`) | 1000                                 |
+| Websockets (`$ws`)                     | 50, counted from when opening starts |
+| Listeners per websocket (`$wsOn`)      | 50                                   |
+| Pending `$async` and `$wait` blocks    | 1000                                 |
+| Collectors and paginators              | 100                                  |
+
+These numbers are properties of `Resources.limits` and `callLimits`, exported from `@bydefeat/defeatscript/core`. You can tune them if you really need to.
 
 ## Network
 
-`$httpRequest`, `$httpAppendFile`, `$ws`, `$attachment` URLs and audio URLs are fetched directly, with no address filtering. A script can reach `localhost`, private networks and cloud metadata addresses (`169.254.169.254`) from the bot's host. Downloads have no size limit, and only `$httpRequest` and `$httpAppendFile` are cancelled by `timeout`.
+Network functions ([`$httpRequest`](/defeatscript/functions/httprequest), [`$ws`](/defeatscript/functions/ws), DefeatCanvas image URLs, audio URLs, `$attachment`) all go through the same checks:
 
-<Callout type="warn" title="User-supplied URLs">
-  Never pass a URL typed by a user straight to `$httpRequest` or `$attachment` on a host that can reach internal services.
+- Every URL is checked **after DNS resolution**, and checked again on **every redirect**.
+- Private, loopback, link-local (including the cloud metadata address `169.254.169.254`), CGNAT… addresses are refused unless `allowPrivateNetwork` is on.
+- For plain `http`, the connection goes straight to the checked address, so a domain that changes its DNS answer (DNS rebinding) cannot point at an internal service. For `https`, such a host fails certificate validation. When `HTTP_PROXY` is set, the proxy resolves names instead.
+- Redirects to another origin drop the `Authorization`, `Cookie` and `Proxy-Authorization` headers.
+- Responses are at most 25 MiB, and each request takes at most 30 seconds.
+- `$ws` resolves the name again when connecting, so plain `ws://` can only be used with IP addresses. Use `wss://` for domain names. `allowPrivateNetwork` lifts this restriction.
+
+<Callout type="warn" title="allowPrivateNetwork">
+  Only enable `allowPrivateNetwork` when every script is written by you. With it on, a script can read services on the host itself or the
+  cloud metadata (which holds access keys).
 </Callout>
+
+## Regex
+
+JavaScript regexes cannot be interrupted midway. Patterns such as `(a+)+$`, `(a|a)*$` or `\w*\w*\w*x` take exponential time on near-matching strings, enough to hang the whole bot.
+
+So [`$replaceRegex`](/defeatscript/functions/replaceregex) runs in a **worker thread** for:
+
+- every pattern that can backtrack (containing `*`, `+`, `?`, `{` or `|`), whatever the string length;
+- every long pattern on a long string (string length times pattern length over 10 million).
+
+The bot waits for the worker at most `regexLimits.timeout` (250 ms, exported from `@bydefeat/defeatscript/core`) or the run's remaining time, then stops the worker and reports an error. Worker startup time is not counted. In environments without worker threads, patterns with nested quantifiers are refused.
+
+The replacement string is also checked while it is built: `$replaceRegex[...;$&$&$&...]` stops as soon as it exceeds the string limit.
 
 ## Discord rate limits
 
-The REST client handles Discord's rate limits on its own:
+The REST client protects the bot from Discord penalties on its own:
 
-- Requests to the same route are sent one after another.
-- When a route's bucket is used up, the next request waits for it to reset.
-- On a `429`, it waits for `retry_after` and retries, at most 3 times. A global `429` pauses every route.
-- API paths containing `..`, `#` or `\` are refused (`Invalid Discord API path`), so a script value cannot redirect a request to another endpoint.
+- It follows Discord's rate limit buckets. Routes in the same bucket wait for each other instead of getting a 429.
+- It keeps the whole bot under the global limit of 50 requests per second (except interaction callbacks).
+- It counts rejected requests (401, 403, 429) and pauses before the 10,000-in-10-minutes threshold at which Discord bans the bot's IP for an hour.
+- It aborts hung requests and retries requests that are safe to repeat (`GET`, `PUT`, `DELETE`…).
+
+In the sandbox, each server also has its own quota of requests and rejected requests, so one server cannot push the whole bot toward an IP ban.
 
 ## Mentions
 
@@ -67,7 +104,7 @@ Replies only ping users by default. `@everyone`, `@here` and roles do not ping u
 
 - Keep the token in an environment variable, never commit it.
 - Only enable `allowUnsafe` when every command is written by you, and never pass user input to `$exec`, `$readFile`…
-- Never run scripts written by other people.
 - Set a `timeout` for public bots.
 - Use `restrictions` for private bots.
+- Bots that run code written by servers: enable `sandbox`. See [Sandbox](/defeatscript/guide/sandbox).
 - Run `defeat check` in CI.

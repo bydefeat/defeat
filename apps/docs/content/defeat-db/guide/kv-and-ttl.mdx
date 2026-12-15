@@ -18,13 +18,13 @@ Any row can have an expiry (TTL). This page covers using TTL on variables and us
 
 ```text
 $setUserVar[boost;2]
-$!expireVar[user;boost;1h]
+$expireVar[user;boost;1h]
 You get double coins for 1 hour.
 ```
 
 - Write `duration` as `30s`, `10m`, `1h30m`, `1d`, or a number of milliseconds.
 - `0` removes the expiry, so the variable lives forever.
-- Returns `true` if the variable exists and the expiry was set, `false` if there is no such variable. The `$!` prefix keeps that result out of the reply.
+- Returns `true` if the variable exists and the expiry was set, `false` if there is no such variable.
 
 Read the time remaining with `$getVarExpiry[type;name;id?;guild?]`. The result is in milliseconds, `0` if the variable has no expiry or does not exist:
 
@@ -38,6 +38,7 @@ $if[$getVarExpiry[user;boost]>0;Boost has $parseMS[$getVarExpiry[user;boost]] le
 - Expired rows are permanently deleted from the database at startup and every 60 seconds afterwards.
 - Rewriting with `$setUserVar` (and the other `set` functions) **clears the old expiry**: the new value has no expiry. To keep an expiry, call `$expireVar` again after writing.
 - `$incrementVar` **keeps** the expiry of a live variable. If the variable has already expired, it starts over from the default with no expiry.
+- An expiry too large to store is capped at 2^53 milliseconds, which effectively means it never expires.
 
 <Callout type="info" title="The bot machine's clock">
   Expiry times are computed with the bot process's clock, not the database server's. If several machines share a database, keep their clocks
@@ -50,7 +51,7 @@ $if[$getVarExpiry[user;boost]>0;Boost has $parseMS[$getVarExpiry[user;boost]] le
 $c[!invitecode: create a code valid for 10 minutes]
 $let[code;$randomString[8]]
 $setVar[invite;$get[code];$authorID]
-$!expireVar[custom;invite;10m;$get[code]]
+$expireVar[custom;invite;10m;$get[code]]
 Your code: `$get[code]` (expires in 10 minutes)
 ```
 
@@ -79,7 +80,7 @@ const all = await db.kvList("otp:"); // [[key, value], ...] by prefix
 | ------------------------- | ---------------------------------------------------------------- |
 | `kvGet(key)`              | The value, or `undefined`.                                       |
 | `kvSet(key, value, ttl?)` | Write; `ttl` is in milliseconds, `0` or omitted means no expiry. |
-| `kvDelete(key)`           | Delete; returns `true` if a row was deleted.                     |
+| `kvDelete(key)`           | Delete; returns `true` if a live value was deleted.              |
 | `kvList(prefix)`          | Every live pair whose key starts with `prefix`.                  |
 
 Variables also accept a TTL when written from JavaScript:
@@ -100,6 +101,6 @@ When you add DefeatDB without passing your own `store`, DefeatDB becomes the `De
 This way, core schedules and cooldowns survive restarts.
 
 <Callout type="warn" title="Do not overwrite system keys">
-  Keys starting with `cd:` are cooldowns and `schedule:` keys are `$schedule` entries. Use your own prefix for your keys (for example
-  `myapp:`) to avoid clashing with them.
+  Keys starting with `cd:` are DefeatDB cooldowns, and `tenant:` keys are per-server sandbox data. Use your own prefix for your keys (for
+  example `myapp:`) to avoid clashing with them.
 </Callout>

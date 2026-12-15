@@ -9,9 +9,10 @@ The `@bydefeat/defeatscript` package ships with the `defeat` command. Run it thr
 defeat check [dir|files...] [--unsafe] [--json]   # compile every command, report errors with line:column
 defeat migrate <dir|files...> [--write]           # fix function name casing and legacy condition syntax
 defeat docs [--out file]                          # every function, event and enum as JSON
+defeat --version                                  # installed version
 ```
 
-Run `defeat help` to see usage. Any other unknown command prints usage and exits with code `1`.
+Run `defeat` with no arguments (or `defeat help`) to see usage.
 
 ## defeat check
 
@@ -32,7 +33,7 @@ commands/say.ds:1:50 Unknown function $mesage, did you mean $message?
 - For `.ts`/`.js` files, errors point to the exact line and column in the file, even when `code` is a string in source code. When the exact position cannot be found, the error line adds `(in command ..., position within its code)`.
 - It checks: function names, argument counts, literal `number`/`bool`/enum arguments, condition syntax, unclosed brackets, and whether a command's `type` is a valid event.
 - `unsafe` tier functions are reported as errors, as they would be when the bot runs without `allowUnsafe`. Add `--unsafe` if your bot enables `allowUnsafe`.
-- `defeat check` only knows built-in functions and events. Custom functions and extension functions (DefeatDB, DefeatCanvas) are reported as `Unknown function`, and extension event types as `unknown command type`. For projects that use extensions, check by creating a `DefeatClient` in a test script (see below).
+- `defeat check` only knows built-in functions. Custom functions and extension functions (DefeatDB, DefeatCanvas) are reported as `Unknown function`. For projects that use extensions, check by creating a `DefeatClient` in a test script (see below).
 
 On errors the command exits with code `1`, so CI fails.
 
@@ -139,3 +140,11 @@ Each function has `name`, `module`, `source` (`core` or `discord`), `description
 
 The [Reference](/defeatscript/functions#control) section of this site is generated from that same data.
 
+## defeat --version
+
+```sh
+bunx defeat --version
+# 1.0.2
+```
+
+`-v` and `version` work too. In a script, read the version from the exported `VERSION`, or with the [`$version`](/defeatscript/functions/version) function.

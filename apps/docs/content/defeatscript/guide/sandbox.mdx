@@ -1,0 +1,94 @@
+---
+title: Sandbox
+description: "Sandbox mode for bots that run code written by servers themselves: each script only sees and affects its own server, with tenantLimits quotas and $sandboxUsage."
+---
+
+Some bots let each server write its own commands ("build your own" bots, platform bots). Then code written by strangers runs in one process, with one token. Set `sandbox: true` so each server works **as if the bot were only in that server**.
+
+```ts
+new DefeatClient({
+  token,
+  sandbox: true,
+  store: await sqliteStore("bot.sqlite"),
+  tenantLimits: { requests: 200, storeKeys: 5000 },
+});
+```
+
+Each server (and each DM channel) is a **tenant**. A script always runs as the tenant of the event that triggered it.
+
+## What the sandbox restricts
+
+**Discord requests.** Every REST request and gateway command must target the script's own server. This includes the command's reply, `$deleteIn`, and schedule code (which runs as the server that set it).
+
+**Channels in request bodies.** Channels referenced in the body must also belong to that server: `message_reference` when replying or forwarding, `channel_id` when moving voice members or creating a Stage, `webhook_channel_id` when following a channel.
+
+**Direct messages.** DM channels only allow sending new messages, showing "typing" and viewing channel info. Scripts from other servers cannot read a user's DM history with the bot, or edit or delete the bot's messages there.
+
+**Cache.** Scripts only see their own server: `$guildCount`, `$guildNames`, `$botCount`, channel, user and emoji lookups… are all limited to that server.
+
+**Events.** `$awaitMessage`, `$awaitComponent`, `$awaitModalSubmit`, collectors and `$paginate` only see events from the script's own server (or DM).
+
+**Server arguments.** Functions given another server's ID are refused.
+
+**Resources.** Timers and websockets are separated per server (one server cannot clear another server's timer with the same name). Invites are checked to belong to the server before being deleted.
+
+**Data.** Stored variables are separated per server, and so is DefeatDB data. Each DM channel is its own tenant.
+
+**Functions.** `admin` functions (bot profile, presence, global commands, `$botDestroy`…) and every `unsafe` function are refused **at compile time**, even when `allowUnsafe` is on.
+
+**Time.** A run lasts at most 60 seconds unless you set a different `timeout`.
+
+## Per-server quotas
+
+Each server (and each DM) has its own quotas, so a busy or malicious server cannot take over the bot's shared capacity:
+
+| Quota             | Default                                                         | When exceeded                                                                                                     |
+| ----------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `requests`        | 300 Discord requests per minute                                 | Requests fail as if Discord refused them (`$lastError` gives the reason)                                          |
+| `runs`            | 25 concurrent script runs                                       | The run is refused and reported to `onError`                                                                      |
+| `storeKeys`       | 10,000 keys in the store                                        | Writes fail                                                                                                       |
+| `storeBytes`      | 10 MB of keys and values                                        | Writes fail                                                                                                       |
+| `schedules`       | 100 pending schedules (`$schedule`)                             | `$schedule` fails                                                                                                 |
+| `invalidRequests` | 1000 requests rejected by Discord (401, 403, 429) in 10 minutes | That server's requests fail until the 10 minutes are up, so one server cannot push the whole bot toward an IP ban |
+
+Change them with `tenantLimits`. `Infinity` disables a quota:
+
+```ts
+new DefeatClient({
+  token,
+  sandbox: true,
+  tenantLimits: { requests: 600, runs: 50, schedules: Infinity },
+});
+```
+
+Store quotas apply to the client's `store`. DefeatDB keeps its own data within the same quotas, counted separately.
+
+In addition, each server has at most 1000 timers, 50 websockets, and 100 collectors and paginators at once (see [Security](/defeatscript/guide/security#limits)).
+
+## Showing usage to servers
+
+[`$sandboxUsage`](/defeatscript/functions/sandboxusage) and [`$sandboxLimit`](/defeatscript/functions/sandboxlimit) tell a script how much the server is using:
+
+```
+$title[Server usage]
+$addField[Requests/minute;$sandboxUsage[requests]/$sandboxLimit[requests];true]
+$addField[Running;$sandboxUsage[runs]/$sandboxLimit[runs];true]
+$addField[Stored keys;$sandboxUsage[storeKeys]/$sandboxLimit[storeKeys];true]
+$addField[Size;$round[$divide[$sandboxUsage[storeBytes];1024]] KB;true]
+$addField[Schedules;$sandboxUsage[schedules]/$sandboxLimit[schedules];true]
+```
+
+The argument is one of `requests`, `runs`, `storeKeys`, `storeBytes`, `schedules`, `invalidRequests`. Outside the sandbox both functions return empty. `$sandboxLimit` is also empty when the quota is `Infinity`.
+
+## Storage in the sandbox
+
+Scripts use `client.store`, a view of the base store that only holds the current tenant's keys. The real keys in the base store are prefixed with `tenant:<guildID>:` (DMs: `tenant:dm-<channelID>:`). Your JavaScript code reads them directly through `client.baseStore`.
+
+Schedules are saved in the base store with tenant-prefixed IDs, so other servers cannot see or cancel them.
+
+## Deployment tips
+
+- Store each server's code (for example in DefeatDB) and load it with `client.addCommands`. A command that fails to compile throws; catch it and report back to that server.
+- Server A's commands are still triggered by server B's events if they share a `type`. Put `$onlyForGuilds[;id]` at the top of each server's code, or filter when routing.
+- Set a sensible `timeout` and keep the default `tenantLimits` unless you understand your bot's load well.
+- Watch `onError` to see which servers often hit their quotas.

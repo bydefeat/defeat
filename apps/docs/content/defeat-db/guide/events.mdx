@@ -60,7 +60,7 @@ Replace `123456789012345678` with the ID of your announcement channel.
 | `$bulkSetVar`                               | One event per ID                                          |
 | `$deleteRecords`                            | One `variableDelete` per deleted record                   |
 | `$dbImport`                                 | **No** events                                             |
-| `$wipeDB`                                   | **No** events                                             |
+| `$wipeDB` (outside sandbox)                 | **No** events                                             |
 | `$expireVar`, expired variables             | **No** events                                             |
 
 ## When events fire
@@ -97,4 +97,13 @@ ext.db.listeners.add((event, data, old) => {
 });
 ```
 
-Listeners are called synchronously, in the order of the changes. A listener that throws makes the write's call throw after the value is already saved, and later listeners are skipped, so catch errors inside your listener.
+Listeners are called synchronously, in the order of the changes. Errors in a listener go to `ext.db.onError` (by default `client.report` once the extension is attached to a client).
+
+## Under sandbox mode
+
+- Handlers run as **the server whose script caused the change**, not the server the record's fields suggest.
+- Changes made by the bot's JavaScript (which belong to no server) run as the record's server (`guildId`).
+- Changes to variables that belong to no server (`user`, `global`, `custom`) made from JavaScript run no sandbox handlers.
+- For server-private data (user, global, custom), `guildId` is shown as empty.
+
+See also [Sandbox](/defeat-db/guide/sandbox).

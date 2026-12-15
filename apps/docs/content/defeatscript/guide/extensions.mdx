@@ -32,9 +32,9 @@ new DefeatClient({
   />
 </Cards>
 
-[DefeatLSP](/defeat-lsp/guide) and `defeat check` only know the built-in functions, so they report extension functions as `Unknown function`.
+[DefeatLSP](/defeat-lsp/guide) checks and completes the functions of both extensions. Add them to your editor's `defeatscript.extensions` setting.
 
-In a script, [`$hasExtension`](/defeatscript/functions/hasextension)`[name]` tells you whether an extension is loaded. It compares with the extension's `name` field, which is `@bydefeat/defeatdb` for DefeatDB and `@bydefeat/canvas` for DefeatCanvas: `$hasExtension[@bydefeat/defeatdb]`.
+In a script, [`$hasExtension`](/defeatscript/functions/hasextension)`[name]` tells you whether an extension is loaded, for example `$hasExtension[@bydefeat/defeat.db]`.
 
 ## What an extension contains
 
@@ -115,12 +115,13 @@ new DefeatClient({
 
 ### Things to know
 
-- `client.listeners` receives **every** gateway dispatch: `(dispatch name, data, shard)`. Listeners run before the commands; a listener that throws stops that dispatch (the remaining listeners and the event's commands do not run) and the error goes to `onError`. Catch errors inside your listener.
+- `client.listeners` receives **every** gateway dispatch: `(dispatch name, data, shard)`. A failing listener does not break the others; the error is reported to `onError`.
 - `client.emit(type, { event, message?, old?, channel? })` runs the commands with that `type`. `$event` returns `event`, and `$authorID`, `$guildID` and `$channelID` read `user_id`, `guild_id` and `channel_id` from `event`.
 - The event command's reply is sent to the `channel` passed to `emit`. Without a `channel`, the command needs `$useChannel`.
-- Set `tier: "unsafe"` on functions that touch the host. See [Security](/defeatscript/guide/security#function-tiers).
+- Set the right `tier` on functions that touch the host (`unsafe`) or affect the whole bot (`admin`). See [Security](/defeatscript/guide/security#function-tiers).
 - `client.report(error)` reports an error to `onError` and the `error` commands.
+- In the [sandbox](/defeatscript/guide/sandbox), use `client.store` (not `client.baseStore`) in functions so data is separated per server.
 
 ## Publishing an extension
 
-Export a function that creates the extension (like `defeatDB()`), and declare `@bydefeat/defeatscript` as a peer dependency.
+Export a function that creates the extension (like `defeatDB()`), and declare `@bydefeat/defeatscript` as a peer dependency. For DefeatLSP to read your functions, the package only needs to export the extension, a module or an array of functions. See [DefeatLSP](/defeat-lsp/guide).

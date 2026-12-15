@@ -76,11 +76,11 @@ Short answers to common questions. Each one links to the detailed page.
     commands](/defeatscript/guide/slash-commands).
   </FaqItem>
   <FaqItem q="The modal does not open?">
-    A modal must be the first response. Don't call `$defer` or respond before `$showModal`; if you do, Discord refuses the modal and `$showModal` fails silently.
+    A modal must be the first response. Don't call `$defer` or respond before `$showModal`. The error is in `$lastError`.
   </FaqItem>
   <FaqItem q="$ban returns false, how do I find out why?">
-    Discord's reason is not passed to the script. Usually the bot lacks the Ban Members permission or its highest role is lower than the
-    member's; check with `$isBannable[$guildID;user ID]` first. See [Errors](/defeatscript/guide/errors#failed-operations).
+    Read `$lastError` (the message) and `$lastError[status]` (the HTTP status) right after. Usually the bot lacks permissions or its role is
+    lower than the member being banned. See [Errors](/defeatscript/guide/errors#failed-operations-and-lasterror).
   </FaqItem>
   <FaqItem q="Playing music says ffmpeg is needed?">
     Only Ogg Opus plays directly. Other formats need `ffmpeg` on the PATH or the `FFMPEG_PATH` variable. See
@@ -99,12 +99,13 @@ Short answers to common questions. Each one links to the detailed page.
     Functions that touch the host need `allowUnsafe: true`. Only enable it when every command is written by you. See
     [Security](/defeatscript/guide/security#function-tiers).
   </FaqItem>
-  <FaqItem q="Can scripts reach localhost?">
-    Yes. `$httpRequest` and `$ws` do not filter addresses, so a script can reach services on the host and the local network.
+  <FaqItem q="$httpRequest to localhost is refused?">
+    Private addresses are blocked by default so scripts cannot read services on the host. Enable `allowPrivateNetwork` if every script is
+    written by you. See [Network](/defeatscript/guide/security#network).
   </FaqItem>
   <FaqItem q="Is it safe to let each server write its own commands?">
-    No. Every script runs with the bot's full access: it can read and change any server the bot is in, and any stored variable. Keep
-    `allowUnsafe` off and only run code you trust. See [Security](/defeatscript/guide/security).
+    Enable `sandbox: true`: each script only sees and affects its own server, `unsafe` and `admin` functions are forbidden, and each server
+    has its own quotas. See [Sandbox](/defeatscript/guide/sandbox).
   </FaqItem>
   <FaqItem q="A command stops with Step limit exceeded?">
     The run went over 100,000 steps, usually because of a loop with no exit. Check the condition of `$while` or `$loop[-1;...]`. See

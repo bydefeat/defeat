@@ -16,9 +16,9 @@ DefeatCanvas has three built-in cards. Each card is one function that takes `key
 - A card **creates a canvas** (named after the card, or after `name=`) and leaves it as the current canvas. Attach it with `$attachCanvas`, or draw more before attaching.
 - Without `user`, the card is drawn for **the user of the current message or event**. The avatar and display name are fetched from Discord automatically.
 - `username` and `avatar` override the automatically fetched name and image. `avatar` accepts any image source.
-- Names, levels, ranks and XP are inserted into [`$textBox` markup](/defeat-canvas/guide/text-and-fonts#markup), so a username containing `*` or a color tag such as `<red>` changes the style on the card.
+- Usernames, levels and ranks are drawn **verbatim**: markup in a username has no effect.
 - `background` and `banner` take a style (color, gradient) or an image source (drawn as `cover`).
-- `accent` should be a plain color. `$rankCard` uses it as a markup color tag and `$profileCard` puts it inside its default banner gradient, so a gradient there prints as text or breaks the banner.
+- `accent` is the accent color and accepts a color or gradient.
 - `font` changes the font family for all text on the card.
 
 ## $rankCard
@@ -38,15 +38,15 @@ $attachCanvas[rank.png]
 | `xp`         | `0`                    | Current XP.                                                                        |
 | `needed`     | `100`                  | XP needed to level up.                                                             |
 | `background` | `#1e1f22`              | Background: a style or an image.                                                   |
-| `accent`     | `#5865f2`              | Color of the avatar border, XP bar and LEVEL text.                                 |
+| `accent`     | `#5865f2`              | Color of the avatar border, XP bar and LEVEL text (the first color if a gradient). |
 | `status`     |                        | Status dot: `online`, `idle`, `dnd`, `offline`, or a color.                        |
-| `font`       | Current font family    | Font family.                                                                       |
+| `font`       |                        | Font family.                                                                       |
 | `name`       | `rankCard`             | Canvas name.                                                                       |
 
 A full example with [DefeatDB](/defeat-db/guide):
 
 ```text
-$rankCard[user=$mentioned[0;true];level=$getUserVar[level;$mentioned[0;true]];xp=$getUserVar[xp;$mentioned[0;true]];needed=$math[$getUserVar[level;$mentioned[0;true]] * 100];rank=$getUserLeaderboardPosition[xp;desc;$mentioned[0;true]];background=https://example.com/rank-bg.jpg;accent=#f7971e;status=online]
+$rankCard[user=$mentioned[0;true];level=$getUserVar[level;$mentioned[0;true]];xp=$getUserVar[xp;$mentioned[0;true]];needed=$math[$getUserVar[level;$mentioned[0;true]] * 100];rank=$getUserLeaderboardPosition[xp;desc;$mentioned[0;true]];background=https://example.com/rank-bg.jpg;accent=linear-gradient(90deg, #f7971e, #ffd200);status=online]
 $attachCanvas[rank.webp]
 ```
 
@@ -65,7 +65,7 @@ $attachCanvas[welcome.png]
 | `title`      | `**Welcome <name>**`                        | Title, supports markup. Shrinks automatically to fit one line.              |
 | `subtitle`   |                                             | Secondary line, supports markup, up to two lines.                           |
 | `background` | `linear-gradient(135deg, #5865f2, #eb459e)` | Background. An image background gets a dark overlay so text stays readable. |
-| `accent`     | `#ffffff`                                   | Avatar border color (a gradient works here).                                |
+| `accent`     | `#ffffff`                                   | Avatar border color.                                                        |
 | `font`       |                                             | Font family.                                                                |
 | `name`       | `welcomeCard`                               | Canvas name.                                                                |
 
@@ -79,8 +79,8 @@ In a new member event:
 ```
 
 <Callout type="info" title="Usernames in title">
-  The default title is `**Welcome <name>**`, and a custom `title` containing `$username` works the same way: the name is processed as
-  markup, so a name containing `*` or `<` can change the text style.
+  The default title draws the name verbatim. When you write your own `title` containing `$username`, the name is processed as markup: a name containing `*` or `<` can change
+  the text style. To be safe, keep the default title and put your greeting in `subtitle`.
 </Callout>
 
 ## $profileCard

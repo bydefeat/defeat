@@ -1,6 +1,6 @@
 ---
 title: Options and limits
-description: "Every defeatCanvas() option, size and cache limits, how images are fetched and checked, local files and the JavaScript API."
+description: "Every defeatCanvas() option, memory and size limits, the image fetching policy, and how DefeatCanvas runs safely under sandbox."
 ---
 
 ## defeatCanvas() options
@@ -18,14 +18,15 @@ defeatCanvas({
 | ---------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `maxSize`        | `4096`                       | Maximum width and height of a canvas.                                                                                                                                                                 |
 | `maxFrames`      | `300`                        | Maximum number of frames of a GIF when encoding or decoding. The frame count is also limited to fit `cacheBytes`.                                                                                     |
-| `maxImageBytes`  | 10 MB                        | Maximum size of one download (images, fonts, Lottie files), one data URI or one file read from disk.                                                                                                  |
-| `maxImagePixels` | 4096×4096                    | Larger images are rejected. PNG, JPEG, GIF and WebP are checked from the header, before decoding; AVIF and SVG, which have no size in the header, right after decoding.                                |
+| `maxImageBytes`  | 10 MB                        | Maximum size of one download, one data URI or one file read from disk.                                                                                                                                |
+| `maxImagePixels` | 4096×4096                    | Larger images are rejected from the header, before decoding. Images with no size in the header, or that decode to a different size than the header (larger, for AVIF), are rejected too.              |
 | `fetchTimeout`   | `10000`                      | Maximum time for one download (ms).                                                                                                                                                                   |
-| `cacheBytes`     | 256 MB                       | Size of the image cache, counted in decoded RGBA bytes (width × height × 4). Decoded GIFs (all frames) have a second cache of the same size.                                                           |
+| `cacheBytes`     | 256 MB                       | Image cache size, shared by images and decoded GIFs. Each entry counts as its decoded RGBA bytes or its original size, whichever is larger.                                                           |
 | `cacheTTL`       | 10 minutes                   | How long an image in the cache is reused.                                                                                                                                                             |
 | `keep`           | `32`                         | Number of canvases kept across runs with `$keepCanvas`. The oldest is dropped first.                                                                                                                  |
->>>
-
+| `keepBytes`      | 256 MB                       | Total size (pixels and GIF frames) of kept canvases. A kept canvas that grows must still fit.                                                                                                         |
+| `maxRunBytes`    | 512 MB                       | Total size of canvases and GIF frames one run may hold, including code it starts (`$async`, timers, collectors) and kept canvases it uses. Creating, resizing or adding frames beyond it is an error. |
+| `maxFonts`       | `64`                         | Maximum number of fonts registered with `$registerFont` (fonts stay for the life of the process).                                                                                                     |
 | `assets`         |                              | The folder local images and fonts may be read from. Without it, reading files requires `allowUnsafe`.                                                                                                 |
 | `emoji`          | Twemoji on jsDelivr          | URL template with `{code}` for Unicode emoji in `$textBox`. `false` draws emoji with the font.                                                                                                        |
 | `cdn`            | `https://cdn.discordapp.com` | Where avatars and custom emoji are fetched from.                                                                                                                                                      |
@@ -41,30 +42,51 @@ defeatCanvas({
 });
 ```
 
-Avatars are fetched from `<cdn>/avatars/<id>/<hash>.png?size=512` (or the default avatar under `<cdn>/embed/avatars/`), custom emoji from `<cdn>/emojis/<id>.png` (`.gif` for animated ones).
+URLs under the `cdn` path you configure, and emoji URLs produced by the `emoji` template, are **trusted**: a self-hosted mirror on an internal network address still works.
 
-## How images are fetched
+## Image fetching policy
 
-DefeatCanvas downloads with the runtime's `fetch`:
+DefeatCanvas fetches images under DefeatScript's network policy:
 
-- Only `http://` and `https://` URLs. Redirects are followed.
-- The download is cancelled after `fetchTimeout` or once it passes `maxImageBytes`.
-- The response must have an `image/*` or `application/octet-stream` content type (or none).
-- There is **no address filtering**: a script can make the bot fetch `localhost` or private network addresses. Keep this in mind before letting untrusted people write scripts.
+- Private and internal addresses (localhost, LAN, cloud metadata) are rejected unless the client enables `allowPrivateNetwork`.
+- Every redirect is checked again.
+- The client's `maxBytes` also limits download size.
+- An image cached by a client that allows internal addresses is **never** served to a client that does not.
 
 Format and "decompression bomb" checks:
 
-- Only PNG, JPEG, GIF, WebP, AVIF and SVG are read, recognized from the first bytes. BMP, ICO and other formats are rejected.
-- PNG, JPEG, GIF and WebP sizes are read from the header and checked against `maxImagePixels` before decoding. Every image is checked again after decoding.
+- Only PNG, JPEG, GIF, WebP, AVIF and SVG are read.
+- Raster images are only decoded when their size can be read from the header. For AVIF, the size is the largest of the `ispe` boxes and the track size. BMP, ICO and other formats Skia can read are still rejected.
+- The decoded size must match the header.
+- SVGs with `<use>` elements or entity declarations are rejected.
 
 ## Local files
 
 - With `assets`: paths are relative to that folder and cannot escape it.
 - Without `assets`: reading files requires `allowUnsafe: true` on the client.
-- With both `assets` and `allowUnsafe`: relative paths start from `assets`, but absolute paths and `../` are allowed.
 - `$saveCanvas` writes files, is `unsafe` level, and only compiles when `allowUnsafe` is enabled.
 
-Text, fonts and pixel reads have no extra limits beyond the canvas size. Kept canvases, the image caches and registered fonts are shared by the whole process: every server the bot is in sees the same ones.
+## Other limits
+
+| Limit                                                   | Value                 |
+| ------------------------------------------------------- | --------------------- |
+| Text length for `$textBox`, `$drawText`, `$measureText` | 20,000 characters     |
+| `$textBox` font size                                    | At most 2048          |
+| `ellipsis`                                              | At most 32 characters |
+| Image emoji in one text box                             | 64 distinct emoji     |
+| Items returned by `$getPixels`                          | 1,000,000             |
+
+## Under sandbox mode
+
+DefeatCanvas is safe when the bot runs servers' scripts (`sandbox: true` on the client):
+
+| Resource                      | Scope                                                                                                 |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Kept canvases (`$keepCanvas`) | Per server (and per DM). Other servers cannot see, draw on or delete them.                            |
+| Image cache                   | Shared to save memory, but `$deleteImage` and `$clearImageCache` only remove what that server loaded. |
+| Fonts                         | Per server: a server only sees and uses system fonts, the bot's fonts and its own.                    |
+| Memory                        | Each run is limited by `maxRunBytes`, kept canvases by `keep` and `keepBytes`.                        |
+| Local files                   | `$saveCanvas` is rejected (unsafe functions are blocked at compile time under sandbox).               |
 
 ## JavaScript API
 
@@ -73,8 +95,7 @@ Text, fonts and pixel reads have no extra limits beyond the canvas size. Kept ca
 | Export                                 | Used for                                                  |
 | -------------------------------------- | --------------------------------------------------------- |
 | `parseColor`, `formatColor`, `isColor` | Reading and converting color formats.                     |
-| `toRGBA`                               | A color as `[r, g, b, a]`.                                |
-| `layout`, `parseRich`, `emojiCode`     | Text layout, parsing markup, the Twemoji file code of an emoji. |
+| `layout`, `parseRich`, `escapeRich`    | Text layout, parsing markup, escaping markup.             |
 | `decodeGif`                            | Decoding a GIF into frames.                               |
-| `probeSize`                            | Reading an image's type and size from its header without decoding. |
-| `functions`, `CanvasEngine`            | The function list for an engine, and the engine class.    |
+| `probeSize`                            | Reading an image's size from its header without decoding. |
+| `definitions`                          | The function list for the language server.                |

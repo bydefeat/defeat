@@ -1,0 +1,119 @@
+---
+title: Collectors and pagination
+description: "Collect multiple clicks or messages over a period of time with $createComponentCollector and $createMessageCollector, and paginate with $paginate."
+---
+
+A collector runs code for **each** matching event over a period of time, without a separate command. Use it for votes, guessing games, multi-step menus and pagination.
+
+## Syntax
+
+```
+$createComponentCollector[messageID;filter?;code;duration;max?;on end?]
+$createMessageCollector[channelID;filter?;code;duration;max?;on end?]
+```
+
+| Argument                  | Meaning                                                                                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `messageID` / `channelID` | The message whose components to watch, or the channel whose messages to watch.                                                         |
+| `filter`                  | A condition checked on each event, in that event's context (`$customID`, `$authorID`, `$message`…). Leave empty to accept every event. |
+| `code`                    | Runs once for each collected event, like a command running for that event.                                                             |
+| `duration`                | The collector stops after this long, for example `1m`. At most about 24.8 days.                                                        |
+| `max`                     | Stop after collecting this many events.                                                                                                |
+| `on end`                  | Runs once when the collector stops.                                                                                                    |
+
+The function returns the collector's **ID**. [`$stopCollector`](/defeatscript/functions/stopcollector)`[id]` stops it immediately.
+
+## Component collectors
+
+Send a message with buttons, get its ID, then watch the clicks:
+
+```
+$addActionRow
+$addButton[vote-yes;Yes;Success]
+$addButton[vote-no;No;Danger]
+$let[msg;$sendMessage[$channelID;Voting is open for 1 minute!;true]]
+$let[yes;0]
+$let[no;0]
+$!createComponentCollector[$get[msg];;
+  $if[$customID == vote-yes;$letSum[yes;1];$letSum[no;1]]
+  Your vote has been recorded.$ephemeral;
+  1m;;
+  $sendMessage[$channelID;Result: $get[yes] yes, $get[no] no ($collectedCount votes).]
+]
+```
+
+- The collector's code sees the variables where it was created, and its runs share them, so `yes`/`no` accumulate.
+- The code's result is **the response to that click**. A click the code does not respond to, or where the code fails, is acknowledged automatically, so users never see "This interaction failed".
+- Clicks are handled immediately, each within Discord's 3 seconds.
+
+Allow only one user to click:
+
+```
+$!createComponentCollector[$get[msg];$authorID == $get[player];...;5m]
+```
+
+In the filter, `$authorID` is the user who **clicked**, while `$get[player]` is a variable you set beforehand with `$let[player;$authorID]` when creating the collector.
+
+## Message collectors
+
+```
+$let[answer;$randomText[cat;dog;chicken]]
+$!createMessageCollector[$channelID;$toLowerCase[$message] == $get[answer];
+  🎉 <@$authorID> guessed it: **$get[answer]**!;
+  30s;1;
+  $if[$collectorEndReason == time;Time is up! The answer was **$get[answer]**.]
+]
+Guess which animal I am thinking of! (30 seconds)
+```
+
+- The code's result is sent to the channel, like a command's reply.
+- Messages are handled one at a time, in order.
+- A message collector **never** collects the bot's own messages, so whatever its code sends does not trigger it again.
+
+## On end
+
+The `on end` code knows why the collector stopped:
+
+| Function                                                            | Returns                                                                           |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [`$collectedCount`](/defeatscript/functions/collectedcount)         | The number of events collected.                                                   |
+| [`$collectorEndReason`](/defeatscript/functions/collectorendreason) | `time` (timed out), `limit` (reached the max) or `stopped` (by `$stopCollector`). |
+| [`$collectorID`](/defeatscript/functions/collectorid)               | The collector's ID.                                                               |
+
+The result of `on end` is sent to the channel like a command's reply.
+
+## Limits
+
+- Each run of the code has its own step budget.
+- Each client has at most 100 collectors and paginators running at once. In the sandbox, each server has its own limit.
+- In the [sandbox](/defeatscript/guide/sandbox), a collector only sees events from its own server (or DM), and its code runs as that server.
+- `client.destroy()` stops every collector without running the `on end` code.
+- Collectors are lost when the bot restarts.
+
+## Pagination with $paginate
+
+`$paginate[duration;page 1;page 2;...]` sends the first page with ⏮ ◀ `1/n` ▶ ⏭ buttons and flips pages on click, for `duration`. Each page is **code**, so every page sets its own embeds, fields and components:
+
+```
+$paginate[5m;
+  $title[Rule 1/3]$description[Respect everyone.]$color[#5865F2];
+  $title[Rule 2/3]$description[No spam, no advertising.]$color[#5865F2];
+  $title[Rule 3/3]$description[Use the right channel.]$color[#5865F2]
+]
+```
+
+- Only the user who ran the command can flip pages. Anyone else who clicks gets a private note.
+- In an interaction, it is the response. Elsewhere, it is a message in the current channel (or the channel chosen with `$useChannel`).
+- When time runs out, the buttons turn gray after the click being handled has been answered. An ephemeral paginator is grayed out through the command's own response.
+
+### Dynamic pages
+
+Pages are code, so you can build them from data. For example, a list of 30 items with 10 items per page:
+
+```
+$fn[page;$title[List ($get[p]/3)]$description[$loop[10;Item $sum[$multi[$sub[$get[p];1];10];$get[i]]
+;i;true]];p]
+$paginate[2m;$call[page;1];$call[page;2];$call[page;3]]
+```
+
+Each page runs when it is shown, so it can read the latest data (stored variables, APIs).

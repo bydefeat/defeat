@@ -72,7 +72,7 @@ $interactionUpdate`,
 },
 ```
 
-When two commands handle the same interaction, only one of them sends the first response. A response made after that automatically becomes an edit of the first response.
+When two commands handle the same interaction, their responses run **in turn**; both never send the first response. The second response automatically becomes an edit or a follow-up.
 
 ## Defer
 
@@ -86,7 +86,7 @@ Result: $httpResult[data;value]
 
 After `$defer`, the command's response replaces the "thinking…" line. `$defer` with `$ephemeral` (placed before it) makes the whole response ephemeral.
 
-If the command ends without responding, the "thinking…" line **stays there**. Code in `$async` or `$setTimeout` can still respond to it within the 15 minutes the interaction token lasts.
+If the command ends without responding, the "thinking…" line **stays there**. Code in `$async`, `$setTimeout` or `$schedule` can still respond to it within the 15 minutes the interaction token lasts.
 
 ## Select menus
 
@@ -138,8 +138,7 @@ Thanks, your report has been sent.$ephemeral`,
 ```
 
 - [`$input`](/defeatscript/functions/input)`[id;separator?]` reads a field. For select menus and checkbox groups in a modal, the values are joined with `, ` (or the separator you choose). For a file upload, it is the file's URL.
-- `$showModal` sends the modal immediately. If the command builds a modal with `$modal` but never calls `$showModal`, the modal is sent as the command's response.
-- A modal opened after `$defer` or after responding is **not** sent (Discord refuses). `$showModal` fails silently in that case.
+- A modal opened after `$defer` or after responding is **not** sent (Discord refuses). `$showModal` records the error in `$lastError`, and the response is still sent.
 
 ## Waiting for a response inside a command
 
@@ -157,7 +156,7 @@ $let[ans;$awaitMessage[$channelID;m;$getMessage[$channelID;$get[m];authorID] == 
 $if[$get[ans] == "";Time is up!;Got your answer.]
 ```
 
-`$awaitModalSubmit` does not open the modal: build it with `$modal` and send it with `$showModal` first. It only accepts a submit from the same user, and returns `false` when the current interaction cannot open a modal.
+For multiple clicks or messages, use a collector. See [Collectors and pagination](/defeatscript/guide/collectors-and-pagination).
 
 ## Checking entitlements
 

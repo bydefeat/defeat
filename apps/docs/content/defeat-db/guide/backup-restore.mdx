@@ -12,7 +12,7 @@ DefeatDB can export every variable and all key-value data to a JSON backup, then
 | `$dbExport`              | Returns a JSON backup of every variable and every live key-value entry.                                            |
 | `$dbImport[json;clear?]` | Loads a backup and returns the number of records loaded. If `clear` is `true`, all existing data is deleted first. |
 
-Both work on the whole database, every server included. Restrict who can run them.
+Both are **admin** level (they affect the whole bot). They are rejected under `sandbox` mode, because one server must not read or write another server's data.
 
 ## Backing up through Discord
 
@@ -60,15 +60,16 @@ console.log(`Loaded ${count} records`);
   "version": 1,
   "vars": [
     { "type": "user", "name": "coins", "id": "111111111111111111", "guildId": "", "value": 500, "expires": 0 },
-    { "type": "member", "name": "xp", "id": "111111111111111111", "guildId": "222222222222222222", "value": 1200, "expires": 0 }
+    { "type": "member", "name": "xp", "id": "111111111111111111", "guildId": "222222222222222222", "value": 1200, "expires": 0 },
+    { "type": "global", "name": "big", "id": "", "guildId": "", "value": "90071992547409930", "expires": 0, "bigint": true }
   ],
   "kv": [{ "key": "cd:daily_user_111111111111111111", "value": 1765886400000, "expires": 1765886400000 }]
 }
 ```
 
 - `expires` is the expiry time (Unix milliseconds), `0` means no expiry. Expired rows are not exported.
-- JSON has no bigint. `$dbExport` writes bigint values as strings, and they are imported back as strings. From JavaScript, `export()` returns real `BigInt` values, which `JSON.stringify` cannot serialize: pass a replacer such as `(_, v) => (typeof v === "bigint" ? String(v) : v)`.
-- `version` must be `1`, and `vars` and `kv` must be arrays. If the format is wrong, `$dbImport` reports `Invalid DefeatDB backup` and loads nothing. Text that is not JSON at all gives `$dbImport expects a JSON backup`.
+- Bigints are written as strings with `"bigint": true`, because JSON has no bigint. On import they become bigints again.
+- `version` must be `1`, and `vars` and `kv` must be arrays. If the format is wrong, `$dbImport` reports `Invalid DefeatDB backup` and loads nothing.
 
 ## How importing works
 

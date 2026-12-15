@@ -95,9 +95,10 @@ $async[
 Timer set for 10 seconds.
 ```
 
-- Background code shares the command's variables.
+- Background code sees the variables at the point where it was created.
 - It shares the step budget of the original run, so a loop spawning `$async` cannot multiply the step limit.
-- Errors in background code are ignored. Wrap it in [`$try`](/defeatscript/functions/try) to handle them.
+- Each client allows at most 1000 pending `$async` and `$wait` blocks at once.
+- Errors in background code go to the client's `onError`.
 
 ## $wait: pausing
 
@@ -114,8 +115,8 @@ Go!
 Durations are written in milliseconds (`1500`) or with units, and units can be combined: `500ms`, `10s`, `5m`, `2h`, `1d`, `1w`, `1M` (30 days), `1y` (360 days), `1h30m`. A single wait is at most about 24.8 days.
 
 <Callout type="info" title="Run time">
-  `$wait` counts toward the command's run time. If the client sets `timeout`, a command that waits
-  too long is stopped with the error `Run aborted`. For long waits, use `$schedule`.
+  `$wait` counts toward the command's run time. If the client sets `timeout` (60 seconds by default in the sandbox), a command that waits
+  too long is stopped. For long waits, use `$setTimeout` or `$schedule`.
 </Callout>
 
 ## $setTimeout and $setInterval
@@ -129,10 +130,11 @@ $setInterval[$sendMessage[123456789012345678;Remember to drink water 💧];1h;wa
 
 `$setTimeout[code;duration;name?]` and `$setInterval[code;duration;name?]`:
 
-- Each tick gets a fresh step budget. It sees the command's variables as they are when it fires; variables created inside a `$loop` iteration are gone by then.
-- The result is not sent automatically. Use `$sendMessage` to send. Errors in the code are ignored.
-- Give it a name to cancel it with [`$clearTimeout`](/defeatscript/functions/cleartimeout)`[name]` or [`$clearInterval`](/defeatscript/functions/clearinterval)`[name]`. A timer with the same name replaces the old one. Names are shared by every command in the process.
-- If the client sets `timeout`, a timer that fires after the command's time limit is cancelled instead of running.
+- The code runs in a new run with its own step and time budget, and sees the variables at the point where the timer was set (including `$loop` variables).
+- The result is not sent automatically. Use `$sendMessage` to send.
+- Give it a name to cancel it with [`$clearTimeout`](/defeatscript/functions/cleartimeout)`[name]` or [`$clearInterval`](/defeatscript/functions/clearinterval)`[name]`. A timer with the same name replaces the old one.
+- An interval skips a tick if the previous tick is still running, so ticks never overlap.
+- Each client (and each server in the sandbox) has at most 1000 timers at once.
 - Timers are lost when the bot stops. For work that must survive a restart, use [`$schedule`](/defeatscript/functions/schedule) (see [Schedules and cooldowns](/defeatscript/guide/schedules-and-cooldowns)).
 
 ## Measuring time
@@ -147,10 +149,11 @@ The request took $executionTime ms
 
 ## Limits of a run
 
-| Limit                | Default         | When exceeded                            |
-| -------------------- | --------------- | ---------------------------------------- |
-| Steps                | 100,000 per run | Error `Step limit of 100000 exceeded`    |
-| Local function depth | 100             | Error `Call depth limit of 100 exceeded` |
-| Time                 | unlimited       | Error `Run aborted`                      |
+| Limit                    | Default                               | When exceeded                               |
+| ------------------------ | ------------------------------------- | ------------------------------------------- |
+| Steps                    | 100,000 per run                       | Error `Step limit of 100000 exceeded`       |
+| Nested calls at run time | 500                                   | Error `Calls are nested more than 500 deep` |
+| Local function depth     | 100                                   | Error `Call depth limit of 100 exceeded`    |
+| Time                     | unlimited (60 seconds in the sandbox) | Error `Run aborted: over its time limit`    |
 
 Run time is set with the client's `timeout` option. See [Security](/defeatscript/guide/security#limits).

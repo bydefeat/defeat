@@ -39,13 +39,13 @@ Added to the queue.
 | [`$stopAudio`](/defeatscript/functions/stopaudio)                                                          | Stop and clear the queue.                                             |
 | [`$pauseAudio`](/defeatscript/functions/pauseaudio), [`$resumeAudio`](/defeatscript/functions/resumeaudio) | Pause, resume.                                                        |
 | [`$isPlaying`](/defeatscript/functions/isplaying)                                                          | `true` while playing.                                                 |
-| [`$audioQueue`](/defeatscript/functions/audioqueue)                                                        | An array of the sources waiting after the current track.              |
+| [`$audioQueue`](/defeatscript/functions/audioqueue)                                                        | An array of the queued sources.                                       |
 
 The control functions fail with `needs the bot to be in a voice channel, use $joinVC first` if the bot has not joined a channel.
 
 ## Audio sources
 
-- **`http`/`https` URLs**: streamed directly, with no address filtering (see [Security](/defeatscript/guide/security#network)).
+- **`http`/`https` URLs**: downloaded through the same network checks as `$httpRequest`, so private addresses are blocked unless `allowPrivateNetwork` is enabled.
 - **Local files**: only when the client enables `allowUnsafe`.
 - **Ogg Opus** plays directly, with nothing else needed.
 - **Other formats** (MP3, WAV, M4A, WebM…) are transcoded with `ffmpeg`. Install `ffmpeg` on the PATH, or set the `FFMPEG_PATH` environment variable to point to it. Without ffmpeg you get the error `playing formats other than Ogg Opus needs ffmpeg on PATH (or FFMPEG_PATH)`.
@@ -72,7 +72,7 @@ $queueAudio[$message[0]]
   { name: "pause", code: "$pauseAudio⏸ Paused." },
   { name: "resume", code: "$resumeAudio▶ Resumed." },
   { name: "stop", code: "$stopAudio$leaveVC⏹ Stopped." },
-  { name: "queue", code: "Queue: $audioQueue" },
+  { name: "queue", code: "Queue: $jsonStringify[$audioQueue]" },
 ];
 ```
 
@@ -94,6 +94,6 @@ The readable properties are listed on the [`$newState`](/defeatscript/functions/
 ## Notes
 
 - The bot needs the **Connect** and **Speak** permissions in the channel.
-- The `GuildVoiceStates` intent is always part of the default intents, so `$voiceID` works with no configuration. If you set `intents` yourself, include it.
-- `client.destroy()` closes the gateway but not voice connections. Call `$leaveVC` in each server first if you shut down cleanly.
+- The `GuildVoiceStates` intent is always enabled, so `$voiceID` works with no configuration.
+- `client.destroy()` leaves every voice channel.
 - If the voice server rejects the DAVE handshake, the connection fails with `the voice server rejected the DAVE end-to-end encryption handshake`.

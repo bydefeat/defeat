@@ -33,7 +33,7 @@ You got 100 coins. Balance: $incrementVar[user;coins;100]
 - Active cooldown with `code`: `code` is sent as the reply and the rest of the command **does not run**.
 - Active cooldown without `code`: the command stops silently.
 
-On SQLite, checking and setting the cooldown happen synchronously, so two messages handled by the same process cannot both get through. On other databases, see [Multiple processes](#multiple-processes).
+Checking and setting the cooldown is a single step per key, so two messages arriving at the same time cannot both get through (within the same process).
 
 ## Reading and deleting cooldowns
 
@@ -62,18 +62,12 @@ $if[$deleteUserCooldown[daily;$mentioned[0]];Cleared the daily cooldown of <@$me
 
 ## Core cooldowns
 
-DefeatScript ships with `$cooldown[id;duration;code?]`, `$getCooldownTime[id]` and `$deleteCooldown[id]`. DefeatDB does not replace these; when DefeatDB is the client's store, they are persisted to the database too.
-
-Core also has `$userCooldown`, `$guildCooldown`, `$channelCooldown` and `$memberCooldown` (plus their `$get...CooldownTime` and `$delete...Cooldown` functions), which DefeatDB **replaces** with the versions on this page. The argument order changes:
-
-| Core                                    | DefeatDB                                              |
-| --------------------------------------- | ----------------------------------------------------- |
-| `$userCooldown[user;duration;code?]`    | `$userCooldown[name;duration;code?;user?]`            |
-| `$memberCooldown[id;id;duration;code?]` | `$memberCooldown[name;duration;code?;member?;guild?]` |
-| `$getUserCooldownTime[user]`            | `$getUserCooldownTime[name;user?]`                    |
-
-Core names the cooldown after the running command; DefeatDB uses the `name` you pass. For user, guild and channel cooldowns, passing the command name as `name` gives the same stored key, so cooldowns set before adding DefeatDB still apply.
+DefeatScript ships with `$cooldown[id;duration;code?]`, `$getCooldownTime[id]` and `$deleteCooldown[id]`. When DefeatDB is the client's store, these are persisted to the database too. You do not have to change existing code.
 
 ## Multiple processes
 
-The cooldown is read, then written, as two separate steps. On PostgreSQL, MySQL and MongoDB, or when several processes (shards, machines) share one database, two commands arriving at exactly the same moment can both see no cooldown. For commands with value (rewards, transactions), combine it with `$incrementVar` or a transaction so a reward is not paid twice.
+The "check then set" step is queued per key **within one process**. If several processes (multiple shards or machines) share one database, two processes receiving a command at exactly the same moment can both see no cooldown. For commands with value (rewards, transactions), combine it with `$incrementVar` or a transaction so a reward is not paid twice.
+
+## Sandbox
+
+Under `sandbox` mode, each server's cooldowns are kept separate and count toward that server's storage quota. See [Sandbox](/defeat-db/guide/sandbox).

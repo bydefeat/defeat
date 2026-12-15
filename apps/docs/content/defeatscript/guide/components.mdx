@@ -1,6 +1,6 @@
 ---
 title: Components
-description: "Buttons, select menus, modals and Components V2 (container, section, text display, media gallery); editing the components of sent messages and Discord's component limits."
+description: "Buttons, select menus, modals and Components V2 (container, section, text display, media gallery); editing the components of sent messages and the limits checked before sending."
 ---
 
 Components are the interactive parts of a message: buttons, select menus and, with Components V2, the layout itself (frames, text blocks, images). This page covers how to **build** components. How to **handle** a click is on the [Interactions](/defeatscript/guide/interactions) page.
@@ -32,7 +32,6 @@ $addButton[https://docs.defeat.vn;Docs;Link]
 - Labels are at most 80 characters. A label may be empty if there is an emoji.
 - An emoji is a Unicode character (`✅`) or a server emoji (`<:name:123456789012345678>`).
 - A row holds at most 5 buttons, and a message at most 5 rows.
-- `Premium` buttons have no label or emoji; Discord shows the SKU's name and price.
 
 ## Select menus
 
@@ -137,7 +136,7 @@ In V2, a message has at most 40 components (nested components included), and the
 
 ## Editing the components of a sent message
 
-The row, button and select menu functions have a `...To` or `...Of` version that takes an extra `[channel;message]` at the front to edit a sent message. `$addButtonTo` adds the button to the message's last row:
+Every builder function has a `...To` or `...Of` version that takes an extra `[channel;message]` at the front to edit a sent message:
 
 ```
 $addButtonTo[$channelID;$get[msg];more;More;Primary]
@@ -155,9 +154,15 @@ $deleteComponentFrom[$channelID;$get[msg];decline]
 
 The versions without `To`/`Of` ([`$disableButtons`](/defeatscript/functions/disablebuttons), [`$editButton`](/defeatscript/functions/editbutton), [`$deleteComponent`](/defeatscript/functions/deletecomponent)…) edit the message being built. In a button handler, combine them with [`$loadComponents`](/defeatscript/functions/loadcomponents) and [`$interactionUpdate`](/defeatscript/functions/interactionupdate) to edit the message that holds the button.
 
-## Discord limits
+## Limits checked up front
 
-DefeatScript does not check these limits before sending. A message, edit or modal over a limit is rejected by Discord with an HTTP 400 error (see [Errors](/defeatscript/guide/errors#discord-errors)).
+Messages are checked before sending, including when editing old messages (`$addButtonTo`, `$addActionRowTo`…), modals and autocomplete. Exceeding a limit is an error naming exactly what is wrong instead of an HTTP 400:
+
+```text
+action row 1 is 6 long, the limit is 5
+action row 2 mixes a select menu with other components, a select menu needs a row of its own
+$modal: the title is 52 long, the limit is 45
+```
 
 | Limit                             | Value                                                |
 | --------------------------------- | ---------------------------------------------------- |
@@ -174,4 +179,4 @@ DefeatScript does not check these limits before sending. A message, edit or moda
 | Modal title / label               | 45 / 45 characters                                   |
 | Autocomplete suggestions          | 25, each name and value 100 characters               |
 
-Discord also rejects an empty row (calling `$addActionRow` without adding anything to it).
+An empty row (calling `$addActionRow` without adding anything) is reported as an error too.

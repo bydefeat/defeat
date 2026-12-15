@@ -15,7 +15,7 @@ When a new message arrives, DefeatScript:
 
 1. Ignores the bot's own messages, and messages from other bots unless the command or client enables `allowBots`.
 2. Ignores users and servers outside `restrictions` (if set).
-3. Finds the first prefix, in the order of `prefixes`, that the message starts with (`prefixCaseInsensitive` ignores case).
+3. Finds the longest prefix matching the start of the message.
 4. Splits the rest on whitespace: the first word is the command name (case-insensitive), the following words are the arguments.
 5. Runs **every** command whose name or alias matches. `guildOnly` commands are skipped in DMs.
 
@@ -55,11 +55,12 @@ new DefeatClient({ token, prefixes: ["!"], respondOnEdit: 60_000, commands });
 
 Whatever `code` produces (text, embeds, components, files, polls, stickers) is sent as **one message** when the command finishes:
 
-- Prefix commands and every-message commands: sent to the message's channel. So are `messageUpdate` commands.
-- Every other event (`guildMemberAdd`, `messageReactionAdd`, `clientReady`…): nothing is sent unless you pick a channel with [`$useChannel`](/defeatscript/functions/usechannel).
+- Prefix commands: sent to the message's channel.
+- Events with a channel (messages, reactions, threads…): sent to that channel.
+- Events without a channel (`guildMemberAdd`, `clientReady`…): nothing is sent unless you pick a channel with [`$useChannel`](/defeatscript/functions/usechannel).
 - Interactions: it becomes the interaction response. See [Interactions](/defeatscript/guide/interactions).
 
-`$useChannel[id]` changes the channel that receives the reply and the channel used by functions that default to the current channel, such as `$send` and `$sendMessage`. After it, `$channelID` returns the new channel too, so save the original first with `$let[origin;$channelID]` if you need it.
+`$useChannel[id]` changes the channel that receives the reply and the channel of `$send`/`$sendMessage`. Functions that read the event's channel (such as `$channelID`) still return the channel where the event happened.
 
 An empty result sends nothing. [`$stop`](/defeatscript/functions/stop) sends nothing either.
 
@@ -82,7 +83,7 @@ $thumbnail[$userAvatar[$authorID]]`,
   },
   {
     type: "messageDelete",
-    code: "$let[origin;$channelID]$useChannel[123456789012345678]A message in <#$get[origin]> was just deleted.",
+    code: "$useChannel[123456789012345678]A message in <#$channelID> was just deleted.",
   },
 ];
 ```
@@ -100,21 +101,22 @@ There are 86 events. The full list, with the intents each event needs, is in the
 | Interaction | `interactionCreate`                                                                   |
 | Polls       | `messagePollVoteAdd`, `messagePollVoteRemove`                                         |
 
-`clientReady` runs on every `READY` Discord sends: once per shard, and again when a shard has to start a new session. A resumed session fires `shardResume` instead.
+`clientReady` runs **once** when every shard is ready, and does not run again on reconnect.
 
 ### Event data
 
 - [`$event`](/defeatscript/functions/event) returns the raw event data (as Discord sends it). Read properties with dots: `$event.user.username`, `$event.emoji.name`.
 - Functions such as `$authorID`, `$guildID`, `$channelID` and `$messageID` pick the right value from the event (the member who joined, the user who reacted…).
-- "Update" and "delete" events carry the new value, and the old value when the client had it cached: [`$oldGuild`](/defeatscript/functions/oldguild)/[`$newGuild`](/defeatscript/functions/newguild), [`$oldChannel`](/defeatscript/functions/oldchannel)/[`$newChannel`](/defeatscript/functions/newchannel) (threads too), [`$oldRole`](/defeatscript/functions/oldrole)/[`$newRole`](/defeatscript/functions/newrole), [`$oldUser`](/defeatscript/functions/olduser)/[`$newUser`](/defeatscript/functions/newuser), [`$oldEmoji`](/defeatscript/functions/oldemoji)/[`$newEmoji`](/defeatscript/functions/newemoji), [`$oldSticker`](/defeatscript/functions/oldsticker)/[`$newSticker`](/defeatscript/functions/newsticker). The cache does not keep messages, members, presences or voice states, so `$oldMessage`, `$oldMember`, `$oldPresence` and `$oldState` are always empty; use `$newMessage`, `$newMember`… See the [state module](/defeatscript/functions#state).
+- "Update" events carry old and new values: [`$oldMessage`](/defeatscript/functions/oldmessage)/[`$newMessage`](/defeatscript/functions/newmessage), [`$oldMember`](/defeatscript/functions/oldmember)/[`$newMember`](/defeatscript/functions/newmember), [`$oldChannel`](/defeatscript/functions/oldchannel)/[`$newChannel`](/defeatscript/functions/newchannel), [`$oldRole`](/defeatscript/functions/oldrole)/[`$newRole`](/defeatscript/functions/newrole), [`$oldState`](/defeatscript/functions/oldstate)/[`$newState`](/defeatscript/functions/newstate) (voice)… See the [state module](/defeatscript/functions#state).
 
 ```ts
 {
   type: "messageUpdate",
-  code: `$let[origin;$channelID]
+  code: `$onlyIf[$oldMessage[content] != $newMessage[content]]
 $useChannel[123456789012345678]
-**Message edited** in <#$get[origin]>
-Now: $newMessage[content]`,
+**Message edited** in <#$channelID>
+Before: $oldMessage[content]
+After: $newMessage[content]`,
 }
 ```
 
