@@ -39,17 +39,15 @@ apps/
 ├── help/                 # help.defeat.vn, chạy trên Fumadocs
 │   ├── content/          #   các trang .mdx và meta.json
 │   └── src/              #   root, route, cấu hình site
-├── docs/                 # docs.defeat.vn, dùng docs-kit
+├── docs/                 # docs.defeat.vn, Fumadocs, tài liệu DefeatScript
 └── io/                   # io.defeat.vn, Fumadocs, tài liệu theo phiên bản
     ├── content/          #   <bộ khung>/<phiên bản>/… .mdx và meta.json
     └── src/              #   root, route, header chọn phiên bản
 packages/
-├── ui/                   # dùng chung cho mọi app
-│   ├── src/components/   #   shadcn/ui
-│   ├── src/styles/       #   globals.css: Tailwind + theme
-│   └── public/           #   logo, favicon (thư mục public của mọi app)
-└── docs-kit/             # layout tài liệu của docs
-    └── src/              #   layout, mục lục, route từ MDX, plugin Vite
+└── ui/                   # dùng chung cho mọi app
+    ├── src/components/   #   shadcn/ui
+    ├── src/styles/       #   globals.css: Tailwind + theme
+    └── public/           #   logo, favicon (thư mục public của mọi app)
 ```
 
 ## Quy ước
