@@ -97,7 +97,7 @@ function ArgChip({ arg: a }: { arg: Fn["args"][number] }) {
       <HoverCardTrigger asChild>
         <span
           tabIndex={0}
-          className={`cursor-help rounded-md border px-1.5 py-0.5 font-medium transition-colors hover:bg-fd-accent ${a.optional ? "text-fd-muted-foreground" : ""}`}
+          className="cursor-help rounded-md border bg-fd-muted px-1.5 py-0.5 font-medium text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-foreground"
         >
           {a.rest && "..."}
           {a.name}
@@ -164,7 +164,7 @@ function ArgsTable({ fn, pkg, t }: { fn: Fn; pkg: string; t: typeof T }) {
                     </code>
                   </Link>
                 ) : (
-                  <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold">{t.kinds[a.kind] ?? a.kind}</code>
+                  <Badge>{a.kind}</Badge>
                 )}
               </td>
               <td className="px-4 py-3">
@@ -262,7 +262,7 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
             {t.returns}
           </Heading>
           {fn.output && (
-            <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold">{t.kinds[fn.output] ?? fn.output}</code>
+            <Badge>{fn.output}</Badge>
           )}
           {fn.returns && (
             <p>

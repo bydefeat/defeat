@@ -26,7 +26,7 @@ export function ArgInfo({ arg: a }: { arg: Fn["args"][number] }) {
           {a.rest && "..."}
           {a.name}
         </span>
-        <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold">{a.enum ?? T.kinds[a.kind] ?? a.kind}</code>
+        <Badge>{a.enum ?? a.kind}</Badge>
         <Badge tone={a.optional ? "muted" : "red"}>{a.optional ? T.optional : T.required}</Badge>
         {a.rest && <Badge>{T.rest}</Badge>}
       </div>
