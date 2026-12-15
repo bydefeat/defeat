@@ -78,7 +78,16 @@ const DARK_GLYPH = new Set([
   "storage-spaces.png",
   "pay-moneymotion",
 ]);
-const LIGHT_GLYPH = new Set(["ai-cursor", "ai-github-copilot", "astro", "aws", "better-auth", "deno", "drizzle-orm", "model-context-protocol"]);
+const LIGHT_GLYPH = new Set([
+  "ai-cursor",
+  "ai-github-copilot",
+  "astro",
+  "aws",
+  "better-auth",
+  "deno",
+  "drizzle-orm",
+  "model-context-protocol",
+]);
 const TECH_IMG = "not-prose m-0 me-1.5 inline-block size-[1.1em] align-[-0.2em] object-contain";
 const tone = (i: string) =>
   DARK_GLYPH.has(i) ? "dark:invert dark:hue-rotate-180" : LIGHT_GLYPH.has(i) ? "invert hue-rotate-180 dark:invert-0 dark:hue-rotate-0" : "";

@@ -55,8 +55,7 @@ export const defeatscript = {
       name: "constant.character.escape.defeatscript",
     },
     call: {
-      match:
-        "(\\$[!#]{0,2}[A-Za-z_][A-Za-z0-9_]*)((?:\\.[A-Za-z_][A-Za-z0-9_]*)*)",
+      match: "(\\$[!#]{0,2}[A-Za-z_][A-Za-z0-9_]*)((?:\\.[A-Za-z_][A-Za-z0-9_]*)*)",
       captures: {
         "1": {
           name: "entity.name.function.defeatscript",

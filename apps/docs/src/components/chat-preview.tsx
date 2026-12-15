@@ -11,7 +11,9 @@ function Message({ avatar, name, badge, time, text }: { avatar: ReactNode; name:
       <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <span className="font-semibold">{name}</span>
-          {badge && <span className="rounded bg-indigo-500 px-1 py-px text-[0.625rem] leading-tight font-semibold text-white">✓ {badge}</span>}
+          {badge && (
+            <span className="rounded bg-indigo-500 px-1 py-px text-[0.625rem] leading-tight font-semibold text-white">✓ {badge}</span>
+          )}
           <span className="text-xs text-fd-muted-foreground">{time}</span>
         </div>
         <p className="break-words whitespace-pre-line">{text}</p>
@@ -26,7 +28,11 @@ export function ChatPreview({ example, labels, code }: { example: ChatExample; l
     <div className="not-prose my-6 overflow-hidden rounded-2xl border bg-fd-card">
       <div className="flex flex-col gap-4 px-6 py-6 text-sm sm:px-8">
         <Message
-          avatar={<div className="grid size-full place-items-center bg-fd-muted text-base font-semibold text-fd-muted-foreground">{labels.user[0]}</div>}
+          avatar={
+            <div className="grid size-full place-items-center bg-fd-muted text-base font-semibold text-fd-muted-foreground">
+              {labels.user[0]}
+            </div>
+          }
           name={labels.user}
           time={labels.today}
           text={example.input}
@@ -43,7 +49,9 @@ export function ChatPreview({ example, labels, code }: { example: ChatExample; l
           text={example.output}
         />
       </div>
-      <div className={`relative border-t [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0 ${open ? "" : "max-h-28 overflow-hidden"}`}>
+      <div
+        className={`relative border-t [&_figure]:my-0 [&_figure]:rounded-none [&_figure]:border-0 ${open ? "" : "max-h-28 overflow-hidden"}`}
+      >
         {code}
         {!open && (
           <div className="absolute inset-0 flex items-center justify-center bg-linear-to-b from-fd-card/40 to-fd-card">

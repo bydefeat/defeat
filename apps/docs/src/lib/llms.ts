@@ -11,13 +11,12 @@ export const pageMarkdown = async (page: Page) => `# ${page.data.title} (${page.
 export function index() {
   const lines = ["# DefeatScript documentation", "", "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas and DefeatLSP.", ""];
   for (const pkg of catalog) {
-      lines.push(`## ${pkg.title}`, "");
-      for (const p of source.getPages().filter((p) => p.slugs[0] === pkg.slug))
-        lines.push(`- [${p.data.title}](${md(p)}): ${p.data.description ?? ""}`);
-      for (const tab of Object.keys(nav.nav[pkg.slug as keyof typeof nav.nav] ?? {}))
-        lines.push(`- Reference: /${pkg.slug}/${tab}`);
-      lines.push("");
-    }
+    lines.push(`## ${pkg.title}`, "");
+    for (const p of source.getPages().filter((p) => p.slugs[0] === pkg.slug))
+      lines.push(`- [${p.data.title}](${md(p)}): ${p.data.description ?? ""}`);
+    for (const tab of Object.keys(nav.nav[pkg.slug as keyof typeof nav.nav] ?? {})) lines.push(`- Reference: /${pkg.slug}/${tab}`);
+    lines.push("");
+  }
   return lines.join("\n");
 }
 

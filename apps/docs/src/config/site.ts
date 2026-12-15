@@ -6,9 +6,9 @@ export const site = {
 };
 
 export const SITES: { text: string; url: string }[] = [
-    { text: "Home", url: URLS.main },
-    { text: "Help", url: URLS.help },
-    { text: "Infrastructure", url: URLS.io },
+  { text: "Home", url: URLS.main },
+  { text: "Help", url: URLS.help },
+  { text: "Infrastructure", url: URLS.io },
 ];
 
 export const contact = { ...CONTACT, github: "https://github.com/bydefeat" };

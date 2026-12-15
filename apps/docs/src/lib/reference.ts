@@ -1,4 +1,3 @@
-
 export type Arg = {
   name: string;
   description?: string;
