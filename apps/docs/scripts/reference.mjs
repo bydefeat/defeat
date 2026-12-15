@@ -5,8 +5,8 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 
-function descriptions(pkg) {
-  const dir = join(root, "reference/descriptions-en", pkg);
+function descriptions(pkg, folder = "descriptions-en") {
+  const dir = join(root, "reference", folder, pkg);
   const out = {};
   let files = [];
   try {
@@ -22,6 +22,7 @@ const write = (path, text) => {
 };
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 const firstSentence = (text) => (text ? (text.match(/^.*?[.!?](\s|$)/)?.[0] ?? text).trim() : "");
+const OUTPUTS = read(join(root, "reference/outputs.json"));
 const slug = (name) => name.replace(/^\$/, "").toLowerCase();
 
 const MODULES = {
@@ -161,6 +162,7 @@ function generate(pkg) {
   const out = join(OUT, pkg.slug);
   const data = read(join(root, `reference/data/${pkg.data}.json`));
   const docs = descriptions(pkg.data);
+  const guides = descriptions(pkg.data, "guides");
   const enums = enumByValues(data.enums);
 
   const groups = Object.entries(Object.groupBy(data.functions, (f) => f.module ?? ""))
@@ -191,8 +193,8 @@ function generate(pkg) {
         })),
         returns: d?.returns,
         example: d?.example,
-        output: d?.output,
-        guide: d?.guide,
+        output: d?.output ?? OUTPUTS[pkg.data]?.[f.name],
+        guide: guides[f.name] ?? d?.guide,
       };
     }
     write(join(out, "functions", `${i}.json`), JSON.stringify(chunk));
@@ -211,6 +213,7 @@ function generate(pkg) {
 
   if (data.events?.length) {
     const eventDocs = descriptions(`${pkg.data}-events`);
+    const eventGuides = descriptions(`${pkg.data}-events`, "guides");
     const events = data.events.toSorted((a, b) => a.name.localeCompare(b.name));
     write(
       join(out, "events.json"),
@@ -221,6 +224,7 @@ function generate(pkg) {
           summary: firstSentence(eventDocs[e.name]?.description),
           dispatch: e.dispatch,
           intents: intentNames(e.intents),
+          guide: eventGuides[e.name],
         })),
       ),
     );
