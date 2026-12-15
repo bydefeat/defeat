@@ -9,7 +9,8 @@ const TOKEN = /^\$[!#]{0,2}([A-Za-z_][A-Za-z0-9_]*)/;
 
 const owners = new Map<string, string[]>();
 for (const [pkg, tabs] of Object.entries(NAV))
-  for (const name of tabs.functions ?? []) if (!name.startsWith("---")) owners.set(pageSlug(name), [...(owners.get(pageSlug(name)) ?? []), pkg]);
+  for (const name of tabs.functions ?? [])
+    if (!name.startsWith("---")) owners.set(pageSlug(name), [...(owners.get(pageSlug(name)) ?? []), pkg]);
 
 const argLabel = (a: Fn["args"][number]) =>
   `${a.rest ? "..." : ""}${a.values?.length ? a.values.join("|") : a.kind}${a.optional ? "?" : ""}`;
@@ -30,7 +31,7 @@ function tokenOf(target: EventTarget | null) {
 async function load(pkg: string, slug: string, rect: DOMRect): Promise<Hit | undefined> {
   const group = functionChunk(pkg, slug);
   if (group === undefined) return;
-  const fn = (await chunk<Record<string, Fn>>(`en/${pkg}/functions/${group}`))?.[slug];
+  const fn = (await chunk<Record<string, Fn>>(`${pkg}/functions/${group}`))?.[slug];
   if (!fn) return;
   const h = await dsHighlighter();
   const sig = h.codeToHtml(signature(fn), {

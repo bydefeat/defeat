@@ -13,7 +13,7 @@ import { Sidebar } from "~/components/sidebar";
 import { SITES } from "~/config/site";
 import generated from "~/generated/nav.json";
 import { packageOf } from "~/lib/catalog";
-import { strings, type Lang } from "~/lib/i18n";
+import { STRINGS } from "~/lib/strings";
 import { ICONS } from "~/lib/icons";
 import { flatten, folderUrl, trail } from "~/lib/tree";
 
@@ -36,12 +36,12 @@ export type Generated = (typeof GENERATED)[number];
 export const isGenerated = (tab?: string): tab is Generated => GENERATED.includes(tab as Generated);
 
 type Nav = {
-  nav: Record<Lang, Record<string, Partial<Record<Generated, string[]>>>>;
-  counts: Record<Lang, Record<string, number>>;
+  nav: Record<string, Partial<Record<Generated, string[]>>>;
+  counts: Record<string, number>;
 };
 const DATA = generated as Nav;
 export const NAV = DATA.nav;
-export function functionChunk(lang: Lang, pkg: string, slug: string) {
+export function functionChunk(pkg: string, slug: string) {
   const entries = NAV[pkg]?.functions ?? [];
   let group = entries[0]?.startsWith("---") ? -1 : 0;
   for (const entry of entries) {
@@ -53,13 +53,11 @@ export const COUNTS = DATA.counts;
 export const pageSlug = (name: string) => name.replace(/^\$/, "").toLowerCase();
 
 const TAB_ICONS: Record<string, string> = { guide: "BookOpen", functions: "Code", events: "Zap", enums: "ListChecks" };
-export const TAB_TITLES: Record<string, string> = {
-  en: { guide: "Guide", functions: "Functions", events: "Events", enums: "Enums" },
-};
+export const TAB_TITLES: Record<string, string> = { guide: "Guide", functions: "Functions", events: "Events", enums: "Enums" };
 const tabIcon = (tab: string) => (ICONS[TAB_ICONS[tab]] ? createElement(ICONS[TAB_ICONS[tab]]) : undefined);
-export const tabsOfPackage = (lang: Lang, pkg: string) => ["guide", ...GENERATED.filter((t) => NAV[pkg]?.[t]?.length)];
+export const tabsOfPackage = (pkg: string) => ["guide", ...GENERATED.filter((t) => NAV[pkg]?.[t]?.length)];
 
-export function generatedFolder(lang: Lang, pkg: string, tab: Generated): Folder {
+export function generatedFolder(pkg: string, tab: Generated): Folder {
   const base = `/${pkg}/${tab}`;
   const children: Folder["children"] = [];
   let group: Folder | undefined;
@@ -143,7 +141,6 @@ function Surround({ tab, url }: { tab?: Folder; url: string }) {
 }
 
 export function DocShell({
-  lang,
   pkg: slug,
   tab,
   folder,

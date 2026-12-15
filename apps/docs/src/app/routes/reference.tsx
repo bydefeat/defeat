@@ -11,7 +11,6 @@ import { data, Link } from "react-router";
 import { DocShell, generatedFolder, isGenerated, functionChunk, NAV, pageSlug, TAB_TITLES, type Generated } from "~/components/shell";
 import { site } from "~/config/site";
 import { packageOf } from "~/lib/catalog";
-import { useLang, type Lang } from "~/lib/i18n";
 import { ChatPreview } from "~/components/chat-preview";
 import { dsHighlighter } from "~/lib/highlighter";
 import { chunk, T, type Enum, type Event, type Fn, type FnGroup } from "~/lib/reference";
@@ -21,8 +20,8 @@ const tabOf = (pathname: string) => pathname.split("/")[2] as Generated;
 const nameOf = (pkg: string, tab: Generated, slug?: string) =>
   slug ? NAV[pkg]?.[tab]?.find((n) => !n.startsWith("---") && pageSlug(n) === slug) : undefined;
 
-const chunkOf = (lang: Lang, pkg: string, tab: Generated, slug?: string) =>
-  tab === "functions" ? `${lang}/${pkg}/functions/${slug ? functionChunk(pkg, slug) : "index"}` : `${lang}/${pkg}/${tab}`;
+const chunkOf = (pkg: string, tab: Generated, slug?: string) =>
+  tab === "functions" ? `${pkg}/functions/${slug ? functionChunk(pkg, slug) : "index"}` : `${pkg}/${tab}`;
 
 export async function clientLoader({ params, request }: Route.ClientLoaderArgs) {
   const tab = tabOf(new URL(request.url).pathname);
@@ -67,19 +66,13 @@ function Code({ children, lines }: { children: string; lines?: boolean }) {
 const toc = (items: [id: string, title: ReactNode][]): TOCItemType[] => items.map(([id, title]) => ({ url: `#${id}`, title, depth: 2 }));
 
 function Page({
-  lang,
   pkg,
   tab,
   slug,
   ...props
-}: { pkg: string; tab: Generated; slug?: string } & Omit<
-  React.ComponentProps<typeof DocShell>,
-  "lang" | "pkg" | "tab" | "folder" | "url"
->) {
+}: { pkg: string; tab: Generated; slug?: string } & Omit<React.ComponentProps<typeof DocShell>, "pkg" | "tab" | "folder" | "url">) {
   const base = `/${pkg}/${tab}`;
-  return (
-    <DocShell pkg={pkg} tab={tab} folder={generatedFolder(pkg, tab)} url={slug ? `${base}/${slug}` : base} {...props} />
-  );
+  return <DocShell pkg={pkg} tab={tab} folder={generatedFolder(pkg, tab)} url={slug ? `${base}/${slug}` : base} {...props} />;
 }
 
 function Badge({ tone = "muted", children }: { tone?: "muted" | "red" | "amber" | "brand"; children: ReactNode }) {
@@ -165,7 +158,9 @@ function ArgsTable({ fn, pkg, t }: { fn: Fn; pkg: string; t: typeof T }) {
               <td className="px-4 py-3 whitespace-nowrap">
                 {a.enum ? (
                   <Link prefetch="intent" to={`/${pkg}/enums/${a.enum.toLowerCase()}`}>
-                    <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold text-fd-primary hover:underline">{a.enum}</code>
+                    <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold text-fd-primary hover:underline">
+                      {a.enum}
+                    </code>
                   </Link>
                 ) : (
                   <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold">{t.kinds[a.kind] ?? a.kind}</code>
@@ -203,7 +198,6 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
   const npm = packageOf(pkg)?.npm;
   return (
     <Page
-     
       pkg={pkg}
       tab="functions"
       slug={slug}
@@ -291,13 +285,15 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
             ),
           )}
         </>
-      ) : fn.example && (
-        <>
-          <Heading as="h2" id="example">
-            {t.example}
-          </Heading>
-          <Code>{fn.example}</Code>
-        </>
+      ) : (
+        fn.example && (
+          <>
+            <Heading as="h2" id="example">
+              {t.example}
+            </Heading>
+            <Code>{fn.example}</Code>
+          </>
+        )
       )}
     </Page>
   );
@@ -309,7 +305,6 @@ function FunctionsIndex({ pkg }: { pkg: string }) {
   const total = groups.reduce((n, g) => n + g.fns.length, 0);
   return (
     <Page
-     
       pkg={pkg}
       tab="functions"
       title={t.functions}
@@ -359,7 +354,6 @@ function Events({ pkg, slug }: { pkg: string; slug?: string }) {
   if (e)
     return (
       <Page
-       
         pkg={pkg}
         tab="events"
         slug={slug}
@@ -407,7 +401,6 @@ function Events({ pkg, slug }: { pkg: string; slug?: string }) {
     );
   return (
     <Page
-     
       pkg={pkg}
       tab="events"
       title={t.events}
@@ -452,7 +445,6 @@ function Enums({ pkg, slug }: { pkg: string; slug?: string }) {
   if (e)
     return (
       <Page
-       
         pkg={pkg}
         tab="enums"
         slug={slug}

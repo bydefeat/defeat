@@ -15,7 +15,7 @@ import { useMDXComponents } from "~/components/mdx";
 import { COUNTS, DocShell, NAV, TAB_TITLES, tabsOfPackage } from "~/components/shell";
 import { site } from "~/config/site";
 import { catalog, packageOf, type Package } from "~/lib/catalog";
-import { strings, useLang, type Lang } from "~/lib/i18n";
+import { STRINGS } from "~/lib/strings";
 import { settled } from "~/lib/reference";
 import { docs, source } from "~/lib/source";
 import { contains, folderUrl } from "~/lib/tree";
@@ -23,11 +23,11 @@ import type { Route } from "./+types/docs";
 
 const HOME_CONTAINER = "mx-auto w-full max-w-350 px-4 md:px-6";
 
-async function guide(lang: Lang, slugs: string[]) {
-  const page = source.getPage(slugs, lang);
+async function guide(slugs: string[]) {
+  const page = source.getPage(slugs);
   if (!page) return;
   const pkgFolder = source
-    .getPageTree(lang)
+    .getPageTree()
     .children.find((n): n is Folder => n.type === "folder" && !!folderUrl(n)?.startsWith(`/${slugs[0]}/`));
   const tabFolder = pkgFolder?.children.find((n): n is Folder => n.type === "folder" && contains(n, page.url));
   return {
@@ -40,7 +40,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   const slugs = (params["*"] ?? "").split("/").filter(Boolean);
   if (slugs.length === 0) return { home: true as const };
   if (slugs.length === 1 && packageOf(slugs[0])) throw redirect(`/${slugs[0]}/guide`);
-  const found = await guide("en", slugs);
+  const found = await guide(slugs);
   if (!found) throw new Response("Not found", { status: 404 });
   return { home: false as const, pkg: slugs[0], tab: slugs[1], page: found.page, tree: found.tree };
 }
@@ -76,7 +76,6 @@ function Guide({ pkg, tab, data, tree }: { pkg: string; tab: string; data: Guide
   const markdownUrl = `/llms.mdx${data.url}.md`;
   return (
     <DocShell
-     
       pkg={pkg}
       tab={tab}
       folder={tree?.children.find((n): n is Folder => n.type === "folder")}
@@ -289,7 +288,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
     <Suspense>
       <Guide
         key={data.page.path}
-       
+
         pkg={data.pkg}
         tab={data.tab}
         data={data.page}

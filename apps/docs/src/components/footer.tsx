@@ -2,9 +2,9 @@ import { DocFooter } from "@defeat/ui/components/doc-footer";
 import { contact, urls } from "~/config/site";
 import generated from "~/generated/nav.json";
 import { catalog } from "~/lib/catalog";
-import { strings, type Lang } from "~/lib/i18n";
+import { STRINGS } from "~/lib/strings";
 
-const EN_LABELS = {
+const LABELS = {
   resources: "Resources",
   contact: "Contact",
   support: "Send a support request",
@@ -32,7 +32,7 @@ export function Footer() {
         ...t.resources.map(([text, key]) => ({ text, url: urls[key as keyof typeof urls] })),
         { text: "GitHub", url: contact.github },
       ]}
-      labels={lang === "en" ? EN_LABELS : undefined}
+      labels={LABELS}
     />
   );
 }

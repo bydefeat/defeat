@@ -5,7 +5,7 @@ import { useLenis } from "@defeat/ui/hooks/use-lenis";
 import { IntentLink, lazySearch } from "@defeat/ui/components/fast-nav";
 
 import { FnHovercard } from "~/components/fn-hovercard";
-import { strings, useLang } from "~/lib/i18n";
+import { STRINGS } from "~/lib/strings";
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -18,14 +18,12 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  return (
-    <Document>{children}</Document>
-  );
+  return <Document>{children}</Document>;
 }
 
 function Document({ children }: { children: React.ReactNode }) {
   return (
-    <html suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -34,11 +32,7 @@ function Document({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="flex min-h-screen flex-col antialiased">
-        <RootProvider
-          search={{ SearchDialog: DocsSearch }}
-          components={{ Link: IntentLink }}
-          theme={{ defaultTheme: "dark" }}
-        >
+        <RootProvider search={{ SearchDialog: DocsSearch }} components={{ Link: IntentLink }} theme={{ defaultTheme: "dark" }}>
           <IntroProvider>{children}</IntroProvider>
         </RootProvider>
         <ScrollRestoration />

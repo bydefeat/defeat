@@ -16,7 +16,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { contact, SITES } from "~/config/site";
 import { catalog, type Package } from "~/lib/catalog";
-import { strings, type Lang } from "~/lib/i18n";
+import { STRINGS } from "~/lib/strings";
 import { techTone } from "~/lib/tone";
 
 export type Tab = { title: ReactNode; url: string; icon?: ReactNode; active: boolean };
