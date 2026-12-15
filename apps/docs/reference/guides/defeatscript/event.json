@@ -6,13 +6,13 @@
       "output": "Created event 1300000000000000001",
       "code": "$setScheduledEventLocation[ABC Coffee Shop]\nCreated event $createScheduledEvent[$guildID;Year-end meetup;Meet the members;External;2026-12-28T18:00:00+07:00;2026-12-28T21:00:00+07:00]"
     },
-    "Times accept a millisecond timestamp or anything JavaScript's `Date` can parse, such as an ISO string with a time zone; an unreadable time is left out, and Discord then rejects the request. The server ID is required: it is not taken from the context, so pass `$guildID`. When Discord refuses the event (missing permission, start in the past, missing channel or location), the result is empty instead of an error.",
+    "Times accept a millisecond timestamp or anything JavaScript's `Date` can parse, such as an ISO string with a time zone; an unreadable time is left out, and Discord then rejects the request. Leave the server ID empty to use the server the command runs in. When Discord refuses the event (missing permission, start in the past, missing channel or location), the result is empty instead of an error, and `$lastError` is not set for this function.",
     {
       "input": "!voicenight 500",
       "output": "Created event 1300000000000000001",
       "code": "$setScheduledEventChannel[$message[0]]\nCreated event $createScheduledEvent[$guildID;Voice night;;Voice;1798448400000]"
     },
-    "The cover is downloaded from its URL and uploaded to Discord; if the download fails, the command stops with an error. The bot needs the Manage Events permission."
+    "The cover can be an http(s) URL or a `data:` URI; a URL is downloaded and uploaded to Discord. A failed download, or a URL that points at a private or local address, stops the command with an error. The bot needs the Manage Events permission."
   ],
   "$editScheduledEvent": [
     "Only the fields you fill in are sent, so `$editScheduledEvent[$guildID;id;New name]` renames the event and keeps everything else. To move the event, call `$setScheduledEventChannel` or `$setScheduledEventLocation` before it; that value is sent with the edit.",
@@ -26,16 +26,16 @@
       "output": "Moved: true",
       "code": "$setScheduledEventLocation[Room 2, ABC Coffee Shop]\nMoved: $editScheduledEvent[$guildID;$message[0]]"
     },
-    "The server ID is required (it is not taken from the context). The result is `false` when Discord refuses the edit, for example when the event does not exist or the bot lacks Manage Events. The status (start, end, cancel) cannot be changed with this function."
+    "Leave the server ID empty for the current server. The result is `false` when Discord refuses the edit, for example when the event does not exist or the bot lacks Manage Events; `$lastError` then holds Discord's reason. The status (start, end, cancel) cannot be changed with this function."
   ],
   "$deleteScheduledEvent": [
-    "Deletes the event for good. The server ID is required, so pass `$guildID` for the current server.",
+    "Deletes the event for good. Leave the server ID empty for the current server.",
     {
       "input": "!cancel 1300000000000000001",
       "output": "Deleted: true",
       "code": "Deleted: $deleteScheduledEvent[$guildID;$message[0]]"
     },
-    "The result is `false` when the event does not exist or the bot lacks the Manage Events permission."
+    "The result is `false` when the event does not exist or the bot lacks the Manage Events permission; `$lastError` then holds Discord's reason."
   ],
   "$getScheduledEvent": [
     "With an event ID, the event is fetched from Discord (including the interested user count) every time the function is called, so store the result with `$let` if you read several properties of the same event. Times such as `startTimestamp` are in milliseconds.",

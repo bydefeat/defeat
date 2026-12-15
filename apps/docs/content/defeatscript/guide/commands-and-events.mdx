@@ -55,14 +55,13 @@ new DefeatClient({ token, prefixes: ["!"], respondOnEdit: 60_000, commands });
 
 Whatever `code` produces (text, embeds, components, files, polls, stickers) is sent as **one message** when the command finishes:
 
-- Prefix commands: sent to the message's channel.
-- Events with a channel (messages, reactions, threads…): sent to that channel.
-- Events without a channel (`guildMemberAdd`, `clientReady`…): nothing is sent unless you pick a channel with [`$useChannel`](/defeatscript/functions/usechannel).
+- Prefix commands and other `messageCreate` commands: sent to the message's channel. So is a `messageUpdate` command, when the edit carries its author.
+- Every other event (`guildMemberAdd`, `clientReady`, and also events that happen in a channel, such as reactions, deletes and threads): nothing is sent unless you pick a channel with [`$useChannel`](/defeatscript/functions/usechannel).
 - Interactions: it becomes the interaction response. See [Interactions](/defeatscript/guide/interactions).
 
 `$useChannel[id]` changes the channel that receives the reply and the channel of `$send`/`$sendMessage`. Functions that read the event's channel (such as `$channelID`) still return the channel where the event happened.
 
-An empty result sends nothing. [`$stop`](/defeatscript/functions/stop) sends nothing either.
+An empty result sends nothing. [`$stop`](/defeatscript/functions/stop) sends nothing either, even text or embeds built before it.
 
 ## Event commands
 
