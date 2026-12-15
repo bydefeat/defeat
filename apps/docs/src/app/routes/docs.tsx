@@ -5,15 +5,16 @@ import { Badge } from "@defeat/ui/components/badge";
 import { Button } from "@defeat/ui/components/button";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { Kbd } from "@defeat/ui/components/kbd";
+import { SiteHeader } from "@defeat/ui/components/site-header";
 import { ArrowRight, BookOpen, Magnifier } from "defeat-icons-react";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { Suspense, use } from "react";
 import { Link, redirect } from "react-router";
 import { Footer } from "~/components/footer";
-import { Header, InfraIcon } from "~/components/header";
+import { InfraIcon } from "~/components/header";
 import { useMDXComponents } from "~/components/mdx";
 import { COUNTS, DocShell, NAV, TAB_TITLES, tabsOfPackage } from "~/components/shell";
-import { site } from "~/config/site";
+import { site, urls } from "~/config/site";
 import { catalog, packageOf, type Package } from "~/lib/catalog";
 import { STRINGS } from "~/lib/strings";
 import { settled } from "~/lib/reference";
@@ -228,7 +229,7 @@ function PackageCard({ pkg }: { pkg: Package }) {
         <p className="mt-1 text-xs text-fd-muted-foreground tabular-nums">
           {[pkg.tagline, functions ? t.functions(functions) : undefined, t.pages(count)].filter(Boolean).join(" · ")}
         </p>
-        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-fd-muted-foreground">{pkg.description}</p>
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-fd-muted-foreground">{pkg.description}</p>
         <div className="mt-auto flex items-center justify-between gap-3 pt-5">
           <div className="relative z-10 flex flex-wrap gap-1.5">
             {tabs.map((tab) => (
@@ -267,15 +268,27 @@ function Catalog() {
   );
 }
 
+const HOME_NAV = [
+  { id: "packages", label: "Packages" },
+  { id: "main", label: "Home", href: urls.main },
+  { id: "help", label: "Help", href: urls.help },
+  { id: "io", label: "Infrastructure", href: urls.io },
+];
+
+function HomeHeader() {
+  const { setOpenSearch } = useSearchContext();
+  return <SiteHeader nav={HOME_NAV} label="DEFEAT Docs" onSearch={() => setOpenSearch(true)} />;
+}
+
 export default function Page({ loaderData }: Route.ComponentProps) {
   const data = useFumadocsLoader(loaderData);
 
   if (data.home)
     return (
       <div className="flex min-h-screen flex-col">
-        <Header tabs={[]} />
+        <HomeHeader />
         <Hero total={Object.values(COUNTS).reduce((a, b) => a + b, 0)} />
-        <main className="relative">
+        <main className="relative min-h-[calc(100vh-var(--header-full))]">
           <div className={HOME_CONTAINER}>
             <Catalog />
           </div>
