@@ -1,9 +1,9 @@
 import { RootProvider } from "fumadocs-ui/provider/react-router";
-import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from "react-router";
+import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { IntroProvider } from "@defeat/ui/components/site-intro";
 import { useLenis } from "@defeat/ui/hooks/use-lenis";
 import DocsSearch from "~/components/search";
-import { FUMADOCS, langOf, localize, strings } from "~/lib/i18n";
+import { FUMADOCS, strings, useLang } from "~/lib/i18n";
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -14,7 +14,7 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const lang = langOf(useLocation().pathname);
+  const lang = useLang();
   return (
     <html lang={lang} suppressHydrationWarning>
       <head>
@@ -45,7 +45,7 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const lang = langOf(useLocation().pathname);
+  const lang = useLang();
   const t = strings(lang);
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   return (
@@ -53,7 +53,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <p className="text-sm font-semibold text-brand">{notFound ? "404" : "Error"}</p>
       <h1 className="text-3xl font-bold tracking-tight">{notFound ? t.notFound : t.error}</h1>
       <p className="text-fd-muted-foreground">{notFound ? t.notFoundText : t.errorText}</p>
-      <a href={localize("/", lang)} className="mt-2 text-sm font-medium underline underline-offset-4">
+      <a href="/" className="mt-2 text-sm font-medium underline underline-offset-4">
         {t.backHome}
       </a>
     </main>

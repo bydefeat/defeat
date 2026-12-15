@@ -1,9 +1,10 @@
 import { defineI18n } from "fumadocs-core/i18n";
+import { useSyncExternalStore } from "react";
 
 export const i18n = defineI18n({
   languages: ["vi", "en"],
   defaultLanguage: "vi",
-  hideLocale: "default-locale",
+  hideLocale: "always",
   parser: "dir",
 });
 
@@ -11,20 +12,26 @@ export type Lang = "vi" | "en";
 export const LANGS: Lang[] = ["vi", "en"];
 export const LANG_NAMES: Record<Lang, string> = { vi: "Tiếng Việt", en: "English" };
 
-/** The language of a URL path: English under /en, Vietnamese everywhere else */
-export const langOf = (path: string): Lang => (path === "/en" || path.startsWith("/en/") ? "en" : "vi");
+const KEY = "lang";
+const listeners = new Set<() => void>();
+const read = (): Lang => (localStorage.getItem(KEY) === "en" ? "en" : "vi");
 
-/** A locale-agnostic site path ("/defeatscript/guide") as a path of `lang` */
-export const localize = (path: string, lang: Lang) => {
-  if (lang === "vi" || !path.startsWith("/") || path.startsWith("//") || langOf(path) === "en") return path;
-  return path === "/" ? "/en" : `/en${path}`;
-};
+/** The reader's language: kept in localStorage, Vietnamese until hydrated (the prerendered pages are Vietnamese) */
+export const useLang = () =>
+  useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    read,
+    (): Lang => "vi",
+  );
 
-/** The same page in another language */
-export const switchLang = (path: string, lang: Lang) => {
-  const bare = langOf(path) === "en" ? path.slice(3) || "/" : path;
-  return localize(bare, lang);
-};
+export function setLang(lang: Lang) {
+  localStorage.setItem(KEY, lang);
+  document.documentElement.lang = lang;
+  for (const cb of listeners) cb();
+}
 
 const STRINGS = {
   vi: {

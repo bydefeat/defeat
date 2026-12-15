@@ -1,7 +1,8 @@
 import { DocFooter } from "@defeat/ui/components/doc-footer";
 import { contact, urls } from "~/config/site";
+import generated from "~/generated/nav.json";
 import { catalog } from "~/lib/catalog";
-import { localize, strings, type Lang } from "~/lib/i18n";
+import { strings, type Lang } from "~/lib/i18n";
 
 const EN_LABELS = {
   resources: "Resources",
@@ -14,8 +15,9 @@ const EN_LABELS = {
   sitemap: "sitemap.xml: site map",
 };
 
-export function Footer({ lang, pages }: { lang: Lang; pages: Record<string, number> }) {
+export function Footer({ lang }: { lang: Lang }) {
   const t = strings(lang);
+  const pages = generated.counts[lang] as Record<string, number>;
   return (
     <DocFooter
       shell="mx-auto w-full max-w-350 px-4 md:px-6"
@@ -23,7 +25,7 @@ export function Footer({ lang, pages }: { lang: Lang; pages: Record<string, numb
       columns={[
         {
           title: t.packages,
-          items: catalog.map((p) => ({ name: p.title, url: localize(`/${p.slug}/guide`, lang), meta: pages[p.slug] })),
+          items: catalog.map((p) => ({ name: p.title, url: `/${p.slug}/guide`, meta: pages[p.slug] })),
         },
       ]}
       resources={[

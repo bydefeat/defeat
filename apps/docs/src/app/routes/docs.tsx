@@ -1,268 +1,86 @@
 import type { Folder, Root } from "fumadocs-core/page-tree";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
-import { DocsLayout } from "fumadocs-ui/layouts/spacious";
-import { DocsBody, DocsDescription, DocsPage, DocsTitle, MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
-import { SiteLogo } from "@defeat/ui/components/site-intro";
+import { MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
 import { Badge } from "@defeat/ui/components/badge";
 import { Button } from "@defeat/ui/components/button";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { Kbd } from "@defeat/ui/components/kbd";
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Magnifier } from "defeat-icons-react";
+import { ArrowRight, BookOpen, Magnifier } from "defeat-icons-react";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { createElement, Fragment, use, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, use } from "react";
 import { Link, redirect } from "react-router";
-import { PageAside } from "~/components/aside";
 import { Footer } from "~/components/footer";
-import { Header, InfraIcon, LanguageSwitch, PackageSelect, type Tab } from "~/components/header";
-import { LangContext, useMDXComponents } from "~/components/mdx";
-import { Sidebar } from "~/components/sidebar";
-import { site, SITES } from "~/config/site";
-import nav from "~/generated/nav.json";
+import { Header, InfraIcon } from "~/components/header";
+import { useMDXComponents } from "~/components/mdx";
+import { COUNTS, DocShell, NAV, TAB_TITLES, tabsOfPackage } from "~/components/shell";
+import { site } from "~/config/site";
 import { catalog, packageOf, type Package } from "~/lib/catalog";
-import { LANGS, localize, strings, switchLang, type Lang } from "~/lib/i18n";
-import { ICONS } from "~/lib/icons";
+import { LANGS, strings, useLang, type Lang } from "~/lib/i18n";
 import { docs, source } from "~/lib/source";
-import { contains, flatten, folderUrl, trail } from "~/lib/tree";
+import { contains, folderUrl } from "~/lib/tree";
 import type { Route } from "./+types/docs";
-
-const CONTAINER = "mx-auto w-full max-w-360 px-4 sm:px-6 lg:px-8";
-const MOBILE = "(max-width: 1023px)";
-const subscribe = (cb: () => void) => {
-  const m = window.matchMedia(MOBILE);
-  m.addEventListener("change", cb);
-  return () => m.removeEventListener("change", cb);
-};
-const useMobile = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(MOBILE).matches,
-    () => false,
-  );
 
 const HOME_CONTAINER = "mx-auto w-full max-w-350 px-4 md:px-6";
 
-/** Tabs whose pages are generated: their sidebar comes from ~/generated/nav.json, not the loader */
-const GENERATED = ["functions", "events", "enums"] as const;
-type Generated = (typeof GENERATED)[number];
-const isGenerated = (tab?: string): tab is Generated => GENERATED.includes(tab as Generated);
-type Nav = Record<Lang, Record<string, Partial<Record<Generated, string[]>>>>;
-const NAV = nav as Nav;
-const pageSlug = (name: string) => name.replace(/^\$/, "").toLowerCase();
-
-const TAB_ICONS: Record<string, string> = { guide: "BookOpen", functions: "Code", events: "Zap", enums: "ListChecks" };
-const TAB_TITLES: Record<Lang, Record<string, string>> = {
-  vi: { guide: "Hướng dẫn", functions: "Hàm", events: "Event", enums: "Enum" },
-  en: { guide: "Guide", functions: "Functions", events: "Events", enums: "Enums" },
-};
-const tabIcon = (tab: string) => (ICONS[TAB_ICONS[tab]] ? createElement(ICONS[TAB_ICONS[tab]]) : undefined);
-const tabsOfPackage = (lang: Lang, pkg: string) => ["guide", ...GENERATED.filter((t) => NAV[lang][pkg]?.[t]?.length)];
-
-/** The sidebar of a generated tab, as a page tree folder */
-function generatedFolder(lang: Lang, pkg: string, tab: Generated): Folder {
-  const base = localize(`/${pkg}/${tab}`, lang);
-  const children: Folder["children"] = [];
-  // a module heading ("---Title") opens a collapsible group of the pages after it
-  let group: Folder | undefined;
-  for (const entry of NAV[lang][pkg]?.[tab] ?? []) {
-    if (entry.startsWith("---")) {
-      group = { type: "folder", name: entry.slice(3), defaultOpen: false, children: [] };
-      children.push(group);
-    } else (group?.children ?? children).push({ type: "page", name: entry, url: `${base}/${pageSlug(entry)}` });
-  }
+async function guide(lang: Lang, slugs: string[]) {
+  const page = source.getPage(slugs, lang);
+  if (!page) return;
+  const pkgFolder = source
+    .getPageTree(lang)
+    .children.find((n): n is Folder => n.type === "folder" && !!folderUrl(n)?.startsWith(`/${slugs[0]}/`));
+  const tabFolder = pkgFolder?.children.find((n): n is Folder => n.type === "folder" && contains(n, page.url));
   return {
-    type: "folder",
-    name: TAB_TITLES[lang][tab],
-    root: true,
-    icon: tabIcon(tab),
-    index: { type: "page", name: lang === "vi" ? "Tổng quan" : "Overview", url: base },
-    children,
+    page: { path: page.path, url: page.url, title: page.data.title, description: page.data.description },
+    tree: tabFolder ? await source.serializePageTree({ name: "", children: [tabFolder] }) : undefined,
   };
-}
-
-function langOfParams(all: string[]): [Lang, string[]] {
-  return all[0] === "en" ? ["en", all.slice(1)] : ["vi", all];
 }
 
 export async function loader({ params }: Route.LoaderArgs) {
-  const [lang, slugs] = langOfParams((params["*"] ?? "").split("/").filter(Boolean));
-  const pages = source.getPages(lang);
-  const counts = Object.fromEntries(catalog.map((p) => [p.slug, pages.filter((page) => page.slugs[0] === p.slug).length]));
-  if (slugs.length === 0) return { home: true as const, lang, counts, total: pages.length };
-  if (slugs.length === 1 && packageOf(slugs[0])) throw redirect(localize(`/${slugs[0]}/guide`, lang));
-
-  const page = source.getPage(slugs, lang);
-  if (!page) throw new Response("Not found", { status: 404 });
-  const [pkg, tab] = slugs;
-
-  // a guide's sidebar is small enough to send with each page; generated tabs use the shared nav
-  let tree: Awaited<ReturnType<typeof source.serializePageTree>> | undefined;
-  if (!isGenerated(tab)) {
-    const pkgFolder = source
-      .getPageTree(lang)
-      .children.find((n): n is Folder => n.type === "folder" && !!folderUrl(n)?.startsWith(localize(`/${pkg}/`, lang)));
-    const tabFolder = pkgFolder?.children.find((n): n is Folder => n.type === "folder" && contains(n, page.url));
-    if (tabFolder) tree = await source.serializePageTree({ name: "", children: [tabFolder] });
-  }
-
-  return {
-    home: false as const,
-    lang,
-    counts,
-    tree,
-    path: page.path,
-    url: page.url,
-    pkg,
-    tab,
-    title: page.data.title,
-    description: page.data.description,
-    markdownUrl: isGenerated(tab) ? undefined : `/llms.mdx${page.url}.md`,
-  };
+  const slugs = (params["*"] ?? "").split("/").filter(Boolean);
+  if (slugs.length === 0) return { home: true as const };
+  if (slugs.length === 1 && packageOf(slugs[0])) throw redirect(`/${slugs[0]}/guide`);
+  const [vi, en] = await Promise.all(LANGS.map((l) => guide(l, slugs)));
+  if (!vi && !en) throw new Response("Not found", { status: 404 });
+  return { home: false as const, pkg: slugs[0], tab: slugs[1], vi: vi?.page, en: en?.page, viTree: vi?.tree, enTree: en?.tree };
 }
 
-export function meta({ loaderData, location }: Route.MetaArgs) {
-  const alternates = LANGS.map((l) => ({
-    tagName: "link",
-    rel: "alternate",
-    hrefLang: l,
-    href: `${site.url}${switchLang(location.pathname, l)}`,
-  }));
-  if (!loaderData || loaderData.home) {
-    const t = strings(loaderData?.lang ?? "vi");
-    return [{ title: `${site.name}: ${t.title}` }, { name: "description", content: t.description }, ...alternates];
-  }
-  const pkg = packageOf(loaderData.pkg);
+export function meta({ loaderData }: Route.MetaArgs) {
+  const t = strings("vi");
+  if (!loaderData || loaderData.home) return [{ title: `${site.name}: ${t.title}` }, { name: "description", content: t.description }];
+  const page = loaderData.vi ?? loaderData.en;
   return [
-    { title: `${loaderData.title} · ${pkg?.title ?? ""} | ${site.name}` },
-    { name: "description", content: loaderData.description },
-    ...alternates,
+    { title: `${page?.title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` },
+    { name: "description", content: page?.description },
   ];
 }
 
-function Eyebrow({ tab, folders, title }: { tab?: Folder; folders: Folder[]; title: string }) {
-  if (!tab) return null;
-  if (folders.length === 0) return <p className="mb-2.5 text-sm font-semibold text-brand">{tab.name}</p>;
-  const items = [{ name: tab.name, url: folderUrl(tab) }, ...folders.map((f) => ({ name: f.name, url: f.index?.url }))];
-  return (
-    <nav aria-label="Breadcrumb" className="mb-2.5">
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
-        {items.map((b, i) => (
-          <Fragment key={i}>
-            <li>
-              {b.url ? (
-                <Link to={b.url} className="text-fd-muted-foreground transition-colors hover:text-fd-foreground">
-                  {b.name}
-                </Link>
-              ) : (
-                <span className="text-fd-muted-foreground">{b.name}</span>
-              )}
-            </li>
-            <ChevronRight aria-hidden className="size-4 text-fd-muted-foreground" />
-          </Fragment>
-        ))}
-        <li aria-current="page" className="font-semibold text-brand">
-          {title}
-        </li>
-      </ol>
-    </nav>
-  );
-}
+type GuidePage = NonNullable<Awaited<ReturnType<typeof guide>>>["page"];
 
-function SurroundItem({ item, next, lang }: { item: { url: string; name: ReactNode }; next?: boolean; lang: Lang }) {
-  const Icon = next ? ArrowRight : ArrowLeft;
-  const t = strings(lang);
+function Guide({ lang, pkg, tab, data, tree }: { lang: Lang; pkg: string; tab: string; data: GuidePage; tree?: Root }) {
+  const page = docs.getPage(data.path);
+  if (!page) throw new Error(`unknown page: ${data.path}`);
+  const { toc } = use(page.load());
+  const Mdx = page.body;
+  const markdownUrl = `/llms.mdx${lang === "vi" ? "" : `/${lang}`}${data.url}.md`;
   return (
-    <Link
-      to={item.url}
-      className={`group flex flex-col gap-1 rounded-2xl border p-4 text-sm transition-colors hover:bg-fd-accent/40 @max-md:col-span-full ${next ? "col-start-2 items-end text-end" : ""}`}
+    <DocShell
+      lang={lang}
+      pkg={pkg}
+      tab={tab}
+      folder={tree?.children.find((n): n is Folder => n.type === "folder")}
+      url={data.url}
+      title={page.title}
+      description={page.description}
+      toc={toc}
+      actions={
+        <>
+          <MarkdownCopyButton markdownUrl={markdownUrl} />
+          <ViewOptionsPopover markdownUrl={markdownUrl} />
+        </>
+      }
     >
-      <span className="inline-flex items-center gap-1.5 text-fd-muted-foreground">
-        {!next && <Icon className="size-3.5 transition-transform group-hover:-translate-x-0.5" />}
-        {next ? t.next : t.prev}
-        {next && <Icon className="size-3.5 transition-transform group-hover:translate-x-0.5" />}
-      </span>
-      <span className="font-medium">{item.name}</span>
-    </Link>
-  );
-}
-
-function Surround({ tab, url, lang }: { tab?: Folder; url: string; lang: Lang }) {
-  if (!tab) return null;
-  const list = flatten([tab]);
-  const i = list.findIndex((p) => p.url === url);
-  const prev = i > 0 ? list[i - 1] : undefined;
-  const next = i >= 0 ? list[i + 1] : undefined;
-  if (!prev && !next) return null;
-  return (
-    <nav aria-label={`${strings(lang).prev} / ${strings(lang).next}`} className="@container mt-8 grid grid-cols-2 gap-3">
-      {prev && <SurroundItem item={prev} lang={lang} />}
-      {next && <SurroundItem item={next} next lang={lang} />}
-    </nav>
-  );
-}
-
-function PageActions({ markdownUrl }: { markdownUrl?: string }) {
-  if (!markdownUrl) return null;
-  return (
-    <>
-      <MarkdownCopyButton markdownUrl={markdownUrl} />
-      <ViewOptionsPopover markdownUrl={markdownUrl} />
-    </>
-  );
-}
-
-function Article({ path, url, markdownUrl, tab, lang }: { path: string; url: string; markdownUrl?: string; tab?: Folder; lang: Lang }) {
-  const page = docs.getPage(path);
-  if (!page) throw new Error(`unknown page: ${path}`);
-  const { toc } = use(page.load());
-  const Mdx = page.body;
-  const folders = tab ? trail(tab.children, url).filter((f) => f.index?.url !== url || f !== tab) : [];
-  const crumbs = folders.at(-1)?.index?.url === url ? folders.slice(0, -1) : folders;
-  return (
-    <>
-      <div className="min-w-0 lg:col-span-6">
-        <div className="relative border-b py-8">
-          <Eyebrow tab={tab} folders={crumbs} title={page.title} />
-          <h1 className="text-3xl font-bold tracking-tight text-pretty break-words sm:text-4xl">{page.title}</h1>
-          {page.description && <p className="mt-4 text-lg text-pretty text-fd-muted-foreground">{page.description}</p>}
-          {markdownUrl && (
-            <div className="mt-6 flex flex-row flex-wrap items-center gap-2">
-              <PageActions markdownUrl={markdownUrl} />
-            </div>
-          )}
-        </div>
-        <div className="mt-8 space-y-12 pb-24">
-          <DocsBody className="max-w-none">
-            <LangContext value={lang}>
-              <Mdx components={useMDXComponents()} />
-            </LangContext>
-          </DocsBody>
-          <Surround tab={tab} url={url} lang={lang} />
-        </div>
-      </div>
-      <PageAside toc={toc} label={strings(lang).onThisPage} />
-    </>
-  );
-}
-
-function MobileArticle({ path, markdownUrl, lang, controls }: { path: string; markdownUrl?: string; lang: Lang; controls: ReactNode }) {
-  const page = docs.getPage(path);
-  if (!page) throw new Error(`unknown page: ${path}`);
-  const { toc } = use(page.load());
-  const Mdx = page.body;
-  return (
-    <DocsPage toc={toc}>
-      <DocsTitle>{page.title}</DocsTitle>
-      <DocsDescription>{page.description}</DocsDescription>
-      <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
-        <PageActions markdownUrl={markdownUrl} />
-        {controls}
-      </div>
-      <DocsBody>
-        <LangContext value={lang}>
-          <Mdx components={useMDXComponents()} />
-        </LangContext>
-      </DocsBody>
-    </DocsPage>
+      <Mdx components={useMDXComponents()} />
+    </DocShell>
   );
 }
 
@@ -302,7 +120,7 @@ function Hero({ lang, total }: { lang: Lang; total: number }) {
               size="sm"
               className="h-8 gap-2 rounded-full bg-fd-background/80 ps-2 pe-3 backdrop-blur"
             >
-              <Link to={localize(`/${p.slug}/guide`, lang)}>
+              <Link to={`/${p.slug}/guide`}>
                 <InfraIcon src={p.icon} className="size-4" />
                 {p.title}
               </Link>
@@ -380,7 +198,8 @@ function InfraCover({ stack, accent, glow }: { stack: { label: string; icon?: st
   );
 }
 
-function PackageCard({ pkg, lang, count }: { pkg: Package; lang: Lang; count: number }) {
+function PackageCard({ pkg, lang }: { pkg: Package; lang: Lang }) {
+  const count = COUNTS[lang][pkg.slug] ?? 0;
   const t = strings(lang);
   const tabs = tabsOfPackage(lang, pkg.slug);
   const functions = NAV[lang][pkg.slug]?.functions?.filter((e) => !e.startsWith("---")).length ?? 0;
@@ -389,7 +208,7 @@ function PackageCard({ pkg, lang, count }: { pkg: Package; lang: Lang; count: nu
       <InfraCover stack={[{ label: pkg.title, icon: pkg.icon }]} accent={pkg.icon} />
       <div className="flex flex-1 flex-col px-4 pt-5 pb-4">
         <Link
-          to={localize(`/${pkg.slug}/guide`, lang)}
+          to={`/${pkg.slug}/guide`}
           className="text-lg leading-snug font-medium tracking-tight after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-fd-ring"
         >
           {pkg.title}
@@ -403,7 +222,7 @@ function PackageCard({ pkg, lang, count }: { pkg: Package; lang: Lang; count: nu
             {tabs.map((tab) => (
               <Link
                 key={tab}
-                to={localize(`/${pkg.slug}/${tab}`, lang)}
+                to={`/${pkg.slug}/${tab}`}
                 className="inline-flex h-6 items-center rounded-full bg-fd-background px-2.5 text-xs font-medium text-fd-muted-foreground shadow-[0_0_0_1px_var(--color-fd-border)] transition-colors hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
               >
                 {TAB_TITLES[lang][tab]}
@@ -417,7 +236,7 @@ function PackageCard({ pkg, lang, count }: { pkg: Package; lang: Lang; count: nu
   );
 }
 
-function Catalog({ lang, counts }: { lang: Lang; counts: Record<string, number> }) {
+function Catalog({ lang }: { lang: Lang }) {
   const t = strings(lang);
   return (
     <section id="packages" className="scroll-mt-24 py-16 md:py-24">
@@ -428,7 +247,7 @@ function Catalog({ lang, counts }: { lang: Lang; counts: Record<string, number> 
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {catalog.map((p) => (
-          <PackageCard key={p.slug} pkg={p} lang={lang} count={counts[p.slug] ?? 0} />
+          <PackageCard key={p.slug} pkg={p} lang={lang} />
         ))}
       </ul>
     </section>
@@ -437,71 +256,35 @@ function Catalog({ lang, counts }: { lang: Lang; counts: Record<string, number> 
 
 export default function Page({ loaderData }: Route.ComponentProps) {
   const data = useFumadocsLoader(loaderData);
-  const lang = data.lang;
-  const mobile = useMobile();
+  const lang = useLang();
 
   if (data.home)
     return (
       <div className="flex min-h-screen flex-col">
         <Header tabs={[]} lang={lang} />
-        <Hero lang={lang} total={data.total} />
+        <Hero lang={lang} total={Object.values(COUNTS[lang]).reduce((a, b) => a + b, 0)} />
         <main className="relative">
           <div className={HOME_CONTAINER}>
-            <Catalog lang={lang} counts={data.counts} />
+            <Catalog lang={lang} />
           </div>
         </main>
-        <Footer lang={lang} pages={data.counts} />
+        <Footer lang={lang} />
       </div>
     );
 
-  const pkg = packageOf(data.pkg);
-  const tabFolder = isGenerated(data.tab)
-    ? generatedFolder(lang, data.pkg, data.tab)
-    : (data.tree as Root | undefined)?.children.find((n): n is Folder => n.type === "folder");
-  const tabs: Tab[] = tabsOfPackage(lang, data.pkg).map((tab) => ({
-    title: TAB_TITLES[lang][tab],
-    url: localize(`/${data.pkg}/${tab}`, lang),
-    icon: tabIcon(tab),
-    active: tab === data.tab,
-  }));
-  const sidebar = <Sidebar tab={tabFolder} url={data.url} label={strings(lang).nav} />;
-
-  if (mobile)
-    return (
-      <DocsLayout
-        nav={{ title: <SiteLogo />, url: localize("/", lang) }}
-        links={SITES[lang].map((s) => ({ text: s.text, url: s.url, external: true }))}
-        tree={{ name: pkg?.title ?? "", children: tabFolder?.children ?? [] }}
-      >
-        <MobileArticle
-          key={data.path}
-          path={data.path}
-          markdownUrl={data.markdownUrl}
-          lang={lang}
-          controls={
-            <>
-              <PackageSelect pkg={pkg} lang={lang} />
-              <LanguageSwitch lang={lang} />
-            </>
-          }
-        />
-      </DocsLayout>
-    );
-
+  const shown = data[lang] ? lang : data.vi ? "vi" : "en";
+  const page = data[shown];
+  if (!page) return null;
   return (
-    <div className="flex min-h-screen flex-col">
-      <Header tabs={tabs} pkg={pkg} lang={lang} sidebar={sidebar} />
-      <main className="relative min-h-[calc(100vh-var(--header-full))]">
-        <div className={CONTAINER}>
-          <div className="flex flex-col lg:grid lg:grid-cols-10 lg:gap-10">
-            <aside className="hidden overflow-y-auto py-8 lg:sticky lg:top-(--header-full) lg:col-span-2 lg:-ms-4 lg:block lg:max-h-[calc(100vh-var(--header-full))] lg:ps-4 lg:pe-6.5">
-              {sidebar}
-            </aside>
-            <Article key={data.path} path={data.path} url={data.url} markdownUrl={data.markdownUrl} tab={tabFolder} lang={lang} />
-          </div>
-        </div>
-      </main>
-      <Footer lang={lang} pages={data.counts} />
-    </div>
+    <Suspense>
+      <Guide
+        key={`${shown}:${page.path}`}
+        lang={lang}
+        pkg={data.pkg}
+        tab={data.tab}
+        data={page}
+        tree={(shown === "vi" ? data.viTree : data.enTree) as Root | undefined}
+      />
+    </Suspense>
   );
 }

@@ -13,10 +13,10 @@ import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { Check, ChevronDown, Language, Magnifier, MenuBars, Moon, Sun } from "defeat-icons-react";
 import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { contact, SITES } from "~/config/site";
 import { catalog, type Package } from "~/lib/catalog";
-import { LANG_NAMES, LANGS, localize, strings, switchLang, type Lang } from "~/lib/i18n";
+import { LANG_NAMES, LANGS, setLang, strings, type Lang } from "~/lib/i18n";
 import { techTone } from "~/lib/tone";
 
 export type Tab = { title: ReactNode; url: string; icon?: ReactNode; active: boolean };
@@ -49,11 +49,7 @@ export function PackageSelect({ pkg, lang }: { pkg?: Package; lang: Lang }) {
       <DropdownMenuContent align="start" sideOffset={10} className="max-h-[70vh] w-80 overflow-y-auto rounded-2xl p-1.5">
         <DropdownMenuLabel className="px-2.5 pt-1.5 pb-2 text-xs font-medium text-fd-muted-foreground">{t.packages}</DropdownMenuLabel>
         {catalog.map((p) => (
-          <DropdownMenuItem
-            key={p.slug}
-            onSelect={() => navigate(localize(`/${p.slug}/guide`, lang))}
-            className="gap-3 rounded-xl px-2.5 py-2"
-          >
+          <DropdownMenuItem key={p.slug} onSelect={() => navigate(`/${p.slug}/guide`)} className="gap-3 rounded-xl px-2.5 py-2">
             <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border)]">
               <InfraIcon src={p.icon} className="size-4.5" />
             </span>
@@ -70,7 +66,6 @@ export function PackageSelect({ pkg, lang }: { pkg?: Package; lang: Lang }) {
 }
 
 export function LanguageSwitch({ lang }: { lang: Lang }) {
-  const { pathname } = useLocation();
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
@@ -80,11 +75,9 @@ export function LanguageSwitch({ lang }: { lang: Lang }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={10} className="w-44 rounded-xl p-1.5">
         {LANGS.map((l) => (
-          <DropdownMenuItem key={l} asChild className="justify-between rounded-lg px-2.5 py-2">
-            <Link to={switchLang(pathname, l)} hrefLang={l} lang={l}>
-              {LANG_NAMES[l]}
-              {l === lang && <Check className="size-4" />}
-            </Link>
+          <DropdownMenuItem key={l} lang={l} onSelect={() => setLang(l)} className="justify-between rounded-lg px-2.5 py-2">
+            {LANG_NAMES[l]}
+            {l === lang && <Check className="size-4" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -133,7 +126,7 @@ export function Header({ tabs, pkg, lang, sidebar }: { tabs: Tab[]; pkg?: Packag
       <div className={`${CONTAINER} flex h-16 items-center justify-between gap-3`}>
         <div className="flex min-w-0 items-center gap-2.5 lg:flex-1">
           <Link
-            to={localize("/", lang)}
+            to="/"
             aria-label="DefeatScript Docs"
             className="flex h-8 shrink-0 items-center gap-2.5 text-fd-foreground [&>svg:last-of-type]:max-sm:hidden"
           >
