@@ -15,7 +15,8 @@ import { useMDXComponents } from "~/components/mdx";
 import { COUNTS, DocShell, NAV, TAB_TITLES, tabsOfPackage } from "~/components/shell";
 import { site } from "~/config/site";
 import { catalog, packageOf, type Package } from "~/lib/catalog";
-import { LANGS, strings, useLang, type Lang } from "~/lib/i18n";
+import { LANGS, storedLang, strings, useLang, type Lang } from "~/lib/i18n";
+import { settled } from "~/lib/reference";
 import { docs, source } from "~/lib/source";
 import { contains, folderUrl } from "~/lib/tree";
 import type { Route } from "./+types/docs";
@@ -44,6 +45,18 @@ export async function loader({ params }: Route.LoaderArgs) {
   return { home: false as const, pkg: slugs[0], tab: slugs[1], vi: vi?.page, en: en?.page, viTree: vi?.tree, enTree: en?.tree };
 }
 
+const loaded = new Map();
+const loadPage = (path: string) => settled(loaded, path, () => docs.getPage(path)!.load());
+
+export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
+  const data = await serverLoader();
+  if (!data.home) {
+    const page = data[storedLang()] ?? data.vi ?? data.en;
+    if (page) await loadPage(page.path);
+  }
+  return data;
+}
+
 export function meta({ loaderData }: Route.MetaArgs) {
   const t = strings("vi");
   if (!loaderData || loaderData.home) return [{ title: `${site.name}: ${t.title}` }, { name: "description", content: t.description }];
@@ -59,7 +72,7 @@ type GuidePage = NonNullable<Awaited<ReturnType<typeof guide>>>["page"];
 function Guide({ lang, pkg, tab, data, tree }: { lang: Lang; pkg: string; tab: string; data: GuidePage; tree?: Root }) {
   const page = docs.getPage(data.path);
   if (!page) throw new Error(`unknown page: ${data.path}`);
-  const { toc } = use(page.load());
+  const { toc } = use(loadPage(data.path));
   const Mdx = page.body;
   const markdownUrl = `/llms.mdx${lang === "vi" ? "" : `/${lang}`}${data.url}.md`;
   return (

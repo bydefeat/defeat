@@ -28,16 +28,22 @@ export type Event = { name: string; description?: string; summary: string; dispa
 export type Enum = { name: string; values: string[]; usedBy: string[] };
 
 const CHUNKS = import.meta.glob("../generated/ref/**/*.json", { import: "default" }) as Record<string, () => Promise<unknown>>;
-const cache = new Map<string, Promise<unknown>>();
+type Tracked<T> = Promise<T> & { status?: "fulfilled"; value?: T };
+const cache = new Map<string, Tracked<unknown>>();
 
-export function chunk<T>(path: string): Promise<T | undefined> {
-  let p = cache.get(path);
+export function settled<T>(cache: Map<string, Tracked<unknown>>, key: string, load: () => Promise<T>): Promise<T> {
+  let p = cache.get(key) as Tracked<T> | undefined;
   if (!p) {
-    p = CHUNKS[`../generated/ref/${path}.json`]?.() ?? Promise.resolve(undefined);
-    cache.set(path, p);
+    const next: Tracked<T> = load();
+    void next.then((value) => Object.assign(next, { status: "fulfilled", value }));
+    cache.set(key, next);
+    p = next;
   }
-  return p as Promise<T | undefined>;
+  return p;
 }
+
+export const chunk = <T>(path: string) =>
+  settled(cache, path, () => (CHUNKS[`../generated/ref/${path}.json`]?.() ?? Promise.resolve(undefined)) as Promise<T | undefined>);
 
 export const T = {
   vi: {

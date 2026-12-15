@@ -7,7 +7,7 @@ import { data, Link } from "react-router";
 import { DocShell, generatedFolder, isGenerated, functionChunk, NAV, pageSlug, TAB_TITLES, type Generated } from "~/components/shell";
 import { site } from "~/config/site";
 import { packageOf } from "~/lib/catalog";
-import { useLang, type Lang } from "~/lib/i18n";
+import { storedLang, useLang, type Lang } from "~/lib/i18n";
 import { chunk, T, type Enum, type Event, type Fn, type FnGroup } from "~/lib/reference";
 import type { Route } from "./+types/reference";
 
@@ -15,11 +15,15 @@ const tabOf = (pathname: string) => pathname.split("/")[2] as Generated;
 const nameOf = (pkg: string, tab: Generated, slug?: string) =>
   slug ? NAV.vi[pkg]?.[tab]?.find((n) => !n.startsWith("---") && pageSlug(n) === slug) : undefined;
 
-export function clientLoader({ params, request }: Route.ClientLoaderArgs) {
+const chunkOf = (lang: Lang, pkg: string, tab: Generated, slug?: string) =>
+  tab === "functions" ? `${lang}/${pkg}/functions/${slug ? functionChunk(lang, pkg, slug) : "index"}` : `${lang}/${pkg}/${tab}`;
+
+export async function clientLoader({ params, request }: Route.ClientLoaderArgs) {
   const tab = tabOf(new URL(request.url).pathname);
   const pkg = params.pkg;
   const known = isGenerated(tab) && NAV.vi[pkg]?.[tab]?.length;
   if (!known || (params.name && !nameOf(pkg, tab, params.name))) throw data(null, { status: 404 });
+  await chunk(chunkOf(storedLang(), pkg, tab, params.name));
   return { pkg, tab, slug: params.name };
 }
 
@@ -70,7 +74,7 @@ function Page({
 
 function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: string }) {
   const t = T[lang];
-  const fn = use(chunk<Record<string, Fn>>(`${lang}/${pkg}/functions/${functionChunk(lang, pkg, slug)}`))?.[slug];
+  const fn = use(chunk<Record<string, Fn>>(chunkOf(lang, pkg, "functions", slug)))?.[slug];
   if (!fn) return null;
   const npm = packageOf(pkg)?.npm;
   return (
@@ -204,7 +208,7 @@ function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: stri
 
 function FunctionsIndex({ lang, pkg }: { lang: Lang; pkg: string }) {
   const t = T[lang];
-  const groups = use(chunk<FnGroup[]>(`${lang}/${pkg}/functions/index`)) ?? [];
+  const groups = use(chunk<FnGroup[]>(chunkOf(lang, pkg, "functions"))) ?? [];
   const total = groups.reduce((n, g) => n + g.fns.length, 0);
   return (
     <Page
@@ -253,7 +257,7 @@ function FunctionsIndex({ lang, pkg }: { lang: Lang; pkg: string }) {
 
 function Events({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string }) {
   const t = T[lang];
-  const events = use(chunk<Event[]>(`${lang}/${pkg}/events`)) ?? [];
+  const events = use(chunk<Event[]>(chunkOf(lang, pkg, "events"))) ?? [];
   const e = slug ? events.find((x) => x.name.toLowerCase() === slug) : undefined;
   if (e)
     return (
@@ -346,7 +350,7 @@ function Events({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string })
 
 function Enums({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string }) {
   const t = T[lang];
-  const enums = use(chunk<Enum[]>(`${lang}/${pkg}/enums`)) ?? [];
+  const enums = use(chunk<Enum[]>(chunkOf(lang, pkg, "enums"))) ?? [];
   const e = slug ? enums.find((x) => x.name.toLowerCase() === slug) : undefined;
   if (e)
     return (

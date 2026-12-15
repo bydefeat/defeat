@@ -1,5 +1,5 @@
 import { defineI18n } from "fumadocs-core/i18n";
-import { useSyncExternalStore } from "react";
+import { createContext, createElement, startTransition, use, useEffect, useState, type ReactNode } from "react";
 
 export const i18n = defineI18n({
   languages: ["vi", "en"],
@@ -13,23 +13,28 @@ export const LANGS: Lang[] = ["vi", "en"];
 export const LANG_NAMES: Record<Lang, string> = { vi: "Tiếng Việt", en: "English" };
 
 const KEY = "lang";
-const listeners = new Set<() => void>();
-const read = (): Lang => (localStorage.getItem(KEY) === "en" ? "en" : "vi");
+export const storedLang = (): Lang => (localStorage.getItem(KEY) === "en" ? "en" : "vi");
 
-export const useLang = () =>
-  useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
-    read,
-    (): Lang => "vi",
-  );
+const LangContext = createContext<Lang>("vi");
+let update: ((lang: Lang) => void) | undefined;
+
+export function LangProvider({ children }: { children: ReactNode }) {
+  const [lang, set] = useState<Lang>("vi");
+  useEffect(() => {
+    update = (l) => startTransition(() => set(l));
+    update(storedLang());
+    return () => {
+      update = undefined;
+    };
+  }, []);
+  return createElement(LangContext, { value: lang }, children);
+}
+
+export const useLang = () => use(LangContext);
 
 export function setLang(lang: Lang) {
   localStorage.setItem(KEY, lang);
-  document.documentElement.lang = lang;
-  for (const cb of listeners) cb();
+  update?.(lang);
 }
 
 const STRINGS = {

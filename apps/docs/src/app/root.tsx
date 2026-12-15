@@ -4,7 +4,7 @@ import { IntroProvider } from "@defeat/ui/components/site-intro";
 import { useLenis } from "@defeat/ui/hooks/use-lenis";
 import { IntentLink, lazySearch } from "@defeat/ui/components/fast-nav";
 
-import { FUMADOCS, strings, useLang } from "~/lib/i18n";
+import { FUMADOCS, LangProvider, strings, useLang } from "~/lib/i18n";
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -17,6 +17,14 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <LangProvider>
+      <Document>{children}</Document>
+    </LangProvider>
+  );
+}
+
+function Document({ children }: { children: React.ReactNode }) {
   const lang = useLang();
   return (
     <html lang={lang} suppressHydrationWarning>
