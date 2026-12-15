@@ -8,5 +8,6 @@ export default [
   route("llms-full.txt", "routes/llms-full.ts"),
   route("sitemap.xml", "routes/sitemap.ts"),
   route("robots.txt", "routes/robots.ts"),
+  route("_headers", "routes/headers.ts"),
   route("*", "routes/docs.tsx"),
 ] satisfies RouteConfig;
