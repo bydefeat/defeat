@@ -1,13 +1,3 @@
-// Generates the reference of each package in every language as JSON, loaded by the reference route
-// on demand: one chunk per function module, one for the events and one for the enums of a package,
-// plus the shared sidebar data. Runs before dev and build (the output is not committed).
-//
-// Inputs:
-// - reference/data/<package>.json: what the package reports about itself (see reference/README.md).
-// - reference/descriptions/<package>/*.json (Vietnamese) and reference/descriptions-en/<package>/*.json
-//   (English): { "$name": { "description", "args": [{ "name", "description" }], "returns", "example" } };
-//   <package>-events holds { "event": { "description" } }.
-
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -126,7 +116,6 @@ function usage(fn, d) {
   return fn.brackets === "optional" ? `${fn.name}\n${call}` : call;
 }
 
-/** Enum names by their values, to link enum arguments to their enum page */
 const enumByValues = (enums) => new Map(Object.entries(enums ?? {}).map(([name, values]) => [values.join("\u0000"), name]));
 
 const INTENTS = [
@@ -272,7 +261,5 @@ for (const lang of LANGS) {
   }
   write(join(root, "content", lang, "meta.json"), json({ pages: PACKAGES.map((p) => p.slug) }));
 }
-// the sidebar of the reference tabs ([name] per page, "---Title" per module heading; the functions of the n-th
-// module are in functions/<n>.json) and the number of pages of each package
 write(join(root, "src/generated/nav.json"), JSON.stringify({ nav: NAV, counts: COUNTS }));
 console.log("reference written");

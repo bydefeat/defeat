@@ -12,7 +12,6 @@ export default {
     concurrency: availableParallelism(),
     async paths({ getStaticPaths }) {
       const paths = new Set([...getStaticPaths(), "/api/search/vi", "/api/search/en"]);
-      // content/<lang>/<package>/guide/...: the same URL in every language, the reader's language is picked in the browser
       for await (const entry of glob("*/**/*.mdx", { cwd: "content" })) {
         const [lang, ...rest] = entry.replaceAll("\\", "/").split("/");
         const url = getUrl(getSlugs(rest.join("/"))).replace(/\/$/, "") || "/";

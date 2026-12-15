@@ -33,7 +33,6 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` }];
 }
 
-/** Text with `code` spans: the only markup the reference descriptions use */
 function Text({ children }: { children?: string }) {
   if (!children) return null;
   return children

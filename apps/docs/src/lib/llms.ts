@@ -7,10 +7,8 @@ type Page = ReturnType<typeof source.getPages>[number];
 
 const md = (page: Page, lang: Lang) => `/llms.mdx${lang === "vi" ? "" : `/${lang}`}${page.url}.md`;
 
-/** One page as Markdown */
 export const pageMarkdown = async (page: Page) => `# ${page.data.title} (${page.url})\n\n${await page.data.getText("processed")}`;
 
-/** llms.txt: the guides of each package, and where the reference is */
 export function index() {
   const lines = ["# DefeatScript documentation", "", "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas and DefeatLSP.", ""];
   for (const lang of LANGS)
@@ -25,7 +23,6 @@ export function index() {
   return lines.join("\n");
 }
 
-/** llms-full.txt: every guide page in full, in one language */
 export async function full(lang: Lang) {
   return (await Promise.all(source.getPages(lang).map(pageMarkdown))).join("\n\n");
 }

@@ -13,8 +13,6 @@ const ref = <T>(path: string) => REF[`../../generated/ref/${path}.json`] as T | 
 const slug = (name: string) => name.replace(/^\$/, "").toLowerCase();
 const empty = { headings: [], contents: [] };
 
-// One index per language, so the browser only downloads its own. The guides are indexed in full; the reference
-// (a page per function, event and enum) by title and summary only.
 function indexes(locale: Lang) {
   return async () => {
     const out = [];

@@ -72,10 +72,6 @@ function Items({ nodes, url, nested, deep = false, skip }: { nodes: Node[]; url:
   );
 }
 
-/**
- * A folder without its own page that starts closed (defaultOpen: false), like a module of the function
- * reference: only the one holding the current page is open, so a page does not render every link.
- */
 function CollapsibleFolder({ folder, url, nested }: { folder: Folder; url: string; nested: boolean }) {
   const [open, setOpen] = useState(() => contains(folder, url));
   return (

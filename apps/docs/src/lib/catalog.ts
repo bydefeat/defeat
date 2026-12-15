@@ -10,7 +10,6 @@ export type Package = {
   tagline: Record<Lang, string>;
 };
 
-/** The packages documented here, in the order of the package switcher */
 export const catalog: Package[] = [
   {
     slug: "defeatscript",

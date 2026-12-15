@@ -30,7 +30,6 @@ export type Enum = { name: string; values: string[]; usedBy: string[] };
 const CHUNKS = import.meta.glob("../generated/ref/**/*.json", { import: "default" }) as Record<string, () => Promise<unknown>>;
 const cache = new Map<string, Promise<unknown>>();
 
-/** A chunk of the generated reference (`<lang>/<package>/...`), loaded once and shared by every page that needs it */
 export function chunk<T>(path: string): Promise<T | undefined> {
   let p = cache.get(path);
   if (!p) {

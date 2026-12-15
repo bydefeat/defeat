@@ -41,7 +41,6 @@ type Nav = {
 };
 const DATA = generated as Nav;
 export const NAV = DATA.nav;
-/** The chunk holding a function: the index of its module among the sidebar's module headings */
 export function functionChunk(lang: Lang, pkg: string, slug: string) {
   const entries = NAV[lang][pkg]?.functions ?? [];
   let group = entries[0]?.startsWith("---") ? -1 : 0;
@@ -61,11 +60,9 @@ export const TAB_TITLES: Record<Lang, Record<string, string>> = {
 const tabIcon = (tab: string) => (ICONS[TAB_ICONS[tab]] ? createElement(ICONS[TAB_ICONS[tab]]) : undefined);
 export const tabsOfPackage = (lang: Lang, pkg: string) => ["guide", ...GENERATED.filter((t) => NAV[lang][pkg]?.[t]?.length)];
 
-/** The sidebar of a reference tab, as a page tree folder */
 export function generatedFolder(lang: Lang, pkg: string, tab: Generated): Folder {
   const base = `/${pkg}/${tab}`;
   const children: Folder["children"] = [];
-  // a module heading ("---Title") opens a collapsible group of the pages after it
   let group: Folder | undefined;
   for (const entry of NAV[lang][pkg]?.[tab] ?? []) {
     if (entry.startsWith("---")) {

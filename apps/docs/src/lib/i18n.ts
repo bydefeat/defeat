@@ -16,7 +16,6 @@ const KEY = "lang";
 const listeners = new Set<() => void>();
 const read = (): Lang => (localStorage.getItem(KEY) === "en" ? "en" : "vi");
 
-/** The reader's language: kept in localStorage, Vietnamese until hydrated (the prerendered pages are Vietnamese) */
 export const useLang = () =>
   useSyncExternalStore(
     (cb) => {
@@ -122,7 +121,6 @@ const STRINGS = {
 
 export const strings = (lang: Lang) => STRINGS[lang];
 
-/** Fumadocs UI strings */
 export const FUMADOCS: Record<Lang, Record<string, string>> = {
   en: {},
   vi: {

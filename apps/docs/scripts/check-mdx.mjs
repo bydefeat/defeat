@@ -1,5 +1,3 @@
-// Compiles MDX files the way the site does, to catch syntax errors without a full build.
-// usage: node apps/docs/scripts/check-mdx.mjs <file-or-dir>...
 import { compile } from "@mdx-js/mdx";
 import remarkGfm from "remark-gfm";
 import { readFileSync, readdirSync, statSync } from "node:fs";
