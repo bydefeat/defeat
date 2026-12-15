@@ -10,7 +10,7 @@ export default {
   async prerender({ getStaticPaths }) {
     const paths = [...getStaticPaths()];
     for await (const entry of glob("**/*.mdx", { cwd: "content" })) {
-      const url = getUrl(getSlugs(entry));
+      const url = getUrl(getSlugs(entry.replaceAll("\\", "/")));
       paths.push(url, `/llms.mdx${url}.md`);
     }
     for (const dir of await readdir("content", { withFileTypes: true })) {

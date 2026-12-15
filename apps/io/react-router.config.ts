@@ -10,11 +10,11 @@ export default {
   async prerender({ getStaticPaths }) {
     const paths = [...getStaticPaths()];
     for await (const entry of glob("**/*.mdx", { cwd: "content" })) {
-      const url = getUrl(getSlugs(entry));
+      const url = getUrl(getSlugs(entry.replaceAll("\\", "/")));
       paths.push(url, `/llms.mdx${url}.md`);
     }
     for await (const tab of glob("*/*/*/", { cwd: "content" })) {
-      paths.push(`/llms.mdx/${tab.replace(/\/$/, "")}/llms-full.txt`);
+      paths.push(`/llms.mdx/${tab.replaceAll("\\", "/").replace(/\/$/, "")}/llms-full.txt`);
     }
     return paths;
   },
