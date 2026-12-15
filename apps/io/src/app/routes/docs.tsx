@@ -100,7 +100,7 @@ function Eyebrow({ tab, folders, title }: { tab?: Folder; folders: Folder[]; tit
           <Fragment key={i}>
             <li>
               {b.url ? (
-                <Link to={b.url} className="text-fd-muted-foreground transition-colors hover:text-fd-foreground">
+                <Link prefetch="intent" to={b.url} className="text-fd-muted-foreground transition-colors hover:text-fd-foreground">
                   {b.name}
                 </Link>
               ) : (
@@ -122,6 +122,7 @@ function SurroundItem({ item, next }: { item: { url: string; name: ReactNode }; 
   const Icon = next ? ArrowRight : ArrowLeft;
   return (
     <Link
+      prefetch="intent"
       to={item.url}
       className={`group flex flex-col gap-1 rounded-2xl border p-4 text-sm transition-colors hover:bg-fd-accent/40 @max-md:col-span-full ${next ? "col-start-2 items-end text-end" : ""}`}
     >
@@ -187,7 +188,7 @@ function Article({
               <TriangleWarning className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
               <p>
                 Bạn đang xem một phiên bản đã lỗi thời và không còn được duy trì.{" "}
-                <Link to={deprecated.url} className="font-medium text-fd-foreground underline underline-offset-4">
+                <Link prefetch="intent" to={deprecated.url} className="font-medium text-fd-foreground underline underline-offset-4">
                   Xem phiên bản {deprecated.latest}
                 </Link>
               </p>
@@ -237,7 +238,7 @@ function MobileArticle({
             <TriangleWarning className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <p>
               Bạn đang xem một phiên bản đã lỗi thời và không còn được duy trì.{" "}
-              <Link to={deprecated.url} className="font-medium text-fd-foreground underline underline-offset-4">
+              <Link prefetch="intent" to={deprecated.url} className="font-medium text-fd-foreground underline underline-offset-4">
                 Xem phiên bản {deprecated.latest}
               </Link>
             </p>
@@ -286,7 +287,7 @@ function Hero({ entries, pages }: { entries: Record<string, string>; pages: numb
               size="sm"
               className="h-8 gap-2 rounded-full bg-fd-background/80 ps-2 pe-3 backdrop-blur"
             >
-              <Link to={entries[`${i.slug}/${latest(i)?.slug}`] ?? "/"}>
+              <Link prefetch="intent" to={entries[`${i.slug}/${latest(i)?.slug}`] ?? "/"}>
                 <InfraIcon src={i.icon} className="size-4" />
                 {i.title}
               </Link>
@@ -393,6 +394,7 @@ function Catalog({ entries, tree }: { entries: Record<string, string>; tree: Roo
               <InfraCover stack={[{ label: i.framework ?? i.title, icon: i.icon }]} accent={i.accent} glow={i.glow} />
               <div className="flex flex-1 flex-col px-4 pt-5 pb-4">
                 <Link
+                  prefetch="intent"
                   to={curUrl}
                   className="text-lg leading-snug font-medium tracking-tight after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-fd-ring"
                 >
@@ -406,6 +408,7 @@ function Catalog({ entries, tree }: { entries: Record<string, string>; tree: Roo
                   <div className="relative z-10 flex flex-wrap gap-1.5">
                     {i.versions.map((v) => (
                       <Link
+                        prefetch="intent"
                         key={v.slug}
                         to={entries[`${i.slug}/${v.slug}`] ?? "/"}
                         aria-label={`Phiên bản ${v.title}`}

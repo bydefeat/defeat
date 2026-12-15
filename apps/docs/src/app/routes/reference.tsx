@@ -92,7 +92,10 @@ function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: stri
       <p>
         {fn.module && (
           <>
-            <strong>{t.module}:</strong> <Link to={`/${pkg}/functions#${fn.module}`}>{fn.moduleTitle}</Link>
+            <strong>{t.module}:</strong>{" "}
+            <Link prefetch="intent" to={`/${pkg}/functions#${fn.module}`}>
+              {fn.moduleTitle}
+            </Link>
             {" · "}
           </>
         )}
@@ -162,7 +165,15 @@ function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: stri
                     </>
                   )}
                 </td>
-                <td>{a.enum ? <Link to={`/${pkg}/enums/${a.enum.toLowerCase()}`}>{a.enum}</Link> : (t.kinds[a.kind] ?? a.kind)}</td>
+                <td>
+                  {a.enum ? (
+                    <Link prefetch="intent" to={`/${pkg}/enums/${a.enum.toLowerCase()}`}>
+                      {a.enum}
+                    </Link>
+                  ) : (
+                    (t.kinds[a.kind] ?? a.kind)
+                  )}
+                </td>
                 <td>{a.optional ? t.no : t.yes}</td>
                 <td>{a.rest ? t.yes : t.no}</td>
               </tr>
@@ -224,7 +235,7 @@ function FunctionsIndex({ lang, pkg }: { lang: Lang; pkg: string }) {
               {g.fns.map(([name, summary]) => (
                 <tr key={name}>
                   <td>
-                    <Link to={`/${pkg}/functions/${pageSlug(name)}`}>
+                    <Link prefetch="intent" to={`/${pkg}/functions/${pageSlug(name)}`}>
                       <code>{name}</code>
                     </Link>
                   </td>
@@ -318,7 +329,7 @@ function Events({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string })
           {events.map((x) => (
             <tr key={x.name}>
               <td>
-                <Link to={`/${pkg}/events/${x.name.toLowerCase()}`}>
+                <Link prefetch="intent" to={`/${pkg}/events/${x.name.toLowerCase()}`}>
                   <code>{x.name}</code>
                 </Link>
               </td>
@@ -368,7 +379,7 @@ function Enums({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string }) 
             <ul>
               {e.usedBy.map((name) => (
                 <li key={name}>
-                  <Link to={`/${pkg}/functions/${pageSlug(name)}`}>
+                  <Link prefetch="intent" to={`/${pkg}/functions/${pageSlug(name)}`}>
                     <code>{name}</code>
                   </Link>
                 </li>
@@ -392,7 +403,7 @@ function Enums({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string }) 
           {enums.map((x) => (
             <tr key={x.name}>
               <td>
-                <Link to={`/${pkg}/enums/${x.name.toLowerCase()}`}>
+                <Link prefetch="intent" to={`/${pkg}/enums/${x.name.toLowerCase()}`}>
                   <code>{x.name}</code>
                 </Link>
               </td>

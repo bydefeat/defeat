@@ -101,6 +101,7 @@ function ThemeToggle() {
 function TabLink({ tab, onClick }: { tab: Tab; onClick?: () => void }) {
   return (
     <Link
+      prefetch="intent"
       to={tab.url}
       onClick={onClick}
       aria-current={tab.active ? "page" : undefined}
@@ -134,6 +135,7 @@ export function Header({
       <div className={`${CONTAINER} flex h-16 items-center justify-between gap-3`}>
         <div className="flex min-w-0 items-center gap-2.5 lg:flex-1">
           <Link
+            prefetch="intent"
             to="/"
             aria-label="DEFEAT IO"
             className="flex h-8 shrink-0 items-center gap-2.5 text-fd-foreground [&>svg:last-of-type]:max-sm:hidden"

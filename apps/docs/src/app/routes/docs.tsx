@@ -120,7 +120,7 @@ function Hero({ lang, total }: { lang: Lang; total: number }) {
               size="sm"
               className="h-8 gap-2 rounded-full bg-fd-background/80 ps-2 pe-3 backdrop-blur"
             >
-              <Link to={`/${p.slug}/guide`}>
+              <Link prefetch="intent" to={`/${p.slug}/guide`}>
                 <InfraIcon src={p.icon} className="size-4" />
                 {p.title}
               </Link>
@@ -208,6 +208,7 @@ function PackageCard({ pkg, lang }: { pkg: Package; lang: Lang }) {
       <InfraCover stack={[{ label: pkg.title, icon: pkg.icon }]} accent={pkg.icon} />
       <div className="flex flex-1 flex-col px-4 pt-5 pb-4">
         <Link
+          prefetch="intent"
           to={`/${pkg.slug}/guide`}
           className="text-lg leading-snug font-medium tracking-tight after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-fd-ring"
         >
@@ -221,6 +222,7 @@ function PackageCard({ pkg, lang }: { pkg: Package; lang: Lang }) {
           <div className="relative z-10 flex flex-wrap gap-1.5">
             {tabs.map((tab) => (
               <Link
+                prefetch="intent"
                 key={tab}
                 to={`/${pkg.slug}/${tab}`}
                 className="inline-flex h-6 items-center rounded-full bg-fd-background px-2.5 text-xs font-medium text-fd-muted-foreground shadow-[0_0_0_1px_var(--color-fd-border)] transition-colors hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"

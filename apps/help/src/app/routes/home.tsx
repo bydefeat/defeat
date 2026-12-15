@@ -107,7 +107,7 @@ function ProductCard({ folder, count, groups }: { folder: Folder; count: number;
         <div className="mt-auto flex flex-wrap gap-2 pt-10">
           {groups[0] && (
             <Button asChild className="rounded-full px-5">
-              <Link to={groups[0].url}>
+              <Link prefetch="intent" to={groups[0].url}>
                 Bắt đầu
                 <ArrowRight />
               </Link>
@@ -118,7 +118,9 @@ function ProductCard({ folder, count, groups }: { folder: Folder; count: number;
             variant="ghost"
             className="rounded-full px-5 text-fd-muted-foreground hover:bg-transparent hover:text-fd-foreground"
           >
-            <Link to={url}>Xem mục lục</Link>
+            <Link prefetch="intent" to={url}>
+              Xem mục lục
+            </Link>
           </Button>
         </div>
       </div>
@@ -128,6 +130,7 @@ function ProductCard({ folder, count, groups }: { folder: Folder; count: number;
       >
         {groups.map((g, i) => (
           <Link
+            prefetch="intent"
             key={g.url}
             to={g.url}
             className="group flex items-baseline gap-4 border-b border-fd-border/60 py-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
@@ -178,7 +181,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 size="sm"
                 className="h-8 gap-2 rounded-full bg-fd-background/80 ps-1.5 pe-3 backdrop-blur"
               >
-                <Link to={p.url}>
+                <Link prefetch="intent" to={p.url}>
                   {p.logo && <img src={p.logo} alt="" width={20} height={20} className="size-5 rounded-full object-cover" />}
                   {p.name}
                 </Link>
@@ -212,6 +215,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {popular.map((p, i) => (
                 <Link
+                  prefetch="intent"
                   key={p.url}
                   to={p.url}
                   className="group flex min-h-60 flex-col rounded-2xl bg-fd-muted/60 p-6 focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none dark:bg-fd-foreground/[0.035]"

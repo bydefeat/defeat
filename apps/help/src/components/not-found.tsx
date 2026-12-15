@@ -13,7 +13,9 @@ export default function NotFound() {
         <h1 className="text-2xl font-semibold">Không tìm thấy trang</h1>
         <p className="max-w-md text-fd-muted-foreground">Trang bạn tìm có thể đã bị xoá hoặc đổi tên.</p>
         <Button asChild>
-          <Link to="/">Về trang chủ trợ giúp</Link>
+          <Link prefetch="intent" to="/">
+            Về trang chủ trợ giúp
+          </Link>
         </Button>
       </main>
     </HomeLayout>

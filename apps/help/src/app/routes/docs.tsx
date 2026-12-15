@@ -55,7 +55,12 @@ function Overview({ groups }: { groups: OverviewGroup[] }) {
           {g.title && <h2 className="mb-3 text-lg font-semibold">{g.title}</h2>}
           <div className="grid gap-3 sm:grid-cols-2">
             {g.pages.map((p) => (
-              <Link key={p.url} to={p.url} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-fd-ring">
+              <Link
+                prefetch="intent"
+                key={p.url}
+                to={p.url}
+                className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
+              >
                 <Card size="sm" className="h-full transition-colors hover:bg-fd-accent">
                   <CardHeader>
                     <CardTitle>{p.name}</CardTitle>

@@ -94,7 +94,7 @@ function Eyebrow({ tab, folders, title }: { tab?: Folder; folders: Folder[]; tit
           <Fragment key={i}>
             <li>
               {b.url ? (
-                <Link to={b.url} className="text-fd-muted-foreground transition-colors hover:text-fd-foreground">
+                <Link prefetch="intent" to={b.url} className="text-fd-muted-foreground transition-colors hover:text-fd-foreground">
                   {b.name}
                 </Link>
               ) : (
@@ -117,6 +117,7 @@ function SurroundItem({ item, next, lang }: { item: { url: string; name: ReactNo
   const t = strings(lang);
   return (
     <Link
+      prefetch="intent"
       to={item.url}
       className={`group flex flex-col gap-1 rounded-2xl border p-4 text-sm transition-colors hover:bg-fd-accent/40 @max-md:col-span-full ${next ? "col-start-2 items-end text-end" : ""}`}
     >

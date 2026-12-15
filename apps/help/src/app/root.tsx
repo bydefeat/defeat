@@ -1,11 +1,14 @@
 import { RootProvider } from "fumadocs-ui/provider/react-router";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import { IntroProvider } from "@defeat/ui/components/site-intro";
-import HelpSearch from "~/components/search";
+import { IntentLink, lazySearch } from "@defeat/ui/components/fast-nav";
+
 import NotFound from "~/components/not-found";
 import { useLenis } from "@defeat/ui/hooks/use-lenis";
 import type { Route } from "./+types/root";
 import "./app.css";
+
+const HelpSearch = lazySearch(() => import("~/components/search"));
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.ico", sizes: "48x48" },
@@ -58,6 +61,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body className="flex min-h-screen flex-col antialiased">
         <RootProvider
           search={{ SearchDialog: HelpSearch }}
+          components={{ Link: IntentLink }}
           theme={{ defaultTheme: "dark", hotKey: false }}
           i18n={{ locale: "vi", translations }}
         >

@@ -30,6 +30,7 @@ function Row({
 }) {
   return (
     <Link
+      prefetch="intent"
       to={url}
       aria-current={active ? "page" : undefined}
       className={`${ROW} ${
