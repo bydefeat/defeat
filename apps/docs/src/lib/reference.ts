@@ -62,6 +62,7 @@ export const T = {
   description: "Description",
   type: "Type",
   required: "Required",
+  optional: "Optional",
   rest: "Rest",
   yes: "Yes",
   no: "No",

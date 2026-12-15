@@ -3,6 +3,7 @@ import { Callout } from "fumadocs-ui/components/callout";
 import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock.core";
 import { Heading } from "fumadocs-ui/components/heading";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@defeat/ui/components/hover-card";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
 import { Check, Clipboard } from "lucide-react";
@@ -11,6 +12,7 @@ import { data, Link } from "react-router";
 import { DocShell, generatedFolder, isGenerated, functionChunk, NAV, pageSlug, TAB_TITLES, type Generated } from "~/components/shell";
 import { site } from "~/config/site";
 import { packageOf } from "~/lib/catalog";
+import { ArgInfo, Badge, Text } from "~/components/arg-info";
 import { ChatPreview } from "~/components/chat-preview";
 import { dsHighlighter } from "~/lib/highlighter";
 import { chunk, T, type Enum, type Event, type Fn, type FnGroup } from "~/lib/reference";
@@ -42,13 +44,6 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` }];
 }
 
-function Text({ children }: { children?: string }) {
-  if (!children) return null;
-  return children
-    .split(/(`[^`]+`)/)
-    .map((part, i) => (i % 2 ? <code key={i}>{part.slice(1, -1)}</code> : <Fragment key={i}>{part}</Fragment>));
-}
-
 const THEMES = { themes: { light: "github-light", dark: "github-dark" } };
 
 function Code({ children, lines }: { children: string; lines?: boolean }) {
@@ -75,16 +70,6 @@ function Page({
   return <DocShell pkg={pkg} tab={tab} folder={generatedFolder(pkg, tab)} url={slug ? `${base}/${slug}` : base} {...props} />;
 }
 
-function Badge({ tone = "muted", children }: { tone?: "muted" | "red" | "amber" | "brand"; children: ReactNode }) {
-  const tones = {
-    muted: "bg-fd-muted text-fd-muted-foreground",
-    red: "bg-red-500/10 text-red-600 dark:text-red-400",
-    amber: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-    brand: "bg-fd-primary/10 text-fd-primary",
-  };
-  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
-}
-
 function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
   const [checked, onClick] = useCopyButton(() => navigator.clipboard.writeText(text));
   return (
@@ -106,6 +91,26 @@ function CopyButton({ text, label, done }: { text: string; label: string; done: 
   );
 }
 
+function ArgChip({ arg: a }: { arg: Fn["args"][number] }) {
+  return (
+    <HoverCard openDelay={150} closeDelay={100}>
+      <HoverCardTrigger asChild>
+        <span
+          tabIndex={0}
+          className={`cursor-help rounded-md border px-1.5 py-0.5 font-medium transition-colors hover:bg-fd-accent ${a.optional ? "text-fd-muted-foreground" : ""}`}
+        >
+          {a.rest && "..."}
+          {a.name}
+          {a.optional && "?"}
+        </span>
+      </HoverCardTrigger>
+      <HoverCardContent side="bottom" className="flex w-80 flex-col gap-2.5 border bg-fd-popover p-3.5 text-fd-popover-foreground">
+        <ArgInfo arg={a} />
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
 function Usage({ fn, t }: { fn: Fn; t: typeof T }) {
   return (
     <div className="not-prose relative isolate my-6 overflow-hidden rounded-2xl border bg-fd-background">
@@ -120,11 +125,7 @@ function Usage({ fn, t }: { fn: Fn; t: typeof T }) {
               {fn.args.map((a, i) => (
                 <Fragment key={i}>
                   {i > 0 && <span className="text-fd-muted-foreground">;</span>}
-                  <span className={`rounded-md border px-1.5 py-0.5 font-medium ${a.optional ? "text-fd-muted-foreground" : ""}`}>
-                    {a.rest && "..."}
-                    {a.name}
-                    {a.optional && "?"}
-                  </span>
+                  <ArgChip arg={a} />
                 </Fragment>
               ))}
               <span>]</span>
