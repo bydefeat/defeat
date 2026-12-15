@@ -129,8 +129,10 @@ export default {
 [`$registerGuildApplicationCommands`](/defeatscript/functions/registerguildapplicationcommands) registers every `guild` (and `all`) command in one server. Server commands update immediately, which is handy during development:
 
 ```ts
-{ type: "clientReady", code: "$registerGuildApplicationCommands[123456789012345678]" }
+{ name: "sync", code: "$onlyForUsers[Not allowed.;123456789012345678]$registerGuildApplicationCommands Registered." }
 ```
+
+Without an argument it uses the current server. Don't call it from a `clientReady` command: the slash folder is only read after `clientReady` runs, so at startup it would register an empty list and remove the server's commands.
 
 ## Autocomplete
 
@@ -180,7 +182,7 @@ Report sent.$ephemeral`,
 ## Updating commands
 
 - Commands are re-registered every time the bot starts. Edit the file and restart.
-- [`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands) rereads the folder and re-registers while the bot runs (`admin` tier).
+- [`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands) rereads the folder and re-registers the global commands while the bot runs (`admin` tier). Run `$registerGuildApplicationCommands` again for `guild` commands.
 - [`$deleteGlobalApplicationCommands`](/defeatscript/functions/deleteglobalapplicationcommands) deletes every global command (`admin` tier).
 
 Next: [Interactions](/defeatscript/guide/interactions) to handle buttons, select menus and modals.

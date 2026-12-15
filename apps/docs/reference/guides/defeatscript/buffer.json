@@ -6,7 +6,7 @@
       "output": "Save code: sAQAAPv___8",
       "code": "$bufferAlloc[save;8]\n$bufferWriteInt32[save;0;$message[0]]\n$bufferWriteInt32[save;4;$message[1]]\nSave code: $bufferToString[save;base64url]"
     },
-    "The size must be a whole number from 0 to 16,777,216; anything else stops the command. Each 32-bit integer takes 4 bytes, so size the buffer as 4 times the number of integers you write."
+    "The size must be a whole number from 0 to 16,777,216 (16 MiB); anything else stops the command. All buffers of one run together may hold at most 67,108,864 bytes (64 MiB); an allocation past that stops the command with `this run would hold ... bytes of buffers, over the limit of 67108864`. Replacing or resizing a buffer counts only the new size, not both. Each 32-bit integer takes 4 bytes, so size the buffer as 4 times the number of integers you write."
   ],
   "$bufferAllocUnsafe": [
     "An alias of `$bufferAlloc`: the buffer is still filled with zero bytes, never with leftover memory. Prefer `$bufferAlloc` in new code.",
@@ -67,7 +67,7 @@
       "output": "hello\n68656c6c6f000000\nhe",
       "code": "$bufferAlloc[b;5]\n$bufferWriteUtf8[b;0;hello]\n$bufferToString[b]\n$bufferResize[b;8]$bufferToString[b;hex]\n$bufferResize[b;2]$bufferToString[b]"
     },
-    "The new size follows the same 0 to 16,777,216 rule as `$bufferAlloc`. Nothing happens if the buffer does not exist."
+    "The new size follows the same 0 to 16,777,216 rule and 64 MiB per-run total as `$bufferAlloc`. Nothing happens if the buffer does not exist."
   ],
   "$bufferToString": [
     "Converts the whole buffer at once. `hex` and `base64url` are good for codes users copy around; `utf8` decodes text (including any trailing zero bytes). For part of the buffer as text, use `$bufferReadUtf8`.",

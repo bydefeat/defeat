@@ -138,7 +138,7 @@
     }
   ],
   "$replace": [
-    "Matching is case-sensitive and literal: `.`, `$` and other special characters have no meaning here, unlike `$replaceRegex`. Without an amount every match is replaced; with one, only that many from the start, and a negative amount means all.",
+    "Matching is case-sensitive and literal: `.`, `$` and other special characters have no meaning here, unlike `$replaceRegex`. Without an amount every match is replaced; with one, only that many from the start, and a negative amount means all. A result over 10 million characters stops the command with an error.",
     {
       "input": "!t",
       "output": "a+b+c a+b-c a$b",
@@ -159,7 +159,7 @@
       "output": "call ###-#### now",
       "code": "$replaceRegex[$message;\\\\d;g;#]"
     },
-    "Passing an amount replaces only that many matches from the start, and the replacement is then inserted literally, so `$&` is no longer expanded. An invalid pattern or flag raises an error.",
+    "Passing an amount replaces only that many matches from the start, and the replacement is then inserted literally, so `$&` is no longer expanded. An invalid pattern or flag raises an error, and so does a pattern over 2,000 characters. A pattern that could backtrack runs in a separate thread and is stopped with an error after 250 ms, so a badly built regex cannot freeze the bot.",
     {
       "input": "!t",
       "output": "bba He[l][l]o He[$&]lo",
@@ -167,7 +167,7 @@
     }
   ],
   "$advancedReplace": [
-    "Pairs run one after another on the result of the previous pair, so a later pair can change text inserted by an earlier one. Each pair replaces every match, literally. A missing last replacement counts as empty, which deletes the search string.",
+    "Pairs run one after another on the result of the previous pair, so a later pair can change text inserted by an earlier one. Each pair replaces every match, literally. A missing last replacement counts as empty, which deletes the search string. A result over 10 million characters stops the command with an error.",
     {
       "input": "!welcome",
       "output": "Welcome vani to Defeat!",
@@ -183,15 +183,15 @@
     }
   ],
   "$cropArgs": [
-    "Same word slicing as `$sliceText`, but the text is not trimmed first, so leading spaces produce empty words that shift positions. An `end` of `0` means up to the end.",
+    "Same word slicing as `$sliceText`, but the text is not trimmed first, so a leading space produces an empty first word that shifts positions. `start` is required. Leave `end` empty to go to the end of the text; an `end` of `0` gives empty text, and a negative `end` counts from the end.",
     {
       "input": "!t",
-      "output": "[two three] [two three four]",
-      "code": "[$cropArgs[one two three four;1;3]] [$cropArgs[one two three four;1;0]]"
+      "output": "[two three] [two three four] [one two]",
+      "code": "[$cropArgs[one two three four;1;3]] [$cropArgs[one two three four;1;]] [$cropArgs[ one two;1]]"
     }
   ],
   "$cropText": [
-    "Cuts by character positions. The ending is only added when `end` is given and the original text is longer than `end`, so short text is returned unchanged. An `end` of `0` or empty means to the end of the text.",
+    "Cuts by character positions. The ending is only added when `end` is given and the original text is longer than `end`, so short text is returned unchanged. Leave `end` empty to go to the end of the text; an `end` of `0` gives empty text.",
     {
       "input": "!preview This message is far too long to show in full",
       "output": "This message is far ...",
@@ -228,7 +228,7 @@
     }
   ],
   "$repeat": [
-    "Good for bars and separators. The count is rounded down and a negative count gives empty text.",
+    "Good for bars and separators. The count is rounded down and a negative count gives empty text. A result over 10 million characters stops the command with an error.",
     {
       "input": "!progress 7",
       "output": "[■■■■■■■□□□] 70%",
@@ -236,7 +236,7 @@
     }
   ],
   "$padStart": [
-    "Pads to a total length in UTF-16 units. The fill is repeated and cut as needed; empty fill means a space. Text already at or over the length is returned unchanged, never cut.",
+    "Pads to a total length in UTF-16 units. The fill is repeated and cut as needed; empty fill means a space. Text already at or over the length is returned unchanged, never cut. A length over 10 million stops the command with an error.",
     {
       "input": "!ticket 42",
       "output": "Ticket #00042",
@@ -252,15 +252,15 @@
     }
   ],
   "$randomString": [
-    "Each character is picked independently from the pool, so repeats are possible. A negative length gives empty text. It uses `Math.random`, which is not suitable for secrets; use `$randomBytes` for tokens.",
+    "Each character is picked independently from the pool, so repeats are possible. A negative length gives empty text, and a length over 10 million stops the command with an error. It uses `Math.random`, which is not suitable for secrets; use `$randomBytes` for tokens. The output below is one real sample.",
     {
       "input": "!code",
-      "output": "Your verification code: 051381",
+      "output": "Your verification code: 517726",
       "code": "Your verification code: $randomString[6;0123456789]"
     }
   ],
   "$randomText": [
-    "Each option has the same chance. To give one option more weight, list it more than once.",
+    "Each option has the same chance. To give one option more weight, list it more than once. The output below is one real sample.",
     {
       "input": "!rps",
       "output": "I pick Rock!",
@@ -268,10 +268,10 @@
     }
   ],
   "$snowflake": [
-    "The timestamp part uses the Discord epoch, like real Discord IDs. A counter fills the low 12 bits, which keeps IDs made in the same millisecond unique for up to 4,096 calls. Worker and process bits are always 0.",
+    "The timestamp part uses the Discord epoch, like real Discord IDs. A counter fills the low 12 bits, which keeps IDs made in the same millisecond unique for up to 4,096 calls. Worker and process bits are always 0. The output below is one real sample; every call gives a new ID.",
     {
       "input": "!t",
-      "output": "1582464409563824129",
+      "output": "1582471423656460289",
       "code": "$snowflake"
     }
   ]
