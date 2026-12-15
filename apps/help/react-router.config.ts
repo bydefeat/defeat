@@ -1,6 +1,5 @@
 import type { Config } from "@react-router/dev/config";
 import { createGetUrl, getSlugs } from "fumadocs-core/source";
-import { availableParallelism } from "node:os";
 import { glob, readdir } from "node:fs/promises";
 
 const getUrl = createGetUrl("/");
@@ -9,7 +8,9 @@ export default {
   appDirectory: "src/app",
   ssr: false,
   prerender: {
-    concurrency: availableParallelism(),
+    // Sequential on purpose: the 5 MB search index shares one Node process with every page render, and at any
+    // parallelism its request can exceed React Router's hardcoded 10s prerender timeout.
+    concurrency: 1,
     async paths({ getStaticPaths }) {
       const paths = [...getStaticPaths()];
       for await (const entry of glob("**/*.mdx", { cwd: "content" })) {
