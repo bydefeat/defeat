@@ -63,11 +63,10 @@ An error inside the `error` command itself is only printed to the console and do
 $try[
   $let[data;$jsonParse[$message]]
   Name: $get[data].name;
-  Invalid JSON: $get[err];
-  err
-]
+  Invalid JSON: $get[err];err]
 ```
 
+- The variable name is taken exactly as written, spaces and line breaks included, so keep `err]` right after the `;`.
 - Without `on error`, the error is ignored and the command continues.
 - Variables created in `code` before the error are kept as usual, but the variable scope is restored to where `$try` is.
 - `$try` catches DefeatScript errors (failing functions, the step limit, rejected requests). It does not catch compile errors, since those happen before the run.
@@ -81,9 +80,11 @@ $try[$httpRequest[https://api.example.com/data;GET];Could not reach the API: $er
 Put `#` after `$` to turn a failing call into a silent stop: the command ends, sends nothing and does not report to `onError`.
 
 ```
-$#jsonParse[$message]
+$!#jsonParse[$message]
 Valid data!
 ```
+
+`$!#` combines both prefixes: the call outputs nothing when it works, and stops silently when it fails.
 
 Use it when an error only means "this input is not meant for this command", for example in a command that runs on every message.
 

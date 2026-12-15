@@ -99,7 +99,7 @@
     "The `<:name:id>` form above only works for static emojis; use `$emoji[$emojiID[name]]` when the emoji may be animated. Without an argument, `$emojiID` returns the event's emoji ID."
   ],
   "$emojiCount": [
-    "Counts emojis across every cached server, not just the current one. Pass `normal` or `animated` to count one kind.",
+    "Counts emojis across every cached server, not just the current one. In sandbox mode the cache holds only the server the script runs for, so the count is that server's. Pass `normal` or `animated` to count one kind.",
     {
       "input": "!emojistats",
       "output": "3 emojis: 2 static, 1 animated",
@@ -115,7 +115,7 @@
     }
   ],
   "$emojiIDs": [
-    "Lists the IDs of the emojis in every cached server. Without a separator you get a JSON array.",
+    "Lists the IDs of the emojis in every cached server (in sandbox mode, only the server the script runs for). Without a separator you get a JSON array.",
     {
       "input": "!allemojis",
       "output": "1100000000000000001, 1100000000000000002, 1100000000000000003",
@@ -132,7 +132,7 @@
     }
   ],
   "$randomEmojiID": [
-    "Picks from every emoji in every cached server. To pick from one server only, use `$randomGuildEmojiID`. The result is empty when the bot sees no emojis.",
+    "Picks from every emoji in every cached server (in sandbox mode, only the server the script runs for). To pick from one server only, use `$randomGuildEmojiID`. The result is empty when the bot sees no emojis. The output below is one random sample.",
     {
       "input": "!randomemoji",
       "output": "<a:dance:1100000000000000002>",
@@ -140,7 +140,7 @@
     }
   ],
   "$randomGuildEmojiID": [
-    "Picks a random emoji from one server's cache. Leave the server ID empty to use the current server; the result is empty when that server has no emojis.",
+    "Picks a random emoji from one server's cache. Leave the server ID empty to use the current server; the result is empty when that server has no emojis. The output below is one random sample.",
     {
       "input": "!react",
       "output": "<:pepe:1100000000000000001>",
@@ -172,16 +172,16 @@
     }
   ],
   "$addApplicationEmoji": [
-    "Application emojis belong to the bot, not to a server, so the bot can use them anywhere without the server's emoji slots. The image can be an http(s) URL or a data URI; local paths need `allowUnsafe`. The new emoji's ID is returned unless you pass `false` as the third argument.",
+    "Application emojis belong to the bot, not to a server, so the bot can use them anywhere without the server's emoji slots. The image can be an http(s) URL or a data URI; local paths need `allowUnsafe`. URLs on private or local addresses are refused unless the client sets `allowPrivateNetwork`, and a download that fails stops the command with an error. The new emoji's ID is returned unless you pass `false` as the third argument.",
     {
       "input": "!appemoji wumpus https://cdn.discordapp.com/embed/avatars/0.png",
       "output": "Added <:wumpus:1400000000000000002>",
       "code": "$let[id;$addApplicationEmoji[$message[0];$message[1]]]$if[$get[id];Added <:$message[0]:$get[id]>;Upload failed]"
     },
-    "When Discord rejects the upload (bad name, image too large, limit reached) the result is empty instead of an error. A data URI contains `;`, so escape it as `\\;` when you write one inline."
+    "When Discord rejects the upload (bad name, image too large, limit reached) the result is empty instead of an error; `$lastError` tells you why. In sandbox mode the application's emojis are out of reach, since they belong to the whole bot. A data URI contains `;`, so escape it as `\\;` when you write one inline."
   ],
   "$addEmoji": [
-    "Uploads a server emoji. Pass the server ID explicitly, such as `$guildID`; an empty ID is not replaced with the current server and the upload fails. The new ID is only returned when the fourth argument is `true`, and an upload Discord rejects gives an empty result rather than an error. An image URL that cannot be downloaded does stop the command with an error.",
+    "Uploads a server emoji. Leave the server ID empty for the current server. The new ID is only returned when the fourth argument is `true`, and an upload Discord rejects gives an empty result rather than an error (read the reason with `$lastError`). An image URL that cannot be downloaded, or that points to a private or local address, does stop the command with an error.",
     {
       "input": "!addemoji wumpus https://cdn.discordapp.com/embed/avatars/0.png",
       "output": "Added <:wumpus:1100000000000000010>",
@@ -190,13 +190,13 @@
     "Role IDs after the fourth argument restrict the emoji to those roles, one ID per argument. The bot needs the Create Expressions permission."
   ],
   "$editEmoji": [
-    "Renames a server emoji or changes which roles may use it. An empty name keeps the old one, and an empty role list keeps the current roles, so this function cannot make a restricted emoji public again. Like `$addEmoji`, it needs an explicit server ID.",
+    "Renames a server emoji or changes which roles may use it. Leave the server ID empty for the current server. An empty name keeps the old one, and an empty role list keeps the current roles, so this function cannot make a restricted emoji public again.",
     {
       "input": "!renameemoji 1100000000000000001 frog",
       "output": "Renamed: true",
       "code": "Renamed: $editEmoji[$guildID;$message[0];$message[1];Renamed by $username]"
     },
-    "To restrict the emoji to roles without renaming it, leave the name and reason empty: `$editEmoji[$guildID;1100000000000000003;;;500000000000000001]`. The result is `false` when Discord refuses the change."
+    "To restrict the emoji to roles without renaming it, leave the name and reason empty: `$editEmoji[$guildID;1100000000000000003;;;500000000000000001]`. The result is `false` when Discord refuses the change, and `$lastError` tells you why. Without a reason, the one set with `$setAuditLogReason` is used."
   ],
   "$editApplicationEmoji": [
     "Renames one of the bot's application emojis. The cached application emoji list is cleared, so the next read fetches the new name.",
@@ -207,7 +207,7 @@
     }
   ],
   "$deleteEmojis": [
-    "Deletes each emoji in turn and returns how many succeeded; failures are skipped instead of stopping the command. Emojis can be IDs or the `<:name:id>` form. The server ID must be given explicitly.",
+    "Deletes each emoji in turn and returns how many succeeded; failures are skipped instead of stopping the command. Emojis can be IDs or the `<:name:id>` form. Leave the server ID empty for the current server. `$lastError` holds the reason of the last failure.",
     {
       "input": "!purge 1100000000000000001 <a:dance:1100000000000000002> 1100000000000000099",
       "output": "Deleted 2 of 3 emojis",

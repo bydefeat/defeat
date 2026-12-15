@@ -23,7 +23,7 @@
       "output": "[null,null,null] []",
       "code": "$arrayCreate[slots;3]$get[slots] $arrayCreate[queue]$get[queue]"
     },
-    "It always replaces whatever the variable held before, so calling it again resets the array."
+    "It always replaces whatever the variable held before, so calling it again resets the array. The length can be at most 1,000,000; a larger one stops the command with an error, and a negative one gives an empty array."
   ],
   "$arrayLoad": [
     "The quickest way to turn user input into an array: give it a variable name, a separator and the text. The separator can be more than one character.",
@@ -76,13 +76,13 @@
     "An empty separator falls back to the default `, `, so `$arrayJoin[a;]` does not glue the elements together. A missing variable gives empty."
   ],
   "$arrayIncludes": [
-    "Checks for a value with loose comparison: elements are compared as text, so the number `5` matches `5` typed by a user. It is a simple way to keep block lists or allow lists.",
+    "Checks for a value with loose comparison: a number element matches text that reads as the same number, so `5` stored with `$arrayPushJSON` matches `5` typed by a user. It is a simple way to keep block lists or allow lists.",
     {
       "input": "!join 300",
       "output": "User 300 is banned.",
       "code": "$arrayLoad[banned;,;100,300,500]\n$if[$arrayIncludes[banned;$message[0]];User $message[0] is banned.;Welcome!]"
     },
-    "The match is exact otherwise: case matters, and `05` does not match `5`. A missing variable gives `false`."
+    "Text elements, such as those from `$arrayLoad`, must match exactly: case matters, and `05` does not match `5`. A missing variable gives `false`."
   ],
   "$arrayIndexOf": [
     "Returns the position of the first match, or `-1`. Add 1 to show it as a rank.",
@@ -126,7 +126,7 @@
       "output": "[\"a\",\"b\",\"5\"]",
       "code": "$arrayCreate[q]$arrayPush[q;a;b]$arrayPush[q;5]$get[q]"
     },
-    "The variable must already hold an array (from `$arrayCreate`, `$arrayLoad` or `$array`). Pushing to a missing variable does nothing and does not create it."
+    "The variable must already hold an array (from `$arrayCreate`, `$arrayLoad` or `$array`). Pushing to a missing variable does nothing and does not create it. An array holds at most 1,000,000 elements; a push past that stops the command with an error."
   ],
   "$arrayPushJSON": [
     "Adds elements at the end, parsing each one as JSON. Numbers, `true`/`false`, objects and arrays keep their type; text that is not valid JSON is added as plain text.",
@@ -213,7 +213,7 @@
       "output": "[\"b\",\"c\"] [\"d\",\"e\"] [\"a\",\"b\",\"c\"]",
       "code": "$arrayLoad[a;,;a,b,c,d,e]\n$arraySlice[a;;1;3] $arraySlice[a;;-2] $arraySlice[a;top;0;3]$get[top]"
     },
-    "Negative positions count from the end. An `end` of `0` is treated like no `end` and slices to the end of the array."
+    "Negative positions count from the end. Leave `end` empty to slice to the end of the array; an `end` of `0` gives an empty array, since nothing comes before position 0."
   ],
   "$arrayUnique": [
     "Drops repeated elements, keeping the first of each. The original array is not changed; leave `output` empty to print the result or give a variable name to store it.",

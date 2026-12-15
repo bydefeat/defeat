@@ -97,7 +97,7 @@ Timer set for 10 seconds.
 
 - Background code sees the variables at the point where it was created.
 - It shares the step budget of the original run, so a loop spawning `$async` cannot multiply the step limit.
-- Each client allows at most 1000 pending `$async` and `$wait` blocks at once.
+- Each client (and each server in the sandbox) allows at most 1000 pending `$async` and `$wait` blocks at once.
 - Errors in background code go to the client's `onError`.
 
 ## $wait: pausing
@@ -149,11 +149,12 @@ The request took $executionTime ms
 
 ## Limits of a run
 
-| Limit                    | Default                               | When exceeded                               |
-| ------------------------ | ------------------------------------- | ------------------------------------------- |
-| Steps                    | 100,000 per run                       | Error `Step limit of 100000 exceeded`       |
-| Nested calls at run time | 500                                   | Error `Calls are nested more than 500 deep` |
-| Local function depth     | 100                                   | Error `Call depth limit of 100 exceeded`    |
-| Time                     | unlimited (60 seconds in the sandbox) | Error `Run aborted: over its time limit`    |
+| Limit                    | Default                               | When exceeded                                                          |
+| ------------------------ | ------------------------------------- | ---------------------------------------------------------------------- |
+| Steps                    | 100,000 per run                       | Error `Step limit of 100000 exceeded`                                  |
+| Nested calls in the code | 200 levels                            | Compile error `Calls are nested more than 200 levels deep`             |
+| Nested calls at run time | 500                                   | Error `Calls are nested more than 500 deep (too deep a recursion)`     |
+| Local function depth     | 100                                   | Error `Call depth limit of 100 exceeded`                               |
+| Time                     | unlimited (60 seconds in the sandbox) | Error `Run aborted: over its time limit of <timeout> ms`               |
 
 Run time is set with the client's `timeout` option. See [Security](/defeatscript/guide/security#limits).

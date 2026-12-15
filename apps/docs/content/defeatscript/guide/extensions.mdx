@@ -124,4 +124,11 @@ new DefeatClient({
 
 ## Publishing an extension
 
-Export a function that creates the extension (like `defeatDB()`), and declare `@bydefeat/defeatscript` as a peer dependency. For DefeatLSP to read your functions, the package only needs to export the extension, a module or an array of functions. See [DefeatLSP](/defeat-lsp/guide).
+Export a function that creates the extension (like `defeatDB()`), and declare `@bydefeat/defeatscript` as a peer dependency. For DefeatLSP to read your functions, the package only needs to export the extension, a module or an array of functions. If creating the extension has side effects (opening a database, a connection), also export a function named `definitions` that returns the extension without them; DefeatLSP calls it to get the functions. DefeatDB and DefeatCanvas both do this:
+
+```ts
+// your package's entry file, next to the factory (here: myExtension)
+export const definitions = (): Extension => myExtension({ path: ":memory:" });
+```
+
+See [DefeatLSP](/defeat-lsp/guide).

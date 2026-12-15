@@ -6,10 +6,10 @@
       "output": "This server's ID: 1180000000000000000\nBot Testing: 1190000000000000000",
       "code": "This server's ID: $guildID\nBot Testing: $guildID[Bot Testing]"
     },
-    "A name that matches no server gives empty. Without a name and outside a server (in DMs), there is no server to read, so the command stops with the error `$guildID needs a guild`. Guard DM-capable commands with `$onlyIf` or wrap the call in `$try`."
+    "A name that matches no server gives empty. Without a name in a DM there is no server, so the result is empty too: test it with `$if[$guildID == \"\";...]` in commands that can run in DMs. In sandbox mode the name lookup only finds the server the script runs for."
   ],
   "$guildCount": [
-    "Counts the servers in the bot's cache, which holds every server the bot is in once it has started. Common in status messages and `!botinfo` commands.",
+    "Counts the servers in the bot's cache, which holds every server the bot is in once it has started. Common in status messages and `!botinfo` commands. In sandbox mode a script only sees the server it runs for, so the count is `1`.",
     {
       "input": "!botinfo",
       "output": "Serving 2 servers.",
@@ -17,7 +17,7 @@
     }
   ],
   "$guildIDs": [
-    "Lists the IDs of every server the bot is in. Without a separator the result is a JSON array, which you can load into an array variable with `$jsonLoad` and loop over with `$arrayForEach`.",
+    "Lists the IDs of every server the bot is in. Without a separator the result is a JSON array, which you can load into an array variable with `$jsonLoad` and loop over with `$arrayForEach`. In sandbox mode the list only holds the server the script runs for.",
     {
       "input": "!servers",
       "output": "1180000000000000000, 1190000000000000000",
@@ -25,7 +25,7 @@
     }
   ],
   "$guildNames": [
-    "Lists the names of every server the bot is in, in the same order as `$guildIDs`. Leave the separator empty to get a JSON array.",
+    "Lists the names of every server the bot is in, in the same order as `$guildIDs`. Leave the separator empty to get a JSON array. In sandbox mode only the script's own server is listed.",
     {
       "input": "!servers",
       "output": "Defeat's Cool Server\nBot Testing",
@@ -39,10 +39,10 @@
       "output": "Check out Bot Testing!",
       "code": "Check out $guildName[$randomGuildID]!"
     },
-    "The result is random; the output above is one possible reply. If the bot is in no server, it returns empty."
+    "The result is random; the output above is one possible reply. If the bot is in no server, it returns empty. In sandbox mode it always returns the script's own server."
   ],
   "$guildExists": [
-    "Checks whether the bot is currently in a server, using only the cache (no API call). The ID must look like a real Discord ID (16 to 20 digits); anything else gives `false` right away.",
+    "Checks whether the bot is currently in a server, using only the cache (no API call). The ID must look like a real Discord ID (16 to 20 digits); anything else gives `false` right away. In sandbox mode every server other than the script's own gives `false`.",
     {
       "input": "!check 1190000000000000000",
       "output": "Yes, I am in that server.",
@@ -333,7 +333,7 @@
       "output": "Welcome to Defeat's Cool Server!",
       "code": "Welcome to $guildName!"
     },
-    "With an ID it reads that server from the cache, or fetches it from the API if it is not cached; a server the bot cannot see stops the command with an error."
+    "With an ID it reads that server from the cache, or fetches it from the API if it is not cached; a server the bot cannot see stops the command with an error. In sandbox mode only the script's own server can be read: any other ID stops the command with an error saying it is outside the sandbox."
   ],
   "$guildNameAcronym": [
     "Builds the short name Discord shows for servers without an icon: the first letter of each word, with `'s` dropped, and no spaces.",
@@ -484,7 +484,7 @@
       "output": "Left: true",
       "code": "$onlyIf[$authorID == 987654321098765432;Owner only.]Left: $guildLeave[$message[0]]"
     },
-    "It returns `false` instead of stopping the command when Discord refuses the request, for example when the bot is the server owner."
+    "It returns `false` instead of stopping the command when Discord refuses the request, for example when the bot is the server owner; `$lastError` then gives the reason."
   ],
   "$guildIcon": [
     "Builds the CDN link of the server's icon. `size` defaults to 2048 and `extension` to `gif` for animated images and `png` otherwise. With no server ID it reads the server the command runs in; pass a server ID to read another server the bot is in.",
@@ -599,7 +599,7 @@
     }
   ],
   "$guildBannedMembers": [
-    "Lists the IDs of banned users, fetched from the Discord API in one request, so at most the first 1000 bans are returned. The bot needs the Ban Members permission; without it the command stops with an error.",
+    "Lists the IDs of banned users, read from the Discord API page by page (1000 bans per request), so every ban is returned, up to 100,000. The bot needs the Ban Members permission; without it the command stops with an error.",
     {
       "input": "!bans",
       "output": "2 banned: 111111111111111111, 222222222222222222",
@@ -654,7 +654,7 @@
       "output": "Reason: spam links",
       "code": "Reason: $guildBanReason[;$message[0]]"
     },
-    "If the user is not banned, the ban has no reason, or the request fails, the result is empty. It does not stop the command, so `$guildBanReason[;id] != \"\"` is not a reliable ban check on its own."
+    "If the user is not banned, the ban has no reason, or the request fails, the result is empty. It does not stop the command, so `$guildBanReason[;id] != \"\"` is not a reliable ban check on its own. When the request failed (Discord answers an error for a user who is not banned), `$lastError` holds the reason."
   ],
   "$guildChannelExists": [
     "Checks whether a channel with this ID belongs to the server. Leave the server ID empty to use the current server. An ID that does not look like a Discord ID (16 to 20 digits) gives `false` without any lookup.",
@@ -724,7 +724,7 @@
       "output": "abcDEF (12 uses), xyz123 (0 uses)",
       "code": "$jsonLoad[inv;$guildInvites]$arrayMap[inv;i;$jsonGet[$get[i];code] ($jsonGet[$get[i];uses] uses);lines]$arrayJoin[lines]"
     },
-    "The example uses the full JSON to combine two fields; for a single field, `$guildInvites[;code;, ]` is enough. If Discord rejects the request, the result is empty instead of an error."
+    "The example uses the full JSON to combine two fields; for a single field, `$guildInvites[;code;, ]` is enough. If Discord rejects the request, the result is empty instead of an error, and `$lastError` gives the reason."
   ],
   "$guildWebhooks": [
     "Fetches the server's webhooks from the Discord API (needs Manage Webhooks). Pick a property to get one value per item, joined with the separator or as a JSON array; leave the property empty to get the full list as JSON.",
@@ -787,7 +787,8 @@
       "output": "Created server 1180000000000001000",
       "code": "Created server $createGuild[$message]"
     },
-    "Discord only allows this for bots in fewer than 10 servers. On refusal the result is empty. The bot becomes the owner, so transfer the server with `$setGuildOwner` once a person has joined."
+    "Discord only allows this for bots in fewer than 10 servers. On refusal the result is empty and `$lastError` gives the reason. The bot becomes the owner, so transfer the server with `$setGuildOwner` once a person has joined.",
+    "It is an `admin` function: it acts on the bot as a whole, so in sandbox mode it is disabled and a command that uses it does not load. The icon must be an http(s) URL on a public host (a local file needs `allowUnsafe`); if it cannot be downloaded, the command stops with an error."
   ],
   "$deleteGuild": [
     "Deletes a server for good. Only the owner can do it, so it only works on servers the bot created itself, for example with `$createGuild`. The server ID is required, there is no default.",
@@ -912,7 +913,7 @@
       "output": "Removed: true",
       "code": "Removed: $setGuildBanner[;;cleanup]"
     },
-    "Banners require the `Banner` feature (boost level 2). Returns `false` when Discord refuses; if the URL cannot be downloaded, the command stops with an error."
+    "Banners require the `Banner` feature (boost level 2). Returns `false` when Discord refuses, and also when the image cannot be used: a URL that fails to download or points to a private or local address, or a local file path without `allowUnsafe`. `$lastError` gives the reason."
   ],
   "$setGuildIcon": [
     "Changes the server's icon from an image URL: the bot downloads the image and uploads it to Discord. Leave the URL empty to remove the current one. Needs the Manage Server permission.",
@@ -921,7 +922,7 @@
       "output": "Removed: true",
       "code": "Removed: $setGuildIcon[;;cleanup]"
     },
-    "A typical call is `$setGuildIcon[;https://example.com/icon.png;New season]`. Animated (GIF) icons require the `AnimatedIcon` feature. Returns `false` when Discord refuses; if the URL cannot be downloaded, the command stops with an error."
+    "A typical call is `$setGuildIcon[;https://example.com/icon.png;New season]`. Animated (GIF) icons require the `AnimatedIcon` feature. Returns `false` when Discord refuses, and also when the image cannot be used: a URL that fails to download or points to a private or local address, or a local file path without `allowUnsafe`. `$lastError` gives the reason."
   ],
   "$setGuildSplash": [
     "Changes the server's invite splash image from an image URL: the bot downloads the image and uploads it to Discord. Leave the URL empty to remove the current one. Needs the Manage Server permission.",
@@ -930,7 +931,7 @@
       "output": "Removed: true",
       "code": "Removed: $setGuildSplash[;;cleanup]"
     },
-    "The invite splash requires the `InviteSplash` feature. Returns `false` when Discord refuses; if the URL cannot be downloaded, the command stops with an error."
+    "The invite splash requires the `InviteSplash` feature. Returns `false` when Discord refuses, and also when the image cannot be used: a URL that fails to download or points to a private or local address, or a local file path without `allowUnsafe`. `$lastError` gives the reason."
   ],
   "$setGuildDiscoverySplash": [
     "Changes the server's Discovery splash image from an image URL: the bot downloads the image and uploads it to Discord. Leave the URL empty to remove the current one. Needs the Manage Server permission.",
@@ -939,7 +940,7 @@
       "output": "Removed: true",
       "code": "Removed: $setGuildDiscoverySplash[;;cleanup]"
     },
-    "Requires the `Discoverable` feature. Returns `false` when Discord refuses; if the URL cannot be downloaded, the command stops with an error."
+    "Requires the `Discoverable` feature. Returns `false` when Discord refuses, and also when the image cannot be used: a URL that fails to download or points to a private or local address, or a local file path without `allowUnsafe`. `$lastError` gives the reason."
   ],
   "$setGuildName": [
     "Renames the server. The bot needs the Manage Server permission; the optional reason goes to the audit log.",

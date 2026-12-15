@@ -6,19 +6,19 @@
       "output": "Name: News\nChannel: <#200>\nCreated by: <@300>",
       "code": "Name: $getWebhook[$message;name]\nChannel: <#$getWebhook[$message;channelID]>\nCreated by: <@$getWebhook[$message;ownerID]>"
     },
-    "If the webhook does not exist or the bot may not read it, the command stops with an error. Check with `$webhookExists` first when the ID comes from user input. Every call is a separate request, so `$let` the JSON when you need many properties."
+    "If the webhook does not exist or the bot may not read it, the command stops with an error. Check with `$webhookExists` first when the ID comes from user input. Every call is a separate request, so `$let` the JSON when you need many properties. With sandbox mode on, a webhook can only be read, edited or deleted by ID when it belongs to the server the script runs for. Sending or editing through a webhook URL is always allowed, because the token in the URL is the permission."
   ],
   "$webhookCreate": [
-    "Creates a webhook and returns its ID. Pair it with `$webhookURL` to get the URL you send through. The bot needs Manage Webhooks in the channel. On failure (missing permission, invalid name, too many webhooks in the channel) it returns empty instead of stopping the command.",
+    "Creates a webhook and returns its ID. Pair it with `$webhookURL` to get the URL you send through. The bot needs Manage Webhooks in the channel. On failure (missing permission, invalid name, too many webhooks in the channel) it returns empty instead of stopping the command. Unlike the functions that return `false`, it does not keep the reason for `$lastError`.",
     {
       "input": "!setup",
       "output": "Created 1180000000000000500",
       "code": "$let[id;$webhookCreate[;News]]\n$onlyIf[$get[id];Could not create the webhook]\nCreated $get[id]"
     },
-    "The avatar is downloaded from an http(s) URL and uploaded with the webhook. If the download fails, the command stops with an error."
+    "The avatar is downloaded from an http(s) URL and uploaded with the webhook. The network policy only lets scripts reach public hosts, so a private or local address such as `127.0.0.1` is refused, and a local file path needs `allowUnsafe`. A download that fails or is refused stops the command with an error."
   ],
   "$webhookDelete": [
-    "Deletes the webhook by ID and returns nothing, even when Discord refuses. Use `$webhookExists` afterwards if you need to confirm it is gone.",
+    "Deletes the webhook by ID and returns nothing, even when Discord refuses, and the reason is not kept for `$lastError`. Use `$webhookExists` afterwards if you need to confirm it is gone.",
     {
       "input": "!removehook 1180000000000000500",
       "output": "Webhook deleted.",
@@ -26,7 +26,7 @@
     }
   ],
   "$webhookEdit": [
-    "Changes the default name and avatar of a webhook. Empty arguments keep the current value. Returns `false` instead of stopping the command when Discord refuses, but a new avatar that cannot be downloaded stops the command.",
+    "Changes the default name and avatar of a webhook. Empty arguments keep the current value. Returns `false` instead of stopping the command when Discord refuses, and `$lastError` then holds the reason. A new avatar that cannot be downloaded, or that points at a private address, stops the command.",
     {
       "input": "!renamehook Changelog",
       "output": "Renamed: true",
@@ -41,7 +41,7 @@
       "output": "Edited: true",
       "code": "Edited: $webhookEditMessage[https://discord.com/api/webhooks/1180000000000000500/abcDEF123;900;Version 2.0.1 is out]"
     },
-    "The edit replaces the whole message: if nothing else was built, the existing embeds and components are removed and only the new content stays. Returns `false` if Discord refuses, for example when the message was not sent by this webhook. For a message inside a thread, pass the thread ID as the fourth argument."
+    "The edit replaces the whole message: if nothing else was built, the existing embeds and components are removed and only the new content stays. Returns `false` if Discord refuses, for example when the message was not sent by this webhook, and `$lastError` then holds the reason. For a message inside a thread, pass the thread ID as the fourth argument."
   ],
   "$webhookExists": [
     "Returns `false` without a request when the value is not a valid ID, and also when Discord refuses to show the webhook, so a webhook in a channel where the bot lacks Manage Webhooks counts as not existing.",
@@ -72,7 +72,7 @@
       "output": "Sent message 900",
       "code": "Sent message $webhookSend[https://discord.com/api/webhooks/1180000000000000500/abcDEF123;Hello everyone;true]"
     },
-    "If there is nothing to send, no request is made and nothing is returned. A URL that is not a webhook URL, or a request Discord rejects, stops the command with an error. For a webhook in a forum channel, `threadName` creates a new post and the remaining arguments are tag IDs for it."
+    "If there is nothing to send, no request is made and nothing is returned. A URL that is not a webhook URL, a message over Discord's limits (such as content over 2000 characters, checked before sending), or a request Discord rejects stops the command with an error. For a webhook in a forum channel, `threadName` creates a new post and the remaining arguments are tag IDs for it."
   ],
   "$webhookToken": [
     "The token is the secret half of the webhook URL. Only `Incoming` webhooks have one, so the result is empty for channel follower webhooks. Never post it in a public channel: anyone with the token can send messages as the webhook.",
