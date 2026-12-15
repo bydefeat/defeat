@@ -1,0 +1,1761 @@
+{
+  "$addChannelPerms": {
+    "description": "Allows permissions for a role or member in the channel's permission overwrite. Other permissions in the overwrite are kept.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "permissions",
+        "description": "One or more permissions, e.g. `SendMessages`, `ViewChannel`."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`).",
+    "example": "$addChannelPerms[;$guildID;ViewChannel;SendMessages]"
+  },
+  "$removeChannelPerms": {
+    "description": "Denies permissions for a role or member in the channel's permission overwrite. Other permissions are kept.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "permissions",
+        "description": "One or more permissions, e.g. `SendMessages`, `ViewChannel`."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`).",
+    "example": "$removeChannelPerms[;$guildID;SendMessages]"
+  },
+  "$deleteChannelPerms": {
+    "description": "Resets permissions to inherited (neither allowed nor denied) in the permission overwrite of a role or member.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "permissions",
+        "description": "One or more permissions, e.g. `SendMessages`, `ViewChannel`."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$modifyChannelPerms": {
+    "description": "Changes several permissions in the permission overwrite of a role or member at once: `+Name` to allow, `-Name` to deny, `/Name` to inherit.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "changes",
+        "description": "Each element is `+Name`, `-Name` or `/Name`; permission names are case-insensitive. Invalid syntax raises an error."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`).",
+    "example": "$modifyChannelPerms[;$authorID;+ViewChannel;+SendMessages;-AddReactions]"
+  },
+  "$addPermissionOverwrite": {
+    "description": "Prepares a permission overwrite for the channel about to be created with `$createChannel` in the same run. Call it several times to add several overwrites.",
+    "args": [
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "changes",
+        "description": "Each element is `+Name` (allow), `-Name` (deny) or `/Name` (inherit)."
+      }
+    ],
+    "example": "$addPermissionOverwrite[$guildID;-ViewChannel]\n$addPermissionOverwrite[$authorID;+ViewChannel;+SendMessages]\n$createChannel[;ticket-$username;GuildText]"
+  },
+  "$clearChannelPerms": {
+    "description": "Removes the permission overwrite of a role or member from the channel, or removes every overwrite of the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role or member ID. Leave empty to remove every overwrite of the channel."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$cloneChannelPerms": {
+    "description": "Copies every permission overwrite of one channel to another, replacing the destination channel's old overwrites.",
+    "args": [
+      {
+        "name": "fromChannelID",
+        "description": "Source channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "toChannelID",
+        "description": "Destination channel ID."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$addPostTags": {
+    "description": "Adds tags to a forum post, keeping the existing tags.",
+    "args": [
+      {
+        "name": "postID",
+        "description": "ID of the post (thread) in the forum channel. Leave empty to use the current channel."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      },
+      {
+        "name": "tagIDs",
+        "description": "One or more forum tag IDs."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$modifyPostTags": {
+    "description": "Toggles tags on a forum post: tags already applied are removed, tags not applied are added.",
+    "args": [
+      {
+        "name": "postID",
+        "description": "ID of the post (thread) in the forum channel. Leave empty to use the current channel."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      },
+      {
+        "name": "tagIDs",
+        "description": "One or more forum tag IDs."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setPostTags": {
+    "description": "Replaces all tags of a forum post.",
+    "args": [
+      {
+        "name": "postID",
+        "description": "ID of the post (thread) in the forum channel. Leave empty to use the current channel."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      },
+      {
+        "name": "tagIDs",
+        "description": "IDs of the new tags. Leave empty to remove all tags."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$addThreadMember": {
+    "description": "Adds a member to a thread.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Currently unused, can be left empty."
+      },
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the user to add."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$removeThreadMember": {
+    "description": "Removes a member from a thread.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Currently unused, can be left empty."
+      },
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the user to remove."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$archiveThread": {
+    "description": "Archives a thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success; `false` if the channel is not a thread or Discord rejects it."
+  },
+  "$unarchiveThread": {
+    "description": "Reopens an archived thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success; `false` if the channel is not a thread or Discord rejects it."
+  },
+  "$lockThread": {
+    "description": "Locks a thread so only members with the Manage Threads permission can reopen it.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success; `false` if the channel is not a thread or Discord rejects it."
+  },
+  "$unlockThread": {
+    "description": "Unlocks a thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success; `false` if the channel is not a thread or Discord rejects it."
+  },
+  "$clearMessages": {
+    "description": "Bulk deletes the most recent messages in a channel, up to 100 per batch. Messages older than 14 days are skipped because Discord does not allow bulk deleting them.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "amount",
+        "description": "Number of recent messages to scan."
+      },
+      {
+        "name": "deletePinned",
+        "description": "Whether to delete pinned messages. Defaults to `true`; set `false` to keep pinned messages."
+      },
+      {
+        "name": "deleteBots",
+        "description": "Whether to delete bot messages. Defaults to `true`; set `false` to keep bot messages."
+      }
+    ],
+    "returns": "The number of messages deleted.",
+    "example": "Deleted $clearMessages[;50;false] messages."
+  },
+  "$clearUserMessages": {
+    "description": "Deletes a user's messages among the channel's most recent messages. Messages older than 14 days are skipped.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the user whose messages should be deleted."
+      },
+      {
+        "name": "amount",
+        "description": "Number of recent messages to scan (not the number of messages that will be deleted)."
+      },
+      {
+        "name": "deletePinned",
+        "description": "Whether to delete pinned messages. Defaults to `true`."
+      }
+    ],
+    "returns": "The number of messages deleted."
+  },
+  "$cloneChannel": {
+    "description": "Creates a new channel copying the settings of an existing one (type, topic, NSFW, bitrate, slowmode, category, permissions, forum tags...).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "name",
+        "description": "New channel name. Leave empty to use the original channel's name."
+      }
+    ],
+    "returns": "The new channel ID, or empty if Discord rejects it."
+  },
+  "$createChannel": {
+    "description": "Creates a new channel in the server. Overwrites prepared with `$addPermissionOverwrite` in the same run are applied to this channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "name",
+        "description": "Channel name."
+      },
+      {
+        "name": "type",
+        "description": "Channel type."
+      },
+      {
+        "name": "topic",
+        "description": "Channel topic. Optional."
+      },
+      {
+        "name": "categoryID",
+        "description": "ID of the category that holds the channel. Optional."
+      }
+    ],
+    "returns": "The new channel ID, or empty if Discord rejects it.",
+    "example": "$let[id;$createChannel[;announcements;GuildText;Announcements channel]]Created <#$get[id]>"
+  },
+  "$createForumPost": {
+    "description": "Creates a new post in a forum or media channel. Embeds, components and files added earlier in the code are sent with the post's first message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Forum channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "title",
+        "description": "Post title."
+      },
+      {
+        "name": "content",
+        "description": "Content of the first message. Optional."
+      },
+      {
+        "name": "tagIDs",
+        "description": "IDs of the forum tags applied to the post. Optional."
+      }
+    ],
+    "returns": "The ID of the new post (thread), or empty if Discord rejects it.",
+    "example": "$createForumPost[123456789012345678;Bug report #1;Describe the bug here;987654321098765432]"
+  },
+  "$createForumTag": {
+    "description": "Adds a new tag to a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Forum channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "name",
+        "description": "Tag name."
+      },
+      {
+        "name": "emoji",
+        "description": "Tag emoji: a Unicode emoji, `<:name:id>` or an emoji ID. Optional."
+      },
+      {
+        "name": "moderated",
+        "description": "Only members with the Manage Threads permission can apply the tag. Defaults to `false`."
+      }
+    ],
+    "returns": "The new tag ID, or empty if Discord rejects it."
+  },
+  "$editForumTag": {
+    "description": "Edits the name, emoji or moderated state of a forum tag. Raises an error if the tag does not exist.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Forum channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "tagID",
+        "description": "ID of the tag to edit."
+      },
+      {
+        "name": "name",
+        "description": "New name. Leave empty to keep the old name."
+      },
+      {
+        "name": "emoji",
+        "description": "New emoji. Leave empty to keep the old emoji."
+      },
+      {
+        "name": "moderated",
+        "description": "New moderated state. Leave empty to keep it."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$deleteForumTags": {
+    "description": "Deletes one or more tags from a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Forum channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "tagIDs",
+        "description": "IDs of the tags to delete."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$createInvite": {
+    "description": "Creates a new invite (always a new code) for the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "maxUses",
+        "description": "Maximum number of uses. Empty or `0` means unlimited."
+      },
+      {
+        "name": "maxAge",
+        "description": "Lifetime in seconds, `0` means permanent. Leave empty and Discord uses its default of 24 hours."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "The invite code, or empty if Discord rejects it.",
+    "example": "https://discord.gg/$createInvite[;10;3600]"
+  },
+  "$createStageInstance": {
+    "description": "Starts a stage instance in a stage channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Stage channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "topic",
+        "description": "Topic of the session."
+      },
+      {
+        "name": "privacyLevel",
+        "description": "Privacy level. Leave empty and Discord uses its default."
+      },
+      {
+        "name": "notify",
+        "description": "Send a start notification to members (requires the Mention Everyone permission). Optional."
+      },
+      {
+        "name": "eventID",
+        "description": "ID of the scheduled event tied to the session. Optional."
+      }
+    ],
+    "returns": "The stage instance ID, or empty if Discord rejects it."
+  },
+  "$editStageInstance": {
+    "description": "Edits the topic or privacy level of a live stage instance.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Stage channel ID, or the ID of a stage instance in the cache."
+      },
+      {
+        "name": "topic",
+        "description": "New topic. Leave empty to keep it."
+      },
+      {
+        "name": "privacyLevel",
+        "description": "New privacy level. Leave empty to keep it."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$deleteStageInstance": {
+    "description": "Ends a stage instance.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Stage channel ID, or the ID of a stage instance in the cache."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$getStageInstance": {
+    "description": "Gets information about the live stage instance in a channel.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Stage channel ID, or the ID of a stage instance in the cache."
+      },
+      {
+        "name": "property",
+        "description": "Property to get. Leave empty to return everything as JSON."
+      }
+    ],
+    "returns": "The property value or a JSON object."
+  },
+  "$createThread": {
+    "description": "Creates a thread in a channel, from an existing message or as a standalone thread.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Parent channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "name",
+        "description": "Thread name."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to start the thread from. Leave empty to create a thread not tied to a message."
+      },
+      {
+        "name": "private",
+        "description": "Create a private thread instead of a public one. Only applies without `messageID`. Defaults to `false`."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "The new thread ID, or empty if Discord rejects it.",
+    "example": "$createThread[;Discussion;$messageID]"
+  },
+  "$deleteThread": {
+    "description": "Deletes a thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$deleteChannels": {
+    "description": "Deletes one or more channels, one at a time.",
+    "args": [
+      {
+        "name": "channelIDs",
+        "description": "IDs of the channels to delete."
+      }
+    ],
+    "returns": "The number of channels deleted successfully."
+  },
+  "$fetchChannels": {
+    "description": "Loads the server's channels from the API into the cache, so cache-reading functions (such as `$channelExists`, `$channelID`) can see them. Channels of another server raise an error.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "channelID",
+        "description": "ID of one channel to load. Leave empty to load every channel of the server."
+      }
+    ]
+  },
+  "$fetchThreads": {
+    "description": "Loads the server's threads, or a channel's archived threads, into the cache.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "archived",
+        "description": "`true` to load the archived threads of this channel (reads all pages). Defaults to `false`: loads every active thread of the server."
+      },
+      {
+        "name": "private",
+        "description": "When `archived` is `true`: load private threads instead of public ones. Defaults to `false`."
+      }
+    ]
+  },
+  "$followChannel": {
+    "description": "Follows an announcement channel so messages published there are forwarded to another channel.",
+    "args": [
+      {
+        "name": "announcementChannelID",
+        "description": "ID of the source announcement channel."
+      },
+      {
+        "name": "targetChannelID",
+        "description": "ID of the channel that receives the messages."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "The ID of the webhook Discord creates for the follow, or empty on failure."
+  },
+  "$sendMessage": {
+    "description": "Sends a message to a channel immediately, with the embeds, components and files added earlier in the code. After sending, those parts are cleared from the response being composed.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the channel selected with `$useChannel`, or the current channel if none."
+      },
+      {
+        "name": "content",
+        "description": "Message content. Optional if there is already an embed or component."
+      },
+      {
+        "name": "returnID",
+        "description": "Return the ID of the sent message. Defaults to `false`."
+      }
+    ],
+    "returns": "The message ID when `returnID` is `true`, otherwise nothing.",
+    "example": "$title[Announcement]$description[Maintenance at 10 PM]$sendMessage[123456789012345678;@everyone]"
+  },
+  "$setChannelArchiveDuration": {
+    "description": "Sets the default auto-archive duration for new threads in the channel. Same as `$setDefaultThreadArchiveDuration`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "duration",
+        "description": "Inactivity time before automatic archiving."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setDefaultThreadArchiveDuration": {
+    "description": "Sets the default auto-archive duration for new threads in the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "duration",
+        "description": "Inactivity time before automatic archiving."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setThreadArchiveDuration": {
+    "description": "Sets the auto-archive duration of a thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "duration",
+        "description": "Inactivity time before automatic archiving."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setChannelCategory": {
+    "description": "Moves a channel into a category, or out of its category.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "categoryID",
+        "description": "Category ID. Leave empty to move the channel out of its category."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setChannelNSFW": {
+    "description": "Turns the channel's NSFW (age-restricted) flag on or off.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "nsfw",
+        "description": "`true` to enable. Defaults to `false`."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setChannelName": {
+    "description": "Renames a channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "name",
+        "description": "New name."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`).",
+    "example": "$setChannelName[;general-$guildMemberCount]"
+  },
+  "$setChannelSlowmode": {
+    "description": "Sets the channel's slowmode.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "seconds",
+        "description": "Seconds between two messages from the same user, from 0 to 21600. Defaults to `0` (off)."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`).",
+    "example": "$setChannelSlowmode[;10]"
+  },
+  "$setChannelTopic": {
+    "description": "Changes the channel's topic.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "topic",
+        "description": "New topic. Leave empty to clear the topic."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setDefaultForumLayout": {
+    "description": "Sets the default display layout of a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "layout",
+        "description": "Display layout."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setDefaultReactionEmoji": {
+    "description": "Sets the default reaction emoji for posts in a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "emoji",
+        "description": "Unicode emoji, `<:name:id>` or emoji ID. Leave empty to remove the default emoji."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setDefaultSortOrder": {
+    "description": "Sets the default sort order of posts in a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "order",
+        "description": "Sort order. Leave empty to remove the setting."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setDefaultThreadSlowmode": {
+    "description": "Sets the default slowmode for new threads in the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "seconds",
+        "description": "Number of seconds, from 0 to 21600."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setVoiceBitrate": {
+    "description": "Sets the bitrate of a voice channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "bitrate",
+        "description": "Bitrate in bits per second, from 8000 up to the maximum for the boost level (see `$guildMaximumBitrate`)."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setVoiceRegion": {
+    "description": "Sets the voice server region of a channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "region",
+        "description": "Region. Leave empty to let Discord choose automatically."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setVoiceUserLimit": {
+    "description": "Sets the maximum number of users in a voice channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "limit",
+        "description": "Maximum number of users, `0` means unlimited."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setVoiceVideoQuality": {
+    "description": "Sets the video quality of a voice channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "quality",
+        "description": "`Auto` or `Full` (720p)."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setVoiceDeaf": {
+    "description": "Server deafens a member. The member must be in a voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "userID",
+        "description": "Member ID."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setVoiceUndeaf": {
+    "description": "Removes a member's server deafen. The member must be in a voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "userID",
+        "description": "Member ID."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setVoiceMute": {
+    "description": "Server mutes a member's microphone. The member must be in a voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "userID",
+        "description": "Member ID."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$setVoiceUnmute": {
+    "description": "Removes a member's server mute. The member must be in a voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "userID",
+        "description": "Member ID."
+      },
+      {
+        "name": "reason",
+        "description": "Reason recorded in the audit log. Optional."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see the reason with `$lastError`)."
+  },
+  "$startTyping": {
+    "description": "Shows the bot's \"typing\" indicator in a channel for about 10 seconds or until the bot sends a message. Errors are ignored.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ]
+  },
+  "$transcript": {
+    "description": "Reads every message of a channel from oldest to newest (up to 100000 messages) and runs a piece of code for each one, collecting the results. `$break`, `$continue` and `$return` can be used in the code.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "variable",
+        "description": "Name of the variable holding the current message, read with `$get`."
+      },
+      {
+        "name": "code",
+        "description": "Code to run for each message. Its output is collected into the returned list."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      },
+      {
+        "name": "full",
+        "description": "`true` to make the variable hold the whole message as JSON instead of just the ID. Defaults to `false`."
+      }
+    ],
+    "returns": "The code's output for each message, joined with the separator or as a JSON array.",
+    "example": "$transcript[;m;$get[m].author.username: $get[m].content;\n;true]"
+  },
+  "$channelBitrate": {
+    "description": "Returns the bitrate of a voice channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "Bits per second, `0` for channels that are not voice channels."
+  },
+  "$channelCategoryID": {
+    "description": "Returns the ID of the category holding the channel (for threads, the parent channel ID).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A channel ID, or empty if the channel is not in a category."
+  },
+  "$channelChildrenCount": {
+    "description": "Counts the channels in a category (from the cache).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "An integer, or empty if the channel is not a category."
+  },
+  "$channelChildrenIDs": {
+    "description": "Lists the IDs of the channels in a category (from the cache).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of channel IDs, or empty if the channel is not a category."
+  },
+  "$channelCount": {
+    "description": "Counts the channels in the bot's cache across every server, optionally filtered by type.",
+    "args": [
+      {
+        "name": "types",
+        "description": "One or more channel types to count. Leave empty to count all."
+      }
+    ],
+    "returns": "An integer."
+  },
+  "$channelCreatedAt": {
+    "description": "Returns when the channel was created, computed from the channel ID.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A timestamp in milliseconds."
+  },
+  "$channelDeletable": {
+    "description": "Checks whether the bot can delete the channel: the bot needs the View Channel and Manage Channels permissions, and the channel must not be the rules channel or the community updates channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$channelExists": {
+    "description": "Checks whether a channel with this ID is in the bot's cache.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel to check."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$channelFlags": {
+    "description": "Lists the flags enabled on the channel, e.g. `Pinned`, `RequireTag`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of flag names from the ChannelFlags enum."
+  },
+  "$channelFull": {
+    "description": "Checks whether a voice channel has reached its user limit.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` if the channel has a user limit and is full, otherwise `false`."
+  },
+  "$channelGuildID": {
+    "description": "Returns the ID of the server holding the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A server ID, or empty for DM channels."
+  },
+  "$channelHasAnyPerms": {
+    "description": "Checks whether a role or member has at least one of the given permissions in the channel. Permissions are fully resolved: roles, channel overwrites (threads use the parent channel), server owner and Administrator.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "permissions",
+        "description": "One or more permissions to check."
+      }
+    ],
+    "returns": "`true` or `false`, empty if the role or member is not found."
+  },
+  "$channelHasPerms": {
+    "description": "Checks whether a role or member has all of the given permissions in the channel. Permissions are fully resolved: roles, channel overwrites (threads use the parent channel), server owner and Administrator.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "permissions",
+        "description": "One or more permissions to check."
+      }
+    ],
+    "returns": "`true` or `false`, empty if the role or member is not found.",
+    "example": "$onlyIf[$channelHasPerms[;$clientID;SendMessages;EmbedLinks];The bot is missing permissions in this channel.]"
+  },
+  "$channelID": {
+    "description": "Returns the current channel ID, or the ID of the channel with the given name.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Name of the channel to find, matched exactly in the cache of every server. Leave empty to return the current channel."
+      }
+    ],
+    "returns": "A channel ID, or empty if not found.",
+    "example": "You are in <#$channelID>"
+  },
+  "$channelIDs": {
+    "description": "Lists the IDs of every channel in the bot's cache.",
+    "args": [
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of channel IDs."
+  },
+  "$channelIsChildrenOf": {
+    "description": "Checks whether a channel is in a category.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "categoryID",
+        "description": "Category ID."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$channelJoinable": {
+    "description": "Checks whether the bot can join a voice channel: it needs the View Channel and Connect permissions, and the channel must not be full (or the bot has the Move Members permission).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$channelManageable": {
+    "description": "Checks whether the bot can manage the channel (View Channel, Manage Channels, and Connect for voice channels).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$channelMembers": {
+    "description": "Lists the members of a channel: users in a voice channel, members of a thread, or for text channels, those who can view the channel (among the first 1000 members).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of user IDs, or empty for DM channels."
+  },
+  "$channelNSFW": {
+    "description": "Checks whether the channel has NSFW enabled.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$channelName": {
+    "description": "Returns the channel name.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "The channel name, or empty for channels without a name (DMs).",
+    "example": "This channel is #$channelName"
+  },
+  "$channelNames": {
+    "description": "Lists the names of every channel in a server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of channel names."
+  },
+  "$channelPermissions": {
+    "description": "Reads the channel's permission overwrites: the target ID, the type (`Role` or `Member`), or the allowed or denied permissions of each overwrite.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "property",
+        "description": "Information to get from each overwrite."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of values, one per overwrite."
+  },
+  "$channelPermissionsFor": {
+    "description": "Lists every effective permission of a role or member in the channel, with roles and overwrites applied.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of permission names, or empty if the role or member is not found.",
+    "example": "$channelPermissionsFor[;$authorID;, ]"
+  },
+  "$channelPermissionsOf": {
+    "description": "Lists the permissions allowed or denied in the overwrite of a role or member on the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "targetID",
+        "description": "Role ID or member ID."
+      },
+      {
+        "name": "state",
+        "description": "`allow` or `deny`."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of permission names, or empty if the channel has no overwrite for this target."
+  },
+  "$channelPinnedMessages": {
+    "description": "Lists the IDs of the pinned messages in a channel (up to the 50 most recent).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of message IDs, or empty if Discord rejects it."
+  },
+  "$channelPosition": {
+    "description": "Returns the channel's position in the channel list.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "An integer."
+  },
+  "$channelRawData": {
+    "description": "Returns all channel data as JSON.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A JSON object."
+  },
+  "$channelSlowmode": {
+    "description": "Returns the channel's slowmode in seconds.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "Number of seconds, `0` if off."
+  },
+  "$channelTags": {
+    "description": "Lists the IDs of the tags applied to a forum post.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of tag IDs."
+  },
+  "$channelThreadIDs": {
+    "description": "Lists the IDs of the channel's threads that are in the cache.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of thread IDs."
+  },
+  "$channelTopic": {
+    "description": "Returns the channel's topic.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "The topic, or empty if not set."
+  },
+  "$channelType": {
+    "description": "Returns the channel type.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "The type name from the ChannelType enum, e.g. `GuildText`, `GuildVoice`, `PublicThread`."
+  },
+  "$channelURL": {
+    "description": "Returns the link to a channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A URL of the form `https://discord.com/channels/<server>/<channel>` (`@me` for DMs)."
+  },
+  "$channelUserLimit": {
+    "description": "Returns the user limit of a voice channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "An integer, `0` means unlimited."
+  },
+  "$channelVoiceMemberCount": {
+    "description": "Counts the users in a voice channel (from voice states in the cache).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "An integer, or empty if the channel is not a voice channel."
+  },
+  "$channelVoiceMemberIDs": {
+    "description": "Lists the IDs of the users in a voice channel (from the cache).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of user IDs, or empty if the channel is not a voice channel."
+  },
+  "$channelVoiceRegion": {
+    "description": "Returns the voice server region of a channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "The region name, or empty if set to automatic."
+  },
+  "$channelWebhooks": {
+    "description": "Gets the list of webhooks of a channel. The bot needs the Manage Webhooks permission.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "property",
+        "description": "Property to get from each webhook. Leave empty to return the full JSON array."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of values, a JSON array, or empty if Discord rejects it."
+  },
+  "$dmChannelID": {
+    "description": "Opens (or gets) the DM channel between the bot and a user.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the user of the event."
+      }
+    ],
+    "returns": "The DM channel ID, or empty on failure.",
+    "example": "$sendMessage[$dmChannelID[$authorID];Hello!]"
+  },
+  "$firstMessageID": {
+    "description": "Returns the ID of the first message in a channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A message ID, or empty if the channel is empty or the bot cannot read it."
+  },
+  "$forumDefaultLayout": {
+    "description": "Returns the default display layout of a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`NotSet`, `ListView` or `GalleryView`, empty if not a forum."
+  },
+  "$forumDefaultReactionEmoji": {
+    "description": "Returns the default reaction emoji of a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A Unicode emoji or `<:name:id>`, empty if not set or the emoji is no longer in the server."
+  },
+  "$forumDefaultSortOrder": {
+    "description": "Returns the default sort order of a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`LatestActivity` or `CreationDate`, empty if not set."
+  },
+  "$forumDefaultThreadArchiveDuration": {
+    "description": "Returns the default auto-archive duration for new threads in the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`OneHour`, `OneDay`, `ThreeDays` or `OneWeek`."
+  },
+  "$forumDefaultThreadSlowmode": {
+    "description": "Returns the default slowmode for new threads in the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "Number of seconds, or empty if not set."
+  },
+  "$forumTags": {
+    "description": "Lists the available tags of a forum channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Forum channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "property",
+        "description": "Property to get from each tag. Leave empty to return the full JSON array."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of values, a JSON array, or empty if the channel has no tags.",
+    "example": "$forumTags[;name;, ]"
+  },
+  "$getForumTag": {
+    "description": "Gets information about a tag of a forum channel. Raises an error if the tag does not exist.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Forum channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "tagID",
+        "description": "Tag ID."
+      },
+      {
+        "name": "property",
+        "description": "Property to get. Leave empty to return the tag as JSON."
+      }
+    ],
+    "returns": "The property value or a JSON object."
+  },
+  "$getThreadMembers": {
+    "description": "Lists the IDs of a thread's members (calls the API).",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of user IDs, or empty if there are none or Discord rejects it."
+  },
+  "$guildChannelID": {
+    "description": "Finds a channel ID by name in a server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "name",
+        "description": "Channel name, matched exactly."
+      }
+    ],
+    "returns": "A channel ID, or empty if not found. Without brackets, returns the current channel.",
+    "example": "<#$guildChannelID[;welcome]>"
+  },
+  "$isThread": {
+    "description": "Checks whether a channel is a thread.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isThreadOnly": {
+    "description": "Checks whether a channel holds only posts (forum or media).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$lastMessageID": {
+    "description": "Returns the ID of the channel's latest message, or a user's latest message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. If given, searches the 100 most recent messages. Leave empty to get the latest message of the channel."
+      }
+    ],
+    "returns": "A message ID, or empty if not found."
+  },
+  "$lastPinTimestamp": {
+    "description": "Returns when a message was last pinned in the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A timestamp in milliseconds, or empty if the channel has never pinned a message."
+  },
+  "$randomChannelID": {
+    "description": "Returns the ID of a random channel in the bot's cache, optionally filtered by type.",
+    "args": [
+      {
+        "name": "types",
+        "description": "One or more channel types. Leave empty to choose from every channel."
+      }
+    ],
+    "returns": "A channel ID, or empty if no channel matches."
+  },
+  "$randomGuildChannelID": {
+    "description": "Returns the ID of a random channel in a server, optionally filtered by type.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "types",
+        "description": "One or more channel types. Leave empty to choose from every channel."
+      }
+    ],
+    "returns": "A channel ID, or empty if no channel matches.",
+    "example": "$randomGuildChannelID[;GuildText]"
+  },
+  "$threadIsArchived": {
+    "description": "Checks whether a thread is archived.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$threadIsLocked": {
+    "description": "Checks whether a thread is locked.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$threadOwnerID": {
+    "description": "Returns the ID of the thread's creator.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A user ID, or empty if the channel is not a thread."
+  },
+  "$threadStarterMessageID": {
+    "description": "Returns the ID of the thread's starter message (the message in the parent channel with the same ID as the thread).",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A message ID, or empty if the thread was not created from a message or the message was deleted."
+  },
+  "$threadTotalMessagesSent": {
+    "description": "Returns the total number of messages sent in a thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "Thread ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "An integer."
+  }
+}

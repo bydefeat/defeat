@@ -1,0 +1,160 @@
+{
+  "$appendFile": {
+    "description": "Appends text to the end of a file on the machine running the bot, creating the file if it does not exist.",
+    "args": [
+      { "name": "path", "description": "File path, relative to the bot's working directory." },
+      { "name": "text", "description": "The text to append." },
+      { "name": "encoding", "description": "Encoding used for writing, for example `utf8`, `base64`, `hex`. Defaults to `utf8`." }
+    ],
+    "example": "$appendFile[logs/commands.txt;$authorID used a command at $now\n]"
+  },
+  "$copyFile": {
+    "description": "Copies a file or a whole directory (including its contents) to a new location.",
+    "args": [
+      { "name": "from", "description": "Source path." },
+      { "name": "to", "description": "Destination path." }
+    ]
+  },
+  "$deleteFile": {
+    "description": "Deletes a file or a whole directory with everything inside it. Throws an error if the path does not exist.",
+    "args": [{ "name": "path", "description": "The path to delete." }]
+  },
+  "$fileAccessedAt": {
+    "description": "Returns when the file was last read.",
+    "args": [{ "name": "path", "description": "File path." }],
+    "returns": "A Unix timestamp in milliseconds."
+  },
+  "$fileBlockCount": {
+    "description": "Returns the number of 512-byte blocks the file occupies on disk.",
+    "args": [{ "name": "path", "description": "File path." }],
+    "returns": "The number of blocks."
+  },
+  "$fileBlockSize": {
+    "description": "Returns the block size the file system uses for I/O.",
+    "args": [{ "name": "path", "description": "File path." }],
+    "returns": "The block size in bytes."
+  },
+  "$fileChangedAt": {
+    "description": "Returns when the file's metadata (permissions, owner, content) last changed.",
+    "args": [{ "name": "path", "description": "File path." }],
+    "returns": "A Unix timestamp in milliseconds."
+  },
+  "$fileCreatedAt": {
+    "description": "Returns when the file was created.",
+    "args": [{ "name": "path", "description": "File path." }],
+    "returns": "A Unix timestamp in milliseconds."
+  },
+  "$fileModifiedAt": {
+    "description": "Returns when the file's content was last modified.",
+    "args": [{ "name": "path", "description": "File path." }],
+    "returns": "A Unix timestamp in milliseconds."
+  },
+  "$fileSize": {
+    "description": "Returns the size of the file.",
+    "args": [{ "name": "path", "description": "File path." }],
+    "returns": "The size in bytes."
+  },
+  "$fileExists": {
+    "description": "Checks whether a file or directory exists.",
+    "args": [{ "name": "path", "description": "The path to check." }],
+    "returns": "`true` or `false`.",
+    "example": "$if[$fileExists[data.json];Data found;No data yet]"
+  },
+  "$isDirectory": {
+    "description": "Checks whether the path is a directory.",
+    "args": [{ "name": "path", "description": "The path to check." }],
+    "returns": "`true` or `false` (also `false` if it does not exist)."
+  },
+  "$isFile": {
+    "description": "Checks whether the path is a regular file.",
+    "args": [{ "name": "path", "description": "The path to check." }],
+    "returns": "`true` or `false` (also `false` if it does not exist)."
+  },
+  "$isSymbolicLink": {
+    "description": "Checks whether the path is a symbolic link (symlink).",
+    "args": [{ "name": "path", "description": "The path to check." }],
+    "returns": "`true` or `false` (also `false` if it does not exist)."
+  },
+  "$mkdir": {
+    "description": "Creates a new directory. Throws an error if it already exists or the parent directory does not exist.",
+    "args": [{ "name": "path", "description": "Path of the directory to create." }]
+  },
+  "$mktdir": {
+    "description": "Creates a uniquely named temporary directory by appending 6 random characters to the prefix.",
+    "args": [{ "name": "prefix", "description": "Path prefix, for example `tmp/session-`." }],
+    "returns": "The path of the created directory."
+  },
+  "$moveFile": {
+    "description": "Moves a file or directory: copies it to the new location, then deletes the original.",
+    "args": [
+      { "name": "from", "description": "Source path." },
+      { "name": "to", "description": "Destination path." }
+    ]
+  },
+  "$pathExtensionName": {
+    "description": "Gets the extension of a path, including the dot. This function only works on text and never touches the disk.",
+    "args": [{ "name": "path", "description": "A path or file name." }],
+    "returns": "The extension, such as `.png`, or empty if there is none.",
+    "example": "$pathExtensionName[avatar.png] → .png"
+  },
+  "$pathJoin": {
+    "description": "Joins parts into a path and normalizes it (removes `//`, resolves `..`). Only works on text and never touches the disk.",
+    "args": [{ "name": "parts", "description": "The path parts." }],
+    "returns": "The joined path.",
+    "example": "$pathJoin[data;users;$authorID.json]"
+  },
+  "$pathResolve": {
+    "description": "Resolves path parts into an absolute path, relative to the bot's working directory.",
+    "args": [{ "name": "parts", "description": "The path parts." }],
+    "returns": "The absolute path."
+  },
+  "$readDir": {
+    "description": "Lists the names of the files and subdirectories in a directory.",
+    "args": [
+      { "name": "path", "description": "Directory path." },
+      { "name": "separator", "description": "String used to join the names. Leave empty to return an array." },
+      { "name": "encoding", "description": "Encoding of the file names. Defaults to `utf8`." }
+    ],
+    "returns": "The names joined by `separator`, or an array of names.",
+    "example": "$readDir[commands;, ]"
+  },
+  "$readFile": {
+    "description": "Reads the entire content of a file.",
+    "args": [
+      { "name": "path", "description": "File path." },
+      { "name": "encoding", "description": "Encoding used for reading, for example `utf8`, `base64`, `hex`. Defaults to `utf8`." }
+    ],
+    "returns": "The file content.",
+    "example": "$jsonParse[$readFile[config.json]]"
+  },
+  "$renameFile": {
+    "description": "Renames or moves a file or directory on the same drive.",
+    "args": [
+      { "name": "from", "description": "Current path." },
+      { "name": "to", "description": "New path." }
+    ]
+  },
+  "$symlink": {
+    "description": "Creates a symbolic link pointing to a file or directory.",
+    "args": [
+      { "name": "target", "description": "The path the link points to." },
+      { "name": "link", "description": "Path of the new link." }
+    ]
+  },
+  "$truncateFile": {
+    "description": "Truncates (or extends) a file to exactly the given number of bytes. Extended space is filled with zero bytes.",
+    "args": [
+      { "name": "path", "description": "File path." },
+      { "name": "length", "description": "New size in bytes. `0` to clear the content." }
+    ]
+  },
+  "$writeFile": {
+    "description": "Writes text to a file, replacing its old content and creating the file if it does not exist.",
+    "args": [
+      { "name": "path", "description": "File path." },
+      { "name": "text", "description": "The content to write." },
+      { "name": "encoding", "description": "Encoding used for writing, for example `utf8`, `base64`, `hex`. Defaults to `utf8`." }
+    ],
+    "example": "$writeFile[data/$authorID.txt;$message]"
+  }
+}

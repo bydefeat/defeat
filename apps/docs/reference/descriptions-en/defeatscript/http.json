@@ -1,0 +1,74 @@
+{
+  "$httpAddForm": {
+    "description": "Prepares a `multipart/form-data` request body for the next `$httpRequest`. Then add fields with `$httpAppendValue` and `$httpAppendFile`.",
+    "args": [],
+    "example": "$httpAddForm\n$httpAppendValue[name;$username]\n$httpAppendFile[avatar;$userAvatar[$authorID]]\n$httpRequest[https://api.example.com/upload;POST]"
+  },
+  "$httpAddHeader": {
+    "description": "Sets a header for the next `$httpRequest`. Calling it again with the same name overwrites the old value.",
+    "args": [
+      { "name": "name", "description": "Header name, for example `Authorization`." },
+      { "name": "value", "description": "Header value. If it has several parts, they are joined with `;`." }
+    ],
+    "example": "$httpAddHeader[Authorization;Bearer $getGlobalVar[apiKey]]"
+  },
+  "$httpAppendFile": {
+    "description": "Downloads a file from an http(s) URL and adds it to the form created with `$httpAddForm`. Does nothing if `$httpAddForm` has not been called.",
+    "args": [
+      { "name": "key", "description": "Field name in the form." },
+      { "name": "url", "description": "http or https URL of the file. The file name is taken from the last segment of the path." }
+    ]
+  },
+  "$httpAppendValue": {
+    "description": "Adds a text field to the form created with `$httpAddForm`. Does nothing if `$httpAddForm` has not been called.",
+    "args": [
+      { "name": "key", "description": "Field name." },
+      { "name": "value", "description": "Field value." }
+    ]
+  },
+  "$httpGetHeader": {
+    "description": "Reads a header from the response of the most recent `$httpRequest`.",
+    "args": [{ "name": "name", "description": "Header name, case-insensitive." }],
+    "returns": "The header value, or empty if it is not present."
+  },
+  "$httpPing": {
+    "description": "Returns how long (in milliseconds) the most recent `$httpRequest` took to get a response.",
+    "args": [],
+    "returns": "Milliseconds, rounded; `0` if no request has been made."
+  },
+  "$httpRemoveHeader": {
+    "description": "Removes a header set with `$httpAddHeader` before the request is sent.",
+    "args": [{ "name": "name", "description": "Name of the header to remove." }]
+  },
+  "$httpRequest": {
+    "description": "Sends an HTTP request with the prepared headers, body and form, then stores the response in a variable. JSON is parsed into an object, images become Base64 and everything else is text; after sending, the header and body settings are cleared.",
+    "args": [
+      {
+        "name": "url",
+        "description": "The address to call. Internal addresses (localhost, LAN) are blocked unless `allowPrivateNetwork` is enabled."
+      },
+      { "name": "method", "description": "HTTP method: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, ... `GET` and `HEAD` cannot have a body." },
+      {
+        "name": "variable",
+        "description": "Name of the variable that receives the response. Defaults to `result` (read with `$httpResult`)."
+      }
+    ],
+    "returns": "The HTTP status code (for example `200`), or empty if the server did not respond. The response body is limited to 25 MiB.",
+    "example": "$httpRequest[https://api.github.com/repos/bydefeat/DefeatScript;GET]\nStars: $httpResult[stargazers_count]"
+  },
+  "$httpResult": {
+    "description": "Reads the `$httpRequest` response stored in variable `result`, walking into each key in order.",
+    "args": [{ "name": "keys", "description": "The key path, one key per argument. Leave empty to get the whole response." }],
+    "returns": "The value at that path, or empty if there is none.",
+    "example": "$httpResult[data;0;name]"
+  },
+  "$httpSetBody": {
+    "description": "Sets the body for the next `$httpRequest`. Remember to set a matching `Content-Type` header if the API requires one.",
+    "args": [{ "name": "body", "description": "The body content, usually JSON text." }],
+    "example": "$httpAddHeader[Content-Type;application/json]\n$httpSetBody[{\"content\":\"hi\"}]\n$httpRequest[https://api.example.com/items;POST]"
+  },
+  "$httpSetContentType": {
+    "description": "Forces how the response of the next `$httpRequest` is read, regardless of the server's `Content-Type` header.",
+    "args": [{ "name": "type", "description": "`Json` to parse as a JSON object, `Text` to keep the raw text." }]
+  }
+}

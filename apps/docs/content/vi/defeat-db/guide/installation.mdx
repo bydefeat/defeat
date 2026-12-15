@@ -1,0 +1,117 @@
+---
+title: Cài đặt
+description: "Cài DefeatDB cùng DefeatScript, và driver tuỳ chọn cho PostgreSQL, MySQL hoặc MongoDB."
+---
+
+DefeatDB là một gói npm. Bạn cài nó cạnh `@bydefeat/defeatscript`, rồi thêm vào `extensions` của client.
+
+## Yêu cầu
+
+- Bun, Node.js **22.13** trở lên, hoặc Deno 2.
+- `@bydefeat/defeatscript` bản 1.x. Đây là **peer dependency**: DefeatDB không tự cài nó, bạn phải cài trong dự án.
+
+## Cài gói
+
+<Tabs items={["Bun", "npm", "pnpm", "Deno"]}>
+<Tab value="Bun">
+
+```sh
+bun add @bydefeat/defeatscript @bydefeat/defeat.db
+```
+
+</Tab>
+<Tab value="npm">
+
+```sh
+npm install @bydefeat/defeatscript @bydefeat/defeat.db
+```
+
+</Tab>
+<Tab value="pnpm">
+
+```sh
+pnpm add @bydefeat/defeatscript @bydefeat/defeat.db
+```
+
+</Tab>
+<Tab value="Deno">
+
+```sh
+deno add npm:@bydefeat/defeatscript npm:@bydefeat/defeat.db
+```
+
+</Tab>
+</Tabs>
+
+Chỉ vậy là đủ để dùng SQLite. SQLite có sẵn trong runtime (`bun:sqlite` trên Bun, `node:sqlite` trên Node và Deno), không cần gói nào khác.
+
+<Callout type="warn" title="Node cũ hơn 22.13">
+  `node:sqlite` chỉ có từ Node 22.13. Trên bản cũ hơn, gói báo lỗi ngay khi import. Nâng Node lên, hoặc chạy bot bằng Bun.
+</Callout>
+
+## Driver cho database khác
+
+`postgres`, `mysql2` và `mongodb` là **peer dependency tuỳ chọn**. DefeatDB chỉ nạp chúng khi bạn dùng URL tương ứng, nên bạn chỉ cài cái mình cần.
+
+| Database   | URL                                      | Trên Bun                             | Trên Node và Deno           |
+| ---------- | ---------------------------------------- | ------------------------------------ | --------------------------- |
+| PostgreSQL | `postgres://...` hoặc `postgresql://...` | Không cần cài, dùng `Bun.SQL` có sẵn | `npm install postgres` (3+) |
+| MySQL      | `mysql://...`                            | Không cần cài, dùng `Bun.SQL` có sẵn | `npm install mysql2` (3+)   |
+| MongoDB    | `mongodb://...` hoặc `mongodb+srv://...` | `bun add mongodb` (6+)               | `npm install mongodb` (6+)  |
+
+Thiếu driver, lỗi ghi rõ gói cần cài:
+
+```text
+@bydefeat/defeat.db needs the "postgres" package for this database: npm install postgres
+```
+
+## Thêm vào client
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [defeatDB({ path: "data/bot.sqlite" })],
+  commands: "./commands",
+});
+await client.login();
+```
+
+Khi đã thêm DefeatDB:
+
+- DefeatDB trở thành `store` của client (trừ khi bạn tự truyền `store`). Mọi thứ trong core dùng store, như `$cooldown` hay lịch `$schedule`, cũng được lưu bền.
+- Các hàm biến và cooldown của DefeatDB **thay thế** hàm cùng tên của core (`$setUserVar`, `$getGuildVar`...) và dùng cùng khoá lưu trữ. Code cũ chạy tiếp, không phải sửa.
+
+Không truyền gì (`defeatDB()`), dữ liệu nằm trong tệp `defeatdb.sqlite` ở thư mục đang chạy.
+
+## Các tuỳ chọn của defeatDB()
+
+| Tuỳ chọn    | Ý nghĩa                                                                                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`      | Tệp SQLite, mặc định `defeatdb.sqlite`. Dùng `":memory:"` để chạy trong bộ nhớ (mất khi tắt bot).                                                       |
+| `database`  | Một driver SQLite đồng bộ bạn tự mở, có `exec(sql)`, `prepare(sql)` trả `{ get, all, run }` và `close()` (đúng dạng của `bun:sqlite` và `node:sqlite`). |
+| `url`       | Chuỗi kết nối `postgres://`, `mysql://` hoặc `mongodb://`. Xem [Chọn database](/defeat-db/guide/backends).                                              |
+| `backend`   | Đối tượng của bạn, cài đặt interface `Backend` mà gói export.                                                                                           |
+| `variables` | Khai báo biến với kiểu và giá trị mặc định. Xem [Biến và kiểu dữ liệu](/defeat-db/guide/variables).                                                     |
+
+Chỉ dùng **một** trong `path`, `database`, `url`, `backend`. Thứ tự ưu tiên: `backend`, rồi `url`, rồi `database`, cuối cùng là `path`.
+
+## Kiểm tra
+
+Thêm một lệnh đo độ trễ database:
+
+```ts
+{ name: "dbping", code: "Database trả lời trong $dbPing ms" }
+```
+
+Gõ `!dbping` trong Discord. Thấy một con số là DefeatDB đã chạy.
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="Bắt đầu nhanh" href="/defeat-db/guide/quick-start" />
+  <Card title="Chọn database" href="/defeat-db/guide/backends" />
+</Cards>

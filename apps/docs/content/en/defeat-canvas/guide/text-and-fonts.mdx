@@ -1,0 +1,136 @@
+---
+title: Text and fonts
+description: "Write single-line text with $drawText, wrapping text blocks with $textBox (markup, emoji, shrink to fit), measure text and register fonts."
+---
+
+DefeatCanvas has two ways to write text:
+
+- `$drawText`: a single line, fast, like the Canvas API's `fillText`.
+- `$textBox`: a block of text within an area. It wraps lines, aligns text, limits the number of lines, shrinks to fit, and understands markup and emoji. Use it for any user-supplied text.
+
+## $drawText
+
+```text
+$drawText[text;x;y;style?;font?;maxWidth?;fill|stroke?;lineWidth?]
+```
+
+```text
+$createCanvas[t;600;200;#1e1f22]
+$textAlign[center]
+$drawText[Hello;300;100;white;bold 48px sans-serif]
+$drawText[Outlined text;300;160;#5865f2;32px sans-serif;;stroke;2]
+```
+
+- `font` uses CSS syntax: `bold 24px Inter`, `italic 600 18px "Noto Sans"`. Leave it empty to use the current font.
+- `maxWidth` squeezes the text horizontally to fit that width.
+- A gradient in `style` spans exactly the width of the line of text.
+
+### Text settings
+
+| Function                                | Value                                                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `$font[css]`                            | The font for later functions. Passing only a number (`$font[32]`) changes the size and keeps the family. An invalid font is an error. |
+| `$textAlign[...]`                       | `left`, `center`, `right`, `start`, `end`.                                                                                            |
+| `$textBaseline[...]`                    | `top`, `hanging`, `middle`, `alphabetic`, `ideographic`, `bottom`.                                                                    |
+| `$letterSpacing[n]` / `$wordSpacing[n]` | Letter and word spacing (px).                                                                                                         |
+| `$fontVariantCaps[...]`                 | For example `small-caps`.                                                                                                             |
+
+The default font of a new canvas is `10px sans-serif`.
+
+## $measureText
+
+```text
+$measureText[text;font?;property?]
+```
+
+Returns the width (px) of the text, or any TextMetrics property: `actualBoundingBoxAscent`, `actualBoundingBoxDescent`, `actualBoundingBoxLeft`, `actualBoundingBoxRight`, `fontBoundingBoxAscent`, `fontBoundingBoxDescent`, `alphabeticBaseline`, `emHeightAscent`, `emHeightDescent`.
+
+```text
+Your name is $measureText[$username;bold 32px sans-serif] px wide
+```
+
+## $textBox
+
+```text
+$textBox[text;x;y;width;options...?]
+```
+
+`x`, `y` is the top left corner of the block and `width` is the maximum width. Options are written as `key=value`, in any order:
+
+| Option       | Default                     | Meaning                                                               |
+| ------------ | --------------------------- | --------------------------------------------------------------------- |
+| `size`       | Size of the current `$font` | Font size (px), at most 2048.                                         |
+| `font`       | Current font family         | Font family, or a fallback list `Inter, Noto Sans, sans-serif`.       |
+| `weight`     |                             | Font weight, for example `bold`, `600`.                               |
+| `color`      | Current fill style          | Color or gradient for the whole block.                                |
+| `align`      | `left`                      | `left`, `center`, `right`.                                            |
+| `valign`     | `top`                       | `top`, `middle`, `bottom`; requires `height`.                         |
+| `height`     |                             | Height of the area. Text beyond it has lines cut off.                 |
+| `lineHeight` | `1.2`                       | Line height, relative to the font size.                               |
+| `maxLines`   |                             | Maximum number of lines. The last line gets an ellipsis if truncated. |
+| `ellipsis`   | `…`                         | String used in place of the ellipsis, at most 32 characters.          |
+| `fit`        |                             | `true` to shrink the text to fit `height` and `maxLines`.             |
+| `minSize`    | `8` when `fit=true`         | Smallest size when shrinking.                                         |
+
+```text
+$createCanvas[q;800;400;#2b2d31]
+$textBox[$message;40;40;720;height=320;size=48;fit=true;minSize=16;valign=middle;align=center;color=white]
+$attachCanvas[quote.png]
+```
+
+Text is limited to 20,000 characters (a shared limit for `$textBox`, `$drawText` and `$measureText`). An invalid font, weight or size is an error.
+
+### Markup
+
+| Written                                 | Displays                         |
+| --------------------------------------- | -------------------------------- |
+| `**bold**`                              | **bold**                         |
+| `*italic*`                              | _italic_                         |
+| `<#ffd166>yellow</>`                    | text in `#ffd166`                |
+| `<red>red</>`, `<rgb(0 200 0)>green</>` | color names, color functions     |
+| `\*`, `\<`, `\\`                        | literal `*`, `<`, `\` characters |
+
+- Color tags accept color names, `#hex` or functions like `rgb(...)`. A tag with only a number, like `<100>`, is kept as text.
+- Usernames, levels and ranks in cards are drawn **verbatim**, without markup. Someone named `**hack**` sees exactly that.
+
+```text
+$textBox[**$username** reached <#57f287>**Lv. $getUserVar[level]**</> *(top $getUserLeaderboardPosition[xp])*;40;40;720;size=36;color=white]
+```
+
+<Callout type="warn" title="User-supplied text">
+  If you put `$message` directly into `$textBox`, users can use markup. To draw it verbatim, add `\` before `*`, `<` and `\`, or use
+  `$drawText` (no markup).
+</Callout>
+
+### Emoji
+
+- **Custom Discord emoji** (`<:name:id>`, `<a:name:id>`) are drawn as images fetched from Discord's CDN.
+- **Unicode emoji** (😀, 🇻🇳, 👍🏽) are drawn as color Twemoji images (from jsDelivr by default, change it with the `emoji` option).
+- Each text box loads images for up to 64 distinct emoji. Extra emoji, and emoji whose image failed to load in the last minute, are drawn with the font.
+- Set `emoji: false` in the extension options to always draw emoji with the font.
+
+## Custom fonts
+
+| Function                       | What it does                                               |
+| ------------------------------ | ---------------------------------------------------------- |
+| `$registerFont[source;family]` | Registers a font from a URL, data URI or file in `assets`. |
+| `$fontFamilies`                | The list of usable font families.                          |
+| `$fontExists[family]`          | `true` if the font family is usable.                       |
+
+```text
+$registerFont[fonts/Inter-Bold.ttf;Inter Bot]
+$createCanvas[f;600;150;white]
+$textBox[Custom font;20;40;560;font=Inter Bot;size=48;color=black]
+```
+
+Rules:
+
+- Fonts are shared by the **whole process** and stay until the bot stops. Registering once (for example in the `clientReady` event) is enough.
+- `family` must be a **new name**. Generic families and common system fonts (`sans-serif`, `serif`, `Arial`, ...) are rejected, and the family name inside the font file must also be new. Use your own name, for example `Inter Bot`.
+- Only whoever registered a font family can register that family again (under `sandbox`: the same server).
+- At most 64 fonts per engine (`maxFonts`).
+
+### Under sandbox mode
+
+- `$fontFamilies` and `$fontExists` only see system fonts, the bot's fonts and the server's own fonts, not fonts registered by other servers.
+- Using another server's font family is an error everywhere: `$font`, `$drawText`, `$measureText`, `$textBox`, the cards' `font` option, Lottie fonts and text layers, and text in SVG images (`font-family`, `font`, `<style>`).

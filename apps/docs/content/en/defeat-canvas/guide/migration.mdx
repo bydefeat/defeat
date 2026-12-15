@@ -1,0 +1,69 @@
+---
+title: Migrating from the old canvas extension
+description: "A mapping from the old-syntax canvas extension to DefeatCanvas, and what to change when migrating."
+---
+
+If your bot uses the canvas extension from the old syntax, most function names stay the same. The biggest difference is the **current canvas**: you no longer pass the canvas name to every function.
+
+## Main changes
+
+1. **Current canvas.** `$createCanvas` makes the canvas current, and every drawing function after it uses it. Drop the canvas name parameter at the start of drawing functions.
+2. **Gradients are a CSS string.** Replace the sequence of creating a gradient, adding color stops and naming it with `linear-gradient(...)` written directly where a style is expected.
+3. **Angles are in degrees**, not radians.
+4. **Format from the file name.** `$attachCanvas[card.webp]` exports WebP, with no separate format parameter.
+5. **A GIF is a canvas.** There is no encoder object anymore: draw, `$addFrame`, attach.
+6. **Clear errors.** Wrong colors, fonts or options are errors, instead of silently drawing black or using the default font.
+
+Before and after, with a gradient:
+
+```text
+$c[Old: create a named gradient, then use it]
+$createCanvas[c;400;200]
+$newLinearGradient[g;0;0;400;0]
+$addColorStop[g;0;red]
+$addColorStop[g;1;blue]
+$drawRect[c;0;0;400;200;g]
+```
+
+```text
+$c[New: one CSS string]
+$createCanvas[c;400;200]
+$drawRect[0;0;400;200;linear-gradient(to right, red, blue)]
+```
+
+The "old" snippet only illustrates the previous style; the exact function names may differ in your bot.
+
+## Mapping table
+
+| Feature                                                      | DefeatCanvas                                                                                       | Improvements                                                                                                                                                          |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create, delete, size, resize, trim canvas                    | `$createCanvas` `$deleteCanvas` `$canvasSize` `$resizeCanvas` `$trimCanvas`                        | Current canvas, no name in every function. Background on creation. Resizing can scale the image. Canvases can be kept across runs.                                    |
+| Attach, buffer, data URL, save to file                       | `$attachCanvas` `$canvasBase64` `$canvasDataUrl` `$saveCanvas`                                     | Format from the file name, uses the current canvas, AVIF support, synchronous encoding, writing files requires `allowUnsafe`.                                         |
+| drawRect, drawText, drawImage, drawImageArea, putPixels      | Same names                                                                                         | Gradients scale to the shape, `cover`/`contain`, `circle` rounding, borders with their own width, no style leaking into later functions.                              |
+| Paths, lines, curves                                         | Same names, plus `$drawPath` (SVG), `$drawPolygon`, `$drawLine`, `$drawCircle`, `$drawEllipse`     | Angles in degrees, SVG paths as strings.                                                                                                                              |
+| Gradients (create gradient, add color stop)                  | `linear-gradient(...)`, `radial-gradient(...)`, `conic-gradient(...)` anywhere a style is accepted | One string instead of four functions and a named gradient.                                                                                                            |
+| Patterns                                                     | `pattern(source, repeat)`                                                                          | Any image source, including another canvas.                                                                                                                           |
+| Filters                                                      | `$filter` `$addFilter` `$removeFilter` `$clearFilter` `$getFilter` and `$applyFilter`              | Can also filter what has already been drawn.                                                                                                                          |
+| Composite, opacity, shadows, save/restore, transforms        | Same names, plus `$blendMode`, `$clearShadow`                                                      | Optional rotation center for `$rotate`.                                                                                                                               |
+| Text: font, alignment, baseline, spacing, caps, measuring    | Same names                                                                                         | `$font[32]` keeps the font family, `$measureText` returns every metric.                                                                                               |
+| Line wrapping, emoji                                         | `$textBox`                                                                                         | Ellipsis on the last line, shrink to fit, vertical alignment, line height, bold/italic/color, image-based Unicode emoji, custom emoji.                                |
+| registerFont, fontFamilies                                   | `$registerFont` `$fontFamilies` `$fontExists`                                                      | Fonts from URLs, with limits.                                                                                                                                         |
+| loadImage, preloadImage, imageSize, deleteImage, clear cache | Same names                                                                                         | Shared LRU cache with TTL and byte limit, deduplicated fetches, timeouts, size and content type checks, header-based decompression bomb blocking, avatars by user ID. |
+| Progress bars                                                | `$progressBar`                                                                                     | `value`/`max`, vertical, `none` background.                                                                                                                           |
+| Alignment and baseline helpers for rectangles                | `$layout` `$box`                                                                                   | Rows and columns with px, `%` and `fr` sizes.                                                                                                                         |
+| Canvas components                                            | Built-in cards and `$layout`                                                                       | Prebuilt rank, welcome and profile cards.                                                                                                                             |
+| GIF encoder (encoder object, frames, palette, loops)         | `$addFrame` `$attachGif` `$gifLoops` `$deleteFrame` `$frameCount`                                  | The canvas is the encoder: draw, `$addFrame`, attach.                                                                                                                 |
+| GIF decoder (decoder object, read next frame)                | `$gifInfo` `$gifFrameDelay` `frame:N:source`                                                       | Random access to fully composited frames.                                                                                                                             |
+| NeuQuant, palettes                                           | Handled inside the GIF encoder                                                                     | Nothing to manage.                                                                                                                                                    |
+| Lottie                                                       | `$drawLottie` `$lottieInfo`                                                                        |                                                                                                                                                                       |
+| Hex and rgb conversion                                       | `$parseColor` and the four functions `$hexToRgb` `$hexToRgba` `$rgbToHex` `$rgbaToHex`             | Color names, hsl, Discord color numbers. Invalid colors are errors.                                                                                                   |
+| getPixels                                                    | `$getPixel` `$getPixels`                                                                           | Read a single pixel in any color format.                                                                                                                              |
+
+## Migration steps
+
+1. Install `@bydefeat/defeat.canvas` and add `defeatCanvas()` to `extensions`. See [Installation](/defeat-canvas/guide/installation).
+2. Open the project with the [VS Code extension](/defeat-lsp/guide/vscode) and add `@bydefeat/defeat.canvas` to `defeatscript.extensions` (see [Extensions in DefeatLSP](/defeat-lsp/guide/extensions)) to see every misnamed function or wrong argument count right in the editor.
+3. Drop the canvas name parameter at the start of drawing functions. Keep `$useCanvas` when you really work with several canvases.
+4. Replace named gradients with CSS strings. Convert angles from radians to degrees.
+5. Replace GIF encoder blocks with `$addFrame` and `$attachGif`.
+6. Replace hand-assembled cards with `$rankCard`, `$welcomeCard`, `$profileCard` where they fit.

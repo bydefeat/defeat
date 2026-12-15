@@ -1,95 +1,43 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@defeat/ui/components/accordion";
-import { Alert, AlertDescription, AlertTitle } from "@defeat/ui/components/alert";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@defeat/ui/components/table";
 import { Accordion as FdAccordion, Accordions } from "fumadocs-ui/components/accordion";
+import { Card } from "fumadocs-ui/components/card";
 import { ImageZoom } from "fumadocs-ui/components/image-zoom";
 import { Step, Steps } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
-import type { ReactNode } from "react";
-import { contact, links } from "~/config/site";
+import { createContext, use, type ComponentProps, type ReactNode } from "react";
+import { localize, type Lang } from "~/lib/i18n";
+import { techTone } from "~/lib/tone";
 
-function ContactLink({ children }: { children: ReactNode }) {
-  return <a href={links.contact}>{children}</a>;
+/** The language of the page being rendered: site links in its content point to pages of the same language */
+export const LangContext = createContext<Lang>("vi");
+
+const DefaultLink = defaultMdxComponents.a;
+
+function LocalLink({ href, ...props }: ComponentProps<"a">) {
+  const lang = use(LangContext);
+  return <DefaultLink href={href ? localize(href, lang) : href} {...props} />;
 }
 
-function Placeholder() {
-  return (
-    <Alert role="note" className="not-prose my-6">
-      <AlertTitle>Bài viết mẫu</AlertTitle>
-      <AlertDescription>
-        <p>
-          Nội dung đang được soạn, chưa phải hướng dẫn chính thức. Cần hỗ trợ ngay, hãy{" "}
-          <a href={links.contact} className="font-medium text-fd-foreground underline underline-offset-4">
-            liên hệ DEFEAT
-          </a>
-          .
-        </p>
-      </AlertDescription>
-    </Alert>
-  );
+function LocalCard({ href, ...props }: ComponentProps<typeof Card>) {
+  const lang = use(LangContext);
+  return <Card href={href ? localize(href, lang) : href} {...props} />;
 }
-
-const CHANNELS = [
-  ["Email", contact.email, `mailto:${contact.email}`],
-  ["Điện thoại", contact.phone, `tel:${contact.tel}`],
-  ["Zalo", contact.phone, contact.zalo],
-  ["Telegram", contact.telegramHandle, contact.telegram],
-] as const;
-
-function ContactTable() {
-  return (
-    <div className="not-prose my-6 overflow-hidden rounded-xl border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Kênh</TableHead>
-            <TableHead>Thông tin</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {CHANNELS.map(([label, value, href]) => (
-            <TableRow key={label}>
-              <TableCell>{label}</TableCell>
-              <TableCell>
-                <a href={href} className="font-medium underline underline-offset-4">
-                  {value}
-                </a>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-const DARK_GLYPH = new Set([
-  "codex",
-  "openai",
-  "github",
-  "ai-xai",
-  "pay-zen",
-  "mail-resend",
-  "ai-openai",
-  "ai-openrouter",
-  "android",
-  "apple",
-  "storage-spaces.png",
-  "pay-moneymotion",
-]);
-const LIGHT_GLYPH = new Set(["ai-cursor", "ai-github-copilot", "astro", "aws", "better-auth", "drizzle-orm", "model-context-protocol"]);
-const TECH_IMG = "not-prose m-0 me-1.5 inline-block size-[1.1em] align-[-0.2em] object-contain";
-const tone = (i: string) =>
-  DARK_GLYPH.has(i) ? "dark:invert dark:hue-rotate-180" : LIGHT_GLYPH.has(i) ? "invert hue-rotate-180 dark:invert-0 dark:hue-rotate-0" : "";
 
 function Tech({ icon, children }: { icon: string; children: ReactNode }) {
   return (
     <span className="whitespace-nowrap">
       {icon.split(" ").map((i) => (
-        <img key={i} src={`/tech/${i.includes(".") ? i : `${i}.svg`}`} alt="" width={18} height={18} className={`${TECH_IMG} ${tone(i)}`} />
+        <img
+          key={i}
+          src={`/tech/${i.includes(".") ? i : `${i}.svg`}`}
+          alt=""
+          width={18}
+          height={18}
+          className={`not-prose m-0 me-1.5 inline-block size-[1.1em] align-[-0.2em] object-contain ${techTone(i)}`}
+        />
       ))}
       {children}
     </span>
@@ -116,20 +64,19 @@ function FaqItem({ q, children }: { q: string; children: ReactNode }) {
 export function useMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
+    a: LocalLink,
+    Card: LocalCard,
     img: ImageZoom,
     Accordion: FdAccordion,
     Accordions,
+    Faq,
+    FaqItem,
     Step,
     Steps,
     Tab,
     Tabs,
-    TypeTable,
-    ContactLink,
-    Placeholder,
-    ContactTable,
-    Faq,
-    FaqItem,
     Tech,
+    TypeTable,
     ...components,
   } satisfies MDXComponents;
 }

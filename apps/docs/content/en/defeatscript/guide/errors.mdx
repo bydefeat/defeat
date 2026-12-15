@@ -1,0 +1,128 @@
+---
+title: Errors
+description: "The three kinds of errors in DefeatScript: compile errors, runtime errors and failed Discord operations; catching them with $try, $# and $lastError, receiving them with onError and the error event."
+---
+
+DefeatScript distinguishes three kinds of problems. Each is reported in a different place.
+
+| Kind             | When                                                                                                 | Where you see it                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Compile error    | Unknown function, wrong argument count, wrong literal type, unclosed bracket                         | When the client is created or on `login()`, and in `defeat check`                |
+| Runtime error    | Wrong argument type at run time, broken JSON, a limit exceeded, Discord rejecting a required request | The client's `onError` (prints to the console by default), catchable with `$try` |
+| Failed operation | `$ban`, `$kick`, `$memberAddRoles`… rejected by Discord                                              | The function returns `false` or empty, with the reason in `$lastError`           |
+
+## Compile errors
+
+Every command is compiled before the bot goes online. A single error is enough to stop the bot from starting, with the exact position:
+
+```text
+Error: commands/shop.ds: 2 error(s):
+Unknown function $getUservar, did you mean $getUserVar? (at 3:12)
+$addButton expects one of Primary, Secondary, Success, Danger, Link, Premium for argument 3, got "Blue" (at 7:1)
+```
+
+Run [`defeat check`](/defeatscript/guide/cli#defeat-check) in CI to catch these errors before deploying. Install [DefeatLSP](/defeat-lsp/guide) to see them as you type.
+
+## Runtime errors
+
+When a function fails at run time, the run stops, nothing is sent, and the error goes to `onError`:
+
+```ts
+new DefeatClient({
+  token,
+  onError: (error) => {
+    console.error("[bot]", error instanceof Error ? error.message : error);
+  },
+});
+```
+
+Without `onError`, errors are printed with `console.error`. Errors from background code (`$async`, timers, websockets, collectors) end up here too.
+
+Error messages include the function name and position: `$sum expects a number for argument 1, got "abc" (at 2:5)`.
+
+### Error handler command
+
+A command with `type: "error"` runs every time an error is reported. [`$error`](/defeatscript/functions/error) returns the error message:
+
+```ts
+{
+  type: "error",
+  code: "$useChannel[123456789012345678]⚠️ Error: `$error`",
+}
+```
+
+An error inside the `error` command itself is only printed to the console and does not call the `error` command again, so there is no infinite loop.
+
+[`$disableConsoleErrors`](/defeatscript/functions/disableconsoleerrors) turns off error reporting for the current run: later errors are ignored entirely. [`$enableConsoleErrors`](/defeatscript/functions/enableconsoleerrors) turns it back on.
+
+## Catching errors with $try
+
+`$try[code;on error;variable?]` runs `code`. If it fails, it runs `on error` instead. The error message is in the variable you name, and in [`$error`](/defeatscript/functions/error):
+
+```
+$try[
+  $let[data;$jsonParse[$message]]
+  Name: $get[data].name;
+  Invalid JSON: $get[err];
+  err
+]
+```
+
+- Without `on error`, the error is ignored and the command continues.
+- Variables created in `code` before the error are kept as usual, but the variable scope is restored to where `$try` is.
+- `$try` catches DefeatScript errors (failing functions, the step limit, rejected requests). It does not catch compile errors, since those happen before the run.
+
+```
+$try[$httpRequest[https://api.example.com/data;GET];Could not reach the API: $error]
+```
+
+## Silent stop with $#
+
+Put `#` after `$` to turn a failing call into a silent stop: the command ends, sends nothing and does not report to `onError`.
+
+```
+$#jsonParse[$message]
+Valid data!
+```
+
+Use it when an error only means "this input is not meant for this command", for example in a command that runs on every message.
+
+## Failed operations and $lastError
+
+Many Discord action functions **do not throw** when Discord refuses. They return `false` (or empty) so the script can handle it. For example [`$ban`](/defeatscript/functions/ban), [`$kick`](/defeatscript/functions/kick), [`$timeout`](/defeatscript/functions/timeout), [`$memberAddRoles`](/defeatscript/functions/memberaddroles), [`$editMessage`](/defeatscript/functions/editmessage), [`$deleteMessage`](/defeatscript/functions/deletemessage)…
+
+[`$lastError`](/defeatscript/functions/lasterror) gives the reason for the most recent failure **in the same run**:
+
+```
+$if[$ban[$guildID;$mentioned[0];spam] == false;
+  Could not ban: $lastError (HTTP $lastError[status]);
+  Banned <@$mentioned[0]>.
+]
+```
+
+| Call                                  | Returns                                                              |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| `$lastError` or `$lastError[message]` | The error message                                                    |
+| `$lastError[status]`                  | The HTTP status, for example `403`                                   |
+| `$lastError[code]`                    | Discord's JSON error code, for example `50013` (Missing Permissions) |
+| `$lastError[name]`                    | The error type name                                                  |
+
+Empty if nothing has failed. [`$clearLastError`](/defeatscript/functions/clearlasterror) clears the recorded error so you can check each operation separately.
+
+Each run has its own `$lastError`: two commands running at the same time do not see each other's errors.
+
+## Discord limit errors
+
+DefeatScript checks Discord's limits **before sending**: a message over 2000 characters, an embed over 6000 characters, more than 25 fields, more than 5 component rows, a button label over 80 characters… Instead of an obscure HTTP 400, you get an error saying exactly what is over:
+
+```text
+embed 1 title is 300 long, the limit is 256
+```
+
+See the table of limits in [Components](/defeatscript/guide/components#limits-checked-up-front).
+
+## Debugging tips
+
+- [`$log`](/defeatscript/functions/log) prints to the bot's console. [`$debug`](/defeatscript/functions/debug) shows the event's extra data (for example a schedule ID).
+- [`$executionTime`](/defeatscript/functions/executiontime) measures run time up to the call.
+- The client's `onRateLimit` reports every 429 from Discord. See [Client options](/defeatscript/guide/client-options).

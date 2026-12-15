@@ -1,0 +1,67 @@
+---
+title: Sandbox
+description: "Under DefeatScript's sandbox mode, each server has its own DefeatDB data and its own storeKeys and storeBytes quotas."
+---
+
+DefeatScript's `sandbox` mode is for bots that run code written by the servers themselves. When enabled, each server behaves as if the bot were only in that server. DefeatDB follows suit: each server's data is fully separated from other servers, with its own quota.
+
+```ts
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  sandbox: true,
+  tenantLimits: { storeKeys: 5_000, storeBytes: 5_000_000 },
+  extensions: [defeatDB({ url: process.env.DATABASE_URL })],
+});
+```
+
+Outside sandbox mode, nothing on this page applies.
+
+## One data space per server
+
+A server's scripts only see what scripts of **that same server** have written:
+
+- `user`, `global` and `custom` variables are separated per server. `$getGlobalVar[x]` in server A and server B are two different values.
+- `member`, `channel`, `role` and `guild` variables can only be read and written for the current server. Passing another server's ID as the `guild` argument throws `Data of guild ... is outside this script's sandbox`.
+- Leaderboards, `$searchDB`, `$getDB` and `$deleteRecords` only see that server's data.
+- `$wipeDB` only deletes that server's data (variables and cooldowns).
+- Cooldowns are separated per server.
+- Each DM channel is its own space.
+
+Two functions that affect the whole bot are rejected: `$dbExport` and `$dbImport`. They are admin level, so they are rejected at compile time.
+
+A server's `$schedule` entries survive restarts like any other data.
+
+## Quotas
+
+A server's variables and cooldowns are subject to the client's `tenantLimits.storeKeys` and `tenantLimits.storeBytes` limits:
+
+| Limit        | Default | Meaning                                                   |
+| ------------ | ------- | --------------------------------------------------------- |
+| `storeKeys`  | 10,000  | Maximum number of keys (variables, cooldowns) per server. |
+| `storeBytes` | 10 MB   | Total size of keys and values, measured as JSON text.     |
+
+This is a **separate budget**, alongside the core store's budget, with the same limits. A server can use up to `storeKeys` keys in the core store and `storeKeys` keys in DefeatDB.
+
+- A write that exceeds the quota is rejected with the usual sandbox quota error, for example `This server's scripts would store more than 10000 keys or 10000000 bytes: the sandbox quota is reached`.
+- Overwriting with a value that is not larger, and deleting, are **always** allowed, so a server can always clean up after itself.
+- `Infinity` disables a limit.
+
+### How usage is counted
+
+- On a server's first write, DefeatDB counts usage from the database. After that the number is updated with each write and delete.
+- Before rejecting a write, DefeatDB recounts from the database (at most once every 5 seconds). This way, expired variables give their space back.
+- A variable's size includes its scope, name, ID and value as JSON.
+
+A server's scripts can see the core store's usage with `$sandboxUsage[storeKeys]` and `$sandboxLimit[storeKeys]`.
+
+## Events under sandbox
+
+`variableCreate`, `variableUpdate` and `variableDelete` handlers run as the server whose script caused the change. Changes made by the bot's JavaScript run as the record's server; if the record belongs to no server, no sandbox handler runs. Details in [Variable change events](/defeat-db/guide/events).
+
+## The bot's JavaScript
+
+The bot's JavaScript code (outside any script) is not restricted by the sandbox: `db.db.get`, `db.db.find` and `db.db.export` see the whole database. A server's private data is stored under an internal partition (`@tenant:<server id>` for variables without a server, the prefix `tenant:<server id>:` for key-value keys). Do not write to these partitions yourself.
+
+## Language server
+
+The package's `definitions()` function returns the extension's function list without opening any database. The language server uses it to check and suggest DefeatDB functions in the editor. See [Extensions in DefeatLSP](/defeat-lsp/guide/extensions).

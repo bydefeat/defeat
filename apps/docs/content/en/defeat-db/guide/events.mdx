@@ -1,0 +1,109 @@
+---
+title: Variable change events
+description: "Run code when a variable is created, updated or deleted with the variableCreate, variableUpdate and variableDelete events."
+---
+
+DefeatDB adds three event types to DefeatScript. They are ordinary **command types**: you declare them in `commands` (or a commands folder) with a `type` field.
+
+| Event            | When                                                    | Read data with                         |
+| ---------------- | ------------------------------------------------------- | -------------------------------------- |
+| `variableCreate` | A variable with no value is written for the first time. | `$data[field?]`                        |
+| `variableUpdate` | A variable that has a value is given a new value.       | `$newData[field?]`, `$oldData[field?]` |
+| `variableDelete` | A variable is deleted.                                  | `$data[field?]`                        |
+
+Each record has these fields:
+
+| Field     | Meaning                                                                             |
+| --------- | ----------------------------------------------------------------------------------- |
+| `type`    | Scope: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| `name`    | Variable name.                                                                      |
+| `id`      | ID of the variable's owner (user, channel, ...). Empty for `global`.                |
+| `guildId` | The variable's server for `member`, `channel`, `role`. Empty for other scopes.      |
+| `value`   | The value (new, old, or the value that was just deleted).                           |
+
+Without `field`, the function returns the whole record as JSON.
+
+## Examples
+
+Log every change:
+
+```ts
+commands: [
+  { type: "variableUpdate", code: "$log[$newData[name] ($newData[type] $newData[id]): $oldData[value] -> $newData[value]]" },
+  { type: "variableCreate", code: "$log[Created $data[name] = $data[value]]" },
+  { type: "variableDelete", code: "$log[Deleted $data[name] of $data[id]]" },
+];
+```
+
+Congratulate on level-up:
+
+```ts
+{
+  type: "variableUpdate",
+  code: `
+$onlyIf[$newData[name]==level]
+$onlyIf[$newData[value]>$oldData[value]]
+$useChannel[123456789012345678]
+🎉 <@$newData[id]> just reached level $newData[value]!`,
+}
+```
+
+Replace `123456789012345678` with the ID of your announcement channel.
+
+## What emits events
+
+| Operation                                   | Event                                                     |
+| ------------------------------------------- | --------------------------------------------------------- |
+| The `$set...Var` functions, `$setVar`       | `variableCreate` or `variableUpdate`                      |
+| `$incrementVar`                             | `variableCreate` or `variableUpdate`                      |
+| The `$delete...Var` functions, `$deleteVar` | `variableDelete` (only when a value was actually deleted) |
+| `$bulkSetVar`                               | One event per ID                                          |
+| `$deleteRecords`                            | One `variableDelete` per deleted record                   |
+| `$dbImport`                                 | **No** events                                             |
+| `$wipeDB` (outside sandbox)                 | **No** events                                             |
+| `$expireVar`, expired variables             | **No** events                                             |
+
+## When events fire
+
+- Outside a transaction: the event fires right after the write completes.
+- Inside `$dbTransaction`: events wait until the transaction **commits**. If the transaction rolls back, its events are dropped. See [Transactions](/defeat-db/guide/transactions).
+- A handler that throws is reported to the client's `onError`. The change is kept, and other handlers still run.
+
+<Callout type="warn" title="Watch out for loops">
+  A `variableUpdate` handler that writes the same variable again triggers `variableUpdate` again, forever. Always filter with `$onlyIf` on
+  `$newData[name]` and only write to other variables.
+</Callout>
+
+## From JavaScript
+
+Emit an event yourself for the DefeatScript handlers:
+
+```ts
+client.emit("variableUpdate", {
+  event: { type: "user", name: "coins", id: userId, guildId: "", value: 600 },
+  old: { type: "user", name: "coins", id: userId, guildId: "", value: 500 },
+});
+```
+
+Or listen to every change directly in JavaScript:
+
+```ts
+const ext = defeatDB({ path: "bot.sqlite" });
+
+ext.db.listeners.add((event, data, old) => {
+  if (event === "variableUpdate" && data.name === "coins") {
+    console.log(`${data.id}: ${old?.value} -> ${data.value}`);
+  }
+});
+```
+
+Listeners are called synchronously, in the order of the changes. Errors in a listener go to `ext.db.onError` (by default `client.report` once the extension is attached to a client).
+
+## Under sandbox mode
+
+- Handlers run as **the server whose script caused the change**, not the server the record's fields suggest.
+- Changes made by the bot's JavaScript (which belong to no server) run as the record's server (`guildId`).
+- Changes to variables that belong to no server (`user`, `global`, `custom`) made from JavaScript run no sandbox handlers.
+- For server-private data (user, global, custom), `guildId` is shown as empty.
+
+See also [Sandbox](/defeat-db/guide/sandbox).

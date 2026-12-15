@@ -1,0 +1,111 @@
+---
+title: Quick start
+description: "Build a bot with coins, daily rewards, transfers and a leaderboard using DefeatDB in a few minutes."
+popular: true
+---
+
+This page builds a small economy bot: claim coins every day, check your balance, send coins to someone else and view the leaderboard. Data is stored in an SQLite file and survives bot restarts.
+
+Before you start, install the packages as described in [Installation](/defeat-db/guide/installation).
+
+## 1. Declare variables
+
+Create `index.ts`:
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const db = defeatDB({
+  path: "data/bot.sqlite",
+  variables: {
+    coins: 0,
+    premium: false,
+    profile: { type: "json", default: { bio: "" } },
+    joined: { type: "number", default: () => Date.now() },
+  },
+});
+```
+
+- `coins: 0` declares a number variable with default `0`. The type is inferred from the default value.
+- `premium: false` is a `bool`.
+- `profile` is a JSON object.
+- `joined` has a function as its default, called every time a variable with no value is read.
+
+Declarations are optional but recommended: values written to a declared variable are coerced to the right type (`"5"` becomes `5`) or rejected. Details in [Variables and data types](/defeat-db/guide/variables).
+
+## 2. Write the commands
+
+```ts
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [db],
+  commands: [
+    {
+      name: "daily",
+      code: "$userCooldown[daily;1d;Come back in $parseMS[$get[cooldown]].]You got 100 coins and now have $incrementVar[user;coins;100] coins.",
+    },
+    {
+      name: "balance",
+      code: "$username[$mentioned[0;true]] has $getUserVar[coins;$mentioned[0;true]] coins.",
+    },
+    {
+      name: "give",
+      code: `
+$onlyIf[$mentionedUserCount>0;Usage: !give @user 50]
+$onlyIf[$message[1]>0;The amount must be greater than 0]
+$onlyIf[$getUserVar[coins]>=$message[1];You do not have enough coins]
+$!dbTransaction[
+  $incrementVar[user;coins;-$message[1]]
+  $incrementVar[user;coins;$message[1];$mentioned[0]]
+]
+Sent $message[1] coins to <@$mentioned[0]>.`,
+    },
+    {
+      name: "top",
+      code: "$userLeaderboard[coins;desc;10;$default[$message[0];1]]",
+    },
+  ],
+});
+
+await client.login();
+```
+
+What each command does:
+
+- `!daily`: `$userCooldown` blocks the user for 1 day. While the cooldown is active it sends the reminder (where `$get[cooldown]` is the remaining milliseconds) and stops the command. `$incrementVar` adds 100 coins in a single atomic statement and returns the new balance.
+- `!balance`: reads the `coins` variable of the mentioned user, or your own.
+- `!give @someone 50`: checks the balance, then subtracts and adds inside a `$dbTransaction`. If either step fails, both are rolled back. The `$!` prefix runs the transaction without printing its result into the message.
+- `!top` and `!top 2`: prints the 10 users with the most coins, page by page.
+
+## 3. Run it
+
+```sh
+bun index.ts
+```
+
+Type `!daily` twice. The first time you get coins, the second time you see the wait time. Stop the bot, start it again and type `!balance`: the balance is still there, because it lives in `data/bot.sqlite`.
+
+<Callout type="info" title="The data folder must exist">
+  SQLite creates the file but not the folder. Create the `data/` folder first, or use `path: "bot.sqlite"`.
+</Callout>
+
+## 4. Watch for changes
+
+Add an event-type command that logs every time a variable changes value:
+
+```ts
+{ type: "variableUpdate", code: "$log[$newData[name] of $newData[id]: $oldData[value] -> $newData[value]]" }
+```
+
+More in [Variable change events](/defeat-db/guide/events).
+
+## Next steps
+
+<Cards>
+  <Card title="Variables and data types" href="/defeat-db/guide/variables" />
+  <Card title="Leaderboards" href="/defeat-db/guide/leaderboards" />
+  <Card title="Transactions" href="/defeat-db/guide/transactions" />
+  <Card title="Choosing a database" href="/defeat-db/guide/backends" />
+</Cards>

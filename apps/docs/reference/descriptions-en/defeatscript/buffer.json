@@ -1,0 +1,70 @@
+{
+  "$bufferAlloc": {
+    "description": "Creates a new named binary memory region (buffer) filled with zero bytes. A buffer only lives for the current run; each buffer can be at most 16 MiB and the whole run at most 64 MiB.",
+    "args": [
+      { "name": "name", "description": "Buffer name. An existing buffer with the same name is replaced." },
+      { "name": "bytes", "description": "Size in bytes, an integer from 0 to 16,777,216." }
+    ],
+    "example": "$bufferAlloc[buf;8]\n$bufferWriteInt32[buf;0;42]\n$bufferReadInt32[buf;0] → 42"
+  },
+  "$bufferAllocUnsafe": {
+    "description": "Identical to `$bufferAlloc`: creates a new buffer filled with zero bytes. Kept for compatibility with older code.",
+    "args": [
+      { "name": "name", "description": "Buffer name." },
+      { "name": "bytes", "description": "Size in bytes, from 0 to 16,777,216." }
+    ]
+  },
+  "$bufferLength": {
+    "description": "Returns the size of the buffer in bytes.",
+    "args": [{ "name": "name", "description": "Buffer name." }],
+    "returns": "The number of bytes, or empty if the buffer does not exist."
+  },
+  "$bufferReadInt32": {
+    "description": "Reads a signed 32-bit integer (little-endian) at the given byte offset.",
+    "args": [
+      { "name": "name", "description": "Buffer name." },
+      { "name": "offset", "description": "Byte offset to start reading from, counting from 0. At least 4 bytes must remain." }
+    ],
+    "returns": "The integer read, or `0` if the buffer does not exist."
+  },
+  "$bufferWriteInt32": {
+    "description": "Writes a signed 32-bit integer (little-endian) to the buffer at the given byte offset.",
+    "args": [
+      { "name": "name", "description": "Buffer name." },
+      { "name": "offset", "description": "Byte offset to start writing at, counting from 0." },
+      { "name": "value", "description": "The integer to write." }
+    ]
+  },
+  "$bufferReadUtf8": {
+    "description": "Reads a byte range of the buffer and decodes it as UTF-8 text.",
+    "args": [
+      { "name": "name", "description": "Buffer name." },
+      { "name": "start", "description": "Start byte offset." },
+      { "name": "end", "description": "End byte offset (exclusive). Defaults to the end of the buffer." }
+    ],
+    "returns": "The decoded text, or empty if the buffer does not exist."
+  },
+  "$bufferWriteUtf8": {
+    "description": "Writes text (UTF-8 encoded) into the buffer starting at the given offset. Anything that does not fit is dropped.",
+    "args": [
+      { "name": "name", "description": "Buffer name." },
+      { "name": "offset", "description": "Byte offset to start writing at." },
+      { "name": "text", "description": "The text to write." }
+    ]
+  },
+  "$bufferResize": {
+    "description": "Resizes the buffer, keeping existing data within the new size; added space is filled with zero bytes.",
+    "args": [
+      { "name": "name", "description": "Buffer name." },
+      { "name": "bytes", "description": "New size, from 0 to 16,777,216 bytes." }
+    ]
+  },
+  "$bufferToString": {
+    "description": "Converts the whole buffer to text using an encoding.",
+    "args": [
+      { "name": "name", "description": "Buffer name." },
+      { "name": "encoding", "description": "`utf8`, `hex`, `base64`, `base64url` or `latin1`. Defaults to `utf8`." }
+    ],
+    "returns": "The encoded text, or empty if the buffer does not exist."
+  }
+}

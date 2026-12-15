@@ -1,0 +1,45 @@
+---
+title: Performance
+description: "DefeatDB speed measurements on SQLite, how the index serves leaderboards, and tips for a faster bot."
+---
+
+## Measurements
+
+Measured with `bun run bench` in the DefeatDB repository: 10,000 users, Windows, Bun 1.4.5, on-disk SQLite in WAL mode.
+
+| Operation                      | Operations per second |
+| ------------------------------ | --------------------- |
+| Write (`set`)                  | ~30,000               |
+| Write inside a transaction     | ~270,000              |
+| Read (`get`)                   | ~295,000              |
+| Atomic increment (`increment`) | ~38,000               |
+| Leaderboard, top 10            | ~28,000               |
+| Leaderboard, page 50           | ~19,500               |
+| Rank lookup                    | ~2,600                |
+
+Results vary by machine, disk and database. PostgreSQL, MySQL and MongoDB also add network latency to every query.
+
+## Why it is fast
+
+- **Synchronous SQLite**: no Promises, no event loop in between. Statements are prepared once and reused.
+- **One statement per write**: every write is an upsert. `$incrementVar` is a single statement with no read beforehand.
+- **A covering index for leaderboards**: the `vars_rank` index already contains the scope, name, server, value and ID. Fetching a page goes straight to the index, without reading the table or sorting.
+- **Rank lookups without a table scan**: they count the entries ahead of the ID in the index, costing O(rank) index steps. Looking up someone at rank 10 is faster than someone at rank 10,000.
+
+## Tips
+
+- **Batch writes into a transaction**. On SQLite, writing inside a transaction is about 9 times faster than individual writes. `$bulkSetVar` already does this.
+- **Use `$incrementVar`** instead of reading then writing. It is faster and does not lose updates when commands run concurrently.
+- **Declare numeric variables** (`coins: 0`). Values are always numbers, so they always appear on leaderboards and need no conversion when read.
+- **Do not call `$getDB` in regular commands**. It reads every record. Use `$searchDB` with a filter, or a leaderboard.
+- **Show the rank of low-ranked users only when needed**. Rank lookups cost more the lower the position. On boards with hundreds of thousands of users, only look up when asked.
+- **SQLite for one machine, PostgreSQL for several**. For a single process, SQLite is almost always fastest. When several processes or machines write at once, switch to PostgreSQL.
+
+## Measure on your machine
+
+```sh
+git clone https://github.com/bydefeat/DefeatDB
+cd DefeatDB
+bun install
+bun run bench
+```

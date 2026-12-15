@@ -1,0 +1,41 @@
+{
+  "$ws": {
+    "description": "Opens a WebSocket connection and returns its ID. Internal addresses are blocked unless `allowPrivateNetwork` is enabled; `ws://` is only allowed with an IP address, while domain names must use `wss://`. Each client can have at most 50 sockets open at once.",
+    "args": [{ "name": "url", "description": "A `wss://` address (or `ws://` to an IP)." }],
+    "returns": "The socket ID, used with `$wsOn`, `$wsSend`, `$wsClose`, `$wsState`.",
+    "example": "$let[sock;$ws[wss://echo.example.com]]\n$wsOn[$get[sock];message;$log[Received: $get[data]];data]\n$wsOn[$get[sock];open;$wsSend[$get[sock];hello]]"
+  },
+  "$wsClose": {
+    "description": "Closes a WebSocket connection.",
+    "args": [
+      { "name": "id", "description": "Socket ID returned by `$ws`." },
+      { "name": "code", "description": "Close code, for example `1000`. Leave empty to send no code." }
+    ]
+  },
+  "$wsOn": {
+    "description": "Runs code every time the socket emits an event. The code runs in the background, with the variables of the scope at registration time. Each socket accepts at most 50 listeners.",
+    "args": [
+      { "name": "id", "description": "Socket ID returned by `$ws`." },
+      { "name": "event", "description": "`open`, `message`, `close` or `error`." },
+      { "name": "code", "description": "Code run when the event fires." },
+      {
+        "name": "names",
+        "description": "Names of the variables that receive the event data: for `message`, the content (JSON is parsed into an object); for `close`, the code and then the reason; for `error`, the error message."
+      }
+    ]
+  },
+  "$wsSend": {
+    "description": "Sends data over the socket. Non-text values are sent as JSON.",
+    "args": [
+      { "name": "id", "description": "Socket ID returned by `$ws`." },
+      { "name": "data", "description": "The data to send." },
+      { "name": "callback", "description": "Code run after sending (whether it succeeded or failed)." },
+      { "name": "variable", "description": "Name of the variable that receives the error message, or empty if the send succeeded." }
+    ]
+  },
+  "$wsState": {
+    "description": "Returns the current state of the socket.",
+    "args": [{ "name": "id", "description": "Socket ID returned by `$ws`." }],
+    "returns": "`Connecting`, `Open`, `Closing`, `Closed`, or empty if there is no such socket."
+  }
+}

@@ -1,0 +1,104 @@
+---
+title: Installation
+description: "Install DefeatCanvas alongside DefeatScript, add it to the client and configure the assets folder."
+---
+
+## Requirements
+
+- Bun, Node.js **22.13** or later, or Deno 2.
+- `@bydefeat/defeatscript` 1.x. This is a **peer dependency**: you install it in your project, DefeatCanvas does not install it for you.
+- DefeatCanvas draws with [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas), a prebuilt Skia build for Windows, macOS and Linux (x64, arm64, including musl). It is installed automatically and needs no compiler or system libraries.
+
+## Install the package
+
+<Tabs items={["Bun", "npm", "pnpm", "Deno"]}>
+<Tab value="Bun">
+
+```sh
+bun add @bydefeat/defeatscript @bydefeat/defeat.canvas
+```
+
+</Tab>
+<Tab value="npm">
+
+```sh
+npm install @bydefeat/defeatscript @bydefeat/defeat.canvas
+```
+
+</Tab>
+<Tab value="pnpm">
+
+```sh
+pnpm add @bydefeat/defeatscript @bydefeat/defeat.canvas
+```
+
+</Tab>
+<Tab value="Deno">
+
+```sh
+deno add npm:@bydefeat/defeatscript npm:@bydefeat/defeat.canvas
+```
+
+</Tab>
+</Tabs>
+
+## Add it to the client
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatCanvas } from "@bydefeat/defeat.canvas";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [defeatCanvas({ assets: "./assets" })],
+  commands: [{ name: "rank", code: "$rankCard[level=5;xp=120;needed=500]$attachCanvas[rank.png]" }],
+});
+await client.login();
+```
+
+With DefeatDB:
+
+```ts
+import { defeatDB } from "@bydefeat/defeat.db";
+
+extensions: [defeatDB({ path: "data/bot.sqlite" }), defeatCanvas({ assets: "./assets" })];
+```
+
+## The assets folder
+
+Local images and fonts can only be read from the `assets` folder you configure:
+
+```text
+assets/
+├── backgrounds/
+│   └── space.png
+└── fonts/
+    └── Inter-Bold.ttf
+```
+
+```text
+$createCanvas[card;800;300;backgrounds/space.png]
+$registerFont[fonts/Inter-Bold.ttf;Inter Bot]
+```
+
+- Paths are relative to the `assets` folder. Paths that leave the folder (`../secret.png`) are rejected.
+- Without `assets`, reading local files requires `allowUnsafe: true` on the client. Do not enable it for bots that run other people's scripts.
+
+All other options (size limits, cache, CDN, emoji) are in [Options and limits](/defeat-canvas/guide/options-and-limits).
+
+## Verify
+
+Type `!rank` in Discord. If the bot replies with a `rank.png` image showing your avatar and name, it is working.
+
+<Callout type="info" title="Fonts on Linux servers">
+  Cards use the system `sans-serif` font. Minimal Linux servers (Docker alpine, slim) may have no fonts, so text shows up as boxes. Install
+  a font package (for example `fonts-noto` or `fonts-dejavu`), or register your own font with `$registerFont`.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Quick start" href="/defeat-canvas/guide/quick-start" />
+  <Card title="Core concepts" href="/defeat-canvas/guide/concepts" />
+</Cards>

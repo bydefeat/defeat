@@ -1,0 +1,99 @@
+{
+  "$poll": {
+    "description": "Attaches a poll to the command's response. Add answers with `$pollAnswer` or `$pollAnswers` (up to 10).",
+    "args": [
+      {
+        "name": "question",
+        "description": "The question, up to 300 characters."
+      },
+      {
+        "name": "duration",
+        "description": "How long the poll stays open, such as `1h`, `1d`. Rounded to hours, minimum 1 hour (Discord allows up to 32 days)."
+      },
+      {
+        "name": "multiselect",
+        "description": "`true` to allow picking multiple answers. Defaults to `false`."
+      },
+      {
+        "name": "layout",
+        "description": "Layout type, currently only `Default`."
+      }
+    ],
+    "example": "$poll[What should we play tonight?;12h]$pollAnswers[Minecraft;⛏️;Valorant;🔫;Sleep;😴]"
+  },
+  "$pollAnswer": {
+    "description": "Adds an answer to the poll created with `$poll`. Throws an error if `$poll` has not been called.",
+    "args": [
+      {
+        "name": "text",
+        "description": "Answer text, up to 55 characters."
+      },
+      {
+        "name": "emoji",
+        "description": "Accompanying emoji (Unicode or <:name:id>), optional."
+      }
+    ],
+    "example": "$poll[Which season do you like?;1d]$pollAnswer[Spring;🌸]$pollAnswer[Summer;☀️]"
+  },
+  "$pollAnswers": {
+    "description": "Adds several answers to the poll at once, as text and emoji pairs.",
+    "args": [
+      {
+        "name": "answers",
+        "description": "Consecutive `text;emoji` pairs. The emoji can be left empty."
+      }
+    ],
+    "example": "$pollAnswers[Yes;✅;No;❌]"
+  },
+  "$pollAnswerID": {
+    "description": "Returns the ID (index) of the answer that was just voted for or unvoted. Only usable in a `messagePollVoteAdd` or `messagePollVoteRemove` event command.",
+    "args": [],
+    "returns": "The answer's ID number, starting at `1`."
+  },
+  "$pollAnswerMessageID": {
+    "description": "Returns the ID of the message containing the poll that was just voted on. Only usable in a `messagePollVoteAdd` or `messagePollVoteRemove` event command.",
+    "args": [],
+    "returns": "The message ID."
+  },
+  "$pollAnswerText": {
+    "description": "Returns the text of the answer that was just voted for. Only usable in a `messagePollVoteAdd` or `messagePollVoteRemove` event command. Refetches the poll message from Discord.",
+    "args": [],
+    "returns": "The answer text.",
+    "example": "<@$authorID> just picked: $pollAnswerText"
+  },
+  "$pollAnswerEmoji": {
+    "description": "Returns the emoji of the answer that was just voted for. Only usable in a `messagePollVoteAdd` or `messagePollVoteRemove` event command. Refetches the poll message from Discord.",
+    "args": [],
+    "returns": "The emoji, or empty if the answer has no emoji."
+  },
+  "$pollAnswerVoteCount": {
+    "description": "Returns the current vote count of the answer that was just voted for. Only usable in a `messagePollVoteAdd` or `messagePollVoteRemove` event command. Refetches the poll message from Discord.",
+    "args": [],
+    "returns": "The vote count."
+  },
+  "$pollAnswerVoterIDs": {
+    "description": "Lists the IDs of everyone who picked the answer that was just voted for. Only usable in a `messagePollVoteAdd` or `messagePollVoteRemove` event command.",
+    "args": [
+      {
+        "name": "separator",
+        "description": "Separator string. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "The user IDs."
+  },
+  "$pollEnd": {
+    "description": "Ends a poll created by the bot early, so the results are announced right away.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel with the poll. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message with the poll. Leave empty to use the command's message."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure.",
+    "example": "$pollEnd[$channelID;123456789012345678]"
+  }
+}

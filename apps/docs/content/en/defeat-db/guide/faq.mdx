@@ -1,0 +1,88 @@
+---
+title: FAQ
+description: "Short answers to common questions about DefeatDB: installation, data types, leaderboards, transactions and switching databases."
+---
+
+## Installation and databases
+
+<Faq>
+  <FaqItem q="Do I need to install SQLite separately?">
+    No. DefeatDB uses `bun:sqlite` on Bun and `node:sqlite` on Node 22.13+ and Deno 2, both built into the runtime. See
+    [Installation](/defeat-db/guide/installation).
+  </FaqItem>
+  <FaqItem q="I get an error saying it needs the postgres package?">
+    You are using a PostgreSQL URL on Node or Deno without the driver installed. Run `npm install postgres` (or `mysql2`, `mongodb` as
+    appropriate). On Bun, PostgreSQL and MySQL need no driver, while MongoDB always does.
+  </FaqItem>
+  <FaqItem q="Which database should I choose?">
+    A bot running as one process on one machine: SQLite. Several processes or machines sharing data: PostgreSQL. Only choose MySQL or
+    MongoDB when your infrastructure already has it. See [Choosing a database](/defeat-db/guide/backends).
+  </FaqItem>
+  <FaqItem q="How do I move from SQLite to PostgreSQL?">
+    Export with `export()` from the old database and `import()` into the new one in a small script. See [Backup and
+    restore](/defeat-db/guide/backup-restore).
+  </FaqItem>
+  <FaqItem q="My existing bot uses core $setUserVar. Do I have to change code when adding DefeatDB?">
+    No. DefeatDB's variable and cooldown functions replace the core functions of the same name, with the same parameters. Note that old data
+    in the previous store (memory or a `sqliteStore` file) is not moved to DefeatDB automatically.
+  </FaqItem>
+  <FaqItem q="Where is the data stored?">
+    In the `vars` (variables) and `kv` (cooldowns, schedules, store keys) tables. With SQLite, the default is a `defeatdb.sqlite` file in
+    the bot's working directory if you do not pass `path`.
+  </FaqItem>
+</Faq>
+
+## Variables and data types
+
+<Faq>
+  <FaqItem q="Why does $incrementVar say does not hold a number?">
+    The variable holds a string or JSON, usually because an earlier `$setUserVar` wrote a non-numeric value. Declare the variable as `number` so every write is coerced to a number, then delete or rewrite the old value.
+  </FaqItem>
+  <FaqItem q="The bot will not start and reports invalid variables?">
+    A default value in `variables` does not match its type, for example `{ type: "number", default: "abc" }`. The message lists each invalid variable.
+  </FaqItem>
+  <FaqItem q="What do I get when reading a variable with no value?">
+    The `default` argument of the get function if given, then the declared default, and finally an empty value.
+  </FaqItem>
+  <FaqItem q="Can I store objects and arrays?">
+    Yes. Declare the type as `json` and write a JSON string. The value is stored as JSON and read back as the same object or array.
+  </FaqItem>
+  <FaqItem q="Does rewriting a variable keep its expiry?">
+    No. The `set` functions write a new value with no expiry. `$incrementVar` keeps the expiry. See [Key-value and TTL](/defeat-db/guide/kv-and-ttl).
+  </FaqItem>
+</Faq>
+
+## Leaderboards, transactions, cooldowns
+
+<Faq>
+  <FaqItem q="Someone is missing from the leaderboard?">
+    Only numeric values are ranked. Users whose value is a string (for example `"100"` written to an undeclared variable from a function's
+    result) are skipped. Declare the variable as `number`.
+  </FaqItem>
+  <FaqItem q="The leaderboard shows IDs instead of names?">
+    That user is not in the bot's cache. Use the `code` argument and fetch the name yourself, for example with `$username[$env[row;id]]`.
+    See [Leaderboards](/defeat-db/guide/leaderboards).
+  </FaqItem>
+  <FaqItem q="$dbTransaction on SQLite rolls back even without an error?">
+    Code inside the transaction awaited something asynchronous (`$wait`, sending a message, an HTTP call). On SQLite the code must be
+    synchronous. Do the waiting outside the transaction. See [Transactions](/defeat-db/guide/transactions).
+  </FaqItem>
+  <FaqItem q="Transactions on MongoDB do not roll back?">
+    MongoDB only has transactions on a replica set or cluster. On a standalone server, writes already made are kept.
+  </FaqItem>
+  <FaqItem q="Are cooldowns lost when the bot restarts?">
+    No. DefeatDB cooldowns, and core `$cooldown` when DefeatDB is the store, are stored in the database.
+  </FaqItem>
+</Faq>
+
+## Sandbox
+
+<Faq>
+  <FaqItem q="A server reports it is out of quota but has not stored much?">
+    The quota counts both variables and cooldowns, measured by the JSON of keys and values. Delete unused data, or raise
+    `tenantLimits.storeKeys` and `storeBytes`. See [Sandbox](/defeat-db/guide/sandbox).
+  </FaqItem>
+  <FaqItem q="Why is $dbExport rejected?">
+    `$dbExport` and `$dbImport` are admin level and are rejected under sandbox. Back up from the bot's JavaScript with `db.db.export()`.
+  </FaqItem>
+</Faq>

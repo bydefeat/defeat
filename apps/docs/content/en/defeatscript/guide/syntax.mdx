@@ -1,0 +1,181 @@
+---
+title: Syntax
+description: "The rules of the DefeatScript language: text and function calls, arguments, optional brackets, property access, $! and $#, escaping, comments."
+---
+
+A DefeatScript script is text with function calls mixed in. Text is kept as is, and each call is replaced by its result. The final result is the command's reply.
+
+```
+Hello $username, today is $month/$day/$year.
+```
+
+→ `Hello An, today is 12/15/2026.`
+
+## Summary
+
+| Syntax                      | Meaning                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `text $fn[a;b] text`        | Text is kept as is; the call is replaced by its result.                          |
+| `$fn`                       | A call with no arguments. Brackets are optional when every argument is optional. |
+| `$jsonParse[...].user.name` | Read a property of the result.                                                   |
+| `$!fn[...]`                 | Run the call but output nothing.                                                 |
+| `$#fn[...]`                 | If the call fails, stop the command silently instead of reporting an error.      |
+| `\;` `\]` `\[` `\$` `\\`    | Escapes. The character after `\` is plain text.                                  |
+| `$c[...]`                   | A comment: not run, outputs nothing.                                             |
+
+## Calling functions
+
+A function name starts with `$`, followed by a letter or `_`, then letters, digits or `_`. Arguments go inside `[...]`, separated by `;`.
+
+```
+$sum[1;2]                → 3
+$toUpperCase[hello]      → HELLO
+$replace[a-b-c;-;+]      → a+b+c
+```
+
+**Function names are case-sensitive.** `$authorID` is correct; `$authorid` is an unknown function and is reported at compile time (with a suggestion of the right name). If you are coming from another framework, [`defeat migrate`](/defeatscript/guide/cli#defeat-migrate) fixes the casing for you.
+
+### Nesting
+
+Arguments can contain other calls. The innermost call runs first:
+
+```
+$toUpperCase[$username]                      → AN
+$sum[$multi[2;3];$divide[10;2]]              → 11
+```
+
+`[` `]` brackets nested inside an argument are paired, so `$jsonParse[[1,2,3]]` passes `[1,2,3]` intact.
+
+### Optional brackets
+
+A function with no arguments, or whose arguments are all optional, can be called without brackets:
+
+```
+$authorID        $username        $message        $timestamp
+```
+
+`$username` is the caller's name; `$username[123456789012345678]` is the name of the user with that ID. `$fn[]` (empty brackets) is also valid.
+
+### Empty and skipped arguments
+
+To leave an optional argument in the middle empty, write two `;` in a row:
+
+```
+$getUserVar[coins;;0]      → the caller's coins variable, default 0
+```
+
+The second argument (user ID) is empty, so it falls back to its default, the user who ran the command.
+
+## Argument types are checked up front
+
+Every argument has a type: `string`, `number`, `bool`, enum, array, condition or code block. When you write a literal value, DefeatScript checks it at compile time:
+
+```
+$sum[a;2]                  → error: $sum expects a number for argument 1, got "a"
+$addButton[x;Click;Blue]   → error: $addButton expects one of Primary, Secondary, Success, Danger, Link, Premium …
+```
+
+Enum values are case-insensitive: `primary` and `Primary` are the same. When a value comes from another call, it is checked at run time.
+
+See each function's argument types in the [Function reference](/defeatscript/functions#control).
+
+## Property access
+
+Add `.name` after a call to read a property of the object it returns:
+
+```
+$jsonParse[{"user":{"name":"An"}}].user.name    → An
+$event.user.username                             → name of the user who just joined (in guildMemberAdd)
+$user[$authorID].avatarURL                       → avatar link
+```
+
+A missing property gives an empty result. When the result is text, a number or a boolean, the `.name` part stays as text:
+
+```
+$let[file;report]$get[file].txt     → report.txt
+https://$get[domain].com            → https://example.com
+```
+
+## $! and $#
+
+`$!` runs a function and discards its result. Use it when you only need the side effect:
+
+```
+$!sendMessage[123456789012345678;Logged;true]Done!
+```
+
+Without `$!`, the ID of the message just sent would end up in the reply.
+
+`$#` turns a failing call into a silent stop: the command ends immediately, sends nothing and reports no error.
+
+```
+$#jsonParse[$message]Valid data.
+```
+
+If the user sends invalid JSON, the command stops without replying. To reply with an error, use [`$try`](/defeatscript/functions/try) (see [Errors](/defeatscript/guide/errors)).
+
+## Escaping
+
+These five characters have special meaning and are escaped with `\`:
+
+| Write | Read as                          |
+| ----- | -------------------------------- |
+| `\;`  | `;` (does not split arguments)   |
+| `\]`  | `]` (does not close the bracket) |
+| `\[`  | `[`                              |
+| `\$`  | `$` (does not call a function)   |
+| `\\`  | `\`                              |
+
+```
+$title[Price: 10\$ \; 20% off]    → title "Price: 10$ ; 20% off"
+```
+
+A `$` not followed by a letter (for example `10$` or `$ 5`) is plain text and needs no escape. `;` and `]` outside any call are plain text too.
+
+To get a piece of code verbatim without running it, use [`$escapeCode`](/defeatscript/functions/escapecode):
+
+```
+$escapeCode[$sum[1;2]]    → $sum[1;2]
+```
+
+## Text and whitespace
+
+Everything outside calls, including line breaks and indentation, is text in the result:
+
+```
+$let[n;5]
+$if[$get[n] > 3;big;small]
+```
+
+→ the result is an empty line followed by `big`. Discord trims whitespace at the start and end of a message, so feel free to put line breaks between functions. A line break **between** two pieces of text, however, still shows in the message.
+
+Some functions, such as [`$ifx`](/defeatscript/functions/ifx) and [`$switch`](/defeatscript/functions/switch), trim whitespace at the start and end of their own result.
+
+## Comments
+
+[`$c`](/defeatscript/functions/c) is a comment. Its content is not run, not checked and outputs nothing:
+
+```
+$c[Adds daily coins. Change 100 if you like.]
+$setUserVar[coins;$sum[$getUserVar[coins;;0];100]]
+```
+
+## Values and types
+
+A function result can be text, a number, a boolean, empty (`null`), an array or an object. When joined into text:
+
+- Numbers and booleans become text: `3`, `true`.
+- Empty becomes an empty string.
+- Arrays and objects become JSON.
+
+In variables, values keep their type, so `$let[list;$array[1;2;3]]` stores a real array that array functions can read. Integers too large for JavaScript (such as Discord IDs in JSON) keep their exact digits, as strings.
+
+[`$typeof`](/defeatscript/functions/typeof) tells you what type a value looks like: `number`, `boolean`, `bigint`, `object`, `string`.
+
+## Syntax limits
+
+- Calls nest at most 200 levels deep in source code.
+- A condition has at most 1000 operators.
+- A call result and joined text cannot exceed 10 million characters; arrays cannot exceed 1 million elements.
+
+The full list is in [Security](/defeatscript/guide/security#limits).

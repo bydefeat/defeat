@@ -1,0 +1,985 @@
+{
+  "$message": {
+    "description": "Returns the arguments of a prefix command (the text after the command name), in full or one word by position.",
+    "args": [
+      {
+        "name": "index",
+        "description": "Position of the word to get, starting at 0. Without brackets, returns all arguments."
+      },
+      {
+        "name": "end",
+        "description": "End position (exclusive). If given, returns the words from `index` up to before `end`, joined with spaces."
+      }
+    ],
+    "returns": "The argument string or one word.",
+    "example": "$onlyIf[$argCount > 0;Usage: !say <text>]$message"
+  },
+  "$noMentionMessage": {
+    "description": "Same as `$message` but removes all user, role and channel mentions from the arguments before splitting words.",
+    "args": [
+      {
+        "name": "index",
+        "description": "Position of the word to get, starting at 0. Without brackets, returns everything."
+      },
+      {
+        "name": "end",
+        "description": "End position (exclusive). Optional."
+      }
+    ],
+    "returns": "The argument string without mentions.",
+    "example": "Reason: $noMentionMessage"
+  },
+  "$messageSlice": {
+    "description": "Returns a slice of the command arguments from position `start` up to before `end`, joined with spaces.",
+    "args": [
+      {
+        "name": "start",
+        "description": "Start position (from 0). Negative numbers count from the end. Defaults to 0."
+      },
+      {
+        "name": "end",
+        "description": "End position (exclusive). Negative numbers count from the end. Leave empty to take everything to the end."
+      }
+    ],
+    "returns": "The sliced words as a string.",
+    "example": "$messageSlice[1]"
+  },
+  "$messageID": {
+    "description": "Returns the message ID of the current event: the message that invoked the command, the message holding the button just clicked, or the message in reaction, delete and edit events.",
+    "args": [],
+    "returns": "The message ID, or empty if the event is not tied to a message."
+  },
+  "$messageContent": {
+    "description": "Returns the text content of a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "The message content.",
+    "example": "$messageContent[;123456789012345678]"
+  },
+  "$messageCreatedAt": {
+    "description": "Returns when the message was sent, computed from the message ID.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "A timestamp in milliseconds."
+  },
+  "$messageEditedAt": {
+    "description": "Returns when the message was last edited.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "A timestamp in milliseconds, or empty if the message was never edited."
+  },
+  "$messageLink": {
+    "description": "Returns the link to a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "A URL of the form `https://discord.com/channels/<server>/<channel>/<message>`."
+  },
+  "$messageRawData": {
+    "description": "Returns all message data as JSON.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "A JSON object."
+  },
+  "$messageReferenceID": {
+    "description": "Returns the ID of the message this message replies to or forwards.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "A message ID, or empty if there is none."
+  },
+  "$messageAttachmentCount": {
+    "description": "Counts the attachments of a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "An integer."
+  },
+  "$messageStickerCount": {
+    "description": "Counts the stickers in a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "An integer."
+  },
+  "$messageType": {
+    "description": "Returns the message type.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "The type name, e.g. `Default`, `Reply`, `ChatInputCommand`."
+  },
+  "$messageWebhookID": {
+    "description": "Returns the ID of the webhook that sent the message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "The webhook ID, or empty if the message was not sent by a webhook."
+  },
+  "$hasComponents": {
+    "description": "Checks whether the message has components (buttons, menus...).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$hasEmbeds": {
+    "description": "Checks whether the message has embeds.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$hasSnapshots": {
+    "description": "Checks whether the message is a forwarded message (has snapshots).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isPinned": {
+    "description": "Checks whether the message is currently pinned.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$messageAttachment": {
+    "description": "Returns the URL of one attachment of the message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "index",
+        "description": "Position, starting at 0. Negative numbers count from the end. Defaults to 0."
+      }
+    ],
+    "returns": "The file URL, or empty if there is no file at that position.",
+    "example": "$image[$messageAttachment[;;0]]"
+  },
+  "$messageAttachmentFlags": {
+    "description": "Lists the flags of an attachment, e.g. `IsRemix`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "index",
+        "description": "Position, starting at 0. Negative numbers count from the end. Defaults to 0."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of flag names."
+  },
+  "$messageAttachments": {
+    "description": "Lists the URLs of every attachment of the message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of URLs."
+  },
+  "$messageEmojis": {
+    "description": "Lists the emojis in the message content, including custom emojis and Unicode emojis (composed emoji sequences such as flags and skin tones are kept whole).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      },
+      {
+        "name": "returnIDs",
+        "description": "`true` to return only the IDs of custom emojis (Unicode emojis are dropped). Defaults to `false`."
+      }
+    ],
+    "returns": "A list of emojis or emoji IDs."
+  },
+  "$messageFlags": {
+    "description": "Lists the flags of the message, e.g. `Ephemeral`, `SuppressEmbeds`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of flag names."
+  },
+  "$messageSticker": {
+    "description": "Returns the URL of one sticker in the message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "index",
+        "description": "Position, starting at 0. Negative numbers count from the end. Defaults to 0."
+      }
+    ],
+    "returns": "The sticker URL, or empty if there is none."
+  },
+  "$messageStickers": {
+    "description": "Lists the stickers in the message, as URLs or IDs.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      },
+      {
+        "name": "type",
+        "description": "`url` or `id`. Defaults to `url`."
+      }
+    ],
+    "returns": "A list of sticker URLs or IDs."
+  },
+  "$messageExists": {
+    "description": "Checks whether a message exists and the bot can read it (calls the API).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to check."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$getMessage": {
+    "description": "Gets information about a message: one property or all data.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "property",
+        "description": "Property to get. Leave empty to return the whole message as JSON."
+      },
+      {
+        "name": "separator",
+        "description": "Separator when the property is a list."
+      }
+    ],
+    "returns": "The property value or a JSON object.",
+    "example": "Author: <@$getMessage[;$get[id];authorID]>"
+  },
+  "$getSnapshots": {
+    "description": "Reads the snapshots (original content) of a forwarded message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "index",
+        "description": "Snapshot position (from 0). Leave empty to return every snapshot as a JSON array."
+      },
+      {
+        "name": "property",
+        "description": "Snapshot property to get. Leave empty to return the snapshot as JSON."
+      },
+      {
+        "name": "separator",
+        "description": "Separator when the property is a list."
+      }
+    ],
+    "returns": "The property value, a JSON object or array."
+  },
+  "$getEmbeds": {
+    "description": "Reads the embeds of a message: all of them, one embed, or one embed property.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "index",
+        "description": "Embed position (from 0). Leave empty to return every embed as a JSON array."
+      },
+      {
+        "name": "property",
+        "description": "Property to get. Leave empty to return the embed as JSON."
+      },
+      {
+        "name": "fieldIndex",
+        "description": "Field position (from 0) when the property is `fieldName`, `fieldValue` or `fieldInline`."
+      }
+    ],
+    "returns": "The property value, a JSON object or array.",
+    "example": "$getEmbeds[;$get[id];0;title]"
+  },
+  "$getComponents": {
+    "description": "Reads the components of a message level by level: the row (or top-level component with Components V2), the component in the row, then child components.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "rowIndex",
+        "description": "Row position (from 0). Leave empty to return every component as JSON."
+      },
+      {
+        "name": "index",
+        "description": "Component position within the row. Leave empty to work with the row itself."
+      },
+      {
+        "name": "property",
+        "description": "Property to get. `components` or `accessory` descends to the child level."
+      },
+      {
+        "name": "separator",
+        "description": "Separator when the property is a list."
+      },
+      {
+        "name": "childIndex",
+        "description": "Child component position when `property` is `components`."
+      },
+      {
+        "name": "childProperty",
+        "description": "Property to get from the child component."
+      }
+    ],
+    "returns": "The property value or the component's JSON.",
+    "example": "$getComponents[;$get[id];0;1;customID]"
+  },
+  "$getMessageClientTheme": {
+    "description": "Reads the client theme shared in a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "property",
+        "description": "Property to get."
+      },
+      {
+        "name": "separator",
+        "description": "Separator for `colors`. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "The property value, or empty if the message has no theme."
+  },
+  "$getPoll": {
+    "description": "Reads the poll of a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "property",
+        "description": "Property to get. Without a property, returns the whole poll as JSON."
+      }
+    ],
+    "returns": "The property value, a JSON object, or empty if the message has no poll.",
+    "example": "Total votes: $getPoll[;$get[id];totalVotes]"
+  },
+  "$getMessageReactions": {
+    "description": "Lists the reactions of a message (always read fresh from the API).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "property",
+        "description": "Property to get from each reaction. Defaults to `emoji`."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of values, one per reaction."
+  },
+  "$getMessageReactionCount": {
+    "description": "Counts how many times an emoji was reacted on a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "emoji",
+        "description": "Unicode emoji, `<:name:id>` or emoji ID."
+      },
+      {
+        "name": "type",
+        "description": "`normal` or `burst` (super reaction). Leave empty to count all."
+      }
+    ],
+    "returns": "An integer, `0` if nobody has reacted with this emoji.",
+    "example": "$getMessageReactionCount[;$get[id];👍]"
+  },
+  "$getMessageReactionUsers": {
+    "description": "Lists the IDs of everyone who reacted with an emoji on a message, reading all pages of the API.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "emoji",
+        "description": "Unicode emoji, `<:name:id>` or `name:id`."
+      },
+      {
+        "name": "separator",
+        "description": "Separator. Defaults to `, `."
+      }
+    ],
+    "returns": "A list of user IDs."
+  },
+  "$reply": {
+    "description": "Turns the command's response into a reply to a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to reply to. Leave empty to reply to the current message."
+      },
+      {
+        "name": "noPing",
+        "description": "`true` to not ping the author of the replied message. Defaults to `false` (pings)."
+      }
+    ],
+    "example": "$reply Got your command!"
+  },
+  "$silent": {
+    "description": "Sends the response silently (SuppressNotifications flag): mentioned users get no push notification.",
+    "args": [],
+    "example": "$silent<@$authorID> just a gentle reminder."
+  },
+  "$tts": {
+    "description": "Sends the response as a text-to-speech message.",
+    "args": []
+  },
+  "$sticker": {
+    "description": "Attaches a sticker to the response. Call it several times to add several stickers (Discord allows up to 3).",
+    "args": [
+      {
+        "name": "stickerID",
+        "description": "Sticker ID."
+      }
+    ]
+  },
+  "$deleteIn": {
+    "description": "Deletes the response message automatically a while after it is sent.",
+    "args": [
+      {
+        "name": "duration",
+        "description": "Delay, e.g. `10s`, `5m`."
+      }
+    ],
+    "example": "This message deletes itself in 10 seconds.$deleteIn[10s]"
+  },
+  "$attachment": {
+    "description": "Attaches a file to the response, downloaded from a URL or built from a string. Reading local files requires `allowUnsafe`.",
+    "args": [
+      {
+        "name": "source",
+        "description": "HTTP(S) URL of the file, a local file path (requires `allowUnsafe`), or the text content when `asText` is `true`."
+      },
+      {
+        "name": "name",
+        "description": "File name with extension, e.g. `log.txt`."
+      },
+      {
+        "name": "asText",
+        "description": "`true` to treat `source` as the file content. Defaults to `false`."
+      },
+      {
+        "name": "encoding",
+        "description": "Encoding when `asText` is `true`, e.g. `utf-8`, `base64`. Defaults to `utf-8`."
+      },
+      {
+        "name": "description",
+        "description": "File description (alt text). Optional."
+      },
+      {
+        "name": "unused",
+        "description": "Currently unused, leave empty."
+      }
+    ],
+    "example": "$attachment[Hello world;hello.txt;true]"
+  },
+  "$loadEmbeds": {
+    "description": "Adds embeds to the response from JSON (an object or an array of embeds in Discord's format). Non-object elements raise an error.",
+    "args": [
+      {
+        "name": "json",
+        "description": "JSON string or JSON value of the embed."
+      }
+    ],
+    "example": "$loadEmbeds[{\"title\":\"Hello\",\"color\":5793266}]"
+  },
+  "$loadComponents": {
+    "description": "Adds components to the response from JSON. Accepts one component, an array of components (grouped into one row), an array of rows, or Components V2 components.",
+    "args": [
+      {
+        "name": "json",
+        "description": "JSON string or JSON value of the components."
+      }
+    ]
+  },
+  "$fetchEmbeds": {
+    "description": "Copies the embeds of an existing message into the response being composed.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "index",
+        "description": "Position of the embed to copy (from 0). Leave empty to copy all."
+      }
+    ]
+  },
+  "$fetchComponents": {
+    "description": "Copies all components of an existing message into the response being composed, replacing the current components. Also keeps the Components V2 flag.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ]
+  },
+  "$fetchResponse": {
+    "description": "Copies the embeds, components, attachments (re-downloaded) and stickers of an existing message into the response being composed, without the text content.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ]
+  },
+  "$fetchSnapshot": {
+    "description": "Copies the content of a snapshot in a forwarded message (text, embeds, components, files, stickers) into the response being composed.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "index",
+        "description": "Snapshot position (from 0). Defaults to 0."
+      }
+    ]
+  },
+  "$fetchMessage": {
+    "description": "Reloads the current message from the API so message-reading functions see the latest data. Only updates when the ID matches the event's message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ]
+  },
+  "$editMessage": {
+    "description": "Edits a bot message with the content, embeds, components and files added earlier in the code. After sending, those parts are cleared from the response being composed.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit. Leave empty to use the current message."
+      },
+      {
+        "name": "content",
+        "description": "New content. Leave empty to use the composed content (if any)."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`).",
+    "example": "$title[Updated]$editMessage[;$get[id];New content]"
+  },
+  "$deleteMessage": {
+    "description": "Deletes one or more messages in a channel. Multiple messages are bulk deleted in batches of 100 (Discord does not bulk delete messages older than 14 days).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageIDs",
+        "description": "IDs of the messages to delete. Duplicate IDs are ignored."
+      }
+    ],
+    "returns": "The number of messages deleted.",
+    "example": "$deleteMessage[;$messageID]"
+  },
+  "$forwardMessage": {
+    "description": "Forwards a message to another channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "targetChannelID",
+        "description": "ID of the destination channel. Leave empty to use the channel selected with `$useChannel`, then the current message's channel."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$addMessageReactions": {
+    "description": "Adds one or more bot reactions to a message, one emoji at a time.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "emojis",
+        "description": "Unicode emoji, `<:name:id>` or `name:id`."
+      }
+    ],
+    "returns": "The number of reactions added successfully.",
+    "example": "$addMessageReactions[;$get[id];👍;👎]"
+  },
+  "$deleteUserMessageReaction": {
+    "description": "Removes a user's (or the bot's) reaction from a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji to remove."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Pass the bot's ID to remove the bot's own reaction."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$deleteAllMessageReactions": {
+    "description": "Removes every reaction on a message. The bot needs the Manage Messages permission.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$pinMessage": {
+    "description": "Pins a message in the channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`).",
+    "example": "$pinMessage[;$get[id]]"
+  },
+  "$unpinMessage": {
+    "description": "Unpins a message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$publishMessage": {
+    "description": "Publishes (crossposts) a message in an announcement channel to the servers following it.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$removeAttachments": {
+    "description": "Removes every attachment from a bot message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$suppressEmbeds": {
+    "description": "Hides the embeds (link previews) of a message with the SuppressEmbeds flag.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$unsuppressEmbeds": {
+    "description": "Shows the hidden embeds of a message again.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "Message ID. Leave empty to use the message of the current event."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects it (see `$lastError`)."
+  }
+}

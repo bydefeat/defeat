@@ -1,0 +1,173 @@
+{
+  "$getWebhook": {
+    "description": "Reads information about a webhook. The bot needs the `ManageWebhooks` permission in that channel.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "Webhook ID."
+      },
+      {
+        "name": "property",
+        "description": "Property to read, such as `name`, `type`, `avatar`, `channelID`, `ownerID`, `url`. Leave empty to get the full JSON data."
+      }
+    ],
+    "returns": "The property's value, or the webhook object as JSON."
+  },
+  "$webhookCreate": {
+    "description": "Creates a new webhook in a channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      },
+      {
+        "name": "name",
+        "description": "Webhook name."
+      },
+      {
+        "name": "avatar",
+        "description": "Avatar image URL (optional). Local file paths require `allowUnsafe`."
+      }
+    ],
+    "returns": "The ID of the new webhook, or empty on failure.",
+    "example": "$let[id;$webhookCreate[$channelID;Announcements]]$webhookURL[$get[id]]"
+  },
+  "$webhookDelete": {
+    "description": "Deletes a webhook. Does not throw an error on failure.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "Webhook ID."
+      }
+    ]
+  },
+  "$webhookEdit": {
+    "description": "Changes a webhook's name or avatar. Empty arguments are left unchanged.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "Webhook ID."
+      },
+      {
+        "name": "name",
+        "description": "New name (optional)."
+      },
+      {
+        "name": "avatar",
+        "description": "New avatar image URL (optional)."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure."
+  },
+  "$webhookEditMessage": {
+    "description": "Edits a webhook message sent through a webhook URL. Everything the command has built up to that point (embeds, components, files) is sent along and is no longer part of the command's response.",
+    "args": [
+      {
+        "name": "webhookURL",
+        "description": "Full webhook URL, including ID and token, such as `https://discord.com/api/webhooks/123.../abc...`."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "content",
+        "description": "New content (optional)."
+      },
+      {
+        "name": "threadID",
+        "description": "ID of the thread containing the message, if the message is in a thread."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure."
+  },
+  "$webhookExists": {
+    "description": "Checks whether a webhook ID exists (and the bot can read it).",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "Webhook ID."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$webhookIsUserCreated": {
+    "description": "Checks whether the webhook was created by a user (not a bot) and is a regular (`Incoming`) webhook.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "Webhook ID."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$webhookSend": {
+    "description": "Sends a message through a webhook URL, optionally with a different display name and avatar, into a thread, or as a new forum post. Everything the command has built up to that point (embeds, components, files) is sent along and is no longer part of the command's response.",
+    "args": [
+      {
+        "name": "webhookURL",
+        "description": "Full webhook URL, including ID and token, such as `https://discord.com/api/webhooks/123.../abc...`."
+      },
+      {
+        "name": "content",
+        "description": "Message content (optional if an embed has been built)."
+      },
+      {
+        "name": "returnID",
+        "description": "`true` to return the sent message's ID. Defaults to `false`."
+      },
+      {
+        "name": "username",
+        "description": "Display name for this message (optional)."
+      },
+      {
+        "name": "avatarURL",
+        "description": "Avatar URL for this message (optional)."
+      },
+      {
+        "name": "threadID",
+        "description": "ID of the thread to send to (optional)."
+      },
+      {
+        "name": "threadName",
+        "description": "Name of the new post when the webhook is in a forum channel (optional)."
+      },
+      {
+        "name": "tagIDs",
+        "description": "Forum tag IDs to apply to the new post (optional)."
+      }
+    ],
+    "returns": "The message ID when `returnID` is `true`. Throws an error if Discord rejects the request.",
+    "example": "$title[Update]$description[A new version is out]$webhookSend[https://discord.com/api/webhooks/123/abc;;false;News Bot]"
+  },
+  "$webhookToken": {
+    "description": "Returns the webhook's token. Keep it secret: anyone with the token can send messages through the webhook.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "Webhook ID."
+      }
+    ],
+    "returns": "The token, or empty if the webhook has no token."
+  },
+  "$webhookType": {
+    "description": "Returns the webhook type.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "Webhook ID."
+      }
+    ],
+    "returns": "`Incoming`, `ChannelFollower`, or `Application`."
+  },
+  "$webhookURL": {
+    "description": "Returns the webhook's full URL (including the token).",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "Webhook ID."
+      }
+    ],
+    "returns": "The webhook URL, or empty if the webhook has no token."
+  }
+}

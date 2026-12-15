@@ -1,0 +1,155 @@
+---
+title: Project structure
+description: "Organize commands in an array, .ds files, .ts/.js files or folders; the fields of a command and how to reload commands while the bot runs."
+---
+
+As a bot grows, keeping every command in one array gets hard to read. DefeatScript lets you put commands in a folder, one command per file.
+
+## Suggested layout
+
+```text
+my-bot/
+├── index.ts            # creates the DefeatClient and logs in
+├── commands/           # prefix commands and events
+│   ├── ping.ds
+│   ├── say.ds
+│   ├── moderation/
+│   │   ├── ban.ds
+│   │   └── kick.ds
+│   └── events.ts       # several event commands in one file
+├── slash/              # slash commands (see the Slash commands page)
+│   ├── add.ts
+│   └── config/
+│       ├── config.json
+│       ├── prefix.ts
+│       └── welcome.ts
+├── .env
+└── package.json
+```
+
+```ts
+// index.ts
+import { DefeatClient, sqliteStore } from "@bydefeat/defeatscript";
+
+const client = new DefeatClient({
+  token: process.env.DISCORD_TOKEN!,
+  prefixes: ["!"],
+  commands: `${import.meta.dirname}/commands`,
+  applicationCommands: `${import.meta.dirname}/slash`,
+  store: await sqliteStore("bot.sqlite"),
+});
+
+await client.login();
+```
+
+Use absolute paths (`import.meta.dirname`) so the bot works no matter which directory you start it from.
+
+## Commands in a folder
+
+When `commands` is a path, DefeatScript reads that folder **recursively** during `login()`, in file name order:
+
+- A `.ds` file is **one prefix command** named after the file. `commands/say.ds` creates the `say` command, and the file content is its `code`.
+- A `.js`, `.mjs` or `.ts` file **default-exports** a command or an array of commands.
+- `.d.ts` files are skipped.
+
+Subfolders are only for your own organization; they don't change command names.
+
+```text
+// commands/say.ds
+$onlyIf[$argCount > 0;Usage: !say <text>]
+$message
+```
+
+```ts
+// commands/events.ts
+import type { Command } from "@bydefeat/defeatscript";
+
+export default [
+  { type: "clientReady", code: "$log[Bot is ready in $guildCount servers]" },
+  { type: "guildMemberAdd", code: "$useChannel[123456789012345678]Welcome <@$authorID>!" },
+] satisfies Command[];
+```
+
+A `.ds` file is always a prefix command and cannot set `aliases` or `type`. Write event commands, commands with aliases and commands with other options in `.ts`/`.js` files.
+
+<Callout type="info" title="TypeScript on Node">
+  Bun runs `.ts` files directly. On Node, `.ts` command files only load if your Node version can run TypeScript (type stripping). Otherwise,
+  use `.js`/`.mjs` or build first.
+</Callout>
+
+## Command fields
+
+| Field           | Type       | Meaning                                                                                                                            |
+| --------------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | `string`   | Prefix command name. Case-insensitive. For `interactionCreate`, this is the custom ID of the component to match.                   |
+| `aliases`       | `string[]` | Other names for the same command.                                                                                                  |
+| `code`          | `string`   | The DefeatScript script. Required.                                                                                                 |
+| `type`          | event name | The event that triggers the command, `messageCreate` by default. For example `guildMemberAdd`, `interactionCreate`, `clientReady`. |
+| `allowBots`     | `boolean`  | Let messages from other bots run this command. Overrides the client's `allowBots` option.                                          |
+| `guildOnly`     | `boolean`  | Ignore the command in direct messages (DMs).                                                                                       |
+| `respondOnEdit` | `boolean`  | Set to `false` so this command does not rerun when a message is edited (when the client enables `respondOnEdit`).                  |
+
+A `messageCreate` command **without a `name`** runs on **every message**, with no prefix. Its arguments are then every word in the message. Use it for word filters, message counters and auto-replies:
+
+```ts
+{
+  code: "$onlyIf[$checkContains[$toLowerCase[$message];hello]]Hi there!";
+}
+```
+
+Likewise, an `interactionCreate` command without a `name` runs on every interaction.
+
+## Prefixes
+
+`prefixes` is a list of prefixes. The longest matching prefix wins, so `!!` is not read as `!` plus `!`.
+
+```ts
+new DefeatClient({
+  token,
+  prefixes: ["!", "?", "$getGuildVar[prefix]"],
+  prefixCaseInsensitive: true,
+});
+```
+
+- A prefix containing `$` is a script, run for each message. The example above lets each server set its own prefix with `$setGuildVar[prefix;...]`. Empty prefixes are ignored.
+- `prefixCaseInsensitive: true` makes `DS ` and `ds ` both match.
+
+## Adding commands in code
+
+Besides the `commands` option, you can add commands at any time:
+
+```ts
+client.addCommands({ name: "hello", code: "Hello!" }, { type: "messageReactionAdd", code: "$log[New reaction]" });
+```
+
+Each command is compiled immediately. A broken command throws, naming the file path or the command.
+
+`loadCommands(dir)` reads a folder the same way the `commands` option does and returns an array of commands, so you can filter or modify them before adding:
+
+```ts
+import { DefeatClient, loadCommands } from "@bydefeat/defeatscript";
+
+const commands = await loadCommands("./commands");
+client.addCommands(...commands.filter((c) => c.name !== "debug"));
+```
+
+## Reloading commands while the bot runs
+
+When `commands` is a folder, [`$updateCommands`](/defeatscript/functions/updatecommands) rereads the folder and replaces all file-based commands. If a new command fails to compile, the old commands are kept.
+
+```text
+// commands/reload.ds
+$onlyForUsers[You are not allowed to do that.;123456789012345678]
+$updateCommands
+Commands reloaded.
+```
+
+[`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands) does the same for slash commands. Both functions are in the `admin` tier, so they are refused in the [sandbox](/defeatscript/guide/sandbox).
+
+## Inspecting commands
+
+- [`$commandName`](/defeatscript/functions/commandname) returns the name of the running command.
+- [`$commandNames`](/defeatscript/functions/commandnames) and [`$commandCount`](/defeatscript/functions/commandcount) list and count commands by type.
+- [`$commandInfo`](/defeatscript/functions/commandinfo)`[type;name;property...]` reads a field of another command, for example `$commandInfo[messageCreate;ping;aliases]`.
+
+Next: [CLI](/defeatscript/guide/cli) to check a whole command folder before running the bot.

@@ -1,0 +1,200 @@
+{
+  "$cooldown": {
+    "description": "Sets a cooldown on a key you name yourself. If the key is still on cooldown, the command stops. Unlike the scoped cooldown functions, this key is shared across all commands. Cooldowns are kept in the client's `store`.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Key name, such as `daily-$authorID`."
+      },
+      {
+        "name": "duration",
+        "description": "Cooldown duration, such as `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code to run while on cooldown (optional). In this code `$get[cooldown]` is the remaining milliseconds; the code's result is sent and then the command stops. Leave empty to stop silently."
+      }
+    ],
+    "example": "$cooldown[daily-$authorID;1d;You already claimed today's reward]You received 100 coins!"
+  },
+  "$getCooldownTime": {
+    "description": "Returns the remaining cooldown of a key set with `$cooldown`.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Key name."
+      }
+    ],
+    "returns": "Remaining milliseconds, `0` if the cooldown has expired.",
+    "example": "$parseMS[$getCooldownTime[daily-$authorID]] left"
+  },
+  "$deleteCooldown": {
+    "description": "Clears the cooldown of a key set with `$cooldown`.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Key name."
+      }
+    ]
+  },
+  "$userCooldown": {
+    "description": "Sets a per-user cooldown for the current command. If still on cooldown, the command stops. The key is tied to the current command's name, so each command has its own cooldown; two concurrent runs cannot both get through.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID, usually `$authorID`."
+      },
+      {
+        "name": "duration",
+        "description": "Cooldown duration, such as `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code to run while on cooldown (optional). In this code `$get[cooldown]` is the remaining milliseconds; the code's result is sent and then the command stops. Leave empty to stop silently."
+      }
+    ],
+    "example": "$userCooldown[$authorID;30s;Please wait $parseMS[$get[cooldown]] more!]You received 10 coins"
+  },
+  "$getUserCooldownTime": {
+    "description": "Returns the remaining per-user cooldown of the current command (set with the matching cooldown function in the same command).",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID, usually `$authorID`."
+      }
+    ],
+    "returns": "Remaining milliseconds, `0` if the cooldown has expired."
+  },
+  "$deleteUserCooldown": {
+    "description": "Clears the per-user cooldown of the current command so it can be used again right away.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID, usually `$authorID`."
+      }
+    ]
+  },
+  "$guildCooldown": {
+    "description": "Sets a per-server cooldown for the current command. If still on cooldown, the command stops. The key is tied to the current command's name, so each command has its own cooldown; two concurrent runs cannot both get through.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID, usually `$guildID`."
+      },
+      {
+        "name": "duration",
+        "description": "Cooldown duration, such as `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code to run while on cooldown (optional). In this code `$get[cooldown]` is the remaining milliseconds; the code's result is sent and then the command stops. Leave empty to stop silently."
+      }
+    ],
+    "example": "$guildCooldown[$guildID;1h]Announcement sent to the whole server"
+  },
+  "$getGuildCooldownTime": {
+    "description": "Returns the remaining per-server cooldown of the current command (set with the matching cooldown function in the same command).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID, usually `$guildID`."
+      }
+    ],
+    "returns": "Remaining milliseconds, `0` if the cooldown has expired."
+  },
+  "$deleteGuildCooldown": {
+    "description": "Clears the per-server cooldown of the current command so it can be used again right away.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID, usually `$guildID`."
+      }
+    ]
+  },
+  "$channelCooldown": {
+    "description": "Sets a per-channel cooldown for the current command. If still on cooldown, the command stops. The key is tied to the current command's name, so each command has its own cooldown; two concurrent runs cannot both get through.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID, usually `$channelID`."
+      },
+      {
+        "name": "duration",
+        "description": "Cooldown duration, such as `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code to run while on cooldown (optional). In this code `$get[cooldown]` is the remaining milliseconds; the code's result is sent and then the command stops. Leave empty to stop silently."
+      }
+    ],
+    "example": "$channelCooldown[$channelID;1m;This channel just used the command]"
+  },
+  "$getChannelCooldownTime": {
+    "description": "Returns the remaining per-channel cooldown of the current command (set with the matching cooldown function in the same command).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID, usually `$channelID`."
+      }
+    ],
+    "returns": "Remaining milliseconds, `0` if the cooldown has expired."
+  },
+  "$deleteChannelCooldown": {
+    "description": "Clears the per-channel cooldown of the current command so it can be used again right away.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID, usually `$channelID`."
+      }
+    ]
+  },
+  "$memberCooldown": {
+    "description": "Sets a per-member (one user in one server) cooldown for the current command. If still on cooldown, the command stops. The key is tied to the current command's name, so each command has its own cooldown; two concurrent runs cannot both get through.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID, usually `$guildID`."
+      },
+      {
+        "name": "userID",
+        "description": "User ID, usually `$authorID`."
+      },
+      {
+        "name": "duration",
+        "description": "Cooldown duration, such as `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code to run while on cooldown (optional). In this code `$get[cooldown]` is the remaining milliseconds; the code's result is sent and then the command stops. Leave empty to stop silently."
+      }
+    ],
+    "example": "$memberCooldown[$guildID;$authorID;1d;You already checked in today]Check-in successful!"
+  },
+  "$getMemberCooldownTime": {
+    "description": "Returns the remaining per-member (one user in one server) cooldown of the current command (set with the matching cooldown function in the same command).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID, usually `$guildID`."
+      },
+      {
+        "name": "userID",
+        "description": "User ID, usually `$authorID`."
+      }
+    ],
+    "returns": "Remaining milliseconds, `0` if the cooldown has expired."
+  },
+  "$deleteMemberCooldown": {
+    "description": "Clears the per-member (one user in one server) cooldown of the current command so it can be used again right away.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID, usually `$guildID`."
+      },
+      {
+        "name": "userID",
+        "description": "User ID, usually `$authorID`."
+      }
+    ]
+  }
+}

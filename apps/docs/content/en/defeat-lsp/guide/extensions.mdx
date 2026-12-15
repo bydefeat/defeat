@@ -1,0 +1,89 @@
+---
+title: Extension functions
+description: "Tell DefeatLSP about DefeatDB, DefeatCanvas and your own functions through defeatscript.extensions: how packages are resolved, workspace trust and reloading."
+---
+
+By default, the language server only knows DefeatScript's standard library and built-in Discord modules. Functions added by extensions (DefeatDB's `$setUserVar`, DefeatCanvas's `$rankCard`, functions you define yourself) get an `unknown-function` warning. List them in `defeatscript.extensions` so they are checked, suggested and documented like built-in functions.
+
+## Configuration
+
+In VS Code, add to the project's `.vscode/settings.json`:
+
+```json
+{
+  "defeatscript.extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas", "./src/functions.js"]
+}
+```
+
+Other editors send the same list through `initializationOptions.extensions`. See [Other editors](/defeat-lsp/guide/other-editors).
+
+Each entry is a **package name** or a **file path**. Packages must be installed in the project's `node_modules`.
+
+## How the server resolves an entry
+
+- Names and paths are resolved **from the workspace folder**.
+- ESM-only packages (the `import` export condition) and package folders (read through `package.json`) are supported.
+- Packages without `exports`: `module` or `main` is used the way `require()` resolves it. `"main": "lib/index"` and `"main": "lib"` both work, as do `.mjs` and `.cjs` files, with `index.js` as the last fallback.
+
+## What the server takes from a module
+
+- Every exported **extension** (an object created with `defineExtension`, such as the result of `defeatDB()`).
+- Every exported **module** or **function array**.
+- If the module exports a function named `definitions`, the server calls it. DefeatDB and DefeatCanvas have a `definitions()` that returns the function list without opening a database or loading anything.
+
+Each function's shape is validated: a `$name`-style name, a `run` function, `args` as a list of arguments with valid types, enum values, and so on. Malformed functions are skipped and the others still load. Modules that fail to load, and skipped functions, are written to the log (in VS Code: **DefeatScript: Show Output**).
+
+### Your own functions
+
+A file exporting a function array is enough:
+
+```ts
+// src/functions.ts (built to src/functions.js)
+import { arg, defineFunction } from "@bydefeat/defeatscript";
+
+export const functions = [
+  defineFunction({
+    name: "$greet",
+    args: [arg.string()],
+    run: (_ctx, name) => `Hello ${name}!`,
+  }),
+];
+```
+
+```json
+{ "defeatscript.extensions": ["./src/functions.js"] }
+```
+
+The server loads JavaScript files with `import`, so point it at the built `.js` file (or the `.ts` file if your Node can run TypeScript directly).
+
+## Go to definition
+
+For extension functions, **Go to Definition** (<kbd>F12</kbd>) opens the extension's module file at the line with `name: "$x"`. For bundled packages, that is the file in `node_modules`.
+
+## Adding, removing and reloading
+
+- **Adding** an entry: the server loads it as soon as it receives the new configuration (`workspace/didChangeConfiguration` with the `defeatscript` section; VS Code sends it automatically when you edit settings).
+- **Removing** an entry, or **picking up** an edited extension file: run **DefeatScript: Reload Extensions** (the `defeatscript.reloadExtensions` command), or restart the server.
+
+Reload Extensions forgets every extension function and then reloads the listed entries, bypassing the module cache for each root file. In other editors, send `workspace/executeCommand` with the `defeatscript.reloadExtensions` command.
+
+## Workspace trust
+
+**Loading an extension means running its code.** An unfamiliar project could contain a `.vscode/settings.json` pointing at malicious code. Therefore:
+
+- `initializationOptions.trusted: false` makes the server **load no extensions**, whatever the configuration lists. Only `initialize` can set this value; configuration sent later cannot turn it back on.
+- In other editors, `trusted` defaults to `true`.
+- The VS Code extension sends `trusted: false` when the workspace is **not trusted**, and sends no extensions, **not even from user settings** (VS Code itself only blocks workspace values).
+- When you trust the workspace, VS Code restarts the server and the extensions are loaded.
+- In an untrusted workspace, the Reload Extensions command loads nothing.
+
+Feature toggles (`features`) run no code, so they are still sent in untrusted workspaces.
+
+## Troubleshooting
+
+| Symptom                              | Check                                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Still reports `unknown-function`     | Is the package installed in the `node_modules` of the **workspace folder**? Is the workspace trusted? Check the log in Output. |
+| The log says a module failed to load | Relative paths are resolved from the workspace folder. TypeScript files need to be built to JavaScript.                        |
+| The log says a function was skipped  | Does the function have a `$name`-style `name`, a `run`, and `args` created with `arg.*`?                                       |
+| Edits to a function do not show up   | Run **DefeatScript: Reload Extensions**.                                                                                       |

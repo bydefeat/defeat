@@ -1,0 +1,114 @@
+---
+title: Canvas and output
+description: "Create, switch, keep and resize canvases, and export them to PNG, JPEG, WebP, AVIF, GIF, base64 or a file."
+---
+
+## Creating and managing canvases
+
+| Function                                       | What it does                                                                                                                        |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `$createCanvas[name;width;height;background?]` | Creates a canvas and makes it current. `background` is a style or an image source (drawn as `cover`).                               |
+| `$useCanvas[name]`                             | Switches the current canvas, including a canvas kept from an earlier run.                                                           |
+| `$deleteCanvas[name?]`                         | Deletes a canvas (the current one by default), including a kept copy.                                                               |
+| `$keepCanvas[name?]`                           | Keeps a canvas for later runs.                                                                                                      |
+| `$canvasExists[name]`                          | `true` if the canvas exists in the current run or is kept.                                                                          |
+| `$canvasSize[width\|height?;canvas?]`          | The width, the height, or a `{ width, height }` object when omitted.                                                                |
+| `$resizeCanvas[width;height;crop\|scale?]`     | Resizes the current canvas. `crop` (default) keeps the image anchored at the top left, `scale` stretches the image to the new size. |
+| `$trimCanvas`                                  | Trims the transparent border around the image.                                                                                      |
+| `$clearCanvas`                                 | Clears everything drawn, leaving the canvas transparent.                                                                            |
+
+The default maximum canvas size is 4096×4096 (the `maxSize` option).
+
+```text
+$createCanvas[banner;1200;400;https://example.com/background.jpg]
+$canvasSize[width]
+```
+
+<Callout type="info" title="Resizing resets the drawing state">
+  After `$resizeCanvas` and `$trimCanvas`, settings such as `$font`, `$fillStyle` and transforms are reset to their defaults. Set them again
+  if you need to keep drawing.
+</Callout>
+
+### Keeping a canvas across runs
+
+Useful when a complex background is drawn once and reused:
+
+```text
+$c[Run once, for example in the clientReady event]
+$createCanvas[bg;934;282;linear-gradient(90deg, #0f2027, #2c5364)]
+$drawPath[M0 282 L934 120 L934 282 Z;#ffffff10]
+$keepCanvas
+```
+
+```text
+$c[Every command after that]
+$createCanvas[card;934;282;canvas:bg]
+$textBox[**$username**;40;40;600;size=40;color=white]
+$attachCanvas[card.png]
+```
+
+By default up to 32 canvases and 256 MB are kept (`keep`, `keepBytes`), and the oldest canvas is dropped first. A kept canvas that grows (`$resizeCanvas`, `$addFrame`) must still fit within the limits.
+
+## Exporting images
+
+| Function                                   | Result                                                                     |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `$attachCanvas[file?;canvas?;quality?]`    | Attaches the image to the reply. The format comes from the file extension. |
+| `$canvasBase64[format?;canvas?;quality?]`  | A base64 string. Alias: `$canvasBuffer`.                                   |
+| `$canvasDataUrl[format?;canvas?;quality?]` | A `data:image/png;base64,...` data URI.                                    |
+| `$saveCanvas[path;canvas?;quality?]`       | Writes to a file. An **unsafe** function, requires `allowUnsafe`.          |
+
+Formats: `png` (default), `jpg` or `jpeg`, `webp`, `avif`, `gif`.
+
+```text
+$attachCanvas
+$attachCanvas[rank.png]
+$attachCanvas[preview.jpg;;80]
+$attachCanvas[card.webp;card]
+```
+
+- Without a file name, the image is named after the canvas, for example `rankCard.png`.
+- `quality` ranges from 0 to 100 and applies to JPEG, WebP (default 92) and AVIF. PNG does not use it.
+- Call `$attachCanvas` several times to attach several images to the same message.
+- `$attachCanvas[x.gif]` exports an animated GIF from the frames you added. See [GIF and Lottie](/defeat-canvas/guide/gif-and-lottie).
+
+### Which format to choose
+
+| Format | When                                                                                           |
+| ------ | ---------------------------------------------------------------------------------------------- |
+| PNG    | The safe default: lossless, supports transparency.                                             |
+| WebP   | Cards with a background image or gradient: much smaller than PNG, still supports transparency. |
+| JPEG   | Photos and complex backgrounds that need no transparency.                                      |
+| AVIF   | Smallest, but slower to encode and not supported by some older viewers.                        |
+| GIF    | Animations.                                                                                    |
+
+### Using the image in an embed
+
+Attach the image, then point the embed at it with `attachment://`:
+
+```text
+$rankCard[level=4]
+$attachCanvas[rank.png]
+$title[Rank of $username]
+$image[attachment://rank.png]
+```
+
+### Writing to a file
+
+```text
+$saveCanvas[./out/card.png]
+```
+
+`$saveCanvas` writes a file on the machine running the bot, so it is `unsafe` level: scripts using it only compile when the client enables `allowUnsafe`. The format comes from the file extension.
+
+## From JavaScript
+
+`defeatCanvas()` returns an extension with an `engine` property. The package also exports `parseColor`, `formatColor`, `layout`, `parseRich`, `decodeGif` and `probeSize` for your JavaScript code.
+
+```ts
+import { defeatCanvas, parseColor } from "@bydefeat/defeat.canvas";
+
+const canvas = defeatCanvas({ assets: "./assets" });
+canvas.engine.images; // shared image cache
+parseColor("hsl(210 80% 50%)");
+```

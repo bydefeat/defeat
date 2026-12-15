@@ -1,0 +1,79 @@
+---
+title: Install for VS Code
+description: "Install the DefeatScript extension for VS Code from the Marketplace or a .vsix file, and check that it is running."
+popular: true
+---
+
+The **DefeatScript** extension (`bydefeat.defeatscript`) bundles the language server. You do not need to install Node or any npm package for it.
+
+Requirements: VS Code **1.90** or later. VS Code based editors (Cursor, VSCodium, ...) can use the `.vsix` build.
+
+## Install from the Marketplace
+
+1. Open VS Code and go to **Extensions** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>, on macOS <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>).
+2. Search for **DefeatScript**, pick the extension from the publisher **bydefeat**, and click **Install**.
+
+Or open the [DefeatScript page on the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=bydefeat.defeatscript), or run:
+
+```sh
+code --install-extension bydefeat.defeatscript
+```
+
+## Install from a .vsix file
+
+Use this for editors that cannot reach the Marketplace, or to install a specific version.
+
+1. Download the `.vsix` file attached to a release on [DefeatLSP's GitHub releases](https://github.com/bydefeat/DefeatLSP/releases).
+2. In VS Code, open the Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>), run **Extensions: Install from VSIX...**, and pick the downloaded file.
+
+Or from a terminal:
+
+```sh
+code --install-extension defeatscript-1.0.1.vsix
+```
+
+### Building the .vsix yourself
+
+```sh
+git clone https://github.com/bydefeat/DefeatLSP
+cd DefeatLSP
+bun install
+bun run build
+bun run --cwd vscode package
+```
+
+The `package` step needs network access to download `vsce`. To develop the extension, open the `vscode/` folder in VS Code and press <kbd>F5</kbd>.
+
+## Verify
+
+1. Open a `.ds` file, or a `.ts`/`.js` file containing `code: "..."`.
+2. **DefeatScript** appears on the right side of the status bar. Hover it to see the server status and the number of functions it knows.
+3. Type `$send`: the completion list shows functions like `$sendMessage`.
+4. Type a wrong name such as `$sendMesage[hi]`: it is underlined, with a quick fix.
+
+If nothing happens, run **DefeatScript: Show Output** from the Command Palette to see the server log.
+
+## Recognizing DefeatDB and DefeatCanvas functions
+
+By default the server only knows DefeatScript's built-in functions. Extension functions such as `$setUserVar` (DefeatDB) or `$rankCard` (DefeatCanvas) get an `unknown-function` warning until you declare them in `.vscode/settings.json`:
+
+```json
+{
+  "defeatscript.extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"]
+}
+```
+
+The packages must be installed in the project's `node_modules`. Details in [Extension functions](/defeat-lsp/guide/extensions).
+
+<Callout type="info" title="Untrusted workspaces">
+  Loading an extension means running its code. In an untrusted workspace (Restricted Mode), no extension is loaded, not even from user
+  settings. Click **Trust** to turn it back on, and the server restarts automatically.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Features" href="/defeat-lsp/guide/features" />
+  <Card title="VS Code-only features" href="/defeat-lsp/guide/vscode-features" />
+  <Card title="Settings" href="/defeat-lsp/guide/settings" />
+</Cards>

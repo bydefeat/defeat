@@ -1,0 +1,334 @@
+{
+  "$authorID": {
+    "description": "Returns the user ID of the current event: the message author, the user of the slash command, or the user who clicked the button.",
+    "args": [],
+    "returns": "The user ID. Throws an error if the event has no user.",
+    "example": "Hello <@$authorID>!"
+  },
+  "$username": {
+    "description": "Returns a user's username.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The username.",
+    "example": "Your name is $username"
+  },
+  "$deleteDM": {
+    "description": "Closes the DM channel between the bot and a user. Old messages are not deleted.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` if closed, `false` on failure."
+  },
+  "$isUserDMEnabled": {
+    "description": "Checks whether the bot can DM the user, by trying to send an empty message (Discord rejects empty messages but still reveals whether DMs are open). No message is actually sent.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` if the user can receive DMs from the bot, otherwise `false`.",
+    "example": "$if[$isUserDMEnabled[$authorID];$sendDM[$authorID;Hi there!];You have DMs turned off]"
+  },
+  "$sendDM": {
+    "description": "Sends a direct message (DM) to a user. Everything the command has built up to that point (embeds, buttons, files) is sent along in the DM and is no longer part of the command's response.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "content",
+        "description": "Message content (optional if an embed or component has been built)."
+      },
+      {
+        "name": "returnID",
+        "description": "`true` to return the sent message's ID. Defaults to `false`."
+      }
+    ],
+    "returns": "The message ID when `returnID` is `true`. Throws an error if Discord rejects the request (for example, the user has DMs turned off).",
+    "example": "$title[Warning]$description[You have been warned in $guildName]$sendDM[$mentioned[0]]"
+  },
+  "$userExists": {
+    "description": "Checks whether an ID belongs to an existing Discord user.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID to check (16 to 23 digits)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$userReferenceID": {
+    "description": "Returns the author ID of the message that a message replies to.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel containing the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the replying message. Leave empty to use the command's message."
+      }
+    ],
+    "returns": "The user ID, or empty if the message is not a reply.",
+    "example": "You are replying to <@$userReferenceID>"
+  },
+  "$userIDs": {
+    "description": "Lists the IDs of every user the bot knows in its cache. In a sandbox, only members of the current server are included.",
+    "args": [
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The IDs joined by the separator."
+  },
+  "$randomUserID": {
+    "description": "Returns the ID of a random user from the bot's cache.",
+    "args": [],
+    "returns": "The user ID, or empty if the cache is empty."
+  },
+  "$userCount": {
+    "description": "Returns the total member count across every server the bot is in (sums each server's `member_count`, so a user in several servers is counted several times).",
+    "args": [],
+    "returns": "The total number of members.",
+    "example": "Serving $userCount users"
+  },
+  "$userBanner": {
+    "description": "Returns the URL of the user's profile banner. Fetches the full profile from Discord when needed.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "size",
+        "description": "Image size (a power of 2), defaults to `2048`."
+      },
+      {
+        "name": "extension",
+        "description": "Image format such as `png`, `webp`, `jpg`, `gif`. Defaults to `gif` for animated images, `png` for static ones."
+      }
+    ],
+    "returns": "The banner image URL, or empty if the user has no banner."
+  },
+  "$userAvatar": {
+    "description": "Returns the URL of the user's account avatar, or the default avatar if they have not set one.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "size",
+        "description": "Image size (a power of 2), defaults to `2048`."
+      },
+      {
+        "name": "extension",
+        "description": "Image format such as `png`, `webp`, `jpg`, `gif`. Defaults to `gif` for animated images, `png` for static ones."
+      }
+    ],
+    "returns": "The avatar image URL.",
+    "example": "$thumbnail[$userAvatar[$authorID;256]]"
+  },
+  "$userAvatarDecoration": {
+    "description": "Returns the URL of the user's avatar decoration.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "size",
+        "description": "Image size (a power of 2), defaults to `2048`."
+      },
+      {
+        "name": "extension",
+        "description": "Image format such as `png`, `webp`, `jpg`, `gif`. Defaults to `gif` for animated images, `png` for static ones."
+      }
+    ],
+    "returns": "The image URL, or empty if there is none."
+  },
+  "$userGuildBadge": {
+    "description": "Returns the URL of the server tag badge the user shows next to their name.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "size",
+        "description": "Image size (optional). Leave empty for the original size."
+      },
+      {
+        "name": "extension",
+        "description": "Image format such as `png`, `webp`, `jpg`, `gif`. Defaults to `gif` for animated images, `png` for static ones."
+      }
+    ],
+    "returns": "The badge image URL, or empty if the user has no server tag."
+  },
+  "$userBadges": {
+    "description": "Lists the public badges on the user's profile, such as `HypeSquadOnlineHouse1`, `ActiveDeveloper`, `VerifiedBot`.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The badge names, empty if there are none."
+  },
+  "$discriminator": {
+    "description": "Returns the user's discriminator (the 4 digits after `#`). Accounts that moved to the new username system have the value `0`.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The discriminator."
+  },
+  "$isBot": {
+    "description": "Checks whether the user is a bot.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`.",
+    "example": "$onlyIf[$isBot[$mentioned[0]] == false;You cannot pick a bot]"
+  },
+  "$isBotVerified": {
+    "description": "Checks whether the user is a bot verified by Discord.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$userAccentColor": {
+    "description": "Returns the accent color on the user's profile. Usually only available when the full profile has been fetched.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The hex color code, or empty if there is none."
+  },
+  "$userCreatedAt": {
+    "description": "Returns when the account was created, as a millisecond timestamp.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "A millisecond timestamp."
+  },
+  "$userDefaultAvatar": {
+    "description": "Returns the URL of the default avatar Discord assigns to the user.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The default avatar image URL."
+  },
+  "$userDisplayName": {
+    "description": "Returns the user's global display name, or their username if they have not set one.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The display name.",
+    "example": "Hi $userDisplayName!"
+  },
+  "$userGlobalName": {
+    "description": "Returns the user's global display name (global name).",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The display name, or empty if not set."
+  },
+  "$userGuildEnabled": {
+    "description": "Checks whether the user has server tag display turned on.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`, or empty if there is no tag."
+  },
+  "$userGuildID": {
+    "description": "Returns the server ID of the server tag the user shows.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The server ID, or empty if there is none."
+  },
+  "$userGuildTag": {
+    "description": "Returns the text of the server tag the user shows.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The tag text, or empty if there is none."
+  },
+  "$userRawData": {
+    "description": "Returns all the user data Discord sends back, as JSON.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The user object (JSON)."
+  },
+  "$userTag": {
+    "description": "Returns the user's tag: `username#1234` for legacy accounts, or just `username` for new accounts.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The user tag."
+  },
+  "$userURL": {
+    "description": "Returns the link to the user's Discord profile.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The profile URL, such as `https://discord.com/users/123456789012345678`."
+  }
+}

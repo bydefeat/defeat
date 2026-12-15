@@ -1,5 +1,5 @@
-import { docsLlms } from "~/lib/source";
+import { full } from "~/lib/llms";
 
 export async function loader() {
-  return (await docsLlms.serve("/llms-full.txt")) ?? new Response(null, { status: 404 });
+  return new Response(await full("vi"), { headers: { "Content-Type": "text/markdown; charset=utf-8" } });
 }

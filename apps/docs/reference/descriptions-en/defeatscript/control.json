@@ -1,0 +1,221 @@
+{
+  "$if": {
+    "description": "Runs the `then` branch when the condition is true, otherwise runs the `else` branch (if any). Only the chosen branch runs.",
+    "args": [
+      { "name": "condition", "description": "The condition, for example `$get[n] == 3 && 2 > 1`. Empty counts as false." },
+      { "name": "then", "description": "Code run when the condition is true." },
+      { "name": "else", "description": "Code run when the condition is false. Leave empty to print nothing." }
+    ],
+    "returns": "The output of the branch that ran.",
+    "example": "$if[$get[coins] >= 100;You can afford it!;You are $sub[100;$get[coins]] coins short.]"
+  },
+  "$elseIf": {
+    "description": "An `else if` branch used inside `$ifx`: runs only when no earlier `$if`/`$elseIf` in the same block ran and its own condition is true.",
+    "args": [
+      { "name": "condition", "description": "The condition of this branch. Empty counts as false." },
+      { "name": "code", "description": "Code run when this branch is chosen." }
+    ],
+    "returns": "The output of the code if the branch is chosen.",
+    "example": "$ifx[\n  $if[$get[n] > 10;Large]\n  $elseIf[$get[n] > 5;Medium]\n  $else[Small]\n]"
+  },
+  "$else": {
+    "description": "The final branch of an `$ifx` block: runs when no earlier `$if`/`$elseIf` branch was chosen.",
+    "args": [{ "name": "code", "description": "Code run when no other branch was chosen." }],
+    "returns": "The output of the code if the branch is chosen."
+  },
+  "$ifx": {
+    "description": "Wraps a chain of `$if`, `$elseIf` and `$else` so they behave as one if / else if / else block: only the first true branch runs.",
+    "args": [{ "name": "block", "description": "The block containing `$if`, any `$elseIf` and `$else`." }],
+    "returns": "The output of the branch that ran, with surrounding whitespace trimmed."
+  },
+  "$switch": {
+    "description": "Compares a value against the `$case` entries inside and runs the first matching `$case`. `$case[default;...]` runs when no `$case` matches.",
+    "args": [
+      { "name": "value", "description": "The value to compare." },
+      { "name": "cases", "description": "The `$case[value;code]` entries inside." }
+    ],
+    "returns": "The output of the `$case` that ran, with surrounding whitespace trimmed.",
+    "example": "$switch[$message[0];\n  $case[ping;Pong!]\n  $case[hi;Hello there!]\n  $case[default;Unknown command.]\n]"
+  },
+  "$case": {
+    "description": "A branch of `$switch`: runs when its value exactly equals the `$switch` value. The value `default` makes it the default branch. Outside `$switch`, the code always runs.",
+    "args": [
+      { "name": "value", "description": "The value to compare (exact match), or `default`." },
+      { "name": "code", "description": "Code run on a match." }
+    ],
+    "returns": "The output of the code if the branch is chosen."
+  },
+  "$default": {
+    "description": "Returns `value` if it is not empty, otherwise returns `fallback`.",
+    "args": [
+      { "name": "value", "description": "The preferred value." },
+      { "name": "fallback", "description": "The value used when `value` is empty." }
+    ],
+    "returns": "`value` or `fallback`.",
+    "example": "Prefix: $default[$getGuildVar[prefix];!]"
+  },
+  "$scope": {
+    "description": "Runs code in its own scope: local variables and functions created or changed inside do not leak out.",
+    "args": [
+      { "name": "code", "description": "The code to run." },
+      { "name": "sync", "description": "`true` to run directly in the current scope (changes are kept). Defaults to `false`." }
+    ],
+    "returns": "The output of the code."
+  },
+  "$c": {
+    "description": "A comment: everything inside is ignored, never run and never printed.",
+    "args": [{ "name": "comment", "description": "The comment text." }],
+    "example": "$c[This command is admin-only]"
+  },
+  "$escapeCode": {
+    "description": "Returns the code inside the brackets verbatim without running it, useful for printing DefeatScript syntax.",
+    "args": [{ "name": "code", "description": "The code to print verbatim." }],
+    "returns": "The raw text between `[` and `]`.",
+    "example": "$escapeCode[$get[name]] → $get[name]"
+  },
+  "$loop": {
+    "description": "Repeats code several times and joins the output of each run. By default the counter variable counts down from `times` to 1; `$break` and `$continue` are supported.",
+    "args": [
+      { "name": "times", "description": "Number of iterations. `-1` loops until `$break` (still capped at 100,000 steps)." },
+      { "name": "code", "description": "Code run on each iteration, in its own variable scope." },
+      {
+        "name": "variable",
+        "description": "Name of the variable holding the current iteration number. Leave empty to create no variable."
+      },
+      {
+        "name": "ascending",
+        "description": "`true` to count up from 1 to `times`. Defaults to `false` (count down); when `times` is `-1` it always counts up."
+      }
+    ],
+    "returns": "The joined output of all iterations.",
+    "example": "$loop[3;$get[i] ;i] → 3 2 1\n$loop[3;$get[i] ;i;true] → 1 2 3"
+  },
+  "$while": {
+    "description": "Runs code repeatedly while the condition stays true, joining the output of each run. `$break` and `$continue` are supported.",
+    "args": [
+      { "name": "condition", "description": "The condition checked before each iteration." },
+      { "name": "code", "description": "Code run on each iteration." }
+    ],
+    "returns": "The joined output of all iterations.",
+    "example": "$let[n;1]\n$while[$get[n] <= 3;$get[n] $letSum[n;1]]"
+  },
+  "$break": {
+    "description": "Exits the nearest loop (`$loop`, `$while`, `$arrayForEach`, ...).",
+    "args": []
+  },
+  "$continue": {
+    "description": "Skips the rest of the current iteration and moves on to the next one.",
+    "args": []
+  },
+  "$stop": {
+    "description": "Stops the whole command immediately. The command sends no response, including any text produced so far; actions already taken (messages sent, bans, ...) remain.",
+    "args": []
+  },
+  "$return": {
+    "description": "Ends the current local function or code block and returns a value. At the top level of a command, this value replaces the whole response; inside `$arrayMap`, `$arrayReduce`, ... it becomes the result of that run.",
+    "args": [{ "name": "value", "description": "The value to return. Defaults to empty." }],
+    "example": "$fn[double;$return[$multi[$get[x];2]];x]\n$call[double;21] → 42"
+  },
+  "$error": {
+    "description": "Returns the error message caught in the error branch of `$try`. In an `error` type command it returns the bot's error message; in scheduled code, the schedule's name.",
+    "args": [],
+    "returns": "The error message, or empty if there is none."
+  },
+  "$debug": {
+    "description": "Returns the event's extra data: the debug message in the `debug` event, the error message in an `error` command, the schedule name in scheduled code.",
+    "args": [],
+    "returns": "The extra data, or empty."
+  },
+  "$disableConsoleErrors": {
+    "description": "Turns off error reporting to the console and `onError` for this run. Errors still stop the command; they are just not printed.",
+    "args": []
+  },
+  "$enableConsoleErrors": {
+    "description": "Turns console error reporting back on after `$disableConsoleErrors`.",
+    "args": []
+  },
+  "$djsVersion": {
+    "description": "Returns the Discord API version DefeatScript uses (always `10`). Kept for code written out of old habits.",
+    "args": [],
+    "returns": "`10`."
+  },
+  "$try": {
+    "description": "Runs code and catches its errors. On an error, the unfinished code is dropped and the `catch` branch runs; the error message is available through `$error` or a variable you name.",
+    "args": [
+      { "name": "code", "description": "The code to try." },
+      { "name": "catch", "description": "Code run on an error. Leave empty to silently swallow the error." },
+      { "name": "variable", "description": "Name of the variable that receives the error message." }
+    ],
+    "returns": "The output of `code`, or of `catch` on an error.",
+    "example": "$try[$jsonParse[nope];Error: $get[err];err] → Error: Invalid JSON"
+  },
+  "$async": {
+    "description": "Runs code in the background; the command continues immediately without waiting. Background code shares the run's step limit, and each client holds at most 1,000 `$async` blocks at a time.",
+    "args": [{ "name": "code", "description": "Code run in the background. Its output is not printed." }],
+    "example": "$async[$wait[10s]$sendMessage[$channelID;10 seconds have passed]]\nTimer started..."
+  },
+  "$fn": {
+    "description": "Defines a named local function for the current run, called later with `$call`. Parameters become variables inside the function.",
+    "args": [
+      { "name": "name", "description": "Function name." },
+      { "name": "code", "description": "Function body." },
+      { "name": "params", "description": "Parameter names, in order." }
+    ],
+    "example": "$fn[greet;Hello $get[who]!;who]\n$call[greet;Alice] → Hello Alice!"
+  },
+  "$localFunction": {
+    "description": "Like `$fn`: defines a named local function, usually called with `$callLocalFunction`.",
+    "args": [
+      { "name": "name", "description": "Function name." },
+      { "name": "code", "description": "Function body." },
+      { "name": "params", "description": "Parameter names, in order." }
+    ]
+  },
+  "$call": {
+    "description": "Calls a local function defined with `$fn` or `$localFunction`. Missing parameters get an empty value.",
+    "args": [
+      { "name": "name", "description": "Function name." },
+      { "name": "args", "description": "Values for each parameter, in order." }
+    ],
+    "returns": "The function's output, or its `$return` value."
+  },
+  "$callLocalFunction": {
+    "description": "Calls a local function like `$call`, but throws an error if parameters are missing.",
+    "args": [
+      { "name": "name", "description": "Function name." },
+      { "name": "args", "description": "Values for each parameter; must match the function's parameter count." }
+    ],
+    "returns": "The function's output, or its `$return` value."
+  },
+  "$bar": {
+    "description": "Draws a progress bar from characters, based on the ratio of `current` to `max`. You can set separate characters for the two ends of the bar.",
+    "args": [
+      { "name": "current", "description": "The current value." },
+      { "name": "max", "description": "The maximum value. If 0 or negative, the bar is full when `current` is greater than 0." },
+      { "name": "length", "description": "Number of cells in the bar. Defaults to 10." },
+      { "name": "fill", "description": "Character for a filled cell. Defaults to `█`." },
+      { "name": "empty", "description": "Character for an empty cell. Defaults to `▒`." },
+      {
+        "name": "truncate",
+        "description": "`true` to round the number of filled cells down instead of to the nearest. Defaults to `false`."
+      },
+      { "name": "fillStart", "description": "Start character when the first cell is filled. None by default." },
+      { "name": "fillEnd", "description": "End character when the bar is completely full. None by default." },
+      { "name": "emptyStart", "description": "Start character when the bar is completely empty. None by default." },
+      { "name": "emptyEnd", "description": "End character when the last cell is empty. None by default." }
+    ],
+    "returns": "The progress bar as text.",
+    "example": "$bar[7;10] → ███████▒▒▒\n$bar[$get[xp];1000;12;🟩;⬛]"
+  },
+  "$advancedBar": {
+    "description": "Draws a progress bar with several character levels: each cell picks a character based on how full that cell is, from the first character (empty) to the last (full).",
+    "args": [
+      { "name": "current", "description": "The current value." },
+      { "name": "max", "description": "The maximum value." },
+      { "name": "length", "description": "Number of cells in the bar. Defaults to 10." },
+      { "name": "chars", "description": "Characters in increasing fill order, for example `░;▒;▓;█`." }
+    ],
+    "returns": "The progress bar as text.",
+    "example": "$advancedBar[45;100;10;░;▒;▓;█]"
+  }
+}

@@ -1,0 +1,116 @@
+---
+title: Core concepts
+description: "The current canvas and canvas lifetime, color and gradient styles, image sources, angles, opacity and key=value options."
+---
+
+The five concepts below apply to every DefeatCanvas function. Read them once and the rest of the docs become much easier to follow.
+
+## The current canvas
+
+`$createCanvas[name;width;height;background?]` creates a canvas and makes it the **current canvas**. Every drawing function after that targets the current canvas, so you never have to name it:
+
+```text
+$createCanvas[a;400;200;#1e1f22]
+$drawRect[20;20;100;100;red]
+$drawCircle[300;100;60;blue]
+$attachCanvas[a.png]
+```
+
+When working with several canvases, switch with `$useCanvas[name]`:
+
+```text
+$createCanvas[badge;100;100;gold]
+$drawText[1;40;60;black;bold 40px sans-serif]
+$createCanvas[card;600;200;#000]
+$drawImage[canvas:badge;480;50;100;100]
+$useCanvas[badge]
+$attachCanvas[badge.png]
+```
+
+Some functions (such as `$attachCanvas`, `$canvasSize`, `$deleteCanvas`) also take a canvas name as an optional parameter, so you can operate on another canvas without changing the current one.
+
+### Lifetime
+
+- A canvas lives for **one run** of a command. When the command ends, the canvas is released.
+- Code the command starts without waiting for (`$async`, timers, collectors, socket events) still draws on the same canvases.
+- `$keepCanvas[name?]` keeps a canvas in memory for later runs. Next time, `$useCanvas[name]` gets it back. The number of kept canvases and their total size are limited (`keep`, `keepBytes`), and the oldest canvas is dropped first.
+- `$deleteCanvas[name?]` deletes a canvas, including a kept one.
+- `$canvasExists[name]` checks whether a canvas exists (in the current run or kept).
+
+Under `sandbox` mode, each server (or each DM) has its own kept canvases: other servers cannot see, draw on or delete them.
+
+## Styles: colors, gradients, patterns
+
+Anywhere a style is accepted, you can pass:
+
+| Kind                 | Examples                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| CSS color name       | `red`, `white`, `rebeccapurple`, `transparent`                                      |
+| Hex                  | `#f00`, `#ff0000`, `#ff000080` (with alpha)                                         |
+| CSS color function   | `rgb(255 0 0)`, `rgba(0,0,0,0.5)`, `hsl(210 80% 50%)`                               |
+| Discord color number | `5793266` (an integer as returned by `$roleColor`)                                  |
+| Linear gradient      | `linear-gradient(to right, red, blue)`, `linear-gradient(135deg, #5865f2, #eb459e)` |
+| Radial gradient      | `radial-gradient(circle, white, black)`                                             |
+| Conic gradient       | `conic-gradient(from 45deg, red, yellow, red)`                                      |
+| Pattern              | `pattern(https://example.com/tile.png, repeat)`, `pattern(canvas:tile, repeat-x)`   |
+
+- Gradients use CSS syntax and **scale to the shape being drawn**: `linear-gradient(to right, red, blue)` on a rectangle always runs from the left edge to the right edge of that shape, not of the canvas.
+- Patterns repeat an image from any [image source](#image-sources), including another canvas.
+- An invalid color is an **error**; it does not silently become black.
+
+## Drawing modes
+
+Shape functions have a `mode` parameter:
+
+- `fill` (default): fills the shape.
+- `stroke`: draws only the outline, with a thickness of `lineWidth`.
+- `clear`: clears the shape's area to transparent.
+
+```text
+$drawRect[10;10;200;100;red;12;stroke;4]
+$drawCircle[110;60;30;;clear]
+```
+
+## Image sources
+
+Anywhere an image is accepted (`$drawImage`, card backgrounds, `pattern(...)`, `$avatarCircle`, ...), you can pass:
+
+| Source             | Example                                                 |
+| ------------------ | ------------------------------------------------------- |
+| URL                | `https://example.com/bg.png`                            |
+| Data URI           | `data:image/png\;base64,iVBORw0...`                     |
+| SVG as text        | `<svg xmlns="http://www.w3.org/2000/svg" ...>...</svg>` |
+| Discord user ID    | `$authorID`, `123456789012345678` (draws the avatar)    |
+| Another canvas     | `canvas:badge`                                          |
+| A GIF frame        | `frame:0:https://example.com/a.gif` (frame 0)           |
+| A named image      | a name set with `$loadImage[source;name]`               |
+| A file in `assets` | `backgrounds/space.png`                                 |
+
+- Readable formats: PNG, JPEG, GIF, WebP, AVIF and SVG.
+- SVGs with `<use>` elements or entity declarations are rejected, because they can make an SVG take several seconds to render.
+- Images are loaded once and cached. Details in [Images and pixels](/defeat-canvas/guide/images-and-pixels).
+
+<Callout type="warn" title="The ; in data URIs">
+  `;` is DefeatScript's argument separator. When writing a data URI directly in code, escape it as `\;`, for example
+  `data:image/png\;base64,...`. Values coming from a variable (`$get[img]`) need no escaping.
+</Callout>
+
+## Angles and opacity
+
+- **Angles** are in **degrees**: `$rotate[45]`, `$arc[100;100;50;0;180]`, `linear-gradient(135deg, ...)`.
+- **Opacity** accepts `0.5` or `50` for 50%. Values from 1 to 2 are treated as fully opaque.
+
+## Named options
+
+`$textBox` and the cards take `key=value` options in any order:
+
+```text
+$textBox[Hello;20;20;400;size=32;color=white;align=center]
+$textBox[Hello;20;20;400;align=center;color=white;size=32]
+```
+
+The two lines above are equivalent. An unknown key is an error, listing the valid keys:
+
+```text
+$textBox: unknown option "colour", expected one of height, font, size, weight, color, align, valign, lineHeight, maxLines, ellipsis, minSize, fit
+```

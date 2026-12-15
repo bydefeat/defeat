@@ -1,0 +1,162 @@
+---
+title: Tin nhắn và embed
+description: "Gửi, trả lời, sửa, xoá tin nhắn; dựng embed, đính kèm tệp, nhắc tên an toàn và gửi tới kênh khác hay tin nhắn riêng."
+---
+
+Mỗi lệnh dựng **một tin nhắn** trong lúc chạy: văn bản, embed, component, tệp. Khi lệnh xong, tin nhắn đó được gửi. Các hàm trên trang này thêm nội dung vào tin nhắn đó, hoặc gửi tin nhắn riêng ngay lập tức.
+
+## Văn bản
+
+Văn bản của script là nội dung tin nhắn:
+
+```
+Xin chào **$username**! Bạn có $getUserVar[coins;;0] coin.
+```
+
+Markdown của Discord dùng bình thường. Có thêm hàm định dạng: [`$bold`](/defeatscript/functions/bold), [`$italic`](/defeatscript/functions/italic), [`$underline`](/defeatscript/functions/underline), [`$strikethrough`](/defeatscript/functions/strikethrough), [`$spoiler`](/defeatscript/functions/spoiler), [`$inlineCode`](/defeatscript/functions/inlinecode), [`$codeBlock`](/defeatscript/functions/codeblock), [`$hyperlink`](/defeatscript/functions/hyperlink), [`$subtext`](/defeatscript/functions/subtext).
+
+```
+$hyperlink[Tài liệu;https://docs.defeat.vn]
+$codeBlock[console.log("hi");js]
+$discordTimestamp[$now;RelativeTime]
+```
+
+[`$discordTimestamp`](/defeatscript/functions/discordtimestamp) tạo thời gian hiển thị theo múi giờ người xem. Kiểu `RelativeTime` hiện dạng "3 phút trước".
+
+## Trả lời và cờ tin nhắn
+
+| Hàm                                                          | Tác dụng                                                                                                                      |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| [`$reply`](/defeatscript/functions/reply)                    | Gửi dạng reply vào tin nhắn của người gọi. `$reply[kênh;tin nhắn]` reply tin nhắn khác. `$reply[;;true]` reply mà không ping. |
+| [`$silent`](/defeatscript/functions/silent)                  | Gửi không thông báo (@silent).                                                                                                |
+| [`$tts`](/defeatscript/functions/tts)                        | Đọc thành tiếng.                                                                                                              |
+| [`$deleteIn`](/defeatscript/functions/deletein)`[thời gian]` | Xoá câu trả lời sau một khoảng, ví dụ `$deleteIn[10s]`.                                                                       |
+| [`$ephemeral`](/defeatscript/functions/ephemeral)            | Chỉ người dùng thấy (chỉ với interaction).                                                                                    |
+
+```
+$reply
+$deleteIn[30s]
+Tin nhắn này tự xoá sau 30 giây.
+```
+
+## Embed
+
+```
+$title[Bảng giá;https://example.com/gia]
+$description[Các gói đang bán]
+$color[#5865F2]
+$author[$username;$userAvatar[$authorID]]
+$addField[Gói cơ bản;50 000 đ/tháng;true]
+$addField[Gói VIP;150 000 đ/tháng;true]
+$thumbnail[https://example.com/logo.png]
+$image[https://example.com/banner.png]
+$footer[Cập nhật;$userAvatar[$clientID]]
+$timestamp
+```
+
+| Hàm                                                                                                      | Tham số                                     |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| [`$title`](/defeatscript/functions/title)                                                                | `[tiêu đề;url?;vị trí?]`                    |
+| [`$description`](/defeatscript/functions/description)                                                    | `[nội dung;vị trí?]`                        |
+| [`$color`](/defeatscript/functions/color)                                                                | `[màu hex;vị trí?]`, ví dụ `#5865F2`        |
+| [`$author`](/defeatscript/functions/author)                                                              | `[tên;icon?;url?;vị trí?]`                  |
+| [`$addField`](/defeatscript/functions/addfield)                                                          | `[tên;giá trị;inline?;vị trí?]`             |
+| [`$editField`](/defeatscript/functions/editfield), [`$deleteField`](/defeatscript/functions/deletefield) | sửa, xoá field theo số thứ tự (từ 0)        |
+| [`$thumbnail`](/defeatscript/functions/thumbnail), [`$image`](/defeatscript/functions/image)             | `[url;vị trí?]`                             |
+| [`$footer`](/defeatscript/functions/footer)                                                              | `[chữ;icon?;vị trí?]`                       |
+| [`$timestamp`](/defeatscript/functions/timestamp)                                                        | `[mili giây?;vị trí?]`, mặc định là bây giờ |
+| [`$embedURL`](/defeatscript/functions/embedurl)                                                          | `[url;vị trí?]`                             |
+
+**Nhiều embed:** tham số `vị trí` (từ 0 đến 9) chọn embed. Bỏ trống là embed đầu tiên.
+
+```
+$title[Embed 1]$description[Thứ nhất]
+$title[Embed 2;;1]$description[Thứ hai;1]$color[#57F287;1]
+```
+
+Embed được kiểm tra trước khi gửi: tối đa 10 embed, 6000 ký tự tổng, tiêu đề 256, mô tả 4096, 25 field, tên field 256, giá trị field 1024, footer 2048, tên author 256.
+
+## Tệp đính kèm
+
+[`$attachment`](/defeatscript/functions/attachment)`[nguồn;tên tệp;là văn bản?;encoding?;mô tả?]`:
+
+```
+$attachment[https://example.com/report.pdf;bao-cao.pdf]
+$attachment[Nội dung ghi chú;ghi-chu.txt;true]
+```
+
+- Nguồn là URL, tải qua bộ kiểm tra mạng (xem [Bảo mật](/defeatscript/guide/security#mạng)). Đọc tệp trên máy cần `allowUnsafe`.
+- Đặt `là văn bản` là `true` để tạo tệp từ chính chuỗi bạn đưa vào.
+
+Ảnh đính kèm dùng trong embed bằng `attachment://ten-tep.png`. [DefeatCanvas](/defeat-canvas/guide) tạo ảnh ngay trong script và đính kèm theo cách này.
+
+## Gửi tới nơi khác
+
+| Hàm                                                                              | Tác dụng                                                                |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [`$useChannel`](/defeatscript/functions/usechannel)`[kênh]`                      | Gửi câu trả lời của lệnh vào kênh khác.                                 |
+| [`$sendMessage`](/defeatscript/functions/sendmessage)`[kênh;nội dung?;trả ID?]`  | Gửi ngay một tin nhắn, kèm embed và component đã dựng tới thời điểm đó. |
+| [`$send`](/defeatscript/functions/send)`[nội dung]`                              | Gửi ngay một tin nhắn chỉ có chữ vào kênh hiện tại. Trả về ID.          |
+| [`$sendDM`](/defeatscript/functions/senddm), [`$dm`](/defeatscript/functions/dm) | Gửi tin nhắn riêng cho người dùng.                                      |
+| [`$webhookSend`](/defeatscript/functions/webhooksend)                            | Gửi qua webhook.                                                        |
+
+`$sendMessage` lấy đi những gì đã dựng (embed, component, tệp), nên phần sau nó bắt đầu một tin nhắn mới:
+
+```
+$title[Log]$description[<@$authorID> dùng lệnh ban]
+$!sendMessage[123456789012345678]
+Đã ghi log.
+```
+
+→ Embed vào kênh log, `Đã ghi log.` trả lời người gọi.
+
+```
+$dm[$authorID;Cảm ơn bạn đã tham gia!]
+```
+
+Người dùng tắt tin nhắn riêng thì Discord từ chối. Dùng `$try` hoặc kiểm tra [`$isUserDMEnabled`](/defeatscript/functions/isuserdmenabled).
+
+## Sửa, xoá, đọc tin nhắn
+
+```
+$let[id;$sendMessage[$channelID;Đang tải...;true]]
+$wait[2s]
+$!editMessage[$channelID;$get[id];Xong!]
+```
+
+| Việc        | Hàm                                                                                                                                                                                                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sửa         | [`$editMessage`](/defeatscript/functions/editmessage)`[kênh;tin nhắn;nội dung?]` (dùng embed, component đã dựng)                                                                                                                             |
+| Xoá         | [`$deleteMessage`](/defeatscript/functions/deletemessage)`[kênh;tin nhắn...]`, [`$clearMessages`](/defeatscript/functions/clearmessages)`[kênh;số lượng]`, [`$deleteCommand`](/defeatscript/functions/deletecommand) (xoá tin nhắn gọi lệnh) |
+| Ghim        | [`$pinMessage`](/defeatscript/functions/pinmessage), [`$unpinMessage`](/defeatscript/functions/unpinmessage)                                                                                                                                 |
+| Reaction    | [`$react`](/defeatscript/functions/react)`[emoji...]`, [`$addMessageReactions`](/defeatscript/functions/addmessagereactions)                                                                                                                 |
+| Chuyển tiếp | [`$forwardMessage`](/defeatscript/functions/forwardmessage)                                                                                                                                                                                  |
+| Đọc         | [`$getMessage`](/defeatscript/functions/getmessage), [`$fetchMessage`](/defeatscript/functions/fetchmessage), [`$messageContent`](/defeatscript/functions/messagecontent), [`$getEmbeds`](/defeatscript/functions/getembeds)                 |
+
+Các hàm thao tác trả về `false` khi Discord từ chối, lý do nằm trong `$lastError`. Xem [Lỗi](/defeatscript/guide/errors#thao-tác-thất-bại-và-lasterror).
+
+## Nhắc tên an toàn
+
+Mặc định chỉ nhắc **người dùng** được phép ping. `@everyone`, `@here` và nhắc role trong câu trả lời hiện ra nhưng **không** ping ai. Điều này chặn người dùng lợi dụng `$message` để ping cả server.
+
+| Hàm                                                                   | Tác dụng                             |
+| --------------------------------------------------------------------- | ------------------------------------ |
+| [`$disableAllMentions`](/defeatscript/functions/disableallmentions)   | Không ping ai.                       |
+| [`$disableUserMentions`](/defeatscript/functions/disableusermentions) | Không ping người dùng.               |
+| [`$enableRoleMentions`](/defeatscript/functions/enablerolementions)   | Cho ping role.                       |
+| [`$enableAllMentions`](/defeatscript/functions/enableallmentions)     | Cho ping mọi thứ, kể cả `@everyone`. |
+| [`$noMentionMessage`](/defeatscript/functions/nomentionmessage)       | Tham số với mọi lượt nhắc đã bị bỏ.  |
+
+## Poll và sticker
+
+[`$poll`](/defeatscript/functions/poll) tạo poll trong tin nhắn, [`$pollAnswer`](/defeatscript/functions/pollanswer) thêm lựa chọn. [`$sticker`](/defeatscript/functions/sticker) đính kèm sticker. Xem [module poll](/defeatscript/functions#poll).
+
+## Giới hạn được kiểm tra trước
+
+Nội dung quá 2000 ký tự, embed vượt giới hạn, quá nhiều component… đều bị chặn **trước khi gửi**, với thông báo nêu đúng phần sai:
+
+```text
+embed 1 field 3 value is 1500 long, the limit is 1024
+```
+
+Xem bảng đầy đủ ở [Component](/defeatscript/guide/components#giới-hạn-được-kiểm-tra-trước).

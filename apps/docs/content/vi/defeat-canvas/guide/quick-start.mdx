@@ -1,0 +1,80 @@
+---
+title: Bắt đầu nhanh
+description: "Làm lệnh rank card, welcome card khi có thành viên mới, và một card tự vẽ với DefeatCanvas."
+popular: true
+---
+
+Bài này làm ba thứ: lệnh `!rank` dùng card có sẵn, tin chào mừng có ảnh khi thành viên mới vào server, và một card tự vẽ từ đầu. Cài gói trước như ở [Cài đặt](/defeat-canvas/guide/installation).
+
+## 1. Rank card trong một dòng
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatCanvas } from "@bydefeat/defeat.canvas";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [defeatDB({ variables: { level: 1, xp: 0 } }), defeatCanvas({ assets: "./assets" })],
+  commands: [
+    {
+      name: "rank",
+      code: "$rankCard[level=$getUserVar[level];xp=$getUserVar[xp];needed=500;rank=$getUserLeaderboardPosition[xp]]$attachCanvas[rank.png]",
+    },
+  ],
+});
+await client.login();
+```
+
+- `$rankCard` nhận tuỳ chọn dạng `key=value`, theo thứ tự bất kỳ. Không có `user`, card vẽ cho người gọi lệnh: avatar và tên hiển thị được tự lấy.
+- `$attachCanvas[rank.png]` mã hoá canvas thành PNG (định dạng lấy theo đuôi tệp) và đính kèm vào phản hồi.
+
+Ví dụ này dùng [DefeatDB](/defeat-db/guide) để lưu level và XP. Không có DefeatDB, bạn truyền số cố định hoặc lấy từ nơi khác.
+
+## 2. Welcome card khi có thành viên mới
+
+```ts
+{
+  type: "guildMemberAdd",
+  code: "$useChannel[123456789012345678]$welcomeCard[subtitle=Bạn là thành viên thứ **$guildMemberCount**]$attachCanvas[welcome.webp]Chào mừng <@$authorID>!",
+}
+```
+
+- Thay `123456789012345678` bằng ID kênh chào mừng.
+- Tiêu đề mặc định là `Welcome <tên>`. Đổi bằng `title=...`.
+- Đuôi `.webp` cho tệp nhỏ hơn PNG.
+
+## 3. Tự vẽ một card
+
+```text
+$createCanvas[card;800;300;linear-gradient(135deg, #5865f2, #eb459e)]
+$avatarCircle[$authorID;40;50;200;6;white]
+$textBox[**$username** <#ffd166>Lv. 12</>;270;60;490;size=48;fit=true;maxLines=1;color=white]
+$textBox[Coin: $getUserVar[coins];270;130;490;size=24;color=#ffffffcc]
+$progressBar[270;200;490;36;72;100;#ffd166;#00000055]
+$attachCanvas[card.png]
+```
+
+Từng dòng:
+
+1. `$createCanvas` tạo canvas 800×300 tên `card`, nền gradient, và đặt nó làm **canvas hiện tại**. Các lệnh sau vẽ lên nó mà không phải nhắc tên.
+2. `$avatarCircle` vẽ avatar của tác giả hình tròn, cạnh 200 px, viền trắng 6 px.
+3. `$textBox` viết tên đậm, phần `Lv. 12` màu vàng. `fit=true` thu nhỏ chữ nếu tên dài, `maxLines=1` giữ một dòng.
+4. Dòng chữ thứ hai màu trắng hơi trong, hiển thị một biến của [DefeatDB](/defeat-db/guide).
+5. `$progressBar` vẽ thanh tiến độ 72/100, màu vàng trên nền đen trong suốt.
+6. `$attachCanvas` đính kèm ảnh.
+
+<Callout type="info" title="Card có sẵn vẫn vẽ thêm được">
+  Card tạo canvas và giữ nó là canvas hiện tại. Bạn vẽ thêm lên trên trước khi đính kèm, ví dụ
+  `$rankCard[level=3]$drawText[VIP;840;60;gold;bold 28px sans-serif]$attachCanvas`.
+</Callout>
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="Khái niệm cơ bản" href="/defeat-canvas/guide/concepts" />
+  <Card title="Card có sẵn" href="/defeat-canvas/guide/cards" />
+  <Card title="Chữ và font" href="/defeat-canvas/guide/text-and-fonts" />
+  <Card title="Bố cục" href="/defeat-canvas/guide/layout" />
+</Cards>

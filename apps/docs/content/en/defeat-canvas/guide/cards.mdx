@@ -1,0 +1,128 @@
+---
+title: Built-in cards
+description: "Rank, welcome and profile cards in one function: every option, changing the background, accent color and font, and drawing on top of a card."
+---
+
+DefeatCanvas has three built-in cards. Each card is one function that takes `key=value` options in any order, and every option is optional.
+
+| Card           | Size     | Default canvas name |
+| -------------- | -------- | ------------------- |
+| `$rankCard`    | 934×282  | `rankCard`          |
+| `$welcomeCard` | 1024×450 | `welcomeCard`       |
+| `$profileCard` | 800×500  | `profileCard`       |
+
+## How cards work
+
+- A card **creates a canvas** (named after the card, or after `name=`) and leaves it as the current canvas. Attach it with `$attachCanvas`, or draw more before attaching.
+- Without `user`, the card is drawn for **the user of the current message or event**. The avatar and display name are fetched from Discord automatically.
+- `username` and `avatar` override the automatically fetched name and image. `avatar` accepts any image source.
+- Usernames, levels and ranks are drawn **verbatim**: markup in a username has no effect.
+- `background` and `banner` take a style (color, gradient) or an image source (drawn as `cover`).
+- `accent` is the accent color and accepts a color or gradient.
+- `font` changes the font family for all text on the card.
+
+## $rankCard
+
+```text
+$rankCard[level=12;xp=340;needed=500;rank=3]
+$attachCanvas[rank.png]
+```
+
+| Option       | Default                | Meaning                                                                            |
+| ------------ | ---------------------- | ---------------------------------------------------------------------------------- |
+| `user`       | Current user           | User ID.                                                                           |
+| `avatar`     | Avatar of `user`       | Avatar image source.                                                               |
+| `username`   | Display name of `user` | Name on the card.                                                                  |
+| `level`      | `0`                    | Level.                                                                             |
+| `rank`       |                        | Rank. Hidden when omitted.                                                         |
+| `xp`         | `0`                    | Current XP.                                                                        |
+| `needed`     | `100`                  | XP needed to level up.                                                             |
+| `background` | `#1e1f22`              | Background: a style or an image.                                                   |
+| `accent`     | `#5865f2`              | Color of the avatar border, XP bar and LEVEL text (the first color if a gradient). |
+| `status`     |                        | Status dot: `online`, `idle`, `dnd`, `offline`, or a color.                        |
+| `font`       |                        | Font family.                                                                       |
+| `name`       | `rankCard`             | Canvas name.                                                                       |
+
+A full example with [DefeatDB](/defeat-db/guide):
+
+```text
+$rankCard[user=$mentioned[0;true];level=$getUserVar[level;$mentioned[0;true]];xp=$getUserVar[xp;$mentioned[0;true]];needed=$math[$getUserVar[level;$mentioned[0;true]] * 100];rank=$getUserLeaderboardPosition[xp;desc;$mentioned[0;true]];background=https://example.com/rank-bg.jpg;accent=linear-gradient(90deg, #f7971e, #ffd200);status=online]
+$attachCanvas[rank.webp]
+```
+
+## $welcomeCard
+
+```text
+$welcomeCard[subtitle=You are member **$guildMemberCount**]
+$attachCanvas[welcome.png]
+```
+
+| Option       | Default                                     | Meaning                                                                     |
+| ------------ | ------------------------------------------- | --------------------------------------------------------------------------- |
+| `user`       | Current user                                | User ID.                                                                    |
+| `avatar`     | Avatar of `user`                            | Avatar image source.                                                        |
+| `username`   | Display name of `user`                      | Name used in the default title.                                             |
+| `title`      | `**Welcome <name>**`                        | Title, supports markup. Shrinks automatically to fit one line.              |
+| `subtitle`   |                                             | Secondary line, supports markup, up to two lines.                           |
+| `background` | `linear-gradient(135deg, #5865f2, #eb459e)` | Background. An image background gets a dark overlay so text stays readable. |
+| `accent`     | `#ffffff`                                   | Avatar border color.                                                        |
+| `font`       |                                             | Font family.                                                                |
+| `name`       | `welcomeCard`                               | Canvas name.                                                                |
+
+In a new member event:
+
+```ts
+{
+  type: "guildMemberAdd",
+  code: "$useChannel[123456789012345678]$welcomeCard[title=Welcome **$username**!;subtitle=To <#ffd166>$guildName</>;background=backgrounds/welcome.png]$attachCanvas[welcome.webp]",
+}
+```
+
+<Callout type="info" title="Usernames in title">
+  The default title draws the name verbatim. When you write your own `title` containing `$username`, the name is processed as markup: a name containing `*` or `<` can change
+  the text style. To be safe, keep the default title and put your greeting in `subtitle`.
+</Callout>
+
+## $profileCard
+
+```text
+$profileCard[bio=Loves cats and Rust.;stats=Coins:$getUserVar[coins]|Level:$getUserVar[level]|Rank:#$getUserLeaderboardPosition[coins]]
+$attachCanvas[profile.png]
+```
+
+| Option       | Default                        | Meaning                                                                           |
+| ------------ | ------------------------------ | --------------------------------------------------------------------------------- |
+| `user`       | Current user                   | User ID.                                                                          |
+| `avatar`     | Avatar of `user`               | Avatar image source.                                                              |
+| `username`   | Display name of `user`         | Name on the card.                                                                 |
+| `bio`        |                                | Bio paragraph, supports markup, shrinks automatically to fit.                     |
+| `stats`      |                                | Stat boxes, in the form `Label:Value\|Label:Value`. Boxes split the width evenly. |
+| `banner`     | Gradient from `accent` to pink | Top strip: a style or an image.                                                   |
+| `background` | `#1e1f22`                      | Background: a style or an image.                                                  |
+| `accent`     | `#5865f2`                      | Color of the stat values and of the default banner.                               |
+| `font`       |                                | Font family.                                                                      |
+| `name`       | `profileCard`                  | Canvas name.                                                                      |
+
+## Drawing on top of a card
+
+A card leaves its canvas as the current canvas, so every drawing function after it draws on the card:
+
+```text
+$rankCard[level=$getUserVar[level];xp=$getUserVar[xp];needed=500]
+$drawRect[780;30;120;36;#f0b232;18]
+$textBox[**VIP**;780;36;120;size=22;align=center;color=black]
+$attachCanvas[rank.png]
+```
+
+Two cards in the same command: give them different `name=` values so they do not overwrite each other.
+
+```text
+$rankCard[name=r1;user=$authorID]
+$rankCard[name=r2;user=$mentioned[0]]
+$attachCanvas[me.png;r1]
+$attachCanvas[them.png;r2]
+```
+
+## When to draw your own
+
+The built-in cards suit most bots. When you need a custom layout, draw it yourself with `$createCanvas`, [`$layout`](/defeat-canvas/guide/layout), `$avatarCircle`, `$textBox` and `$progressBar`. There is an example in [Quick start](/defeat-canvas/guide/quick-start).

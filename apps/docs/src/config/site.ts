@@ -1,17 +1,23 @@
 import { CONTACT, URLS } from "@defeat/ui/lib/brand";
+import type { Lang } from "~/lib/i18n";
 
 export const site = {
-  name: "DEFEAT Docs",
-  title: "Tài liệu DefeatScript",
-  description:
-    "Tài liệu DefeatScript, ngôn ngữ low-code viết bot Discord, cùng DefeatDB, DefeatCanvas và DefeatLSP: hướng dẫn, ví dụ và tra cứu toàn bộ hàm, event, enum.",
+  name: "DefeatScript Docs",
   url: URLS.docs,
 };
 
-export const links = {
-  home: URLS.main,
-  contact: `${URLS.main}/contact`,
-  github: "https://github.com/bydefeat",
+export const SITES: Record<Lang, { text: string; url: string }[]> = {
+  vi: [
+    { text: "Trang chủ", url: URLS.main },
+    { text: "Trợ giúp", url: URLS.help },
+    { text: "Hạ tầng", url: URLS.io },
+  ],
+  en: [
+    { text: "Home", url: URLS.main },
+    { text: "Help", url: URLS.help },
+    { text: "Infrastructure", url: URLS.io },
+  ],
 };
 
-export const contact = CONTACT;
+export const contact = { ...CONTACT, github: "https://github.com/bydefeat" };
+export const urls = URLS;

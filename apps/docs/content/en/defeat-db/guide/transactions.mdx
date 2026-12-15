@@ -1,0 +1,120 @@
+---
+title: Transactions
+description: "Group several writes into one unit with $dbTransaction: rollback on error, nested transactions, deadlockTimeout and how MongoDB behaves."
+---
+
+`$dbTransaction[code]` runs `code` so that every write inside it is **saved together** or **discarded together**. If a function in `code` fails, every change `code` made is rolled back, and the error is reported as usual.
+
+```text
+$!dbTransaction[
+  $incrementVar[user;coins;-$message[1]]
+  $incrementVar[user;coins;$message[1];$mentioned[0]]
+  $incrementVar[global;transfers]
+]
+```
+
+`$dbTransaction` returns the result of `code`. Add `$!` so that result is not printed into the message.
+
+## When to use it
+
+- **Several writes that must go together**: transferring coins (subtract from one user, add to another), buying an item (subtract coins, add to the inventory).
+- **Many writes, faster**: on SQLite, writing inside one transaction is about 9 times faster than individual writes (see [Performance](/defeat-db/guide/performance)). `$bulkSetVar` and `$dbImport` already use a transaction.
+
+<Callout type="warn" title="Transactions do not replace $incrementVar">
+  Transactions use the database's default isolation level. A "read the value, compute, write it back" pattern inside a transaction can still
+  lose updates when two commands run at the same time. To add or subtract, always use `$incrementVar`, which is a single atomic statement.
+</Callout>
+
+## Events wait for commit
+
+The `variableCreate`, `variableUpdate` and `variableDelete` events of writes inside a transaction are only emitted **after commit**. If the transaction rolls back, its events are dropped, because those writes are treated as if they never happened.
+
+An event handler that throws is reported to the client's `onError`, and the other handlers keep running.
+
+## SQLite: code must be synchronous
+
+On SQLite, the transaction holds the connection while `code` runs, so `code` must finish immediately without waiting:
+
+- Do not use `$wait` or call functions that wait on the network (sending messages, HTTP calls, ...) inside `$dbTransaction`.
+- If `code` is asynchronous, the transaction is rolled back, and later writes from `code` are rejected.
+
+Do the waiting (sending messages, calling APIs) **outside** the transaction, before or after it.
+
+On PostgreSQL, MySQL and MongoDB, `code` is allowed to wait.
+
+## Nested transactions
+
+You can call `$dbTransaction` inside `$dbTransaction`:
+
+```text
+$!dbTransaction[
+  $incrementVar[user;coins;-100]
+  $try[
+    $!dbTransaction[
+      $setUserVar[pet;dragon]
+      $c[... a step that may fail ...]
+    ]
+  ;Could not buy the pet, but the coins were still deducted;err]
+]
+```
+
+On PostgreSQL, MySQL and SQLite, nested transactions use **savepoints**:
+
+- A failing child transaction only rolls back **its own writes**, and only its events are dropped. The parent transaction can still commit.
+- Child transactions started at the same time run **one after another**, without interleaving.
+- While a child transaction runs, writes from the parent's own code wait for it to finish. This way, a child's rollback never takes the parent's writes with it.
+- A child transaction started while the parent is still open belongs to the parent, even if the code does not wait for it (`$async`). The parent only commits once the child has finished.
+
+## deadlockTimeout
+
+Two parts of the same transaction can wait on each other forever. For example: a child transaction waits for work the parent code started, while that work waits for its turn on the connection (another child transaction, or `$incrementVar` on MySQL). Left alone, they never finish.
+
+DefeatDB detects this: when the connection does nothing for `deadlockTimeout` milliseconds (default **10 seconds**), the waiting part throws an error instead of hanging.
+
+`deadlockTimeout` is a property of the SQL backend (PostgreSQL and MySQL). Change it from JavaScript:
+
+```ts
+import { defeatDB, type SqlBackend } from "@bydefeat/defeat.db";
+
+const db = defeatDB({ url: process.env.DATABASE_URL });
+(db.db.backend as SqlBackend).deadlockTimeout = 30_000; // 30 seconds
+```
+
+Hitting this error means the code is waiting on itself. Let the child transaction finish before starting the work it depends on, rather than raising the timeout.
+
+## Code that outlives the transaction
+
+Code started by a transaction that keeps running after the transaction ends (`$async`, `$setTimeout`, ...):
+
+- Writes **outside** the transaction once the transaction has committed.
+- Is **rejected** if that transaction (or its parent) rolled back, with the error `This write belongs to a transaction that was rolled back, so it was not made`.
+
+A write arriving exactly while `COMMIT` is running waits for it: it is written if COMMIT succeeds and rejected if COMMIT fails.
+
+## MongoDB
+
+- MongoDB transactions **require a replica set** (or a cluster through `mongos`). DefeatDB checks this on connect.
+- On a standalone server, `code` still runs but **does not roll back**: whatever was written before the error is kept, and its events are still emitted.
+- MongoDB has no savepoints. A nested transaction is part of the outer one, and its writes **are kept** even if it fails.
+
+If your bot needs real rollback, run MongoDB as a replica set, or use PostgreSQL, MySQL or SQLite.
+
+## From JavaScript
+
+```ts
+await db.db.transaction(async () => {
+  await db.db.increment("user", "coins", fromId, -amount);
+  await db.db.increment("user", "coins", toId, amount);
+});
+```
+
+On SQLite, the function you pass must be synchronous:
+
+```ts
+db.db.transaction(() => {
+  db.db.increment("user", "coins", fromId, -amount);
+  db.db.increment("user", "coins", toId, amount);
+});
+```
+
+`transaction` returns the function's result, or rethrows the function's error after rolling back.

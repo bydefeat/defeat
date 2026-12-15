@@ -1,0 +1,99 @@
+---
+title: VS Code-only features
+description: "The Functions sidebar, DefeatScript commands, toggling $c[ ] comments, the status bar, semantic colors, Discord Rich Presence and Vietnamese."
+---
+
+On top of every [language server feature](/defeat-lsp/guide/features), the VS Code extension adds its own interface and tools.
+
+## The Functions sidebar
+
+Click the **DefeatScript** icon in the Activity Bar to open the **Functions** view:
+
+- Every function the server knows, grouped by module, including functions from loaded [extensions](/defeat-lsp/guide/extensions).
+- A **Favorites** group: click the star next to a function to add or remove it. Favorites follow Settings Sync.
+- A **search** button (also the **DefeatScript: Search Functions** command) to find functions by name.
+- Select a function to open its **documentation page** in Markdown preview: signature, description, tier, module and every argument.
+- A refresh button, and a menu with Restart Language Server, Reload Extensions and Show Output.
+
+The view gets its data through the `defeatscript/functions` request. With an older server that lacks this request, the view shows "Functions unavailable (update the server)".
+
+## Commands
+
+Open the Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>) and type **DefeatScript**:
+
+| Command                 | What it does                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| Restart Language Server | Restarts the server.                                                                                      |
+| Reload Extensions       | Reloads extension functions (`defeatscript.reloadExtensions`). Loads nothing in an untrusted workspace.   |
+| Allow Unsafe Functions  | Enables `defeatscript.allowUnsafe` for the workspace if trusted, otherwise for the user (with a warning). |
+| Show Output             | Opens the server log.                                                                                     |
+| Toggle `$c[ ]` Comment  | Toggles comments in `code:` strings.                                                                      |
+| Search Functions        | Finds a function and opens its documentation.                                                             |
+
+## $c[ ] comments
+
+- In `.ds` files, **Toggle Block Comment** (<kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>) wraps the selection in `$c[ ... ]`.
+- In `code:` strings in TS/JS files, the same shortcut runs **Toggle `$c[ ]` Comment**: each line (or the selection) inside the string is wrapped in or unwrapped from `$c[ ... ]`. Outside `code:` strings, the shortcut keeps its normal VS Code behavior.
+
+## Completions inside strings
+
+By default VS Code does not suggest completions while typing inside strings. The extension enables `editor.quickSuggestions.strings` for TypeScript, JavaScript, TSX and JSX, so completions appear when you type `$` inside `code:`. To turn it off again for a language:
+
+```json
+{
+  "[typescript]": {
+    "editor.quickSuggestions": { "strings": "off" }
+  }
+}
+```
+
+## The status bar
+
+The **DefeatScript** item on the right side of the status bar shows the server status: starting (spinning icon), ready, or stopped (red background). Hover it to see how many functions the server knows. Click it to open the log.
+
+## Highlighting
+
+- Grammars highlight `.ds` files and `code:` strings in TS/JS (including quoted keys `"code":`, `'code':`). An unclosed `$c[` or `[` inside a string only highlights up to the end of the string, without spilling into the rest of the file.
+- In `.ds` files, the server's semantic tokens add more: unknown functions (`function.unknown`, styled like `invalid.illegal`), unsafe functions (`function.unsafe`, styled like `invalid.deprecated` and bold), built-in functions (`function.defaultLibrary`, styled like `support.function`), variables, operators, comments, and so on.
+
+Change the colors with `editor.semanticTokenColorCustomizations`:
+
+```json
+{
+  "editor.semanticTokenColorCustomizations": {
+    "rules": {
+      "function.unknown:defeatscript": "#ff5555",
+      "function.unsafe:defeatscript": { "foreground": "#e5c07b", "bold": true }
+    }
+  }
+}
+```
+
+In TS/JS files, the TypeScript extension provides the semantic tokens, so `code:` strings keep the grammar's colors.
+
+## Discord Rich Presence
+
+Shows "Editing a DefeatScript file" in your Discord status when you open a `.ds` file or a TS/JS file with `code:` strings. **Off** by default.
+
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). The application name is the name Discord shows in the activity.
+2. Copy the **Application ID**.
+3. In your VS Code **user** settings:
+
+```json
+{
+  "defeatscript.richPresence.enabled": true,
+  "defeatscript.richPresence.clientId": "123456789012345678"
+}
+```
+
+- The file name is only sent when `defeatscript.richPresence.showFileName` is enabled.
+- These settings can only be set in user settings. A workspace cannot enable Rich Presence on your behalf.
+- The extension talks to the Discord app on your machine through a local IPC socket. If Discord is not running, the error is only logged and does not bother you.
+
+## Vietnamese
+
+The extension's interface (commands, settings, messages) is available in English and Vietnamese. VS Code uses its display language: install the **Vietnamese Language Pack** and choose `vi` with **Configure Display Language** to see Vietnamese.
+
+## Untrusted workspaces
+
+The extension has limited support for Restricted Mode: every feature works except loading extension functions (`defeatscript.extensions`). When you trust the workspace, the server restarts automatically and loads them. See [Extension functions](/defeat-lsp/guide/extensions).

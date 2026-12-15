@@ -1,0 +1,88 @@
+{
+  "$setAuditLogReason": {
+    "description": "Sets the audit log reason for every later action in this run that has no reason of its own.",
+    "args": [
+      {
+        "name": "reason",
+        "description": "The reason."
+      }
+    ],
+    "example": "$setAuditLogReason[Cleanup requested by $username]$deleteRoles[$guildID;123456789012345678]"
+  },
+  "$fetchAuditLog": {
+    "description": "Reads a property of a recent audit log entry of one action type. The bot needs the `ViewAuditLog` permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "action",
+        "description": "Audit log action type, such as `MemberBanAdd`, `MemberKick`, `ChannelDelete`, `RoleUpdate`, `MessageDelete`."
+      },
+      {
+        "name": "property",
+        "description": "Property to read: `executorID`, `targetID`, `reason`, `timestamp`, `action`, `actionType`, `targetType`, `changes`, `extra`, or `id`."
+      },
+      {
+        "name": "index",
+        "description": "Position of the entry in the list, `0` is the newest (default)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator for list properties. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "The property's value, or empty if there is no entry or Discord rejects the request.",
+    "example": "Last ban by: <@$fetchAuditLog[$guildID;MemberBanAdd;executorID]>"
+  },
+  "$fetchUserAuditLog": {
+    "description": "Like `$fetchAuditLog`, but only considers actions performed by one user. The bot needs the `ViewAuditLog` permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the user who performed the action. Leave empty to not filter by user."
+      },
+      {
+        "name": "action",
+        "description": "Audit log action type, such as `MemberBanAdd`, `MemberKick`, `ChannelDelete`, `RoleUpdate`, `MessageDelete`."
+      },
+      {
+        "name": "property",
+        "description": "Property to read: `executorID`, `targetID`, `reason`, `timestamp`, `action`, `actionType`, `targetType`, `changes`, `extra`, or `id`."
+      },
+      {
+        "name": "index",
+        "description": "Position of the entry in the list, `0` is the newest (default)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator for list properties. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "The property's value, or empty if there is no entry."
+  },
+  "$fetchAuditLogCount": {
+    "description": "Counts recent audit log entries of one action type (Discord returns at most the 50 newest entries). The bot needs the `ViewAuditLog` permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "action",
+        "description": "Audit log action type, such as `MemberBanAdd`, `MemberKick`, `ChannelDelete`, `RoleUpdate`, `MessageDelete`."
+      },
+      {
+        "name": "userID",
+        "description": "Only count actions performed by this user (optional)."
+      }
+    ],
+    "returns": "The number of entries, or empty if Discord rejects the request.",
+    "example": "$fetchAuditLogCount[$guildID;MemberKick;$authorID]"
+  }
+}

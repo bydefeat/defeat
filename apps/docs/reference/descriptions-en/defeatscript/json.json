@@ -1,0 +1,91 @@
+{
+  "$jsonParse": {
+    "description": "Parses JSON text into a JSON value. Integers that are too large (such as Discord IDs) keep every digit as text. Throws `Invalid JSON` if the text is invalid.",
+    "args": [{ "name": "text", "description": "The JSON text." }],
+    "returns": "A JSON value; you can read properties directly, as in `$jsonParse[...].user.name`.",
+    "example": "$jsonParse[{\"user\":{\"name\":\"An\"}}].user.name → An"
+  },
+  "$isJSON": {
+    "description": "Checks whether text is valid JSON.",
+    "args": [{ "name": "text", "description": "The text to check." }],
+    "returns": "`true` or `false`."
+  },
+  "$jsonGet": {
+    "description": "Gets the value at a path in a JSON object or array. Keys in the path are separated by dots.",
+    "args": [
+      { "name": "json", "description": "An object, array or JSON text." },
+      { "name": "path", "description": "A path such as `user.name` or `items.0.id`." }
+    ],
+    "returns": "The value found, or empty if there is none.",
+    "example": "$jsonGet[$get[profile];stats.level]"
+  },
+  "$jsonLoad": {
+    "description": "Stores a JSON value in a variable for use with `$jsonSet`, `$jsonKeys`, ... Valid JSON text is parsed into an object; anything else is kept as is.",
+    "args": [
+      { "name": "name", "description": "Variable name." },
+      { "name": "json", "description": "JSON text or a value." }
+    ],
+    "example": "$jsonLoad[user;{\"name\":\"An\",\"coins\":10}]"
+  },
+  "$jsonStringify": {
+    "description": "Converts the value in a variable to JSON text.",
+    "args": [
+      { "name": "name", "description": "Variable name." },
+      { "name": "indent", "description": "Number of spaces to indent for readability. Defaults to 0 (single line)." }
+    ],
+    "returns": "The JSON text.",
+    "example": "$codeBlock[$jsonStringify[user;2];json]"
+  },
+  "$jsonSet": {
+    "description": "Sets the value at a path in a JSON variable. The first argument is the variable name, the middle arguments are the keys and the last argument is the value (parsed as JSON when possible). The parent object of the last key must already exist; passing only the variable name and a value assigns the whole variable.",
+    "args": [{ "name": "path", "description": "Variable name, the keys, then the value: `variable;key1;key2;value`." }],
+    "returns": "`true` if the value was set, `false` if the parent does not exist or is not an object or array.",
+    "example": "$jsonLoad[user;{\"stats\":{}}]\n$!jsonSet[user;stats;level;5]\n$jsonStringify[user] → {\"stats\":{\"level\":5}}"
+  },
+  "$jsonDelete": {
+    "description": "Deletes the key at a path in a JSON variable. Passing only the variable name deletes the whole variable.",
+    "args": [{ "name": "path", "description": "Variable name, then the keys leading to the key to delete." }],
+    "returns": "`true` if deleted, `false` if not found."
+  },
+  "$jsonHas": {
+    "description": "Checks whether the object in a variable has the given top-level key.",
+    "args": [
+      { "name": "name", "description": "Name of the variable holding the object." },
+      { "name": "key", "description": "The key to check." }
+    ],
+    "returns": "`true`, `false`, or empty if the variable is not an object."
+  },
+  "$jsonKeys": {
+    "description": "Gets the list of top-level keys of the object in a variable.",
+    "args": [{ "name": "name", "description": "Name of the variable holding the object." }],
+    "returns": "An array of keys."
+  },
+  "$jsonValues": {
+    "description": "Gets the top-level values of the object in a variable, joined into text.",
+    "args": [
+      { "name": "name", "description": "Name of the variable holding the object." },
+      { "name": "separator", "description": "String placed between values. Defaults to `, `." }
+    ],
+    "returns": "The joined values."
+  },
+  "$jsonEntries": {
+    "description": "Converts the object in a variable into an array of `[key, value]` pairs.",
+    "args": [{ "name": "name", "description": "Name of the variable holding the object." }],
+    "returns": "An array of pairs."
+  },
+  "$jsonFromEntries": {
+    "description": "Builds an object from a variable holding an array of `[key, value]` pairs, the reverse of `$jsonEntries`.",
+    "args": [{ "name": "name", "description": "Name of the variable holding the array of pairs." }],
+    "returns": "The new object, or empty if the variable has the wrong shape."
+  },
+  "$jsonAssign": {
+    "description": "Merges JSON objects into the object in a variable; for duplicate keys, the later object's value wins.",
+    "args": [
+      { "name": "name", "description": "Name of the variable holding the base object. This variable is not modified." },
+      { "name": "output", "description": "Name of the variable that receives the result. Leave empty to return the result." },
+      { "name": "objects", "description": "The JSON objects to merge in." }
+    ],
+    "returns": "The merged object when `output` is not set.",
+    "example": "$jsonAssign[settings;settings;{\"lang\":\"vi\"}]"
+  }
+}

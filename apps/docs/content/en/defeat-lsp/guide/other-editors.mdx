@@ -1,0 +1,165 @@
+---
+title: Other editors
+description: "Run the DefeatScript language server over stdio for Neovim, Helix, Sublime Text and any editor that supports LSP."
+---
+
+The language server speaks LSP over **stdio**, so any editor with LSP support can use it. The server is a single JavaScript file, `server.mjs`, run with Node.
+
+## Getting the server
+
+There are two ways.
+
+**Build from source** (requires [Bun](https://bun.sh)):
+
+```sh
+git clone https://github.com/bydefeat/DefeatLSP
+cd DefeatLSP
+bun install
+bun run build
+```
+
+The server is at `dist/server.mjs`. The package declares a `defeatscript-lsp` command for this file, but the reliable way on every operating system is to run it directly with `node`, as in the examples below.
+
+**From a .vsix file**: the `.vsix` file on [GitHub releases](https://github.com/bydefeat/DefeatLSP/releases) is a zip file. Extract it, and the server is at `extension/dist/server.mjs`.
+
+Try it:
+
+```sh
+node /path/to/DefeatLSP/dist/server.mjs
+```
+
+The command waits for LSP messages on stdin and prints nothing. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to exit. No `--stdio` flag is needed.
+
+## Languages and files
+
+Configure the server for:
+
+- `.ds` files (set the filetype to `defeatscript`).
+- TypeScript and JavaScript files, to check `code:` strings. The server runs alongside your TypeScript language server.
+
+The server accepts the `languageId`s `defeatscript`, `typescript`, `javascript`, `typescriptreact`, `javascriptreact`.
+
+## Configuration
+
+Settings are sent through `initializationOptions`:
+
+```json
+{
+  "allowUnsafe": false,
+  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"],
+  "features": { "workspaceDiagnostics": true }
+}
+```
+
+Change them at runtime with `workspace/didChangeConfiguration` and `settings.defeatscript`. The meaning of each entry is in [Settings](/defeat-lsp/guide/settings).
+
+<Callout type="warn" title="trusted defaults to true">
+  Outside VS Code, `initializationOptions.trusted` defaults to `true`: the server loads every extension you list, which means running their
+  code. Only list packages and files you trust. Set `"trusted": false` when opening an unfamiliar project.
+</Callout>
+
+The configurations below are **examples**, written from each editor's documentation. Replace `/path/to/DefeatLSP` with the real path, and adjust for your editor version.
+
+## Neovim
+
+Neovim 0.11 or later, with the `vim.lsp.config` API (also the approach nvim-lspconfig recommends for custom servers):
+
+```lua
+vim.filetype.add({ extension = { ds = "defeatscript" } })
+
+vim.lsp.config("defeatscript", {
+  cmd = { "node", "/path/to/DefeatLSP/dist/server.mjs" },
+  filetypes = { "defeatscript", "typescript", "javascript", "typescriptreact", "javascriptreact" },
+  root_markers = { "package.json", ".git" },
+  init_options = {
+    extensions = { "@bydefeat/defeat.db", "@bydefeat/defeat.canvas" },
+  },
+})
+
+vim.lsp.enable("defeatscript")
+```
+
+For older Neovim with nvim-lspconfig, register a custom configuration:
+
+```lua
+local configs = require("lspconfig.configs")
+if not configs.defeatscript then
+  configs.defeatscript = {
+    default_config = {
+      cmd = { "node", "/path/to/DefeatLSP/dist/server.mjs" },
+      filetypes = { "defeatscript", "typescript", "javascript" },
+      root_dir = require("lspconfig.util").root_pattern("package.json", ".git"),
+      init_options = { extensions = { "@bydefeat/defeat.db" } },
+    },
+  }
+end
+require("lspconfig").defeatscript.setup({})
+```
+
+Neovim has no highlighting grammar for `.ds`. Enable semantic tokens (on by default since Neovim 0.9) to get colors from the server.
+
+## Helix
+
+In `languages.toml` (Helix's config folder or the project's `.helix/`):
+
+```toml
+[language-server.defeatscript]
+command = "node"
+args = ["/path/to/DefeatLSP/dist/server.mjs"]
+
+[language-server.defeatscript.config]
+extensions = ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"]
+
+[[language]]
+name = "defeatscript"
+scope = "source.defeatscript"
+file-types = ["ds"]
+roots = ["package.json"]
+language-servers = ["defeatscript"]
+
+[[language]]
+name = "typescript"
+language-servers = ["typescript-language-server", "defeatscript"]
+
+[[language]]
+name = "javascript"
+language-servers = ["typescript-language-server", "defeatscript"]
+```
+
+Helix sends the `config` table as `initializationOptions`.
+
+## Sublime Text
+
+Install the [LSP](https://packagecontrol.io/packages/LSP) package, then in **Preferences › Package Settings › LSP › Settings**:
+
+```json
+{
+  "clients": {
+    "defeatscript": {
+      "enabled": true,
+      "command": ["node", "/path/to/DefeatLSP/dist/server.mjs"],
+      "selector": "source.js | source.ts | source.jsx | source.tsx",
+      "initializationOptions": {
+        "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"]
+      }
+    }
+  }
+}
+```
+
+To use it with `.ds` files, create a syntax for the `.ds` extension and add its scope to `selector`.
+
+## Zed
+
+Zed only runs language servers through a Zed extension; configuration in `settings.json` cannot add a new server. There is no Zed extension for DefeatScript yet.
+
+## Features by editor
+
+The server provides every LSP feature in [Features](/defeat-lsp/guide/features). The following belong to the VS Code extension and are not available out of the box in other editors:
+
+- The Functions sidebar, function documentation pages and the favorites list.
+- The command that toggles `$c[ ]` comments in `code:` strings.
+- Highlighting grammars for `.ds` and for `code:` strings (injection grammar).
+- Discord Rich Presence.
+
+The function list is still available through the server's custom `defeatscript/functions` request. Reloading extensions is `workspace/executeCommand` with `defeatscript.reloadExtensions`.

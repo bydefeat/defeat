@@ -1,0 +1,162 @@
+---
+title: Messages and embeds
+description: "Send, reply to, edit and delete messages; build embeds, attach files, mention safely and send to other channels or direct messages."
+---
+
+Each command builds **one message** while it runs: text, embeds, components, files. When the command finishes, that message is sent. The functions on this page add content to that message, or send a separate message right away.
+
+## Text
+
+The script's text is the message content:
+
+```
+Hello **$username**! You have $getUserVar[coins;;0] coins.
+```
+
+Discord markdown works as usual. There are also formatting functions: [`$bold`](/defeatscript/functions/bold), [`$italic`](/defeatscript/functions/italic), [`$underline`](/defeatscript/functions/underline), [`$strikethrough`](/defeatscript/functions/strikethrough), [`$spoiler`](/defeatscript/functions/spoiler), [`$inlineCode`](/defeatscript/functions/inlinecode), [`$codeBlock`](/defeatscript/functions/codeblock), [`$hyperlink`](/defeatscript/functions/hyperlink), [`$subtext`](/defeatscript/functions/subtext).
+
+```
+$hyperlink[Docs;https://docs.defeat.vn]
+$codeBlock[console.log("hi");js]
+$discordTimestamp[$now;RelativeTime]
+```
+
+[`$discordTimestamp`](/defeatscript/functions/discordtimestamp) creates a time shown in the viewer's time zone. The `RelativeTime` style shows something like "3 minutes ago".
+
+## Replies and message flags
+
+| Function                                                    | Effect                                                                                                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$reply`](/defeatscript/functions/reply)                   | Send as a reply to the caller's message. `$reply[channel;message]` replies to another message. `$reply[;;true]` replies without pinging. |
+| [`$silent`](/defeatscript/functions/silent)                 | Send without a notification (@silent).                                                                                                   |
+| [`$tts`](/defeatscript/functions/tts)                       | Read aloud (text-to-speech).                                                                                                             |
+| [`$deleteIn`](/defeatscript/functions/deletein)`[duration]` | Delete the reply after a delay, for example `$deleteIn[10s]`.                                                                            |
+| [`$ephemeral`](/defeatscript/functions/ephemeral)           | Visible only to the user (interactions only).                                                                                            |
+
+```
+$reply
+$deleteIn[30s]
+This message deletes itself after 30 seconds.
+```
+
+## Embeds
+
+```
+$title[Pricing;https://example.com/pricing]
+$description[Plans currently available]
+$color[#5865F2]
+$author[$username;$userAvatar[$authorID]]
+$addField[Basic plan;$5/month;true]
+$addField[VIP plan;$15/month;true]
+$thumbnail[https://example.com/logo.png]
+$image[https://example.com/banner.png]
+$footer[Updated;$userAvatar[$clientID]]
+$timestamp
+```
+
+| Function                                                                                                 | Arguments                                   |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| [`$title`](/defeatscript/functions/title)                                                                | `[title;url?;index?]`                       |
+| [`$description`](/defeatscript/functions/description)                                                    | `[text;index?]`                             |
+| [`$color`](/defeatscript/functions/color)                                                                | `[hex color;index?]`, for example `#5865F2` |
+| [`$author`](/defeatscript/functions/author)                                                              | `[name;icon?;url?;index?]`                  |
+| [`$addField`](/defeatscript/functions/addfield)                                                          | `[name;value;inline?;index?]`               |
+| [`$editField`](/defeatscript/functions/editfield), [`$deleteField`](/defeatscript/functions/deletefield) | edit or delete a field by position (from 0) |
+| [`$thumbnail`](/defeatscript/functions/thumbnail), [`$image`](/defeatscript/functions/image)             | `[url;index?]`                              |
+| [`$footer`](/defeatscript/functions/footer)                                                              | `[text;icon?;index?]`                       |
+| [`$timestamp`](/defeatscript/functions/timestamp)                                                        | `[milliseconds?;index?]`, defaults to now   |
+| [`$embedURL`](/defeatscript/functions/embedurl)                                                          | `[url;index?]`                              |
+
+**Multiple embeds:** the `index` argument (0 to 9) selects the embed. Left empty, it is the first embed.
+
+```
+$title[Embed 1]$description[First]
+$title[Embed 2;;1]$description[Second;1]$color[#57F287;1]
+```
+
+Embeds are checked before sending: at most 10 embeds, 6000 characters in total, title 256, description 4096, 25 fields, field name 256, field value 1024, footer 2048, author name 256.
+
+## Attachments
+
+[`$attachment`](/defeatscript/functions/attachment)`[source;file name;is text?;encoding?;description?]`:
+
+```
+$attachment[https://example.com/report.pdf;report.pdf]
+$attachment[Note content;note.txt;true]
+```
+
+- The source is a URL, downloaded through the network checks (see [Security](/defeatscript/guide/security#network)). Reading local files requires `allowUnsafe`.
+- Set `is text` to `true` to create the file from the string you pass.
+
+Attached images can be used in embeds with `attachment://file-name.png`. [DefeatCanvas](/defeat-canvas/guide) creates images right in the script and attaches them this way.
+
+## Sending elsewhere
+
+| Function                                                                             | Effect                                                                      |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| [`$useChannel`](/defeatscript/functions/usechannel)`[channel]`                       | Send the command's reply to another channel.                                |
+| [`$sendMessage`](/defeatscript/functions/sendmessage)`[channel;content?;return ID?]` | Send a message right away, with the embeds and components built so far.     |
+| [`$send`](/defeatscript/functions/send)`[content]`                                   | Send a text-only message to the current channel right away. Returns the ID. |
+| [`$sendDM`](/defeatscript/functions/senddm), [`$dm`](/defeatscript/functions/dm)     | Send a direct message to a user.                                            |
+| [`$webhookSend`](/defeatscript/functions/webhooksend)                                | Send through a webhook.                                                     |
+
+`$sendMessage` takes everything built so far (embeds, components, files), so what comes after it starts a new message:
+
+```
+$title[Log]$description[<@$authorID> used the ban command]
+$!sendMessage[123456789012345678]
+Logged.
+```
+
+→ The embed goes to the log channel, and `Logged.` replies to the caller.
+
+```
+$dm[$authorID;Thanks for joining!]
+```
+
+If the user has DMs turned off, Discord refuses. Use `$try` or check [`$isUserDMEnabled`](/defeatscript/functions/isuserdmenabled).
+
+## Editing, deleting and reading messages
+
+```
+$let[id;$sendMessage[$channelID;Loading...;true]]
+$wait[2s]
+$!editMessage[$channelID;$get[id];Done!]
+```
+
+| Task    | Functions                                                                                                                                                                                                                                                              |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Edit    | [`$editMessage`](/defeatscript/functions/editmessage)`[channel;message;content?]` (uses the embeds and components built so far)                                                                                                                                        |
+| Delete  | [`$deleteMessage`](/defeatscript/functions/deletemessage)`[channel;message...]`, [`$clearMessages`](/defeatscript/functions/clearmessages)`[channel;amount]`, [`$deleteCommand`](/defeatscript/functions/deletecommand) (deletes the message that invoked the command) |
+| Pin     | [`$pinMessage`](/defeatscript/functions/pinmessage), [`$unpinMessage`](/defeatscript/functions/unpinmessage)                                                                                                                                                           |
+| React   | [`$react`](/defeatscript/functions/react)`[emoji...]`, [`$addMessageReactions`](/defeatscript/functions/addmessagereactions)                                                                                                                                           |
+| Forward | [`$forwardMessage`](/defeatscript/functions/forwardmessage)                                                                                                                                                                                                            |
+| Read    | [`$getMessage`](/defeatscript/functions/getmessage), [`$fetchMessage`](/defeatscript/functions/fetchmessage), [`$messageContent`](/defeatscript/functions/messagecontent), [`$getEmbeds`](/defeatscript/functions/getembeds)                                           |
+
+Action functions return `false` when Discord refuses, with the reason in `$lastError`. See [Errors](/defeatscript/guide/errors#failed-operations-and-lasterror).
+
+## Safe mentions
+
+By default only **user** mentions may ping. `@everyone`, `@here` and role mentions in a reply are displayed but do **not** ping anyone. This stops users from abusing `$message` to ping the whole server.
+
+| Function                                                              | Effect                                    |
+| --------------------------------------------------------------------- | ----------------------------------------- |
+| [`$disableAllMentions`](/defeatscript/functions/disableallmentions)   | Ping nobody.                              |
+| [`$disableUserMentions`](/defeatscript/functions/disableusermentions) | Do not ping users.                        |
+| [`$enableRoleMentions`](/defeatscript/functions/enablerolementions)   | Allow role pings.                         |
+| [`$enableAllMentions`](/defeatscript/functions/enableallmentions)     | Allow every ping, including `@everyone`.  |
+| [`$noMentionMessage`](/defeatscript/functions/nomentionmessage)       | The arguments with every mention removed. |
+
+## Polls and stickers
+
+[`$poll`](/defeatscript/functions/poll) creates a poll in the message, and [`$pollAnswer`](/defeatscript/functions/pollanswer) adds an option. [`$sticker`](/defeatscript/functions/sticker) attaches a sticker. See the [poll module](/defeatscript/functions#poll).
+
+## Limits checked up front
+
+Content over 2000 characters, embeds over their limits, too many components… are all blocked **before sending**, with a message naming exactly what is wrong:
+
+```text
+embed 1 field 3 value is 1500 long, the limit is 1024
+```
+
+The full table is in [Components](/defeatscript/guide/components#limits-checked-up-front).

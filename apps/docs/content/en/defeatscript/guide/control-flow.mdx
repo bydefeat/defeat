@@ -1,0 +1,159 @@
+---
+title: Control flow
+description: "Loops with $loop and $while, exiting with $break, $continue, $return and $stop; running in the background with $async, pausing with $wait, timers with $setTimeout and $setInterval."
+---
+
+A script runs left to right, top to bottom. This page covers the functions that change that order: loops, early exits, background work and timers. Conditions ($if, $onlyIf) are on the [Conditions](/defeatscript/guide/conditions) page, and error handling ($try) on the [Errors](/defeatscript/guide/errors) page.
+
+## $loop
+
+`$loop[count;code;variable?;ascending?]` runs `code` several times and joins the results.
+
+```
+$loop[3;$get[i] ;i]              → 3 2 1
+$loop[3;$get[i] ;i;true]         → 1 2 3
+$loop[5;⭐]                       → ⭐⭐⭐⭐⭐
+```
+
+- The counter variable (third argument) **counts down** from the count to 1 by default. Set the fourth argument to `true` to count up from 1.
+- A count of `-1` loops forever until it hits `$break`, `$return`, `$stop` or the step limit. In that case the counter counts up.
+- Each iteration has its own variable scope: **new** variables created with `$let` inside the loop are gone after the loop. Existing variables are updated normally.
+
+```
+$let[total;0]
+$loop[10;$letSum[total;$get[i]];i]
+Sum of 1..10 = $get[total]
+```
+
+→ `Sum of 1..10 = 55`
+
+## $while
+
+`$while[condition;code]` loops while the condition holds.
+
+```
+$let[n;1]
+$while[$get[n] < 100;$letMulti[n;2]]
+$get[n]
+```
+
+→ `128`
+
+Every iteration costs steps from the 100,000-step budget of a run. An infinite loop stops with the error `Step limit of 100000 exceeded` instead of hanging the bot.
+
+## $break, $continue
+
+Inside `$loop`, `$while` and the array iteration functions:
+
+- [`$break`](/defeatscript/functions/break) exits the loop.
+- [`$continue`](/defeatscript/functions/continue) skips the rest of this iteration and moves to the next.
+
+```
+$loop[10;$if[$modulo[$get[i];2] == 0;$continue]$get[i] ;i;true]
+```
+
+→ `1 3 5 7 9`
+
+## $return and $stop
+
+- [`$return`](/defeatscript/functions/return)`[value]` ends the current run and returns `value`. Inside a [local function](/defeatscript/guide/custom-functions), it only ends that function.
+- [`$stop`](/defeatscript/functions/stop) stops the whole command. Nothing is sent, not even text produced earlier.
+
+```
+$if[$argCount == 0;$return[You did not enter anything.]]
+You entered: $message
+```
+
+```
+$if[$isBot[$authorID];$stop]
+Hello!
+```
+
+A top-level `$return` replaces the entire result, including text before it.
+
+## $scope
+
+[`$scope`](/defeatscript/functions/scope)`[code]` runs code on a copy of the current variables. Variables created or changed inside do not leak out:
+
+```
+$let[x;1]
+$scope[$let[x;2]$let[y;3]]
+x=$get[x] y=$get[y]
+```
+
+→ `x=1 y=`
+
+## $async: background work
+
+[`$async`](/defeatscript/functions/async)`[code]` runs code in the background. The command continues immediately without waiting. The background code's result is not joined into the reply, so it must send its own messages.
+
+```
+$async[
+  $wait[10s]
+  $sendMessage[$channelID;10 seconds have passed!]
+]
+Timer set for 10 seconds.
+```
+
+- Background code sees the variables at the point where it was created.
+- It shares the step budget of the original run, so a loop spawning `$async` cannot multiply the step limit.
+- Each client allows at most 1000 pending `$async` and `$wait` blocks at once.
+- Errors in background code go to the client's `onError`.
+
+## $wait: pausing
+
+[`$wait`](/defeatscript/functions/wait)`[duration]` pauses the run, then continues:
+
+```
+Counting down...
+$!sendMessage[$channelID;3]$wait[1s]
+$!sendMessage[$channelID;2]$wait[1s]
+$!sendMessage[$channelID;1]$wait[1s]
+Go!
+```
+
+Durations are written in milliseconds (`1500`) or with units, and units can be combined: `500ms`, `10s`, `5m`, `2h`, `1d`, `1w`, `1M` (30 days), `1y` (360 days), `1h30m`. A single wait is at most about 24.8 days.
+
+<Callout type="info" title="Run time">
+  `$wait` counts toward the command's run time. If the client sets `timeout` (60 seconds by default in the sandbox), a command that waits
+  too long is stopped. For long waits, use `$setTimeout` or `$schedule`.
+</Callout>
+
+## $setTimeout and $setInterval
+
+Run code after a delay, or repeatedly on an interval:
+
+```
+$setTimeout[$sendMessage[$channelID;Time is up!];5m;timer]
+$setInterval[$sendMessage[123456789012345678;Remember to drink water 💧];1h;water-reminder]
+```
+
+`$setTimeout[code;duration;name?]` and `$setInterval[code;duration;name?]`:
+
+- The code runs in a new run with its own step and time budget, and sees the variables at the point where the timer was set (including `$loop` variables).
+- The result is not sent automatically. Use `$sendMessage` to send.
+- Give it a name to cancel it with [`$clearTimeout`](/defeatscript/functions/cleartimeout)`[name]` or [`$clearInterval`](/defeatscript/functions/clearinterval)`[name]`. A timer with the same name replaces the old one.
+- An interval skips a tick if the previous tick is still running, so ticks never overlap.
+- Each client (and each server in the sandbox) has at most 1000 timers at once.
+- Timers are lost when the bot stops. For work that must survive a restart, use [`$schedule`](/defeatscript/functions/schedule) (see [Schedules and cooldowns](/defeatscript/guide/schedules-and-cooldowns)).
+
+## Measuring time
+
+- [`$executionTime`](/defeatscript/functions/executiontime) returns how many milliseconds the run has taken.
+- [`$now`](/defeatscript/functions/now) returns the current time (milliseconds since 1970).
+
+```
+$!httpRequest[https://api.github.com;GET]
+The request took $executionTime ms
+```
+
+## Limits of a run
+
+| Limit                    | Default                               | When exceeded                               |
+| ------------------------ | ------------------------------------- | ------------------------------------------- |
+| Steps                    | 100,000 per run                       | Error `Step limit of 100000 exceeded`       |
+| Nested calls at run time | 500                                   | Error `Calls are nested more than 500 deep` |
+| Local function depth     | 100                                   | Error `Call depth limit of 100 exceeded`    |
+| Time                     | unlimited (60 seconds in the sandbox) | Error `Run aborted: over its time limit`    |
+
+Run time is set with the client's `timeout` option. See [Security](/defeatscript/guide/security#limits).

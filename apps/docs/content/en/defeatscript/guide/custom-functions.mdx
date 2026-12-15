@@ -1,0 +1,214 @@
+---
+title: Custom functions
+description: "Create functions inside a script with $fn and $localFunction, or write them in JavaScript with defineFunction: argument types, lazy arguments, tiers and errors."
+---
+
+There are two ways to add functions to DefeatScript:
+
+- **Local functions** written in DefeatScript, living for a single command run. Use them to avoid repeating code within a command.
+- **JavaScript functions** written with `defineFunction`, usable in every command like built-in functions and type-checked at compile time.
+
+## Local functions: $fn and $call
+
+`$fn[name;code;params...]` defines a function. `$call[name;values...]` calls it.
+
+```
+$fn[add;$return[$sum[$get[a];$get[b]]];a;b]
+2 + 3 = $call[add;2;3]
+```
+
+→ `2 + 3 = 5`
+
+- Parameters become local variables, read with `$get`.
+- The function's result is the text it produces, or the value of [`$return`](/defeatscript/functions/return). `$return` keeps the type (a number stays a number).
+- A function sees the variables where it was defined. Parameters belong to the call only and do not overwrite outer variables of the same name.
+- Functions can recurse, up to 100 levels.
+
+```
+$fn[greet;Hello **$get[name]**!;name]
+$call[greet;An]
+$call[greet;Binh]
+```
+
+### $localFunction and $callLocalFunction
+
+[`$localFunction`](/defeatscript/functions/localfunction) is identical to [`$fn`](/defeatscript/functions/fn). The difference is in the call:
+
+- [`$call`](/defeatscript/functions/call) allows missing arguments; a missing argument is empty.
+- [`$callLocalFunction`](/defeatscript/functions/calllocalfunction) reports an error if arguments are missing.
+
+```
+$localFunction[lineTotal;$return[$multi[$get[price];$get[qty]]];price;qty]
+$callLocalFunction[lineTotal;25000;3]
+```
+
+### Example: recursion
+
+```
+$fn[factorial;
+  $if[$get[n] <= 1;$return[1]]
+  $return[$multi[$get[n];$call[factorial;$sub[$get[n];1]]]]
+;n]
+10! = $call[factorial;10]
+```
+
+→ `10! = 3628800`
+
+Local functions exist only in the current run. To share a function across commands, write it in JavaScript.
+
+## JavaScript functions: defineFunction
+
+```ts
+import { arg, DefeatClient, defineFunction } from "@bydefeat/defeatscript";
+
+const shout = defineFunction({
+  name: "$shout",
+  description: "Uppercase and add exclamation marks",
+  args: [arg.string(), arg.number().optional()],
+  run: (_ctx, text, times) => text.toUpperCase() + "!".repeat(times ?? 1),
+});
+
+new DefeatClient({
+  token,
+  prefixes: ["!"],
+  functions: [shout],
+  commands: [{ name: "hi", code: "$shout[hello;3]" }],
+});
+// !hi → HELLO!!!
+```
+
+In TypeScript, the types of `run`'s parameters are inferred from `args`: `text` is `string`, `times` is `number | undefined`.
+
+### Fields
+
+| Field               | Meaning                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `name`              | Function name, starting with `$`, letters, digits and `_` only. Required.                   |
+| `description`       | Description, shown in `defeat docs` and in the editor (DefeatLSP).                          |
+| `args`              | The list of arguments, each created with `arg.*`.                                           |
+| `run(ctx, ...args)` | The implementation. Returns a value, `undefined` (outputs nothing), or a Promise of either. |
+| `tier`              | `"safe"` (default), `"unsafe"` or `"admin"`. See below.                                     |
+| `brackets`          | Set to `false` to allow calling without brackets even with required arguments.              |
+| `ignoreArgs`        | Set to `true` to receive the call's raw source instead of parsed arguments.                 |
+
+### Argument types
+
+| Type              | Value received | Checks                                                                                            |
+| ----------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| `arg.string()`    | `string`       | Any value is converted to text.                                                                   |
+| `arg.number()`    | `number`       | `abc` is an error. Literal values are reported at compile time.                                   |
+| `arg.bool()`      | `boolean`      | Only `true` or `false`.                                                                           |
+| `arg.any()`       | raw value      | Keeps the type (arrays, objects…).                                                                |
+| `arg.enum([...])` | `string`       | One of the given values, case-insensitive. Returns the spelling from the list.                    |
+| `arg.array()`     | array          | Accepts an array, or JSON text starting with `[`.                                                 |
+| `arg.lazy()`      | function       | Code that has not run yet. Call `await code()` to run it when needed, like the branches of `$if`. |
+| `arg.expr()`      | `boolean`      | A condition, already evaluated.                                                                   |
+| `arg.lazyExpr()`  | function       | An unevaluated condition; call it to get a `boolean`.                                             |
+| `arg.source()`    | `string`       | The argument's raw source, not run.                                                               |
+
+Two modifiers:
+
+- `.optional()`: the argument may be left empty. Its value is `undefined` when empty.
+- `.rest()`: collects all remaining arguments into an array. Only allowed on the last argument.
+
+```ts
+const roll = defineFunction({
+  name: "$roll",
+  args: [arg.enum(["d6", "d20"]), arg.number().optional()],
+  run: (_ctx, dice, count) => {
+    const sides = dice === "d6" ? 6 : 20;
+    return Array.from({ length: count ?? 1 }, () => 1 + Math.floor(Math.random() * sides)).join(", ");
+  },
+});
+// $roll[D20;3] → 4, 17, 9
+// $roll[d8]    → compile error: $roll expects one of d6, d20 for argument 1, got "d8"
+```
+
+### Lazy arguments
+
+A `lazy` argument lets you run the code as many times as you like. The result may be a **signal** (`Signal`) produced by `$stop`, `$return` or `$break`. Return it unchanged so those functions keep working:
+
+```ts
+import { arg, defineFunction, Signal, stringify } from "@bydefeat/defeatscript";
+
+const lap = defineFunction({
+  name: "$lap",
+  args: [arg.number(), arg.lazy()],
+  run: async (_ctx, times, code) => {
+    let out = "";
+    for (let i = 0; i < times; i++) {
+      const r = await code();
+      if (r instanceof Signal) return r;
+      out += stringify(r);
+    }
+    return out;
+  },
+});
+// $lap[3;ha] → hahaha
+```
+
+### Using Discord data
+
+`ctx.data` holds the run's data. `discord(ctx)` returns it fully typed: `client`, `message`, `event`, `interaction`, `args`, `command`.
+
+```ts
+import { arg, defineFunction, discord } from "@bydefeat/defeatscript";
+
+const level = defineFunction({
+  name: "$level",
+  args: [arg.string().optional()],
+  run: async (ctx, user) => {
+    const { client, message } = discord(ctx);
+    const id = user || message?.author.id;
+    const xp = Number((await client.store.get(`var:user:${id}:xp`)) ?? 0);
+    return Math.floor(Math.sqrt(xp / 100));
+  },
+});
+```
+
+`client.rest.request(method, path, body?)` calls the Discord REST API through the same rate limit manager as the bot, and respects the sandbox when it is enabled.
+
+### Reporting errors
+
+Throw a `DefeatError` to report a clear error to the script author. Other errors are wrapped with the function name in front.
+
+```ts
+import { DefeatError, defineFunction } from "@bydefeat/defeatscript";
+
+const fail = defineFunction({
+  name: "$requireVip",
+  run: () => {
+    throw new DefeatError("This command is for VIPs only");
+  },
+});
+```
+
+Scripts can catch the error with `$try`, like any other function. See [Errors](/defeatscript/guide/errors).
+
+### Tiers
+
+`tier` tells DefeatScript how dangerous a function is:
+
+- `"safe"`: usable anywhere.
+- `"unsafe"`: touches the host (files, processes, private network…). Refused at compile time unless the client enables `allowUnsafe`, and always refused in the sandbox.
+- `"admin"`: affects the whole bot (bot profile, presence, global commands…). Refused at compile time in the sandbox.
+
+Set the right tier for your functions, especially when the bot runs code written by others. See [Security](/defeatscript/guide/security).
+
+## Grouping functions into modules
+
+`defineModule` groups several functions under one module name. Pass a module to `functions` just like a function:
+
+```ts
+import { defineModule } from "@bydefeat/defeatscript";
+
+export const game = defineModule({ name: "game", functions: [roll, lap, level] });
+
+new DefeatClient({ token, functions: [game, shout] });
+```
+
+Function names must be unique. A function in `functions` that clashes with a built-in function or with another one reports `Function $x is already defined` when the client is created. Only [extensions](/defeatscript/guide/extensions) can replace built-in functions.
+
+## Functions in the editor
+
+[DefeatLSP](/defeat-lsp/guide) can read custom functions: add the file path to the `defeatscript.extensions` setting (for example `"./src/functions.js"`) so the editor checks, completes and describes them like built-in functions.

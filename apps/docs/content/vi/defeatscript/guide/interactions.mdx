@@ -1,0 +1,163 @@
+---
+title: Interaction
+description: "Xử lý nút bấm, select menu và modal bằng lệnh interactionCreate; trả lời, cập nhật, defer, follow-up và chờ phản hồi của người dùng."
+---
+
+Interaction là mọi thứ người dùng làm với bot qua giao diện Discord: dùng slash command, bấm nút, chọn trong select menu, gửi modal. Slash command có trang riêng ([Slash command](/defeatscript/guide/slash-commands)). Trang này nói về component và cách trả lời.
+
+## Bắt sự kiện bấm nút
+
+Nút, select menu và modal chạy các lệnh có `type: "interactionCreate"`. `name` của lệnh được so **chính xác** với custom ID của component:
+
+```ts
+const commands = [
+  { name: "hello", code: "$addActionRow$addButton[greet;Chào bot;Primary]Bấm nút bên dưới" },
+  { type: "interactionCreate", name: "greet", code: "Chào <@$authorID>!$ephemeral" },
+];
+```
+
+Lệnh `interactionCreate` **không có `name`** chạy với mọi interaction. Dùng khi custom ID có phần thay đổi, ví dụ chứa ID người dùng:
+
+```ts
+{
+  name: "shop",
+  code: "$addActionRow$addButton[buy_$authorID;Mua;Success]Bấm để mua",
+},
+{
+  type: "interactionCreate",
+  code: `$onlyIf[$isButton]
+$onlyIf[$startsWith[$customID;buy_]]
+$onlyIf[$customID == buy_$authorID;Nút này không phải của bạn.$ephemeral]
+Đã mua!$ephemeral`,
+},
+```
+
+Trong lệnh interaction:
+
+| Hàm                                                                                                                                                                                                                               | Trả về                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [`$customID`](/defeatscript/functions/customid)                                                                                                                                                                                   | Custom ID của component hoặc modal.                                    |
+| [`$selectMenuValues`](/defeatscript/functions/selectmenuvalues)                                                                                                                                                                   | Giá trị đã chọn, nối bằng `, `. `$selectMenuValues[0]` là giá trị đầu. |
+| [`$input`](/defeatscript/functions/input)`[id]`                                                                                                                                                                                   | Giá trị của một ô trong modal.                                         |
+| [`$isButton`](/defeatscript/functions/isbutton), [`$isStringSelectMenu`](/defeatscript/functions/isstringselectmenu), [`$isModal`](/defeatscript/functions/ismodal), [`$isSlashCommand`](/defeatscript/functions/isslashcommand)… | Loại interaction.                                                      |
+| [`$authorID`](/defeatscript/functions/authorid), [`$guildID`](/defeatscript/functions/guildid), [`$channelID`](/defeatscript/functions/channelid)                                                                                 | Người bấm và nơi bấm.                                                  |
+| [`$locale`](/defeatscript/functions/locale)                                                                                                                                                                                       | Ngôn ngữ Discord của người dùng, ví dụ `vi`.                           |
+
+## Trả lời
+
+Kết quả của lệnh là **câu trả lời** của interaction, như với slash command. Discord yêu cầu mỗi interaction được trả lời trong 3 giây.
+
+| Hàm                                                                                       | Tác dụng                                                  |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| (kết quả của lệnh)                                                                        | Trả lời bằng tin nhắn mới.                                |
+| [`$ephemeral`](/defeatscript/functions/ephemeral)                                         | Câu trả lời chỉ người bấm thấy.                           |
+| [`$interactionUpdate`](/defeatscript/functions/interactionupdate)`[nội dung]`             | Sửa chính tin nhắn chứa component, thay vì gửi tin mới.   |
+| [`$interactionReply`](/defeatscript/functions/interactionreply)`[nội dung;trả ID?]`       | Trả lời ngay giữa chừng, phần còn lại của lệnh chạy tiếp. |
+| [`$interactionFollowUp`](/defeatscript/functions/interactionfollowup)`[nội dung;trả ID?]` | Gửi thêm tin nhắn sau câu trả lời đầu.                    |
+| [`$interactionDelete`](/defeatscript/functions/interactiondelete)                         | Xoá câu trả lời.                                          |
+| [`$deferUpdate`](/defeatscript/functions/deferupdate)                                     | Báo đã nhận, sẽ sửa tin nhắn sau.                         |
+| [`$defer`](/defeatscript/functions/defer)                                                 | Hiện "đang suy nghĩ…", sẽ trả lời sau.                    |
+
+```ts
+// Bộ đếm: mỗi lần bấm sửa chính tin nhắn
+{ name: "counter", code: "$addActionRow$addButton[count_1;Đếm: 0;Primary]" },
+{
+  type: "interactionCreate",
+  code: `$onlyIf[$startsWith[$customID;count_]]
+$arrayLoad[phan;_;$customID]
+$let[n;$sum[$arrayAt[phan;1];1]]
+$addActionRow
+$addButton[count_$get[n];Đếm: $get[n];Primary]
+$interactionUpdate`,
+},
+```
+
+Hai lệnh cùng bắt một interaction thì các câu trả lời chạy **lần lượt**, không bao giờ cả hai cùng gửi câu trả lời đầu tiên. Câu trả lời thứ hai tự thành sửa hoặc follow-up.
+
+## Defer
+
+Việc cần hơn 3 giây (gọi API, tạo ảnh) phải [`$defer`](/defeatscript/functions/defer) trước:
+
+```
+$defer
+$!httpRequest[https://api.example.com/slow;GET]
+Kết quả: $httpResult[data;value]
+```
+
+Sau `$defer`, câu trả lời của lệnh thay thế dòng "đang suy nghĩ…". `$defer` cùng `$ephemeral` (đặt trước) làm cả câu trả lời ẩn.
+
+Nếu lệnh kết thúc mà chưa trả lời, dòng "đang suy nghĩ…" **vẫn ở đó**. Mã `$async`, `$setTimeout` hay `$schedule` vẫn trả lời được nó trong 15 phút của token interaction.
+
+## Select menu
+
+```ts
+{
+  name: "roles",
+  code: `$addActionRow
+$addStringSelectMenu[chon-role;Chọn role;;1;3]
+$addOption[Game thủ;;111111111111111111;🎮]
+$addOption[Nghệ sĩ;;222222222222222222;🎨]
+$addOption[Lập trình;;333333333333333333;💻]
+Chọn role bạn muốn nhận`,
+},
+{
+  type: "interactionCreate",
+  name: "chon-role",
+  code: `$arrayLoad[ds;,;$selectMenuValues[;,]]
+$arrayForEach[ds;role;$!memberAddRoles[$guildID;$authorID;$get[role]]]
+Đã thêm $arrayLength[ds] role.$ephemeral`,
+},
+```
+
+Ở đây giá trị của mỗi lựa chọn là ID role. `$selectMenuValues[;,]` nối các giá trị bằng dấu phẩy, `$arrayLoad` tách lại thành mảng để duyệt.
+
+## Modal
+
+Mở modal từ nút hoặc slash command, rồi bắt modal bằng custom ID của nó:
+
+```ts
+{ name: "report", code: "$addActionRow$addButton[mo-bao-cao;Báo cáo;Danger]" },
+{
+  type: "interactionCreate",
+  name: "mo-bao-cao",
+  code: `$modal[bao-cao;Báo cáo vi phạm]
+$addTextInput[nguoi;Người vi phạm;Short;true]
+$addTextInput[lydo;Lý do;Paragraph;true]
+$showModal`,
+},
+{
+  type: "interactionCreate",
+  name: "bao-cao",
+  code: `$title[Báo cáo mới]
+$addField[Người báo;<@$authorID>]
+$addField[Người vi phạm;$input[nguoi]]
+$addField[Lý do;$input[lydo]]
+$!sendMessage[123456789012345678]
+Cảm ơn, báo cáo đã được gửi.$ephemeral`,
+},
+```
+
+- [`$input`](/defeatscript/functions/input)`[id;dấu phân cách?]` đọc ô nhập. Với select menu và checkbox group trong modal, các giá trị được nối bằng `, ` (hoặc dấu phân cách bạn chọn). Với ô tải tệp, đó là URL của tệp.
+- Modal mở sau `$defer` hoặc sau khi đã trả lời sẽ **không** được gửi (Discord từ chối). `$showModal` ghi lỗi vào `$lastError`, còn câu trả lời vẫn được gửi.
+
+## Chờ phản hồi ngay trong lệnh
+
+Đôi khi bạn muốn hỏi rồi chờ câu trả lời trong cùng một lệnh:
+
+| Hàm                                                                                                 | Chờ                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$awaitMessage`](/defeatscript/functions/awaitmessage)`[kênh;tên biến;điều kiện;thời gian]`        | Một tin nhắn thoả điều kiện. Trong điều kiện, biến chứa ID tin nhắn đang xét, còn `$authorID` vẫn là người gọi lệnh. Trả về ID tin nhắn, rỗng nếu hết giờ. |
+| [`$awaitComponent`](/defeatscript/functions/awaitcomponent)`[kênh;tin nhắn;điều kiện;mã;thời gian]` | Một lần bấm vào tin nhắn. `mã` chạy như handler của lần bấm đó. Trả về `true` hoặc `false`.                                                                |
+| [`$awaitModalSubmit`](/defeatscript/functions/awaitmodalsubmit)`[id;mã;thời gian]`                  | Người dùng gửi modal có id đó.                                                                                                                             |
+
+```
+$let[hoi;$sendMessage[$channelID;Bạn bao nhiêu tuổi? (30 giây);true]]
+$let[tl;$awaitMessage[$channelID;m;$getMessage[$channelID;$get[m];authorID] == $authorID;30s]]
+$if[$get[tl] == "";Hết giờ!;Đã nhận câu trả lời.]
+```
+
+Với nhiều lượt bấm hay nhiều tin nhắn, dùng collector. Xem [Collector và phân trang](/defeatscript/guide/collectors-and-pagination).
+
+## Kiểm tra entitlement
+
+Bot bán gói trả phí qua Discord dùng [`$hasEntitlement`](/defeatscript/functions/hasentitlement), [`$interactionRequirePremium`](/defeatscript/functions/interactionrequirepremium) và nút kiểu `Premium`. Xem [module entitlement](/defeatscript/functions#entitlement).

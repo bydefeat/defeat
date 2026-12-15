@@ -1,0 +1,182 @@
+---
+title: Components
+description: "Buttons, select menus, modals and Components V2 (container, section, text display, media gallery); editing the components of sent messages and the limits checked before sending."
+---
+
+Components are the interactive parts of a message: buttons, select menus and, with Components V2, the layout itself (frames, text blocks, images). This page covers how to **build** components. How to **handle** a click is on the [Interactions](/defeatscript/guide/interactions) page.
+
+## Buttons
+
+Components live in **rows** (action rows). Call [`$addActionRow`](/defeatscript/functions/addactionrow) to open a new row; the buttons that follow go into it:
+
+```
+Do you agree?
+$addActionRow
+$addButton[agree;Agree;Success;✅]
+$addButton[decline;Decline;Danger]
+$addButton[https://docs.defeat.vn;Docs;Link]
+```
+
+`$addButton[id;label;style;emoji?;disabled?]`:
+
+| Style       | Color              | First argument |
+| ----------- | ------------------ | -------------- |
+| `Primary`   | blurple            | custom ID      |
+| `Secondary` | gray               | custom ID      |
+| `Success`   | green              | custom ID      |
+| `Danger`    | red                | custom ID      |
+| `Link`      | gray, opens a link | URL            |
+| `Premium`   | purchase button    | SKU ID         |
+
+- The custom ID is a code you choose to recognize the button when it is clicked, at most 100 characters.
+- Labels are at most 80 characters. A label may be empty if there is an emoji.
+- An emoji is a Unicode character (`✅`) or a server emoji (`<:name:123456789012345678>`).
+- A row holds at most 5 buttons, and a message at most 5 rows.
+
+## Select menus
+
+```
+$addActionRow
+$addStringSelectMenu[pick-color;Pick your favorite color]
+$addOption[Red;A warm color;red;🔴]
+$addOption[Blue;A cool color;blue;🔵;true]
+$addOption[Yellow;;yellow;🟡]
+```
+
+- `$addStringSelectMenu[id;placeholder?;disabled?;min?;max?;required?]`
+- `$addOption[label;description?;value;emoji?;default?]` adds an option to the menu just created. At most 25 options.
+- A select menu takes **a whole row** and cannot share it with buttons or other menus.
+
+Menus for Discord entities, where users pick directly from the server:
+
+| Function                                                                        | Picks                                                                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [`$addUserSelectMenu`](/defeatscript/functions/adduserselectmenu)               | Users                                                                                            |
+| [`$addRoleSelectMenu`](/defeatscript/functions/addroleselectmenu)               | Roles                                                                                            |
+| [`$addChannelSelectMenu`](/defeatscript/functions/addchannelselectmenu)         | Channels. Filter channel types with [`$addChannelType`](/defeatscript/functions/addchanneltype). |
+| [`$addMentionableSelectMenu`](/defeatscript/functions/addmentionableselectmenu) | Users or roles                                                                                   |
+
+Their arguments: `[id;placeholder?;min?;max?;disabled?;required?]`. Preselect values with [`$addDefaultUserOption`](/defeatscript/functions/adddefaultuseroption), [`$addDefaultRoleOption`](/defeatscript/functions/adddefaultroleoption) and [`$addDefaultChannelOption`](/defeatscript/functions/adddefaultchanneloption).
+
+```
+$addActionRow
+$addChannelSelectMenu[log-channel;Pick a log channel]
+$addChannelType[GuildText;GuildAnnouncement]
+```
+
+## Modals
+
+A modal is a dialog with input fields. It can only be opened **as the first response** to a slash command, context menu or component, not after `$defer` or after responding.
+
+```ts
+// slash/feedback.ts
+export default {
+  data: { name: "feedback", description: "Send feedback" },
+  code: `$modal[feedback-form;Feedback for the server]
+$addTextInput[subject;Subject;Short;true;A short summary]
+$addTextInput[body;Details;Paragraph;true;;;10;1000]
+$showModal`,
+};
+```
+
+- [`$modal`](/defeatscript/functions/modal)`[id;title]` starts a modal. The title is at most 45 characters.
+- [`$addTextInput`](/defeatscript/functions/addtextinput)`[id;label;Short|Paragraph;required?;placeholder?;prefilled value?;min length?;max?]`. Without a style it is `Paragraph`.
+- [`$showModal`](/defeatscript/functions/showmodal) sends the modal. If you don't call it, the modal is still sent as the response when the command finishes.
+
+Discord's newer modals also accept other components, placed inside [`$addLabel`](/defeatscript/functions/addlabel)`[label;description?;code]`:
+
+```
+$modal[signup;Event signup]
+$addLabel[Your team;Pick a team;$addStringSelectMenu[team]$addOption[Red;;red]$addOption[Blue;;blue]]
+$addLabel[Team avatar;;$addFileUpload[avatar;1;1;false]]
+$addLabel[Accept the terms;;$addCheckbox[agree]]
+$addTextDisplay[Results will be announced in #announcements.]
+$showModal
+```
+
+There are also [`$addRadioGroup`](/defeatscript/functions/addradiogroup)/[`$addRadioOption`](/defeatscript/functions/addradiooption), [`$addCheckboxGroup`](/defeatscript/functions/addcheckboxgroup)/[`$addCheckboxOption`](/defeatscript/functions/addcheckboxoption) and [`$addUserSelectMenu`](/defeatscript/functions/adduserselectmenu)… Read the submitted values with [`$input`](/defeatscript/functions/input) (see [Interactions](/defeatscript/guide/interactions#modals)).
+
+## Components V2
+
+Components V2 replace content and embeds with a flexible layout. As soon as you use a V2 function, the message switches to V2 mode: **the command's text and embeds are not sent**, and all text must go inside [`$addTextDisplay`](/defeatscript/functions/addtextdisplay).
+
+```
+$addContainer[
+  $addTextDisplay[## Shop]
+  $addTextDisplay[Pick a plan below.]
+  $addSeparator[Small]
+  $addSection[
+    $addTextDisplay[**VIP plan**
+$15/month]
+    $addThumbnail[https://example.com/vip.png]
+  ]
+  $addSection[
+    $addTextDisplay[**Basic plan**
+$5/month]
+    $addButton[buy-basic;Buy;Primary]
+  ]
+  $addActionRow
+  $addButton[buy-vip;Buy VIP;Success]
+;#5865F2]
+```
+
+| Function                                                                                                                                                        | Builds                                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$addContainer`](/defeatscript/functions/addcontainer)`[code;color?;spoiler?]`                                                                                 | A frame with a colored border that holds other components.                                                                                                                    |
+| [`$addTextDisplay`](/defeatscript/functions/addtextdisplay)`[text]`                                                                                             | A text block, with markdown support.                                                                                                                                          |
+| [`$addSection`](/defeatscript/functions/addsection)`[code]`                                                                                                     | One to three text blocks with an accessory on the right: an [`$addThumbnail`](/defeatscript/functions/addthumbnail) or one [`$addButton`](/defeatscript/functions/addbutton). |
+| [`$addSeparator`](/defeatscript/functions/addseparator)`[Small\|Large;divider?]`                                                                                | Spacing, with or without a line.                                                                                                                                              |
+| [`$addMediaGallery`](/defeatscript/functions/addmediagallery)`[code]` with [`$addMediaItem`](/defeatscript/functions/addmediaitem)`[url;description?;spoiler?]` | An image grid.                                                                                                                                                                |
+| [`$addFile`](/defeatscript/functions/addfile)`[url;spoiler?]`                                                                                                   | Shows an attached file, for example `attachment://data.json`.                                                                                                                 |
+| [`$addActionRow`](/defeatscript/functions/addactionrow)                                                                                                         | A row of buttons or a select menu; can be placed inside a container.                                                                                                          |
+
+To break a line in `$addTextDisplay`, put a real line break in the code. Note that `\n` is not a line break: `\` escapes the next character, so `\n` is just the letter `n`.
+
+In V2, a message has at most 40 components (nested components included), and the text of all text displays totals at most 4000 characters.
+
+## Editing the components of a sent message
+
+Every builder function has a `...To` or `...Of` version that takes an extra `[channel;message]` at the front to edit a sent message:
+
+```
+$addButtonTo[$channelID;$get[msg];more;More;Primary]
+$disableButtonsOf[$channelID;$get[msg]]
+$editButtonOf[$channelID;$get[msg];agree;agree;Agreed;Secondary;;true]
+$deleteComponentFrom[$channelID;$get[msg];decline]
+```
+
+| Task            | Functions                                                                                                                                                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add             | [`$addActionRowTo`](/defeatscript/functions/addactionrowto), [`$addButtonTo`](/defeatscript/functions/addbuttonto), [`$addStringSelectMenuTo`](/defeatscript/functions/addstringselectmenuto)…                                                                             |
+| Edit            | [`$editButtonOf`](/defeatscript/functions/editbuttonof), [`$editStringSelectMenuOf`](/defeatscript/functions/editstringselectmenuof)…, [`$editButton`](/defeatscript/functions/editbutton), [`$editOption`](/defeatscript/functions/editoption)                            |
+| Enable, disable | [`$disableButtonsOf`](/defeatscript/functions/disablebuttonsof), [`$enableButtonsOf`](/defeatscript/functions/enablebuttonsof), [`$disableComponentsOf`](/defeatscript/functions/disablecomponentsof), [`$enableComponentsOf`](/defeatscript/functions/enablecomponentsof) |
+| Delete          | [`$deleteComponentFrom`](/defeatscript/functions/deletecomponentfrom), [`$deleteActionRowFrom`](/defeatscript/functions/deleteactionrowfrom)                                                                                                                               |
+
+The versions without `To`/`Of` ([`$disableButtons`](/defeatscript/functions/disablebuttons), [`$editButton`](/defeatscript/functions/editbutton), [`$deleteComponent`](/defeatscript/functions/deletecomponent)…) edit the message being built. In a button handler, combine them with [`$loadComponents`](/defeatscript/functions/loadcomponents) and [`$interactionUpdate`](/defeatscript/functions/interactionupdate) to edit the message that holds the button.
+
+## Limits checked up front
+
+Messages are checked before sending, including when editing old messages (`$addButtonTo`, `$addActionRowTo`…), modals and autocomplete. Exceeding a limit is an error naming exactly what is wrong instead of an HTTP 400:
+
+```text
+action row 1 is 6 long, the limit is 5
+action row 2 mixes a select menu with other components, a select menu needs a row of its own
+$modal: the title is 52 long, the limit is 45
+```
+
+| Limit                             | Value                                                |
+| --------------------------------- | ---------------------------------------------------- |
+| Message content                   | 2000 characters                                      |
+| Embed count / total embed text    | 10 / 6000 characters                                 |
+| Embed title / description         | 256 / 4096 characters                                |
+| Fields / field name / field value | 25 / 256 / 1024 characters                           |
+| Footer / author name              | 2048 / 256 characters                                |
+| Component rows (V1)               | 5 rows, 5 buttons per row                            |
+| Custom ID / button label          | 100 / 80 characters                                  |
+| Select menu options               | 25, each label, value and description 100 characters |
+| Placeholder                       | 150 characters                                       |
+| V2 components / V2 text           | 40 components / 4000 characters                      |
+| Modal title / label               | 45 / 45 characters                                   |
+| Autocomplete suggestions          | 25, each name and value 100 characters               |
+
+An empty row (calling `$addActionRow` without adding anything) is reported as an error too.

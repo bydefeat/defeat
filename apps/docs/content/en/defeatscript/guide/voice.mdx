@@ -1,0 +1,99 @@
+---
+title: Voice
+description: "Join voice channels, play and queue audio, pause, skip; supported formats, ffmpeg and DAVE encryption."
+---
+
+DefeatScript has its own voice client, with no external libraries. It handles the DAVE end-to-end encryption that Discord has required for voice channels (not Stage) since March 2026.
+
+## Joining and leaving
+
+```
+$joinVC[$voiceID[$guildID;$authorID]]
+Joined <#$voiceID[$guildID;$authorID]>.
+```
+
+| Function                                                                               | Effect                                                                           |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [`$joinVC`](/defeatscript/functions/joinvc)`[channel;server?;self mute?;self deafen?]` | Join a voice channel.                                                            |
+| [`$leaveVC`](/defeatscript/functions/leavevc)`[server?]`                               | Leave the voice channel.                                                         |
+| [`$voiceConnected`](/defeatscript/functions/voiceconnected)                            | `true` when the voice connection is ready.                                       |
+| [`$voiceID`](/defeatscript/functions/voiceid)`[server;user]`                           | The voice channel the user is in.                                                |
+| [`$stageSpeak`](/defeatscript/functions/stagespeak)`[speak?]`                          | In a Stage channel: become a speaker (`true`) or move to the audience (`false`). |
+
+Each server has one voice connection. Calling `$joinVC` with another channel moves the bot.
+
+## Playing audio
+
+```
+$onlyIf[$voiceID[$guildID;$authorID] != "";Join a voice channel first.]
+$joinVC[$voiceID[$guildID;$authorID]]
+$queueAudio[$message]
+Added to the queue.
+```
+
+| Function                                                                                                   | Effect                                                                |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`$playAudio`](/defeatscript/functions/playaudio)`[source;server?]`                                        | Play now, replacing the current track.                                |
+| [`$queueAudio`](/defeatscript/functions/queueaudio)`[source;server?]`                                      | Add to the end of the queue. Plays immediately if the queue is empty. |
+| [`$skipAudio`](/defeatscript/functions/skipaudio)                                                          | Skip the current track and play the next one.                         |
+| [`$stopAudio`](/defeatscript/functions/stopaudio)                                                          | Stop and clear the queue.                                             |
+| [`$pauseAudio`](/defeatscript/functions/pauseaudio), [`$resumeAudio`](/defeatscript/functions/resumeaudio) | Pause, resume.                                                        |
+| [`$isPlaying`](/defeatscript/functions/isplaying)                                                          | `true` while playing.                                                 |
+| [`$audioQueue`](/defeatscript/functions/audioqueue)                                                        | An array of the queued sources.                                       |
+
+The control functions fail with `needs the bot to be in a voice channel, use $joinVC first` if the bot has not joined a channel.
+
+## Audio sources
+
+- **`http`/`https` URLs**: downloaded through the same network checks as `$httpRequest`, so private addresses are blocked unless `allowPrivateNetwork` is enabled.
+- **Local files**: only when the client enables `allowUnsafe`.
+- **Ogg Opus** plays directly, with nothing else needed.
+- **Other formats** (MP3, WAV, M4A, WebM…) are transcoded with `ffmpeg`. Install `ffmpeg` on the PATH, or set the `FFMPEG_PATH` environment variable to point to it. Without ffmpeg you get the error `playing formats other than Ogg Opus needs ffmpeg on PATH (or FFMPEG_PATH)`.
+
+<Callout type="info" title="Prefer Ogg Opus">
+  Ogg Opus is the format Discord uses. Playing `.ogg` (Opus) files directly uses the least CPU and needs no ffmpeg.
+</Callout>
+
+An error while playing a queued track is reported to `onError`, then the bot moves on to the next track.
+
+## Example: a minimal music bot
+
+```ts
+const commands = [
+  {
+    name: "play",
+    code: `$onlyIf[$argCount > 0;Usage: !play <link>]
+$onlyIf[$voiceID[$guildID;$authorID] != "";Join a voice channel first.]
+$joinVC[$voiceID[$guildID;$authorID];;false;true]
+$queueAudio[$message[0]]
+🎵 Added to the queue.`,
+  },
+  { name: "skip", code: "$skipAudio⏭ Skipped." },
+  { name: "pause", code: "$pauseAudio⏸ Paused." },
+  { name: "resume", code: "$resumeAudio▶ Resumed." },
+  { name: "stop", code: "$stopAudio$leaveVC⏹ Stopped." },
+  { name: "queue", code: "Queue: $jsonStringify[$audioQueue]" },
+];
+```
+
+## Voice events
+
+A `voiceStateUpdate` command runs when someone joins, leaves or switches voice channels, or toggles their mic. [`$oldState`](/defeatscript/functions/oldstate) and [`$newState`](/defeatscript/functions/newstate) read the state before and after:
+
+```ts
+{
+  type: "voiceStateUpdate",
+  code: `$onlyIf[$oldState[channelID] == "" && $newState[channelID] != ""]
+$useChannel[123456789012345678]
+<@$authorID> just joined <#$newState[channelID]>.`,
+}
+```
+
+The readable properties are listed on the [`$newState`](/defeatscript/functions/newstate) reference page.
+
+## Notes
+
+- The bot needs the **Connect** and **Speak** permissions in the channel.
+- The `GuildVoiceStates` intent is always enabled, so `$voiceID` works with no configuration.
+- `client.destroy()` leaves every voice channel.
+- If the voice server rejects the DAVE handshake, the connection fails with `the voice server rejected the DAVE end-to-end encryption handshake`.

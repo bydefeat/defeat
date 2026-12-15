@@ -1,0 +1,70 @@
+---
+title: FAQ
+description: "Short answers to common questions about DefeatLSP and the DefeatScript VS Code extension."
+---
+
+## Installation
+
+<Faq>
+  <FaqItem q="Do I need to install Node or an npm package for the VS Code extension?">
+    No. The extension bundles the language server and runs it with VS Code's runtime. See [Install for VS Code](/defeat-lsp/guide/vscode).
+  </FaqItem>
+  <FaqItem q="Does it work in Cursor or VSCodium?">
+    Yes. Search for DefeatScript in the editor's extension store, or install the `.vsix` file from [GitHub
+    releases](https://github.com/bydefeat/DefeatLSP/releases).
+  </FaqItem>
+  <FaqItem q="Can I use it with Neovim or Helix?">
+    Yes. Run `node dist/server.mjs` over stdio. Sample configurations are in [Other editors](/defeat-lsp/guide/other-editors).
+  </FaqItem>
+  <FaqItem q="Is the language server on npm?">No. Get `server.mjs` by building from source, or by extracting the `.vsix` file.</FaqItem>
+</Faq>
+
+## Diagnostics
+
+<Faq>
+  <FaqItem q="$setUserVar and $rankCard are reported as Unknown function?">
+    Those are DefeatDB and DefeatCanvas functions. Install the packages in your project and add them to `defeatscript.extensions`. See
+    [Extension functions](/defeat-lsp/guide/extensions).
+  </FaqItem>
+  <FaqItem q="I added extensions but still get errors?">
+    Check that the workspace is trusted, that the packages are in the workspace folder's `node_modules`, and look at the log with
+    **DefeatScript: Show Output**.
+  </FaqItem>
+  <FaqItem q="Unsafe functions are reported even though the bot enables allowUnsafe?">
+    The editor does not read your bot's configuration. Enable `defeatscript.allowUnsafe`, or use the **Allow unsafe functions** quick fix.
+  </FaqItem>
+  <FaqItem q="A code: string is not checked?">
+    Only the `code:` key of an object is checked, and template literals with `${}` are skipped. Variables holding code (`const c = "..."`)
+    are not checked either. See [Features](/defeat-lsp/guide/features).
+  </FaqItem>
+  <FaqItem q="I want to see errors for every file, not just open ones?">
+    Enable `defeatscript.features.workspaceDiagnostics`. The server checks up to 2000 files, skipping `node_modules`, `dist` and files over
+    1 MB.
+  </FaqItem>
+  <FaqItem q="A variable is reported as never set, but another command sets it?">
+    Variable checks only look at one document. A `$let` variable lives for one run, so setting it in another command does not make it
+    readable in this one. For persistent variables, use `$getUserVar` and similar functions.
+  </FaqItem>
+</Faq>
+
+## VS Code
+
+<Faq>
+  <FaqItem q="No completions when typing inside code:?">
+    The extension enables in-string completions for TS/JS. If you have set your own `editor.quickSuggestions`, your setting takes
+    precedence. Type `$` or press <kbd>Ctrl</kbd>+<kbd>Space</kbd>.
+  </FaqItem>
+  <FaqItem q="The status bar says DefeatScript has stopped?">
+    Open **DefeatScript: Show Output** to see the error, then run **DefeatScript: Restart Language Server**.
+  </FaqItem>
+  <FaqItem q="I edited my custom functions file but the editor has not updated?">
+    Run **DefeatScript: Reload Extensions**. The server does not watch extension files.
+  </FaqItem>
+  <FaqItem q="Rich Presence does not show up?">
+    You need to enable `defeatscript.richPresence.enabled`, fill in `clientId` in your user settings, and have the Discord app running on
+    your machine. Connection errors are written to Output.
+  </FaqItem>
+  <FaqItem q="Want the interface in Vietnamese?">
+    Install the Vietnamese Language Pack and change VS Code's display language to `vi`.
+  </FaqItem>
+</Faq>

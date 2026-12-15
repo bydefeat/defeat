@@ -1,0 +1,71 @@
+{
+  "$getInvite": {
+    "description": "Reads information about an invite from its code.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Invite code (such as `abc123`)."
+      },
+      {
+        "name": "property",
+        "description": "Property to read, such as `guildID`, `channelID`, `authorID`, `uses`, `maxUses`, `memberCount`, `expiresTimestamp`, `url`. Leave empty to get the full JSON data."
+      }
+    ],
+    "returns": "The property's value, the invite object as JSON, or empty if the invite does not exist.",
+    "example": "Server $getInvite[abc123;guildID] has $getInvite[abc123;memberCount] members"
+  },
+  "$inviteExists": {
+    "description": "Checks whether an invite code is still valid.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Invite code (such as `abc123`)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$deleteInvite": {
+    "description": "Deletes (revokes) an invite. The bot needs the `ManageChannels` or `ManageGuild` permission. In a sandbox, only the server's own invites can be deleted.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Invite code (such as `abc123`)."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure."
+  },
+  "$inviterCode": {
+    "description": "Returns the invite code a member used to join the server. Requires the client's `trackInvites` option: the bot records each invite's use count and compares them when a new member joins, so the result is most accurate in a `guildMemberAdd` event command. The bot needs the `ManageGuild` permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the new member. Leave empty to use the event's user."
+      }
+    ],
+    "returns": "The invite code, or empty if it cannot be determined.",
+    "example": "<@$authorID> joined with invite $inviterCode"
+  },
+  "$inviterID": {
+    "description": "Returns who created the invite a member used to join the server. Requires the client's `trackInvites` option: the bot records each invite's use count and compares them when a new member joins, so the result is most accurate in a `guildMemberAdd` event command. The bot needs the `ManageGuild` permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the new member. Leave empty to use the event's user."
+      }
+    ],
+    "returns": "The inviter's ID, or empty if it cannot be determined.",
+    "example": "$useChannel[123456789012345678]<@$authorID> was invited by <@$inviterID>"
+  }
+}

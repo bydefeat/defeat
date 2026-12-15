@@ -1,0 +1,80 @@
+---
+title: GIF and Lottie
+description: "Build animated GIFs from frames, read existing GIFs frame by frame, and render Lottie animations."
+---
+
+## Creating animated GIFs
+
+The canvas itself is the GIF encoder: draw a frame, capture it with `$addFrame`, draw the next frame, then attach.
+
+| Function                                  | What it does                                                                 |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `$addFrame[delay?;canvas?]`               | Captures the canvas as a frame shown for `delay` milliseconds (default 100). |
+| `$deleteFrame[index?]`                    | Deletes a frame (the last one by default).                                   |
+| `$clearFrames`                            | Deletes every frame.                                                         |
+| `$frameCount`                             | The current number of frames.                                                |
+| `$gifLoops[n]` (alias `$setEncoderLoops`) | Number of loops, `0` loops forever (default).                                |
+| `$attachGif[file?;canvas?]`               | Attaches the GIF. `$attachCanvas[x.gif]` works too.                          |
+
+```text
+$createCanvas[spin;200;200;#1e1f22]
+$loop[12;
+  $clearCanvas
+  $drawRect[0;0;200;200;#1e1f22]
+  $save
+  $rotate[$math[$get[i] * 30]]
+  $drawRect[60;60;80;80;#5865f2;12]
+  $restore
+  $addFrame[80]
+;i;true]
+$attachGif[spin.gif]
+```
+
+- The GIF takes the size of the **first frame**. After `$resizeCanvas` or `$trimCanvas`, call `$clearFrames` before adding frames at the new size, otherwise `$addFrame` throws.
+- With no frames yet, exporting a GIF produces a single-frame image from the current canvas.
+- The maximum number of frames is `maxFrames` (default 300), further limited to fit `cacheBytes`. Each frame also counts toward the run's memory budget (`maxRunBytes`).
+- The palette (NeuQuant) is handled by the encoder; you do not manage it.
+
+## Reading existing GIFs
+
+| Function                                                   | What it does                                                                                    |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `$gifInfo[source;width\|height\|frames\|loops\|duration?]` | GIF information, or an object with every field when omitted. `duration` is the total time (ms). |
+| `$gifFrameDelay[source;index]`                             | The display time of one frame (ms).                                                             |
+| `frame:N:source`                                           | An image source that is frame `N` (from 0) of the GIF, fully composited.                        |
+
+GIFs are decoded with the built-in decoder, with random access to every fully composited frame (you do not handle overlapping frame parts yourself).
+
+### Example: a round animated avatar
+
+`$userAvatar` returns a GIF URL for animated avatars. The following example clips each frame to a circle and reassembles them:
+
+```text
+$let[url;$userAvatar]
+$createCanvas[a;128;128]
+$loop[$gifInfo[$get[url];frames];$clearCanvas$drawImage[frame:$sub[$get[i];1]:$get[url];0;0;128;128;circle]$addFrame[$gifFrameDelay[$get[url];$sub[$get[i];1]]];i;true]
+$attachGif[avatar.gif]
+```
+
+## Lottie
+
+| Function                                                        | What it does                                                                      |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `$drawLottie[source;frame;x?;y?;w?;h?]` (alias `$lottieRender`) | Draws frame number `frame` of a Lottie (JSON) animation.                          |
+| `$lottieInfo[source;property]`                                  | `duration`, `fps`, `frames`, `width`, `height`, `version`, `inPoint`, `outPoint`. |
+
+Combine with `$addFrame` to turn a Lottie into a GIF:
+
+```text
+$let[src;animations/confetti.json]
+$createCanvas[l;$lottieInfo[$get[src];width];$lottieInfo[$get[src];height]]
+$loop[30;$clearCanvas$drawLottie[$get[src];$math[($get[i] - 1) * 2]]$addFrame[40];i;true]
+$attachGif[confetti.gif]
+```
+
+<Callout type="warn" title="Images inside Lottie">
+  Images inside a Lottie file must be embedded as base64 `data:image/...` and must also pass the `maxImageBytes` and `maxImagePixels`
+  limits. A Lottie that references images by file, URL or another kind of data URI is rejected.
+</Callout>
+
+Fonts and text layers in Lottie follow the same font rules as everything else, including under `sandbox`. See [Text and fonts](/defeat-canvas/guide/text-and-fonts).

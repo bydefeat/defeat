@@ -1,0 +1,163 @@
+---
+title: Interactions
+description: "Handle buttons, select menus and modals with interactionCreate commands; reply, update, defer, follow up and wait for user responses."
+---
+
+Interactions are everything users do with the bot through Discord's UI: using a slash command, clicking a button, picking from a select menu, submitting a modal. Slash commands have their own page ([Slash commands](/defeatscript/guide/slash-commands)). This page covers components and how to respond.
+
+## Handling a button click
+
+Buttons, select menus and modals run commands with `type: "interactionCreate"`. The command's `name` is matched **exactly** against the component's custom ID:
+
+```ts
+const commands = [
+  { name: "hello", code: "$addActionRow$addButton[greet;Say hi;Primary]Click the button below" },
+  { type: "interactionCreate", name: "greet", code: "Hi <@$authorID>!$ephemeral" },
+];
+```
+
+An `interactionCreate` command **without a `name`** runs on every interaction. Use it when the custom ID has a variable part, for example a user ID:
+
+```ts
+{
+  name: "shop",
+  code: "$addActionRow$addButton[buy_$authorID;Buy;Success]Click to buy",
+},
+{
+  type: "interactionCreate",
+  code: `$onlyIf[$isButton]
+$onlyIf[$startsWith[$customID;buy_]]
+$onlyIf[$customID == buy_$authorID;This button is not yours.$ephemeral]
+Purchased!$ephemeral`,
+},
+```
+
+In an interaction command:
+
+| Function                                                                                                                                                                                                                          | Returns                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [`$customID`](/defeatscript/functions/customid)                                                                                                                                                                                   | The custom ID of the component or modal.                                          |
+| [`$selectMenuValues`](/defeatscript/functions/selectmenuvalues)                                                                                                                                                                   | The selected values, joined with `, `. `$selectMenuValues[0]` is the first value. |
+| [`$input`](/defeatscript/functions/input)`[id]`                                                                                                                                                                                   | The value of a modal field.                                                       |
+| [`$isButton`](/defeatscript/functions/isbutton), [`$isStringSelectMenu`](/defeatscript/functions/isstringselectmenu), [`$isModal`](/defeatscript/functions/ismodal), [`$isSlashCommand`](/defeatscript/functions/isslashcommand)… | The interaction type.                                                             |
+| [`$authorID`](/defeatscript/functions/authorid), [`$guildID`](/defeatscript/functions/guildid), [`$channelID`](/defeatscript/functions/channelid)                                                                                 | Who clicked and where.                                                            |
+| [`$locale`](/defeatscript/functions/locale)                                                                                                                                                                                       | The user's Discord language, for example `vi`.                                    |
+
+## Responding
+
+The command's result is the interaction **response**, just like with slash commands. Discord requires every interaction to be answered within 3 seconds.
+
+| Function                                                                                    | Effect                                                                  |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| (the command's result)                                                                      | Respond with a new message.                                             |
+| [`$ephemeral`](/defeatscript/functions/ephemeral)                                           | Only the user who clicked sees the response.                            |
+| [`$interactionUpdate`](/defeatscript/functions/interactionupdate)`[content]`                | Edit the message holding the component instead of sending a new one.    |
+| [`$interactionReply`](/defeatscript/functions/interactionreply)`[content;return ID?]`       | Respond right away, mid-command; the rest of the command keeps running. |
+| [`$interactionFollowUp`](/defeatscript/functions/interactionfollowup)`[content;return ID?]` | Send another message after the first response.                          |
+| [`$interactionDelete`](/defeatscript/functions/interactiondelete)                           | Delete the response.                                                    |
+| [`$deferUpdate`](/defeatscript/functions/deferupdate)                                       | Acknowledge now and edit the message later.                             |
+| [`$defer`](/defeatscript/functions/defer)                                                   | Show "thinking…" and respond later.                                     |
+
+```ts
+// A counter: each click edits the message itself
+{ name: "counter", code: "$addActionRow$addButton[count_1;Count: 0;Primary]" },
+{
+  type: "interactionCreate",
+  code: `$onlyIf[$startsWith[$customID;count_]]
+$arrayLoad[parts;_;$customID]
+$let[n;$sum[$arrayAt[parts;1];1]]
+$addActionRow
+$addButton[count_$get[n];Count: $get[n];Primary]
+$interactionUpdate`,
+},
+```
+
+When two commands handle the same interaction, their responses run **in turn**; both never send the first response. The second response automatically becomes an edit or a follow-up.
+
+## Defer
+
+Work that takes more than 3 seconds (calling an API, generating an image) must [`$defer`](/defeatscript/functions/defer) first:
+
+```
+$defer
+$!httpRequest[https://api.example.com/slow;GET]
+Result: $httpResult[data;value]
+```
+
+After `$defer`, the command's response replaces the "thinking…" line. `$defer` with `$ephemeral` (placed before it) makes the whole response ephemeral.
+
+If the command ends without responding, the "thinking…" line **stays there**. Code in `$async`, `$setTimeout` or `$schedule` can still respond to it within the 15 minutes the interaction token lasts.
+
+## Select menus
+
+```ts
+{
+  name: "roles",
+  code: `$addActionRow
+$addStringSelectMenu[pick-roles;Pick roles;;1;3]
+$addOption[Gamer;;111111111111111111;🎮]
+$addOption[Artist;;222222222222222222;🎨]
+$addOption[Developer;;333333333333333333;💻]
+Pick the roles you want`,
+},
+{
+  type: "interactionCreate",
+  name: "pick-roles",
+  code: `$arrayLoad[list;,;$selectMenuValues[;,]]
+$arrayForEach[list;role;$!memberAddRoles[$guildID;$authorID;$get[role]]]
+Added $arrayLength[list] roles.$ephemeral`,
+},
+```
+
+Here each option's value is a role ID. `$selectMenuValues[;,]` joins the values with commas, and `$arrayLoad` splits them back into an array to iterate.
+
+## Modals
+
+Open a modal from a button or slash command, then handle the modal by its custom ID:
+
+```ts
+{ name: "report", code: "$addActionRow$addButton[open-report;Report;Danger]" },
+{
+  type: "interactionCreate",
+  name: "open-report",
+  code: `$modal[report;Report a violation]
+$addTextInput[offender;Offender;Short;true]
+$addTextInput[reason;Reason;Paragraph;true]
+$showModal`,
+},
+{
+  type: "interactionCreate",
+  name: "report",
+  code: `$title[New report]
+$addField[Reporter;<@$authorID>]
+$addField[Offender;$input[offender]]
+$addField[Reason;$input[reason]]
+$!sendMessage[123456789012345678]
+Thanks, your report has been sent.$ephemeral`,
+},
+```
+
+- [`$input`](/defeatscript/functions/input)`[id;separator?]` reads a field. For select menus and checkbox groups in a modal, the values are joined with `, ` (or the separator you choose). For a file upload, it is the file's URL.
+- A modal opened after `$defer` or after responding is **not** sent (Discord refuses). `$showModal` records the error in `$lastError`, and the response is still sent.
+
+## Waiting for a response inside a command
+
+Sometimes you want to ask and wait for the answer within the same command:
+
+| Function                                                                                               | Waits for                                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$awaitMessage`](/defeatscript/functions/awaitmessage)`[channel;variable;condition;duration]`         | A message matching the condition. In the condition, the variable holds the ID of the message being checked, while `$authorID` is still the command's caller. Returns the message ID, or empty on timeout. |
+| [`$awaitComponent`](/defeatscript/functions/awaitcomponent)`[channel;message;condition;code;duration]` | A click on the message. `code` runs as the handler for that click. Returns `true` or `false`.                                                                                                             |
+| [`$awaitModalSubmit`](/defeatscript/functions/awaitmodalsubmit)`[id;code;duration]`                    | The user submitting the modal with that id.                                                                                                                                                               |
+
+```
+$let[ask;$sendMessage[$channelID;How old are you? (30 seconds);true]]
+$let[ans;$awaitMessage[$channelID;m;$getMessage[$channelID;$get[m];authorID] == $authorID;30s]]
+$if[$get[ans] == "";Time is up!;Got your answer.]
+```
+
+For multiple clicks or messages, use a collector. See [Collectors and pagination](/defeatscript/guide/collectors-and-pagination).
+
+## Checking entitlements
+
+Bots that sell premium plans through Discord use [`$hasEntitlement`](/defeatscript/functions/hasentitlement), [`$interactionRequirePremium`](/defeatscript/functions/interactionrequirepremium) and the `Premium` button style. See the [entitlement module](/defeatscript/functions#entitlement).

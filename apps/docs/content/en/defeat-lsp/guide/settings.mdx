@@ -1,0 +1,109 @@
+---
+title: Settings
+description: "Every defeatscript.* VS Code setting and the matching initializationOptions for other editors: allowUnsafe, extensions, features, Rich Presence."
+---
+
+## Settings table
+
+| VS Code setting                              | Default | Meaning                                                                                                                              |
+| -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `defeatscript.allowUnsafe`                   | `false` | Do not report unsafe functions, like `DefeatClient`'s `allowUnsafe`.                                                                 |
+| `defeatscript.extensions`                    | `[]`    | Packages or files whose functions are checked and suggested like built-ins. See [Extension functions](/defeat-lsp/guide/extensions). |
+| `defeatscript.features.diagnostics`          | `true`  | Errors and warnings.                                                                                                                 |
+| `defeatscript.features.completion`           | `true`  | Completions for functions, enum values, booleans and event names.                                                                    |
+| `defeatscript.features.hover`                | `true`  | Documentation on hover.                                                                                                              |
+| `defeatscript.features.signatureHelp`        | `true`  | Function signature and the argument being typed.                                                                                     |
+| `defeatscript.features.folding`              | `true`  | Folding of multi-line calls and `$c[...]`.                                                                                           |
+| `defeatscript.features.semanticTokens`       | `true`  | Semantic highlighting in `.ds` files.                                                                                                |
+| `defeatscript.features.colors`               | `true`  | Color swatches and the color picker.                                                                                                 |
+| `defeatscript.features.quickFixes`           | `true`  | Quick fixes for diagnostics.                                                                                                         |
+| `defeatscript.features.variables`            | `true`  | Checks for unused and unset variables.                                                                                               |
+| `defeatscript.features.workspaceDiagnostics` | `false` | Check every file in the workspace, not only open files.                                                                              |
+| `defeatscript.richPresence.enabled`          | `false` | Show your Discord activity while editing DefeatScript files. User settings only.                                                     |
+| `defeatscript.richPresence.clientId`         | `""`    | The Application ID of a Discord application. Empty disables Rich Presence. User settings only.                                       |
+| `defeatscript.richPresence.showFileName`     | `false` | Also send the file name to Discord. User settings only.                                                                              |
+
+An example `.vscode/settings.json` for a bot using DefeatDB, DefeatCanvas and unsafe functions:
+
+```json
+{
+  "defeatscript.allowUnsafe": true,
+  "defeatscript.extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"],
+  "defeatscript.features.workspaceDiagnostics": true
+}
+```
+
+## allowUnsafe
+
+`unsafe` tier functions (files, processes, `$exec`, JavaScript `$eval`) are reported with the `unsafe` error unless you enable this setting. Set it to match your bot's `allowUnsafe`, so the editor reports exactly what the bot would.
+
+The **DefeatScript: Allow Unsafe Functions** command (also the quick fix for the `unsafe` error) enables the setting for the workspace when the workspace is trusted. Otherwise it writes it to your user settings and warns you.
+
+## features
+
+Turn individual features off if another tool already does the job, or if you want a lighter editor. For example, keeping only diagnostics and completions:
+
+```json
+{
+  "defeatscript.features.hover": false,
+  "defeatscript.features.signatureHelp": false,
+  "defeatscript.features.semanticTokens": false,
+  "defeatscript.features.colors": false
+}
+```
+
+VS Code only sends `features` to the server when at least one entry differs from its default. No `features` means all defaults. These settings are sent even in untrusted workspaces, because they run no code.
+
+## For other editors: initializationOptions
+
+The server reads the same settings from the `initializationOptions` of the `initialize` request:
+
+```json
+{
+  "allowUnsafe": false,
+  "extensions": ["@bydefeat/defeat.db"],
+  "trusted": true,
+  "features": {
+    "diagnostics": true,
+    "completion": true,
+    "hover": true,
+    "signatureHelp": true,
+    "folding": true,
+    "semanticTokens": true,
+    "colors": true,
+    "quickFixes": true,
+    "variables": true,
+    "workspaceDiagnostics": false
+  }
+}
+```
+
+| Key           | Meaning                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `allowUnsafe` | Same as `defeatscript.allowUnsafe`.                                                             |
+| `extensions`  | Same as `defeatscript.extensions`.                                                              |
+| `trusted`     | When `false`, extensions are never loaded. Can only be set at `initialize`. Defaults to `true`. |
+| `features`    | Turns individual features on or off. Missing or invalid means all defaults.                     |
+
+Rich Presence is not here: it is a feature of the VS Code extension, not of the server.
+
+### Changing settings at runtime
+
+Send `workspace/didChangeConfiguration` with `settings.defeatscript`:
+
+```json
+{
+  "settings": {
+    "defeatscript": {
+      "allowUnsafe": true,
+      "extensions": ["@bydefeat/defeat.db", "./src/functions.js"],
+      "features": { "workspaceDiagnostics": true }
+    }
+  }
+}
+```
+
+- Changing `allowUnsafe`, `diagnostics` or `variables` rechecks every open document.
+- Enabling `workspaceDiagnostics` starts a workspace scan; disabling it clears the diagnostics from disk.
+- New entries in `extensions` are loaded immediately. Removing an entry requires `defeatscript.reloadExtensions` or a restart.
+- Not sending `features` means returning to all defaults.

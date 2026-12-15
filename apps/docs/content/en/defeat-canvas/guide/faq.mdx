@@ -1,0 +1,76 @@
+---
+title: FAQ
+description: "Short answers to common questions about DefeatCanvas: installation, fonts, images that fail to load, cards, GIFs and limits."
+---
+
+## Installation
+
+<Faq>
+  <FaqItem q="Do I need system libraries or a compiler?">
+    No. DefeatCanvas uses `@napi-rs/canvas`, a prebuilt Skia build for Windows, macOS and Linux. Installing the npm package is enough. See [Installation](/defeat-canvas/guide/installation).
+  </FaqItem>
+  <FaqItem q="Text shows up as boxes on a Linux server?">
+    The server has no fonts. Install a font package (for example `fonts-noto`, `fonts-dejavu`), or register your own font with `$registerFont` and use it through the `font` option.
+  </FaqItem>
+  <FaqItem q="I get the error Local files need the assets option or allowUnsafe?">
+    You are reading an image or font from disk without configuring an `assets` folder. Add `defeatCanvas({ assets: "./assets" })` and put the files in that folder.
+  </FaqItem>
+</Faq>
+
+## Images
+
+<Faq>
+  <FaqItem q="An image from a URL does not load?">
+    Check the format (only PNG, JPEG, GIF, WebP, AVIF, SVG), the file size (10 MB max by default), the dimensions (4096×4096 max by
+    default), the download time (10 seconds), and the address (internal addresses are blocked unless `allowPrivateNetwork` is enabled). The
+    error message states the reason. See [Options and limits](/defeat-canvas/guide/options-and-limits).
+  </FaqItem>
+  <FaqItem q="A data URI gets cut off?">
+    The `;` in `data:image/png;base64,...` is read as an argument separator. Write `\;` when putting a data URI directly in code, or keep it
+    in a variable.
+  </FaqItem>
+  <FaqItem q="I changed an image on the server but the bot still draws the old one?">
+    Images are cached for 10 minutes (`cacheTTL`). Call `$deleteImage[url]` to drop that image from the cache, or add a parameter to the URL
+    (`?v=2`).
+  </FaqItem>
+  <FaqItem q="BMP or ICO images are rejected?">
+    This is by design: an image is only decoded if its dimensions can be read from the header, to block decompression bombs. Convert the
+    image to PNG or WebP.
+  </FaqItem>
+</Faq>
+
+## Cards and text
+
+<Faq>
+  <FaqItem q="The card is drawn for the wrong person?">
+    Without `user=`, the card is drawn for the user of the current message or event. Pass `user=$mentioned[0;true]` to draw for the mentioned user (or yourself if no one is mentioned).
+  </FaqItem>
+  <FaqItem q="I get an unknown option error?">
+    The option name is wrong, for example `colour` instead of `color`. The message lists the valid options. See [Built-in cards](/defeat-canvas/guide/cards).
+  </FaqItem>
+  <FaqItem q="Text in $textBox is too small?">
+    The default size comes from the current `$font`, and the default font of a new canvas is `10px sans-serif`. Pass `size=`, or call `$font` first.
+  </FaqItem>
+  <FaqItem q="Users inject markup into names or messages?">
+    Cards draw names verbatim. Text you pass to `$textBox` yourself is parsed as markup. Put `\` before `*`, `<`, `\` to draw them literally, or use `$drawText`.
+  </FaqItem>
+  <FaqItem q="$registerFont says the font family name is rejected?">
+    Generic names like `sans-serif`, `Arial` and fonts already installed on the machine cannot be re-registered. Use a new name, for example `Inter Bot`.
+  </FaqItem>
+</Faq>
+
+## GIF and performance
+
+<Faq>
+  <FaqItem q="$addFrame says Frames must all have the same size?">
+    The canvas was resized after the first frame. Call `$clearFrames`, then add the frames again at the new size.
+  </FaqItem>
+  <FaqItem q="The GIF exceeds the frame limit?">
+    The default maximum is 300 frames, and fewer for large canvases (to fit `cacheBytes`). Reduce the canvas size or the number of frames,
+    or raise `maxFrames`.
+  </FaqItem>
+  <FaqItem q="Is drawing cards slow?">
+    Drawing is synchronous; a rank card with cached images takes about 0.4 ms. Most of the time goes to fetching images the first time
+    (avatars, backgrounds). Use `$loadImage` ahead of time for frequently used backgrounds, or `$keepCanvas` for complex drawn backgrounds.
+  </FaqItem>
+</Faq>

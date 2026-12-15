@@ -1,0 +1,162 @@
+---
+title: Commands and events
+description: "Prefix commands, every-message commands and event commands: how DefeatScript routes messages, event data, where replies are sent and automatic intents."
+---
+
+Everything the bot does starts from a command. A command is `code` bound to a `type` (an event). The default `type` is `messageCreate`, i.e. a prefix command.
+
+## Prefix commands
+
+```ts
+{ name: "ping", aliases: ["p"], code: "Pong! $ping ms" }
+```
+
+When a new message arrives, DefeatScript:
+
+1. Ignores the bot's own messages, and messages from other bots unless the command or client enables `allowBots`.
+2. Ignores users and servers outside `restrictions` (if set).
+3. Finds the longest prefix matching the start of the message.
+4. Splits the rest on whitespace: the first word is the command name (case-insensitive), the following words are the arguments.
+5. Runs **every** command whose name or alias matches. `guildOnly` commands are skipped in DMs.
+
+In a prefix command:
+
+| Function                                                                                                                                            | Returns                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [`$message`](/defeatscript/functions/message)                                                                                                       | All arguments. `$message[0]` is the first argument. `$message[1;3]` is the 2nd and 3rd. |
+| [`$argCount`](/defeatscript/functions/argcount)                                                                                                     | The number of arguments.                                                                |
+| [`$messageContent`](/defeatscript/functions/messagecontent)                                                                                         | The raw message content.                                                                |
+| [`$authorID`](/defeatscript/functions/authorid), [`$username`](/defeatscript/functions/username)                                                    | The sender.                                                                             |
+| [`$channelID`](/defeatscript/functions/channelid), [`$guildID`](/defeatscript/functions/guildid), [`$messageID`](/defeatscript/functions/messageid) | Where the message was sent.                                                             |
+| [`$mentioned`](/defeatscript/functions/mentioned)`[0]`                                                                                              | The first mentioned user.                                                               |
+
+### Commands on every message
+
+A `messageCreate` command without a `name` runs on every message (except from bots), with no prefix. Its arguments are every word in the message.
+
+```ts
+{
+  code: `$onlyIf[$checkContains[$toLowerCase[$messageContent];discord.gg/]]
+$!deleteMessage[$channelID;$messageID]
+<@$authorID>, invite links to other servers are not allowed.
+$deleteIn[5s]`,
+}
+```
+
+### Rerunning on edit
+
+Set the client's `respondOnEdit` (milliseconds). When a user edits a message within that window after sending it, prefix commands run again with the new content. Commands with `respondOnEdit: false` do not.
+
+```ts
+new DefeatClient({ token, prefixes: ["!"], respondOnEdit: 60_000, commands });
+```
+
+## Where the reply goes
+
+Whatever `code` produces (text, embeds, components, files, polls, stickers) is sent as **one message** when the command finishes:
+
+- Prefix commands: sent to the message's channel.
+- Events with a channel (messages, reactions, threads…): sent to that channel.
+- Events without a channel (`guildMemberAdd`, `clientReady`…): nothing is sent unless you pick a channel with [`$useChannel`](/defeatscript/functions/usechannel).
+- Interactions: it becomes the interaction response. See [Interactions](/defeatscript/guide/interactions).
+
+`$useChannel[id]` changes the channel that receives the reply and the channel of `$send`/`$sendMessage`. Functions that read the event's channel (such as `$channelID`) still return the channel where the event happened.
+
+An empty result sends nothing. [`$stop`](/defeatscript/functions/stop) sends nothing either.
+
+## Event commands
+
+Set `type` to an event name:
+
+```ts
+const commands = [
+  {
+    type: "clientReady",
+    code: "$log[Online in $guildCount servers]",
+  },
+  {
+    type: "guildMemberAdd",
+    code: `$useChannel[123456789012345678]
+$title[Welcome!]
+$description[<@$authorID> is member number $guildMemberCount of **$guildName**.]
+$thumbnail[$userAvatar[$authorID]]`,
+  },
+  {
+    type: "messageDelete",
+    code: "$useChannel[123456789012345678]A message in <#$channelID> was just deleted.",
+  },
+];
+```
+
+There are 86 events. The full list, with the intents each event needs, is in the [Event reference](/defeatscript/events). Some common ones:
+
+| Group       | Events                                                                                |
+| ----------- | ------------------------------------------------------------------------------------- |
+| Bot         | `clientReady`, `shardReady`, `shardDisconnect`, `shardReconnecting`, `error`, `debug` |
+| Messages    | `messageCreate`, `messageUpdate`, `messageDelete`, `messageDeleteBulk`                |
+| Reactions   | `messageReactionAdd`, `messageReactionRemove`                                         |
+| Members     | `guildMemberAdd`, `guildMemberRemove`, `guildMemberUpdate`, `presenceUpdate`          |
+| Server      | `guildCreate`, `guildDelete`, `guildUpdate`, `roleCreate`, `channelCreate`…           |
+| Voice       | `voiceStateUpdate`                                                                    |
+| Interaction | `interactionCreate`                                                                   |
+| Polls       | `messagePollVoteAdd`, `messagePollVoteRemove`                                         |
+
+`clientReady` runs **once** when every shard is ready, and does not run again on reconnect.
+
+### Event data
+
+- [`$event`](/defeatscript/functions/event) returns the raw event data (as Discord sends it). Read properties with dots: `$event.user.username`, `$event.emoji.name`.
+- Functions such as `$authorID`, `$guildID`, `$channelID` and `$messageID` pick the right value from the event (the member who joined, the user who reacted…).
+- "Update" events carry old and new values: [`$oldMessage`](/defeatscript/functions/oldmessage)/[`$newMessage`](/defeatscript/functions/newmessage), [`$oldMember`](/defeatscript/functions/oldmember)/[`$newMember`](/defeatscript/functions/newmember), [`$oldChannel`](/defeatscript/functions/oldchannel)/[`$newChannel`](/defeatscript/functions/newchannel), [`$oldRole`](/defeatscript/functions/oldrole)/[`$newRole`](/defeatscript/functions/newrole), [`$oldState`](/defeatscript/functions/oldstate)/[`$newState`](/defeatscript/functions/newstate) (voice)… See the [state module](/defeatscript/functions#state).
+
+```ts
+{
+  type: "messageUpdate",
+  code: `$onlyIf[$oldMessage[content] != $newMessage[content]]
+$useChannel[123456789012345678]
+**Message edited** in <#$channelID>
+Before: $oldMessage[content]
+After: $newMessage[content]`,
+}
+```
+
+```ts
+{
+  type: "messageReactionAdd",
+  code: `$onlyIf[$messageID == 123456789012345678]
+$onlyIf[$reactionEmoji == ✅]
+$!memberAddRoles[$guildID;$authorID;111111111111111111]`,
+}
+```
+
+### Tracking invites
+
+Set `trackInvites: true` so the client records the use count of each invite. In `guildMemberAdd`, [`$inviterID`](/defeatscript/functions/inviterid) and [`$inviterCode`](/defeatscript/functions/invitercode) tell you who invited the new member:
+
+```ts
+{
+  type: "guildMemberAdd",
+  code: "$useChannel[123456789012345678]<@$authorID> joined through an invite from <@$inviterID>.",
+}
+```
+
+## Automatic intents
+
+The client only requests the intents its commands need. A bot with only prefix commands requests `Guilds`, `GuildVoiceStates`, `GuildMessages`, `DirectMessages` and `MessageContent`. Adding a `guildMemberAdd` command adds `GuildMembers`.
+
+If you use functions that read data from an event no command listens to (for example reading online status through the cache), set `intents` yourself. See [Installation](/defeatscript/guide/installation#intents).
+
+## Custom events
+
+An extension can declare new events in its `events` field. JavaScript code emits them with `client.emit`:
+
+```ts
+client.emit("orderPaid", { event: { user_id: "123456789012345678", amount: 50000 } });
+// add channel: "<channel id>" to send the reply to that channel
+```
+
+```ts
+{ type: "orderPaid", code: "$useChannel[123456789012345678]<@$authorID> just paid $event.amount." }
+```
+
+See [Extensions](/defeatscript/guide/extensions).

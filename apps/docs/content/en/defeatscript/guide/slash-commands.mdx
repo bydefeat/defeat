@@ -1,0 +1,186 @@
+---
+title: Slash commands
+description: "Declare slash commands with a folder, read options, subcommands and groups, per-server commands, autocomplete and context menus."
+---
+
+Slash commands live in their own folder, declared with the `applicationCommands` option. Each file is one command.
+
+```ts
+new DefeatClient({
+  token,
+  applicationCommands: `${import.meta.dirname}/slash`,
+});
+```
+
+## Your first command
+
+```ts
+// slash/add.ts
+export default {
+  data: {
+    name: "add",
+    description: "Add one",
+    options: [{ name: "n", description: "A number", type: 4, required: true }],
+  },
+  code: "$math[$option[n] + 1]",
+};
+```
+
+- `data` is the command in Discord API format ([Application Command](https://discord.com/developers/docs/interactions/application-commands)). You declare the name, description, options, permissions, localizations… exactly as in Discord's documentation.
+- `code` runs when someone uses the command. The result is the interaction response.
+- [`$option`](/defeatscript/functions/option)`[name]` reads an option value. An attachment option returns the file's URL.
+
+When the bot is ready, `login()` registers every **global** command with a single `PUT` request. Global commands can take a while to show up in every server.
+
+### Option types
+
+| `type` | Kind    | `type` | Kind        |
+| ------ | ------- | ------ | ----------- |
+| `3`    | String  | `8`    | Role        |
+| `4`    | Integer | `9`    | Mentionable |
+| `5`    | Boolean | `10`   | Number      |
+| `6`    | User    | `11`   | Attachment  |
+| `7`    | Channel |        |             |
+
+`1` (subcommand) and `2` (group) are **not** declared in `options`. Use folders, as shown below.
+
+## Responding
+
+```ts
+// slash/profile.ts
+export default {
+  data: {
+    name: "profile",
+    description: "View a profile",
+    options: [{ name: "user", description: "User to view", type: 6 }],
+  },
+  code: `$let[who;$default[$option[user];$authorID]]
+$title[$username[$get[who]]]
+$thumbnail[$userAvatar[$get[who]]]
+$addField[Coins;$getUserVar[coins;$get[who];0];true]
+$ephemeral`,
+};
+```
+
+- [`$ephemeral`](/defeatscript/functions/ephemeral) makes the response visible only to the user who ran the command.
+- A command that needs more than 3 seconds (calling an external API, heavy computation) must [`$defer`](/defeatscript/functions/defer) first. See [Interactions](/defeatscript/guide/interactions#defer).
+- `$authorID`, `$guildID` and `$channelID` work as in prefix commands.
+
+## Subcommands and groups
+
+Subfolders become commands with subcommands:
+
+```text
+slash/
+├── add.ts                  → /add
+└── config/
+    ├── config.json         → description of /config
+    ├── prefix.ts           → /config prefix
+    ├── welcome.ts          → /config welcome
+    └── role/
+        ├── config.json     → description of the /config role group
+        ├── add.ts          → /config role add
+        └── remove.ts       → /config role remove
+```
+
+- The folder name is the command name (or group name). Files inside are subcommands, and `data.name` is the subcommand name.
+- `config.json` holds the fields of the command or group, usually `description` (default `none`) and `default_member_permissions`, `name_localizations`…
+- At most two folder levels, per Discord's limits.
+- Set `independent: true` in a file to make it a separate top-level command even though it sits in a folder.
+
+```json
+// slash/config/config.json
+{ "description": "Bot settings", "default_member_permissions": "32" }
+```
+
+```ts
+// slash/config/prefix.ts
+export default {
+  data: {
+    name: "prefix",
+    description: "Change the server prefix",
+    options: [{ name: "value", description: "New prefix", type: 3, required: true, max_length: 5 }],
+  },
+  code: "$setGuildVar[prefix;$option[value]]New prefix: `$option[value]`$ephemeral",
+};
+```
+
+Inside a command, [`$applicationSubCommandName`](/defeatscript/functions/applicationsubcommandname) and [`$applicationSubCommandGroupName`](/defeatscript/functions/applicationsubcommandgroupname) return the name of the running subcommand and group.
+
+## Per-server commands
+
+Global commands show up everywhere. For a command meant for a single server (admin tools, testing), set `type: "guild"`:
+
+```ts
+// slash/admin.ts
+export default {
+  type: "guild",
+  data: { name: "admin", description: "Control panel" },
+  code: "...",
+};
+```
+
+| `type`               | Registration                                                                    |
+| -------------------- | ------------------------------------------------------------------------------- |
+| `"global"` (default) | Global, when the bot starts                                                     |
+| `"guild"`            | Not registered automatically. Call `$registerGuildApplicationCommands[guildID]` |
+| `"all"`              | Both                                                                            |
+
+[`$registerGuildApplicationCommands`](/defeatscript/functions/registerguildapplicationcommands) registers every `guild` (and `all`) command in one server. Server commands update immediately, which is handy during development:
+
+```ts
+{ type: "clientReady", code: "$registerGuildApplicationCommands[123456789012345678]" }
+```
+
+## Autocomplete
+
+Set `autocomplete: true` on an option. As the user types, the command's same `code` runs with an autocomplete interaction. Use [`$isAutocomplete`](/defeatscript/functions/isautocomplete) to tell the two cases apart, [`$focusedOptionValue`](/defeatscript/functions/focusedoptionvalue) to read what is being typed, and [`$addChoice`](/defeatscript/functions/addchoice) to add suggestions:
+
+```ts
+// slash/fruit.ts
+export default {
+  data: {
+    name: "fruit",
+    description: "Pick a fruit",
+    options: [{ name: "name", description: "Name", type: 3, required: true, autocomplete: true }],
+  },
+  code: `$if[$isAutocomplete;
+  $arrayLoad[list;,;apple,orange,banana,mango,watermelon]
+  $arrayForEach[list;x;$if[$checkContains[$get[x];$focusedOptionValue];$addChoice[$get[x];$get[x]]]];
+  You picked $option[name]!
+]`,
+};
+```
+
+At most 25 suggestions, each name and value at most 100 characters. Going over is a clear error instead of an HTTP error.
+
+## Context menus
+
+Right-click menu commands (User and Message) are declared the same way, with `data.type` set to `2` (user) or `3` (message). They have no `description`.
+
+```ts
+// slash/avatar.ts
+export default {
+  data: { name: "View avatar", type: 2 },
+  code: "$image[$targetMember[avatar]]$ephemeral",
+};
+```
+
+```ts
+// slash/report.ts
+export default {
+  data: { name: "Report message", type: 3 },
+  code: `$!sendMessage[123456789012345678;Report from <@$authorID>: $targetMessage[url]]
+Report sent.$ephemeral`,
+};
+```
+
+[`$targetMember`](/defeatscript/functions/targetmember) reads properties of the selected user, and [`$targetMessage`](/defeatscript/functions/targetmessage) of the selected message. The property lists are on each function's reference page.
+
+## Updating commands
+
+- Commands are re-registered every time the bot starts. Edit the file and restart.
+- [`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands) rereads the folder and re-registers while the bot runs (`admin` tier).
+- [`$deleteGlobalApplicationCommands`](/defeatscript/functions/deleteglobalapplicationcommands) deletes every global command (`admin` tier).
+
+Next: [Interactions](/defeatscript/guide/interactions) to handle buttons, select menus and modals.

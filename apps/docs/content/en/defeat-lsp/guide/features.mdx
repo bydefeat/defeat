@@ -1,0 +1,126 @@
+---
+title: Features
+description: "DefeatLSP diagnostics, completions, hover, signature help, go to definition, outline, rename, folding, colors and semantic tokens."
+---
+
+Every feature on this page belongs to the language server, so it is available in VS Code and in any LSP editor. Each feature can be turned on or off individually, see [Settings](/defeat-lsp/guide/settings).
+
+## Where code is checked
+
+- **`.ds` files**: the whole file is DefeatScript code.
+- **`code:` strings in TS/JS** (`.ts`, `.js`, `.tsx`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`): `code: "..."`, `code: '...'`, ``code: `...` ``, including quoted keys `"code": "..."`.
+
+```ts
+export default [
+  { name: "ping", code: "Pong! $ping ms" }, // checked
+  { name: "info", code: `$title[$username]` }, // checked
+];
+```
+
+Detection rules:
+
+- Only **object keys** (right after `{` or `,`) count. `cond ? code : "..."` does not, and neither does `code:` inside a comment or another string.
+- Template literals with `${}` are skipped, because their content is only known at runtime.
+- Line breaks in template literals reach the checker as `\n`, exactly as JavaScript reads them, including in CRLF files.
+
+## Diagnostics
+
+The server runs DefeatScript's parser and checker, with the standard library and every built-in Discord module, whenever you open or edit a file. Each diagnostic has a fixed `code`, see [Quick fixes and codes](/defeat-lsp/guide/quick-fixes-and-codes).
+
+- An unknown function is a **warning** (the extension providing it may not be loaded yet); everything else is an **error**.
+- In TS/JS, the `type: "..."` value next to `code:` is checked as a DefeatScript event name (`unknown-event`).
+
+### Variable checks
+
+- A `$let` that nothing reads is a **hint** (the text is faded).
+- A `$get` or `$env` of a name nothing sets is a **warning**.
+
+Names are matched across the whole document. The check stays silent when it cannot be sure: names built at runtime, names also passed as text to another function (`$loop` and `$try` variables, `$fn` parameters), or code that does not parse yet.
+
+### Workspace-wide diagnostics
+
+By default only open files are checked. Enable `workspaceDiagnostics` to check every `.ds`, `.ts`, `.js`, `.mjs`, `.cjs`, `.tsx`, `.jsx`, `.mts`, `.cts` file in the workspace:
+
+- Skips `node_modules`, `dist`, `out`, `build`, `coverage`, hidden folders, declaration files (`.d.ts`) and files over 1 MB. At most 2000 files.
+- Checks one file at a time, so the server keeps answering other requests while scanning.
+- Only files with problems are reported.
+- Files changed on disk are rechecked, deleted files are cleared, and files just closed are rechecked from disk (when the editor supports `workspace/didChangeWatchedFiles`).
+
+## Completion
+
+- Type `$` to get the function list, with **argument snippets**: picking a function inserts `[...]` with a placeholder for each argument, and <kbd>Tab</kbd> jumps between them.
+- In enum arguments, the **valid values** are suggested. In boolean arguments, `true` and `false` are suggested.
+- In TS/JS, typing `type: "` suggests **event names**.
+- Trigger characters: `$`, `[`, `;`, `"`, `'`.
+
+<Callout type="info" title="Completions inside strings in VS Code">
+  By default VS Code does not suggest completions while typing inside strings. The DefeatScript extension enables
+  `editor.quickSuggestions.strings` for TypeScript and JavaScript so completions appear inside `code:`. See [VS Code-only
+  features](/defeat-lsp/guide/vscode-features).
+</Callout>
+
+## Hover
+
+- **Functions**: signature, description, tier (`safe`, `unsafe`, `admin`) and module.
+- The **flags** `$!` (run without printing the result) and `$#` (stop the command silently on error).
+- Condition **operators**: `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`.
+- **Events** in `type: "..."`: the matching gateway dispatch and the intent it needs.
+
+## Signature help
+
+While typing inside `[...]`, the editor shows the function signature and highlights the current argument. It reappears after every `[` and `;`.
+
+## Go to definition
+
+- A `$fn` or `$localFunction` name in the same document: jumps to where it is defined.
+- An extension function: opens the extension's module file at the line with `name: "$x"`. See [Extension functions](/defeat-lsp/guide/extensions).
+
+## Outline (document symbols)
+
+- `$fn` and `$localFunction` definitions.
+- In TS/JS, each `code:` is named after the `name:` (or `type:`) of the object containing it, so you can jump quickly between commands in a large file.
+
+## Rename
+
+Renames a variable (`$let`/`$get`) or a local function within **one code region** (a `.ds` file, or a `code:` string). The server refuses when the name might be used in ways it cannot see, so nothing is missed. In TS/JS, if there is nothing to rename, the editor passes the request on to the TypeScript language server.
+
+## Folding
+
+- Function calls whose brackets span several lines.
+- `$c[...]` comments.
+
+## Colors
+
+Color swatches and the color picker appear for:
+
+- The color arguments of `$color`, `$addContainer`, `$addRole`, `$editRole`, `$editRoleColors` (Discord color names, hex, numbers).
+- Any argument that is exactly `#rrggbb` or `#rgb`.
+
+After you pick a color, the value is written back as hex, or as a number if that spot currently holds a number.
+
+## Semantic tokens
+
+The server provides semantic highlighting for `.ds` files (both whole-file and by range):
+
+| Type                    | Meaning                        |
+| ----------------------- | ------------------------------ |
+| `function`              | Function names.                |
+| `variable`, `parameter` | Variables, parameters.         |
+| `number`, `string`      | Numbers, text.                 |
+| `operator`, `keyword`   | Condition operators, keywords. |
+| `comment`               | `$c[...]`.                     |
+| `event`                 | Event names.                   |
+
+| Modifier         | Meaning                                         |
+| ---------------- | ----------------------------------------------- |
+| `unknown`        | A function that does not exist.                 |
+| `unsafe`         | An `unsafe` or `admin` tier function.           |
+| `deprecated`     | A deprecated function.                          |
+| `declaration`    | A declaration site.                             |
+| `defaultLibrary` | A standard library or built-in module function. |
+
+In TS/JS files the server returns `null`: editors only show one provider's tokens per document, and there it is TypeScript's. `code:` strings keep the grammar's colors.
+
+## Function list
+
+The custom `defeatscript/functions` request returns every function the server knows: `name`, `description`, `module`, `tier`, and `args` (each argument has `kind`, `optional`, `rest`, `values`). The VS Code Functions sidebar uses this request.

@@ -1,0 +1,73 @@
+---
+title: Cooldown
+description: "Giới hạn tần suất dùng lệnh theo người dùng, thành viên, kênh, server hoặc toàn bot, lưu bền qua lần khởi động lại."
+---
+
+Cooldown chặn một lệnh chạy lại trong một khoảng thời gian. Cooldown của DefeatDB lưu trong database, nên khởi động lại bot không xoá chúng: người vừa nhận `!daily` không nhận lại được chỉ vì bot vừa restart.
+
+## Các hàm cooldown
+
+| Hàm                                                   | Chặn theo                                      |
+| ----------------------------------------------------- | ---------------------------------------------- |
+| `$globalCooldown[name;duration;code?]`                | Cả bot: một người dùng thì mọi người phải chờ. |
+| `$userCooldown[name;duration;code?;user?]`            | Từng người dùng, ở mọi server.                 |
+| `$memberCooldown[name;duration;code?;member?;guild?]` | Từng thành viên, tính riêng ở mỗi server.      |
+| `$channelCooldown[name;duration;code?;channel?]`      | Từng kênh.                                     |
+| `$guildCooldown[name;duration;code?;guild?]`          | Từng server.                                   |
+
+- `name`: tên cooldown, thường là tên lệnh. Hai lệnh dùng chung tên thì chung cooldown.
+- `duration`: `30s`, `10m`, `1h30m`, `1d`, hoặc số mili giây.
+- `code`: nội dung gửi khi còn cooldown. Trong đó `$get[cooldown]` là số mili giây còn lại.
+- ID bỏ trống thì lấy từ tin nhắn hoặc sự kiện hiện tại.
+
+## Cách chạy
+
+Đặt hàm cooldown **ở đầu** lệnh:
+
+```text
+$userCooldown[daily;1d;⏳ Bạn đã nhận rồi, quay lại sau $parseMS[$get[cooldown]].]
+Bạn nhận 100 coin. Số dư: $incrementVar[user;coins;100]
+```
+
+- Chưa có cooldown: hàm đặt cooldown mới và lệnh chạy tiếp.
+- Đang có cooldown và có `code`: `code` được gửi làm phản hồi, phần còn lại của lệnh **không chạy**.
+- Đang có cooldown, không có `code`: lệnh dừng im lặng.
+
+Việc kiểm tra và đặt cooldown là một bước cho mỗi khoá, nên hai tin nhắn đến cùng lúc không thể cùng lọt qua (trong cùng một tiến trình).
+
+## Đọc và xoá cooldown
+
+| Loại    | Thời gian còn lại (ms)                        | Xoá                                          |
+| ------- | --------------------------------------------- | -------------------------------------------- |
+| global  | `$getGlobalCooldownTime[name]`                | `$deleteGlobalCooldown[name]`                |
+| user    | `$getUserCooldownTime[name;user?]`            | `$deleteUserCooldown[name;user?]`            |
+| member  | `$getMemberCooldownTime[name;member?;guild?]` | `$deleteMemberCooldown[name;member?;guild?]` |
+| channel | `$getChannelCooldownTime[name;channel?]`      | `$deleteChannelCooldown[name;channel?]`      |
+| guild   | `$getGuildCooldownTime[name;guild?]`          | `$deleteGuildCooldown[name;guild?]`          |
+
+Hàm đọc trả `0` khi không có cooldown. Hàm xoá trả `true` nếu có cooldown bị xoá.
+
+Ví dụ: hiển thị trạng thái và cho admin xoá cooldown của một người:
+
+```text
+$c[!daily-status]
+$if[$getUserCooldownTime[daily]>0;Còn $parseMS[$getUserCooldownTime[daily]] nữa;Bạn nhận daily được rồi]
+```
+
+```text
+$c[!resetdaily @người]
+$onlyIf[$hasPerms[$guildID;$authorID;manageguild];Bạn cần quyền Manage Server]
+$if[$deleteUserCooldown[daily;$mentioned[0]];Đã xoá cooldown daily của <@$mentioned[0]>;Người này không có cooldown]
+```
+
+## Cooldown của core
+
+DefeatScript có sẵn `$cooldown[id;duration;code?]`, `$getCooldownTime[id]` và `$deleteCooldown[id]`. Khi DefeatDB là store của client, các hàm này cũng được lưu bền vào database. Bạn không phải đổi code cũ.
+
+## Nhiều tiến trình
+
+Việc "kiểm tra rồi đặt" được xếp hàng theo khoá **trong một tiến trình**. Nếu nhiều tiến trình (nhiều shard, nhiều máy) dùng chung một database, hai tiến trình nhận lệnh đúng cùng lúc có thể cùng thấy chưa có cooldown. Với lệnh có giá trị (phần thưởng, giao dịch), kết hợp thêm `$incrementVar` hoặc transaction để không trả thưởng hai lần.
+
+## Sandbox
+
+Dưới chế độ `sandbox`, cooldown của mỗi server tách riêng và được tính vào hạn mức lưu trữ của server đó. Xem [Sandbox](/defeat-db/guide/sandbox).

@@ -1,0 +1,175 @@
+---
+title: Variables
+description: "Local variables with $let and $get, variable scope, arrays and JSON; stored per-user, per-server and global variables with $setUserVar, $setGuildVar, $setGlobalVar."
+---
+
+DefeatScript has two kinds of variables:
+
+- **Local variables** (`$let`/`$get`): live for a single command run. Fast, nothing written to disk.
+- **Stored variables** (`$setUserVar`, `$setGuildVar`, `$setGlobalVar`): written to the client's store and kept after the command ends. With a durable store (SQLite, DefeatDB), they also survive bot restarts.
+
+## Local variables
+
+```
+$let[name;An]
+$let[age;20]
+$get[name] is $get[age] years old.
+```
+
+| Function                                                                                                                                                                                     | Effect                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`$let`](/defeatscript/functions/let)`[name;value]`                                                                                                                                          | Set a variable.                                                                                    |
+| [`$get`](/defeatscript/functions/get)`[name]`                                                                                                                                                | Read a variable. An unset variable gives an empty result.                                          |
+| [`$has`](/defeatscript/functions/has)`[name]`                                                                                                                                                | `true` if the variable is set.                                                                     |
+| [`$delete`](/defeatscript/functions/delete)`[name]`                                                                                                                                          | Delete a variable.                                                                                 |
+| [`$letSum`](/defeatscript/functions/letsum), [`$letSub`](/defeatscript/functions/letsub), [`$letMulti`](/defeatscript/functions/letmulti), [`$letDivide`](/defeatscript/functions/letdivide) | Add to, subtract from, multiply or divide a variable by a number. An unset variable counts as `0`. |
+
+```
+$let[count;0]
+$letSum[count;5]
+$letMulti[count;3]
+$get[count]
+```
+
+→ `15`
+
+### Values keep their type
+
+A variable stores exactly the value a function returned: a number, text, boolean, array or object. It is not converted to text.
+
+```
+$let[user;$jsonParse[{"name":"An","scores":[8,9,10]}]]
+$get[user].name has $get[user].scores
+```
+
+Read properties with `.name` after `$get`, or with [`$env`](/defeatscript/functions/env) when the property name comes from a variable or contains special characters:
+
+```
+$get[user].name              → An
+$env[user;scores]            → [8,9,10]
+$env[user;$get[field]]
+```
+
+### Scopes
+
+- Variables set at the top level are visible everywhere in the command.
+- Each iteration of `$loop`, `$while` and the array iteration functions has its own scope: **new** variables created inside the loop are gone when the iteration ends. Variables that already existed outside are updated.
+- `$if` branches do **not** create a new scope: a variable set in a branch is still there after the `$if`.
+- [`$scope`](/defeatscript/functions/scope) runs code on a copy and changes nothing outside.
+- Parameters of a [local function](/defeatscript/guide/custom-functions) belong to that call and do not overwrite variables of the same name where the function was defined.
+- Code in `$async`, `$setTimeout`, `$setInterval` and collectors sees the variables at the point where it was created.
+
+```
+$let[total;0]
+$loop[3;$let[tmp;$get[i]]$letSum[total;$get[i]];i]
+total=$get[total] tmp=$get[tmp]
+```
+
+→ `total=6 tmp=` (the `tmp` variable only lives inside the loop)
+
+## Arrays
+
+Array functions work on the **name** of the variable that holds the array:
+
+```
+$arrayLoad[list;,;apple,orange,banana]
+There are $arrayLength[list] kinds: $arrayJoin[list;, ]
+Last one: $arrayAt[list;-1]
+```
+
+```
+$arrayLoad[nums;,;3,1,2]
+$!arraySort[nums]
+$arrayMap[nums;x;$multi[$get[x];10];result]
+$arrayJoin[result; - ]
+```
+
+→ `10 - 20 - 30`
+
+| Task    | Functions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create  | [`$arrayCreate`](/defeatscript/functions/arraycreate), [`$arrayLoad`](/defeatscript/functions/arrayload), [`$array`](/defeatscript/functions/array), [`$textSplit`](/defeatscript/functions/textsplit)                                                                                                                                                                                                                                                                                              |
+| Read    | [`$arrayAt`](/defeatscript/functions/arrayat), [`$arrayLength`](/defeatscript/functions/arraylength), [`$arrayJoin`](/defeatscript/functions/arrayjoin), [`$arrayIncludes`](/defeatscript/functions/arrayincludes), [`$arrayIndexOf`](/defeatscript/functions/arrayindexof), [`$arrayRandomValue`](/defeatscript/functions/arrayrandomvalue)                                                                                                                                                        |
+| Modify  | [`$arrayPush`](/defeatscript/functions/arraypush), [`$arrayPop`](/defeatscript/functions/arraypop), [`$arrayShift`](/defeatscript/functions/arrayshift), [`$arrayUnshift`](/defeatscript/functions/arrayunshift), [`$arraySplice`](/defeatscript/functions/arraysplice), [`$arraySort`](/defeatscript/functions/arraysort), [`$arrayReverse`](/defeatscript/functions/arrayreverse), [`$arrayShuffle`](/defeatscript/functions/arrayshuffle), [`$arrayUnique`](/defeatscript/functions/arrayunique) |
+| Iterate | [`$arrayForEach`](/defeatscript/functions/arrayforeach), [`$arrayMap`](/defeatscript/functions/arraymap), [`$arrayFilter`](/defeatscript/functions/arrayfilter), [`$arrayReduce`](/defeatscript/functions/arrayreduce), [`$arrayFind`](/defeatscript/functions/arrayfind), [`$arraySome`](/defeatscript/functions/arraysome), [`$arrayEvery`](/defeatscript/functions/arrayevery)                                                                                                                   |
+
+Some modifying functions (such as `$arraySort` and `$arrayReverse`) also return the modified array. Use `$!` if you don't want the array in the reply. The full list is in the [array function reference](/defeatscript/functions#array).
+
+## JSON
+
+```
+$let[data;$jsonParse[$message]]
+$jsonGet[$get[data];user.name]
+$jsonStringify[$get[data]]
+```
+
+JSON functions include [`$jsonParse`](/defeatscript/functions/jsonparse), [`$jsonStringify`](/defeatscript/functions/jsonstringify), [`$jsonGet`](/defeatscript/functions/jsonget), [`$jsonSet`](/defeatscript/functions/jsonset), [`$jsonHas`](/defeatscript/functions/jsonhas), [`$jsonKeys`](/defeatscript/functions/jsonkeys)… Integers that are too large (such as Discord IDs) keep their exact digits as strings instead of being rounded. See the [JSON function reference](/defeatscript/functions#json).
+
+## Stored variables
+
+Stored variables need no declaration. There are three scopes:
+
+| Scope  | Write                                                                        | Read                                                                            | Delete                                                                       |
+| ------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| User   | [`$setUserVar`](/defeatscript/functions/setuservar)`[name;value;userID?]`    | [`$getUserVar`](/defeatscript/functions/getuservar)`[name;userID?;default?]`    | [`$deleteUserVar`](/defeatscript/functions/deleteuservar)`[name;userID?]`    |
+| Server | [`$setGuildVar`](/defeatscript/functions/setguildvar)`[name;value;guildID?]` | [`$getGuildVar`](/defeatscript/functions/getguildvar)`[name;guildID?;default?]` | [`$deleteGuildVar`](/defeatscript/functions/deleteguildvar)`[name;guildID?]` |
+| Global | [`$setGlobalVar`](/defeatscript/functions/setglobalvar)`[name;value]`        | [`$getGlobalVar`](/defeatscript/functions/getglobalvar)`[name;default?]`        | [`$deleteGlobalVar`](/defeatscript/functions/deleteglobalvar)`[name]`        |
+
+- An empty ID means the user who ran the command, or the server the command runs in.
+- The default value is returned when the variable does not exist yet. With no default, the result is empty.
+- User variables are **global per user**: the same value in every server. To keep them separate per server, put the server ID in the variable name, for example `$setUserVar[xp_$guildID;...]`.
+- In direct messages (DMs), server variables belong to the DM channel itself.
+
+### Example: a coin system
+
+```ts
+const commands = [
+  {
+    name: "balance",
+    aliases: ["bal"],
+    code: `$let[who;$default[$mentioned[0];$authorID]]
+$title[$username[$get[who]]'s wallet]
+$description[💰 $separateNumber[$getUserVar[coins;$get[who];0]] coins]
+$color[#FEE75C]`,
+  },
+  {
+    name: "pay",
+    code: `$onlyIf[$argCount >= 2;Usage: !pay @user <coins>]
+$let[to;$mentioned[0]]
+$let[amount;$message[1]]
+$onlyIf[$get[to] != "" && $get[to] != $authorID;Mention a recipient other than yourself.]
+$onlyIf[$isInteger[$get[amount]] && $get[amount] > 0;The amount must be a positive integer.]
+$onlyIf[$getUserVar[coins;;0] >= $get[amount];You do not have enough coins.]
+$setUserVar[coins;$sub[$getUserVar[coins;;0];$get[amount]]]
+$setUserVar[coins;$sum[$getUserVar[coins;$get[to];0];$get[amount]];$get[to]]
+Sent $get[amount] coins to <@$get[to]>.`,
+  },
+];
+```
+
+### Example: a custom prefix per server
+
+```ts
+new DefeatClient({
+  token,
+  prefixes: ["!", "$getGuildVar[prefix]"],
+  commands: [
+    {
+      name: "setprefix",
+      code: `$onlyIf[$hasPerms[$guildID;$authorID;ManageGuild];You need the Manage Server permission.]
+$onlyIf[$argCount == 1;Usage: !setprefix <prefix>]
+$setGuildVar[prefix;$message[0]]
+New prefix: \`$message[0]\``,
+    },
+  ],
+});
+```
+
+## Where variables are stored
+
+Stored variables live in the client's `store` under keys like `var:user:<id>:<name>`, `var:guild:<id>:<name>`, `var:global:global:<name>`. The default store is `memoryStore()`, which loses everything when the bot stops. Switch to `sqliteStore()` or DefeatDB for durable storage. See [Storage](/defeatscript/guide/storage).
+
+<Callout type="info" title="DefeatDB">
+  [DefeatDB](/defeat-db/guide) adds more variable functions: declared types and defaults, atomic `$incrementVar`, TTL, leaderboards. Use it
+  when the bot has an economy, levels or leaderboards.
+</Callout>

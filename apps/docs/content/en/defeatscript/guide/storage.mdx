@@ -1,0 +1,127 @@
+---
+title: Storage
+description: "DefeatScript stores: the default memoryStore, sqliteStore on Bun and Node, DefeatDB for PostgreSQL/MySQL/MongoDB, and writing your own store."
+---
+
+Stored variables (`$setUserVar`…), cooldowns and schedules (`$schedule`) live in the client's **store**. You choose the store with the `store` option.
+
+| Store                        | Survives restarts | Use it when                                                            |
+| ---------------------------- | ----------------- | ---------------------------------------------------------------------- |
+| `memoryStore()` (default)    | No                | Testing, or a bot that needs to remember nothing.                      |
+| `sqliteStore(path)`          | Yes               | The bot runs as a single process and you want it simple.               |
+| [DefeatDB](/defeat-db/guide) | Yes               | You need PostgreSQL, MySQL, MongoDB, leaderboards, multiple processes. |
+| Your own store               | Up to you         | Redis, your own service…                                               |
+
+## memoryStore
+
+Keeps everything in memory. Fast, but **everything is lost when the bot stops**: variables, cooldowns, schedules. Expired keys are swept periodically.
+
+## sqliteStore
+
+```ts
+import { DefeatClient, sqliteStore } from "@bydefeat/defeatscript";
+
+const store = await sqliteStore("data/bot.sqlite");
+new DefeatClient({ token, store });
+```
+
+- Uses `bun:sqlite` on Bun and `node:sqlite` on Node and Deno. Nothing else to install.
+- Runs in WAL mode: reads are not blocked while writing.
+- Waits up to 5 seconds for a lock while another process is writing (`busyTimeout`).
+- Sweeps expired keys every 10 minutes (`sweepInterval`, `0` to disable).
+- Values are stored as JSON and keep their type. `NaN` and `Infinity` are kept as text instead of becoming `null`.
+
+```ts
+const store = await sqliteStore("data/bot.sqlite", "defeat_kv", {
+  busyTimeout: 10_000,
+  sweepInterval: 60_000,
+});
+
+store.sweep(); // delete expired keys now, returns how many were deleted
+store.close(); // close the database when the bot shuts down
+```
+
+The second argument is the table name (default `defeat_kv`; letters, digits and `_` only). `":memory:"` creates an in-memory database.
+
+## DefeatDB
+
+[DefeatDB](/defeat-db/guide) is the official database extension. It provides a store and adds functions for typed variables, atomic `$incrementVar`, TTL, transactions and leaderboards:
+
+```ts
+import { defeatDB } from "@bydefeat/defeat.db";
+
+new DefeatClient({ token, extensions: [defeatDB({ path: "data/bot.sqlite" })] });
+```
+
+If you don't set `store`, the client uses the store of the first extension that has one. See [Getting started with DefeatDB](/defeat-db/guide).
+
+## Writing your own store
+
+A store is any object with four methods. Each method can return a value or a Promise:
+
+```ts
+import type { Store } from "@bydefeat/defeatscript";
+
+interface Store {
+  get(key: string): Value | undefined | Promise<Value | undefined>;
+  set(key: string, value: Value, ttl?: number): void | Promise<void>;
+  delete(key: string): boolean | Promise<boolean>;
+  list(prefix: string): [string, Value][] | Promise<[string, Value][]>;
+}
+```
+
+- `ttl` is the number of milliseconds until the key expires (used by cooldowns). An expired key must return `undefined` from `get` and be absent from `list`.
+- `list(prefix)` returns every key/value pair whose key starts with `prefix`. Schedules use it at startup.
+- `Value` is a JSON value: text, number, boolean, `null`, array, object.
+
+A Redis store with `ioredis`:
+
+```ts
+import Redis from "ioredis";
+import type { Store } from "@bydefeat/defeatscript";
+
+const redis = new Redis(process.env.REDIS_URL!);
+
+const redisStore: Store = {
+  async get(key) {
+    const v = await redis.get(key);
+    return v === null ? undefined : JSON.parse(v);
+  },
+  async set(key, value, ttl) {
+    const json = JSON.stringify(value);
+    if (ttl) await redis.set(key, json, "PX", ttl);
+    else await redis.set(key, json);
+  },
+  async delete(key) {
+    return (await redis.del(key)) > 0;
+  },
+  async list(prefix) {
+    const keys = await redis.keys(`${prefix}*`);
+    if (!keys.length) return [];
+    const values = await redis.mget(keys);
+    return keys.flatMap((k, i) => (values[i] === null ? [] : [[k, JSON.parse(values[i]!)]]));
+  },
+};
+
+new DefeatClient({ token, store: redisStore });
+```
+
+## Store keys
+
+| Data            | Key                                                                      |
+| --------------- | ------------------------------------------------------------------------ |
+| User variable   | `var:user:<userID>:<name>`                                               |
+| Server variable | `var:guild:<guildID>:<name>` (in DMs: `var:guild:dm-<channelID>:<name>`) |
+| Global variable | `var:global:global:<name>`                                               |
+| Cooldown        | starts with `cd:`                                                        |
+| Schedule        | `schedule:<id>`                                                          |
+
+In the [sandbox](/defeatscript/guide/sandbox), each server sees its own share of the store: keys get a per-server prefix (`tenant:...`) that scripts cannot see.
+
+Reading directly from JavaScript:
+
+```ts
+const coins = await client.baseStore.get("var:user:123456789012345678:coins");
+```
+
+`client.baseStore` is the store you configured. `client.store` is the store scripts see (in the sandbox, the current server's share).

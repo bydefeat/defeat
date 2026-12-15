@@ -1,0 +1,165 @@
+---
+title: Editor khác
+description: "Chạy language server DefeatScript qua stdio cho Neovim, Helix, Sublime Text và mọi editor hỗ trợ LSP."
+---
+
+Language server nói giao thức LSP qua **stdio**, nên editor nào hỗ trợ LSP cũng dùng được. Server là một tệp JavaScript duy nhất, `server.mjs`, chạy bằng Node.
+
+## Lấy server
+
+Có hai cách.
+
+**Build từ mã nguồn** (cần [Bun](https://bun.sh)):
+
+```sh
+git clone https://github.com/bydefeat/DefeatLSP
+cd DefeatLSP
+bun install
+bun run build
+```
+
+Server nằm ở `dist/server.mjs`. Gói khai báo tên lệnh `defeatscript-lsp` cho tệp này, nhưng cách chắc chắn trên mọi hệ điều hành là chạy thẳng bằng `node`, như các ví dụ bên dưới.
+
+**Lấy từ tệp .vsix**: tệp `.vsix` ở [GitHub releases](https://github.com/bydefeat/DefeatLSP/releases) là một tệp zip. Giải nén, server nằm ở `extension/dist/server.mjs`.
+
+Chạy thử:
+
+```sh
+node /đường/dẫn/DefeatLSP/dist/server.mjs
+```
+
+Lệnh chờ tin nhắn LSP trên stdin, không in gì. Nhấn <kbd>Ctrl</kbd>+<kbd>C</kbd> để thoát. Không cần tham số `--stdio`.
+
+## Ngôn ngữ và tệp
+
+Cấu hình server cho:
+
+- Tệp `.ds` (đặt filetype `defeatscript`).
+- Tệp TypeScript và JavaScript, để kiểm tra chuỗi `code:`. Server chạy song song với language server TypeScript của bạn.
+
+Server nhận `languageId` `defeatscript`, `typescript`, `javascript`, `typescriptreact`, `javascriptreact`.
+
+## Cấu hình
+
+Các thiết lập gửi qua `initializationOptions`:
+
+```json
+{
+  "allowUnsafe": false,
+  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"],
+  "features": { "workspaceDiagnostics": true }
+}
+```
+
+Đổi khi đang chạy bằng `workspace/didChangeConfiguration` với `settings.defeatscript`. Ý nghĩa từng mục ở [Cài đặt](/defeat-lsp/guide/settings).
+
+<Callout type="warn" title="trusted mặc định là true">
+  Ngoài VS Code, `initializationOptions.trusted` mặc định `true`: server tải mọi extension bạn liệt kê, tức là chạy code của chúng. Chỉ liệt
+  kê gói và tệp bạn tin. Đặt `"trusted": false` khi mở dự án lạ.
+</Callout>
+
+Các cấu hình dưới đây là **ví dụ**, viết theo tài liệu của từng editor. Thay `/đường/dẫn/DefeatLSP` bằng đường dẫn thật, và chỉnh theo phiên bản editor của bạn.
+
+## Neovim
+
+Neovim 0.11 trở lên, với API `vim.lsp.config` (cũng là cách nvim-lspconfig khuyên dùng cho server tự thêm):
+
+```lua
+vim.filetype.add({ extension = { ds = "defeatscript" } })
+
+vim.lsp.config("defeatscript", {
+  cmd = { "node", "/đường/dẫn/DefeatLSP/dist/server.mjs" },
+  filetypes = { "defeatscript", "typescript", "javascript", "typescriptreact", "javascriptreact" },
+  root_markers = { "package.json", ".git" },
+  init_options = {
+    extensions = { "@bydefeat/defeat.db", "@bydefeat/defeat.canvas" },
+  },
+})
+
+vim.lsp.enable("defeatscript")
+```
+
+Với Neovim cũ hơn và nvim-lspconfig, đăng ký một cấu hình tuỳ chỉnh:
+
+```lua
+local configs = require("lspconfig.configs")
+if not configs.defeatscript then
+  configs.defeatscript = {
+    default_config = {
+      cmd = { "node", "/đường/dẫn/DefeatLSP/dist/server.mjs" },
+      filetypes = { "defeatscript", "typescript", "javascript" },
+      root_dir = require("lspconfig.util").root_pattern("package.json", ".git"),
+      init_options = { extensions = { "@bydefeat/defeat.db" } },
+    },
+  }
+end
+require("lspconfig").defeatscript.setup({})
+```
+
+Neovim không có grammar tô màu cho `.ds`. Bật semantic tokens (mặc định đã bật từ Neovim 0.9) để có màu từ server.
+
+## Helix
+
+Trong `languages.toml` (thư mục cấu hình của Helix hoặc `.helix/` của dự án):
+
+```toml
+[language-server.defeatscript]
+command = "node"
+args = ["/đường/dẫn/DefeatLSP/dist/server.mjs"]
+
+[language-server.defeatscript.config]
+extensions = ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"]
+
+[[language]]
+name = "defeatscript"
+scope = "source.defeatscript"
+file-types = ["ds"]
+roots = ["package.json"]
+language-servers = ["defeatscript"]
+
+[[language]]
+name = "typescript"
+language-servers = ["typescript-language-server", "defeatscript"]
+
+[[language]]
+name = "javascript"
+language-servers = ["typescript-language-server", "defeatscript"]
+```
+
+Helix gửi bảng `config` làm `initializationOptions`.
+
+## Sublime Text
+
+Cài gói [LSP](https://packagecontrol.io/packages/LSP), rồi trong **Preferences › Package Settings › LSP › Settings**:
+
+```json
+{
+  "clients": {
+    "defeatscript": {
+      "enabled": true,
+      "command": ["node", "/đường/dẫn/DefeatLSP/dist/server.mjs"],
+      "selector": "source.js | source.ts | source.jsx | source.tsx",
+      "initializationOptions": {
+        "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"]
+      }
+    }
+  }
+}
+```
+
+Muốn dùng với tệp `.ds`, tạo một syntax cho đuôi `.ds` và thêm scope của nó vào `selector`.
+
+## Zed
+
+Zed chỉ chạy language server thông qua một extension của Zed, cấu hình trong `settings.json` không thêm được server mới. Hiện chưa có extension Zed cho DefeatScript.
+
+## Tính năng theo editor
+
+Server cung cấp mọi tính năng LSP ở [Tính năng](/defeat-lsp/guide/features). Những thứ sau là của extension VS Code, editor khác không có sẵn:
+
+- Thanh bên Functions, trang tài liệu hàm, danh sách yêu thích.
+- Lệnh bật tắt comment `$c[ ]` trong chuỗi `code:`.
+- Grammar tô màu cho `.ds` và cho chuỗi `code:` (injection grammar).
+- Discord Rich Presence.
+
+Danh sách hàm vẫn lấy được qua request riêng `defeatscript/functions` của server. Lệnh nạp lại extension là `workspace/executeCommand` với `defeatscript.reloadExtensions`.

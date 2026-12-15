@@ -1,0 +1,438 @@
+{
+  "$applicationCommandDescription": {
+    "description": "Returns the description of a slash command, read from the Discord API.",
+    "args": [
+      {
+        "name": "commandID",
+        "description": "Command ID. Without brackets, the current interaction's command is used."
+      }
+    ],
+    "returns": "The command description, or empty if not found."
+  },
+  "$applicationCommandDisplay": {
+    "description": "Returns the current slash command as the user typed it, including the subcommand and option values, e.g. `/ban user: 123 reason: spam`.",
+    "args": [
+      {
+        "name": "hideNames",
+        "description": "`true` to show only option values, without names. Defaults to `false`."
+      }
+    ],
+    "returns": "The command string. For context menu commands it is just `/name`. Empty if not a command."
+  },
+  "$applicationCommandID": {
+    "description": "Returns the ID of the current slash command, or the ID of the global command with the given name.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Name of the global command to look up. Without brackets, returns the current command's ID."
+      }
+    ],
+    "returns": "The command ID, or empty if not found.",
+    "example": "</ping:$applicationCommandID[ping]>"
+  },
+  "$applicationCommandName": {
+    "description": "Returns the name of the current slash command (also during autocomplete), or a command's name by ID.",
+    "args": [
+      {
+        "name": "commandID",
+        "description": "Command ID. Without brackets, the current command is used."
+      }
+    ],
+    "returns": "The command name, or empty if there is none."
+  },
+  "$applicationCommandOptions": {
+    "description": "Returns a slash command's option declarations as JSON, read from the API.",
+    "args": [
+      {
+        "name": "commandID",
+        "description": "Command ID. Without brackets, the current command is used."
+      }
+    ],
+    "returns": "A JSON array of options, or empty."
+  },
+  "$applicationSubCommandGroupName": {
+    "description": "Returns the subcommand group name of the current slash command.",
+    "args": [],
+    "returns": "The group name, or empty if the command does not use a group."
+  },
+  "$applicationSubCommandName": {
+    "description": "Returns the subcommand name of the current slash command.",
+    "args": [],
+    "returns": "The subcommand name, or empty if there is none.",
+    "example": "$if[$applicationSubCommandName == add;Add;Remove]"
+  },
+  "$authorizingIntegrationOwners": {
+    "description": "Tells where the bot is installed for the current interaction: in a server, in a user account, or both.",
+    "args": [
+      {
+        "name": "type",
+        "description": "`Guild` for the ID of the server that installed it, `User` for the ID of the user that installed it. Without brackets, returns the whole object."
+      }
+    ],
+    "returns": "A server or user ID, or a JSON object."
+  },
+  "$autocomplete": {
+    "description": "Immediately sends the choices added with `$addChoice` for an autocomplete interaction. If not called, the choices are still sent when the command ends.",
+    "args": [],
+    "example": "$addChoice[Red;red]$addChoice[Blue;blue]$autocomplete"
+  },
+  "$context": {
+    "description": "Returns where the interaction happened.",
+    "args": [],
+    "returns": "`Guild`, `BotDM` or `PrivateChannel`, empty outside an interaction."
+  },
+  "$customID": {
+    "description": "Returns the custom ID of the button, menu or modal that was just used.",
+    "args": [],
+    "returns": "The custom ID, or empty if there is none.",
+    "example": "$if[$customID == yes;You agreed;You declined]"
+  },
+  "$defer": {
+    "description": "Tells Discord the bot will reply later, showing \"thinking...\". Use it when processing takes longer than 3 seconds. Call `$ephemeral` first to make the later reply ephemeral. Does nothing if the interaction was already answered.",
+    "args": [],
+    "example": "$defer\n$wait[5s]\n$interactionReply[Done!]"
+  },
+  "$deferUpdate": {
+    "description": "Acknowledges a button click, menu selection or modal submission without showing anything. The next reply edits the message that holds the component.",
+    "args": []
+  },
+  "$ephemeral": {
+    "description": "Makes the interaction reply visible only to the user (ephemeral message, Ephemeral flag).",
+    "args": [],
+    "example": "Only you can see this message.$ephemeral"
+  },
+  "$focusedOptionName": {
+    "description": "Returns the name of the option the user is typing in an autocomplete interaction.",
+    "args": [],
+    "returns": "The option name, or empty if not autocomplete."
+  },
+  "$focusedOptionValue": {
+    "description": "Returns the value the user is typing in the option being autocompleted.",
+    "args": [],
+    "returns": "The typed value, or empty if not autocomplete."
+  },
+  "$input": {
+    "description": "Returns the value of a field in the modal just submitted: entered text, menu selection, checkbox, radio, or the URL of an uploaded file.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the field."
+      },
+      {
+        "name": "separator",
+        "description": "Separator when the field has several values. Defaults to `, `."
+      }
+    ],
+    "returns": "The field value, or empty if not a modal or the field does not exist.",
+    "example": "Your reason: $input[reason]"
+  },
+  "$interactionDelete": {
+    "description": "Deletes the original reply of the interaction.",
+    "args": []
+  },
+  "$interactionFollowUp": {
+    "description": "Sends a follow-up message for the interaction, with the embeds, components and files added earlier. If the interaction has not been answered yet, this becomes the reply.",
+    "args": [
+      {
+        "name": "content",
+        "description": "Message content. Optional."
+      },
+      {
+        "name": "returnID",
+        "description": "Return the ID of the sent message. Defaults to `false`."
+      }
+    ],
+    "returns": "The message ID when `returnID` is `true`.",
+    "example": "$interactionReply[Processing...]\n$interactionFollowUp[Done!]"
+  },
+  "$interactionRawData": {
+    "description": "Returns all data of the current interaction as JSON.",
+    "args": [],
+    "returns": "A JSON object, or empty outside an interaction."
+  },
+  "$interactionReply": {
+    "description": "Replies to the interaction immediately, with the embeds, components and files added earlier. If the interaction was already deferred or answered, edits the original reply.",
+    "args": [
+      {
+        "name": "content",
+        "description": "Reply content. Optional."
+      },
+      {
+        "name": "returnID",
+        "description": "Return the ID of the reply message. Defaults to `false`."
+      }
+    ],
+    "returns": "The message ID when `returnID` is `true`.",
+    "example": "$interactionReply[Received!]$ephemeral"
+  },
+  "$interactionRequirePremium": {
+    "description": "Replies to the interaction with a message asking for the app's premium subscription (a legacy Discord response type, replaced by `Premium` style buttons).",
+    "args": []
+  },
+  "$interactionUpdate": {
+    "description": "Edits the message holding the button or menu that was just used, with the composed content, embeds and components. For interactions without a component message, this is a normal reply.",
+    "args": [
+      {
+        "name": "content",
+        "description": "New content. Optional."
+      }
+    ],
+    "example": "$interactionUpdate[You chose $selectMenuValues]"
+  },
+  "$isActivityCommand": {
+    "description": "Checks whether the interaction is an Activity launch command (primary entry point).",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isAnySelectMenu": {
+    "description": "Checks whether the interaction comes from any kind of select menu.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isAutocomplete": {
+    "description": "Checks whether the interaction is an autocomplete.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isButton": {
+    "description": "Checks whether the interaction comes from a button.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction).",
+    "example": "$onlyIf[$isButton;]"
+  },
+  "$isChannelSelectMenu": {
+    "description": "Checks whether the interaction comes from a channel select menu.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isCommand": {
+    "description": "Checks whether the interaction is a slash command. Same as `$isSlashCommand`.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isContextMenu": {
+    "description": "Checks whether the interaction is a context menu command (right-click on a user or message).",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isMentionableSelectMenu": {
+    "description": "Checks whether the interaction comes from a user and role select menu.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isMessageComponent": {
+    "description": "Checks whether the interaction comes from a message component (button or menu).",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isMessageContextMenu": {
+    "description": "Checks whether the interaction is a message context menu command.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isModal": {
+    "description": "Checks whether the interaction is a submitted modal.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isRepliable": {
+    "description": "Checks whether the interaction can be replied to (commands, components or modals; autocomplete cannot).",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isRoleSelectMenu": {
+    "description": "Checks whether the interaction comes from a role select menu.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isSlashCommand": {
+    "description": "Checks whether the interaction is a slash command.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isStringSelectMenu": {
+    "description": "Checks whether the interaction comes from a string select menu.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isUserContextMenu": {
+    "description": "Checks whether the interaction is a user context menu command.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$isUserSelectMenu": {
+    "description": "Checks whether the interaction comes from a user select menu.",
+    "args": [],
+    "returns": "`true` or `false` (`false` outside an interaction)."
+  },
+  "$launchActivity": {
+    "description": "Opens the app's Activity as the reply to the interaction. Only works with commands or components that have not been answered yet.",
+    "args": []
+  },
+  "$locale": {
+    "description": "Returns the client language of the user who created the interaction.",
+    "args": [],
+    "returns": "A locale code such as `vi` or `en-US`, empty outside an interaction."
+  },
+  "$modal": {
+    "description": "Creates a modal (popup form). Add fields with `$addTextInput` or `$addLabel`, then show it with `$showModal` (or the modal shows automatically when the command ends). Only works in interactions.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the modal, used as the `name` of the `interactionCreate` command that handles the submission."
+      },
+      {
+        "name": "title",
+        "description": "Modal title, up to 45 characters."
+      }
+    ],
+    "example": "$modal[feedback;Feedback]\n$addTextInput[text;Content;Paragraph;true]\n$showModal"
+  },
+  "$option": {
+    "description": "Returns the value of a slash command option (also inside subcommands). File options return the file URL.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Option name."
+      }
+    ],
+    "returns": "The option value, or empty if the user did not fill it in.",
+    "example": "Hello $option[name]!"
+  },
+  "$selectMenuValues": {
+    "description": "Returns the values the user just selected in a select menu.",
+    "args": [
+      {
+        "name": "index",
+        "description": "Position of the value to get (from 0). Leave empty to return all."
+      },
+      {
+        "name": "separator",
+        "description": "Separator when returning all. Defaults to `, `."
+      }
+    ],
+    "returns": "One value or a list of values, empty if the interaction did not come from a select menu.",
+    "example": "You chose: $selectMenuValues"
+  },
+  "$showModal": {
+    "description": "Shows the modal created with `$modal` immediately. The modal must be the first response: if the interaction was already deferred or answered, it is not shown and the error is written to `$lastError`.",
+    "args": []
+  },
+  "$targetMember": {
+    "description": "Reads information about the member targeted by a user context menu command.",
+    "args": [
+      {
+        "name": "property",
+        "description": "Property to get."
+      },
+      {
+        "name": "separator",
+        "description": "Separator when the property is a list."
+      }
+    ],
+    "returns": "The property value, or empty if not a user context menu command in a server.",
+    "example": "$targetMember[displayName]"
+  },
+  "$targetMessage": {
+    "description": "Reads information about the message targeted by a message context menu command.",
+    "args": [
+      {
+        "name": "property",
+        "description": "Property to get."
+      },
+      {
+        "name": "separator",
+        "description": "Separator when the property is a list."
+      }
+    ],
+    "returns": "The property value, or empty if not a message context menu command.",
+    "example": "Content: $targetMessage[content]"
+  },
+  "$targetMessageEmbeds": {
+    "description": "Reads the embeds of the message targeted by a message context menu command.",
+    "args": [
+      {
+        "name": "index",
+        "description": "Embed position (from 0). Leave empty to return every embed as a JSON array."
+      },
+      {
+        "name": "property",
+        "description": "Property to get. Leave empty to return the embed as JSON."
+      },
+      {
+        "name": "fieldIndex",
+        "description": "Field position (from 0) when the property is `fieldName`, `fieldValue` or `fieldInline`."
+      }
+    ],
+    "returns": "The property value, a JSON object or array."
+  },
+  "$awaitComponent": {
+    "description": "Pauses the command to wait for a button click or menu selection on a message, then runs code in the context of that interaction. The code must reply on its own (for example with `$interactionReply`); its output is not sent automatically.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Currently unused, can be left empty."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message holding the component."
+      },
+      {
+        "name": "filter",
+        "description": "Condition checked on each interaction, in its context (`$customID`, `$authorID`...). Only interactions where the condition is `true` are accepted."
+      },
+      {
+        "name": "code",
+        "description": "Code to run when an interaction is received."
+      },
+      {
+        "name": "time",
+        "description": "Maximum wait time, e.g. `30s`, `1m`."
+      }
+    ],
+    "returns": "`true` if an interaction was received and the code ran, `false` on timeout.",
+    "example": "$addActionRow$addButton[ok;OK;Success]\n$let[id;$sendMessage[;Click OK within 30 seconds;true]]\n$awaitComponent[;$get[id];$customID == ok;$interactionUpdate[Clicked!];30s]"
+  },
+  "$awaitMessage": {
+    "description": "Pauses the command to wait for a new message in a channel that matches a condition.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel to wait in."
+      },
+      {
+        "name": "variable",
+        "description": "Name of the variable holding the ID of the message being checked, used in `filter` with `$get`."
+      },
+      {
+        "name": "filter",
+        "description": "Condition checked on each message."
+      },
+      {
+        "name": "time",
+        "description": "Maximum wait time, e.g. `30s`, `1m`."
+      }
+    ],
+    "returns": "The ID of the received message, or empty on timeout.",
+    "example": "$sendMessage[;Type ok within 30 seconds to confirm.]\n$let[m;$awaitMessage[$channelID;msg;$messageContent[;$get[msg]] == ok;30s]]\n$if[$get[m] == ;Time is up.;Confirmed.]"
+  },
+  "$awaitModalSubmit": {
+    "description": "Pauses the command to wait for the current user to submit the modal with this custom ID, then runs code in the context of the modal. Only works in slash commands or components.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the modal."
+      },
+      {
+        "name": "code",
+        "description": "Code to run when the modal is submitted; use `$input` to read values and reply on your own."
+      },
+      {
+        "name": "time",
+        "description": "Maximum wait time, e.g. `5m`."
+      }
+    ],
+    "returns": "`true` if the modal was received and the code ran, `false` on timeout or if it cannot be used here.",
+    "example": "$modal[name;Your name]$addTextInput[n;Name;Short;true]$showModal\n$awaitModalSubmit[name;$interactionReply[Hi $input[n]!];2m]"
+  }
+}

@@ -1,0 +1,105 @@
+---
+title: Lịch hẹn và cooldown
+description: "Hẹn chạy mã sau một khoảng thời gian và vẫn còn sau khi khởi động lại với $schedule; giới hạn tần suất dùng lệnh với $cooldown, $userCooldown, $guildCooldown."
+---
+
+## Lịch hẹn với $schedule
+
+`$setTimeout` mất khi bot tắt. [`$schedule`](/defeatscript/functions/schedule) lưu lịch hẹn vào store của client, nên nó **vẫn chạy sau khi bot khởi động lại** (khi store bền, như SQLite hay DefeatDB).
+
+```
+$schedule[id;thời gian;mã]
+```
+
+```
+$schedule[nhac-uong-nuoc-$authorID;2h;<@$authorID> ơi, uống nước đi! 💧]
+Đã hẹn, 2 giờ nữa tôi sẽ nhắc bạn.
+```
+
+- `id` là tên của lịch hẹn. Đặt lại cùng `id` sẽ thay lịch cũ.
+- `thời gian` dạng `10m`, `2h`, `1d`, `1h30m`…
+- `mã` được **lưu nguyên văn**, không chạy lúc đặt lịch. Nó được biên dịch ngay để báo lỗi sớm, và chạy khi tới giờ.
+- Khi tới giờ, mã chạy như một lệnh: kết quả được gửi vào kênh nơi lịch được đặt (hoặc kênh `$useChannel` đã chọn khi đặt). `$authorID`, `$guildID`, `$channelID` trả về người, server, kênh lúc đặt lịch.
+- Trong mã của lịch hẹn, [`$error`](/defeatscript/functions/error) (hay [`$debug`](/defeatscript/functions/debug)) trả về `id` của lịch.
+
+Vì mã chạy trong một lần chạy mới, biến cục bộ (`$let`) và tham số của lệnh gốc (`$message`) **không** còn. Dữ liệu cần mang theo thì lưu vào biến lưu trữ trước, rồi đọc lại trong mã của lịch:
+
+```
+$c[!remind 30m Họp nhóm]
+$onlyIf[$argCount >= 2;Cách dùng: !remind <thời gian> <nội dung>]
+$setUserVar[nhacNho;$message[1;100]]
+$schedule[remind-$authorID;$message[0];<@$authorID> nhắc bạn: $getUserVar[nhacNho]]
+Đã hẹn, tôi sẽ nhắc bạn sau $message[0].
+```
+
+Tham số `id` và `thời gian` thì được tính bình thường, nên `remind-$authorID` thành `remind-123…`.
+
+| Hàm                                                                   | Tác dụng                                      |
+| --------------------------------------------------------------------- | --------------------------------------------- |
+| [`$schedule`](/defeatscript/functions/schedule)`[id;thời gian;mã]`    | Đặt hoặc thay lịch hẹn.                       |
+| [`$cancelSchedule`](/defeatscript/functions/cancelschedule)`[id]`     | Huỷ lịch hẹn.                                 |
+| [`$scheduleTimeLeft`](/defeatscript/functions/scheduletimeleft)`[id]` | Số mili giây còn lại, `-1` nếu không có lịch. |
+
+Trong [sandbox](/defeatscript/guide/sandbox), `id` của lịch thuộc về từng server (server khác không xem hay huỷ được), mỗi server có tối đa 100 lịch chờ, và mã chạy với tư cách server đã đặt nó. Mã của một lịch tối đa 100 000 ký tự.
+
+## Cooldown
+
+Cooldown chặn một lệnh được dùng lại trong một khoảng thời gian.
+
+```
+$userCooldown[$authorID;30s;Chờ $parseMS[$get[cooldown]] nữa nhé.]
+Đây là lệnh có cooldown 30 giây cho mỗi người.
+```
+
+Nếu đang trong cooldown, lệnh dừng và gửi thông báo. Thời gian còn lại (mili giây) nằm trong biến `cooldown`. Không có thông báo thì lệnh dừng im lặng. Nếu không trong cooldown, cooldown bắt đầu và lệnh chạy tiếp.
+
+| Hàm                                                                                                | Phạm vi                                                 |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| [`$userCooldown`](/defeatscript/functions/usercooldown)`[userID;thời gian;thông báo?]`             | Mỗi người dùng, trên mọi server.                        |
+| [`$memberCooldown`](/defeatscript/functions/membercooldown)`[userID;guildID;thời gian;thông báo?]` | Mỗi người trong mỗi server.                             |
+| [`$guildCooldown`](/defeatscript/functions/guildcooldown)`[guildID;thời gian;thông báo?]`          | Cả server.                                              |
+| [`$channelCooldown`](/defeatscript/functions/channelcooldown)`[channelID;thời gian;thông báo?]`    | Cả kênh.                                                |
+| [`$cooldown`](/defeatscript/functions/cooldown)`[id;thời gian;thông báo?]`                         | Tự đặt khoá, dùng chung giữa nhiều lệnh nếu trùng `id`. |
+
+Bốn hàm đầu tách riêng theo **từng lệnh**: `$userCooldown` của `!daily` không ảnh hưởng `!work`. `$cooldown[id;...]` thì dùng đúng khoá bạn đặt, nên nhiều lệnh có thể chung một cooldown:
+
+```
+$cooldown[kinh-te-$authorID;10s;Bạn đang thao tác quá nhanh.]
+```
+
+Mỗi hàm có bản đọc và xoá:
+
+- [`$getUserCooldownTime`](/defeatscript/functions/getusercooldowntime), [`$getMemberCooldownTime`](/defeatscript/functions/getmembercooldowntime), [`$getGuildCooldownTime`](/defeatscript/functions/getguildcooldowntime), [`$getChannelCooldownTime`](/defeatscript/functions/getchannelcooldowntime), [`$getCooldownTime`](/defeatscript/functions/getcooldowntime) trả về số mili giây còn lại (0 nếu hết).
+- [`$deleteUserCooldown`](/defeatscript/functions/deleteusercooldown), [`$deleteMemberCooldown`](/defeatscript/functions/deletemembercooldown), [`$deleteGuildCooldown`](/defeatscript/functions/deleteguildcooldown), [`$deleteChannelCooldown`](/defeatscript/functions/deletechannelcooldown), [`$deleteCooldown`](/defeatscript/functions/deletecooldown) xoá cooldown.
+
+```
+$c[Lệnh admin: xoá cooldown daily của một người]
+$onlyForUsers[Không có quyền.;123456789012345678]
+$deleteUserCooldown[$mentioned[0]]
+```
+
+`$deleteUserCooldown` dùng trong lệnh `daily` mới xoá đúng cooldown của `daily`, vì khoá gắn với tên lệnh. Lệnh admin trên chỉ xoá cooldown của chính lệnh admin. Muốn xoá được từ lệnh khác, dùng `$cooldown` với khoá tự đặt:
+
+```
+$c[trong lệnh daily]
+$cooldown[daily-$authorID;1d;Quay lại sau $parseMS[$get[cooldown]].]
+
+$c[trong lệnh admin]
+$deleteCooldown[daily-$mentioned[0]]
+```
+
+### Hoạt động như thế nào
+
+- Cooldown lưu trong store của client, có thời hạn (TTL). Với store bền, cooldown còn sau khi khởi động lại.
+- Kiểm tra và ghi được khoá lại với nhau: hai lần gọi cùng lúc không thể cùng thấy cooldown trống.
+- Thời gian viết như `$wait`: `30s`, `5m`, `1h30m`, `1d`.
+
+## Hiện thời gian còn lại
+
+| Hàm                                                             | Ví dụ                                                       | Kết quả                                |
+| --------------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------- |
+| [`$parseMS`](/defeatscript/functions/parsems)                   | `$parseMS[90061000]`                                        | `1 day 1 hour 1 minute 1 second`       |
+| [`$formatDuration`](/defeatscript/functions/formatduration)     | `$formatDuration[90061000]`                                 | `1d 1h 1m 1s`                          |
+| [`$discordTimestamp`](/defeatscript/functions/discordtimestamp) | `$discordTimestamp[$sum[$now;$get[cooldown]];RelativeTime]` | "trong 5 phút" theo ngôn ngữ người xem |
+
+`$discordTimestamp` hiển thị theo ngôn ngữ của từng người dùng Discord, nên hợp với bot tiếng Việt hơn `$parseMS` (luôn là tiếng Anh).

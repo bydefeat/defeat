@@ -1,0 +1,121 @@
+---
+title: Images, pixels and colors
+description: "Draw images with cover/contain and rounded corners, avatars, progress bars, the image cache, reading and writing pixels, and color conversion."
+---
+
+## Drawing images
+
+```text
+$drawImage[source;x;y;w?;h?;radius?;fill|cover|contain?]
+```
+
+`source` is any [image source](/defeat-canvas/guide/concepts): a URL, data URI, SVG, user ID, `canvas:name`, `frame:N:source`, a loaded name, or a file in `assets`.
+
+| Fit       | Result                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------- |
+| `cover`   | Fills the box, crops the overflow, keeps the aspect ratio. **Default when both `w` and `h` are given.** |
+| `contain` | The whole image fits in the box, keeps the aspect ratio, may leave empty space.                         |
+| `fill`    | Stretches to the box, ignoring the aspect ratio. Default when `w` or `h` is missing.                    |
+
+- Without `w` and `h`, the image is drawn at its natural size.
+- `radius` rounds corners like `$drawRect` (`20` or `20 20 0 0`), or `circle` to clip to a circle.
+
+```text
+$createCanvas[img;800;400;#000]
+$drawImage[https://example.com/banner.jpg;0;0;800;400]
+$drawImage[$authorID;20;20;128;128;circle]
+$drawImage[https://example.com/logo.png;600;20;180;80;12;contain]
+```
+
+`$drawImageArea[source;sx;sy;sw;sh;x;y;w;h]` crops the `sx, sy, sw, sh` region of the source image and draws it into the `x, y, w, h` region. Use it for sprite sheets.
+
+## Avatars
+
+```text
+$avatarCircle[source;x;y;size;border?;borderColor?;circle|rounded|square?]
+```
+
+```text
+$avatarCircle[$authorID;40;40;160;6;#5865f2]
+$avatarCircle[$mentioned[0;true];240;40;160;4;white;rounded]
+```
+
+`source` is a user ID (the avatar is fetched from Discord) or any image source. `border` defaults to `0`, the border color defaults to white, and the shape defaults to `circle`.
+
+## Progress bars
+
+```text
+$progressBar[x;y;w;h;value;max?;color?;background?;radius?;horizontal|vertical?]
+```
+
+```text
+$progressBar[40;220;500;30;$getUserVar[xp];500]
+$progressBar[40;260;500;30;3;10;linear-gradient(to right, #57f287, #fee75c);#00000055;6]
+$progressBar[580;40;30;220;70;100;#ed4245;none;;vertical]
+```
+
+- `max` defaults to `100`. Out-of-range values are clamped to 0 through `max`.
+- The color defaults to `#5865f2` and the background to `#2b2d31`. Pass `none` as the background to draw no background.
+- `radius` defaults to fully rounded ends (half the height).
+
+## The image cache
+
+Images are fetched once and stored in a cache **shared by the whole process**:
+
+| Function                                           | What it does                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------- |
+| `$loadImage[source;name?]` (alias `$preloadImage`) | Preloads an image. With `name`, gives it a short name for this run. |
+| `$imageSize[source;width\|height?]`                | The image size, or a `{ width, height }` object.                    |
+| `$deleteImage[source]`                             | Removes one image from the cache.                                   |
+| `$clearImageCache` (alias `$clearCanvasCache`)     | Clears the whole cache.                                             |
+
+```text
+$loadImage[https://example.com/very/long/path/background.png;bg]
+$createCanvas[c;$imageSize[bg;width];$imageSize[bg;height];bg]
+```
+
+- The cache is LRU, limited by size (`cacheBytes`, default 256 MB) and time (`cacheTTL`, default 10 minutes).
+- When several commands wait on the same image, it is fetched only once.
+- Under `sandbox`, `$deleteImage` and `$clearImageCache` only remove what that server loaded. Images that other servers (or the bot) also loaded stay in the cache for them, and `$deleteImage` returns `false` for images that server has not loaded.
+
+### Safety checks when loading images
+
+- Only PNG, JPEG, GIF, WebP, AVIF and SVG are read. Raster images are only decoded when their dimensions can be read from the header, so BMP, ICO and other unusual formats are rejected.
+- Header dimensions are checked **before decoding** (`maxImagePixels`, default 4096×4096), and the decoded size must match. "Decompression bomb" images are blocked.
+- Each fetch has a time limit (`fetchTimeout`) and a size limit (`maxImageBytes`, shared with the client's `maxBytes` limit).
+- Internal network addresses (localhost, LAN, cloud metadata) are rejected unless the client enables `allowPrivateNetwork`, and every redirect is checked again.
+
+Details in [Options and limits](/defeat-canvas/guide/options-and-limits).
+
+## Pixels
+
+| Function                                           | What it does                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `$getPixel[x;y;format?]`                           | The color of one pixel. Hex by default (`#rrggbb`, with alpha if transparent).              |
+| `$getPixels[x;y;w;h;hex\|rgba?]`                   | An array of colors for a region. `rgba` gives 4 numbers per pixel. At most 1,000,000 items. |
+| `$setPixels[x;y;w;h;colours]` (alias `$putPixels`) | Writes `w×h` colors, separated by commas.                                                   |
+
+```text
+$createCanvas[p;2;2]
+$setPixels[0;0;2;2;red, lime, blue, rgba(0,0,0,0.5)]
+Top-left color: $getPixel[0;0]
+```
+
+The region read must use positive integers and be no larger than the canvas.
+
+## Colors
+
+| Function                                              | What it does                                                                                       |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `$parseColor[colour;format?]` (alias `$convertColor`) | Converts a color to another format: `hex` (default), `hexa`, `rgb`, `rgba`, `hsl`, `int`, `array`. |
+| `$isColor[colour]`                                    | `true` if it is a valid color.                                                                     |
+| `$hexToRgb` `$hexToRgba` `$rgbToHex` `$rgbaToHex`     | Quick conversions between hex and rgb.                                                             |
+
+```text
+$parseColor[rebeccapurple]             → #663399
+$parseColor[#5865f2;int]               → 5793266
+$parseColor[hsl(210 80% 50%);rgb]      → rgb(25, 128, 230)
+$if[$isColor[$message[0]];Valid color;Not a color]
+```
+
+Colors accept CSS names, hex, `rgb()`, `hsl()` and Discord color numbers. An invalid color is an error; it is not silently turned into black.

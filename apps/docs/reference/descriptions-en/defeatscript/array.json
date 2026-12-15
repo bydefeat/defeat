@@ -1,0 +1,367 @@
+{
+  "$array": {
+    "description": "Creates an array from the values you pass and returns it right away, without storing it in a variable. Each argument is one element.",
+    "args": [{ "name": "values", "description": "The array elements. Leave empty for an empty array." }],
+    "returns": "The new array (printed as JSON).",
+    "example": "$let[fruits;$array[apple;orange;banana]]\n$arrayLength[fruits] → 3"
+  },
+  "$isArray": {
+    "description": "Checks whether a value is an array. JSON text such as `[1,2]` is parsed first before the check.",
+    "args": [{ "name": "value", "description": "The value or JSON text to check." }],
+    "returns": "`true` if it is an array, otherwise `false`."
+  },
+  "$arrayCreate": {
+    "description": "Creates a new array in variable `name` with `length` empty (`null`) elements. An existing variable with the same name is overwritten.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "length", "description": "Initial number of empty elements, up to 1,000,000. Defaults to 0 (empty array)." }
+    ],
+    "example": "$arrayCreate[queue]\n$arrayPush[queue;track 1;track 2]"
+  },
+  "$arrayLoad": {
+    "description": "Creates an array in variable `name` by splitting text on a separator. Without a separator the array is empty.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "separator", "description": "The separator to split on. Leave empty to create an empty array." },
+      { "name": "text", "description": "The text to split. If the text contains `;`, the parts are joined back with `;` before splitting." }
+    ],
+    "example": "$arrayLoad[colors;,;red,green,yellow]\n$arrayAt[colors;1] → green"
+  },
+  "$arrayUnload": {
+    "description": "Removes the array variable from the current scope.",
+    "args": [{ "name": "name", "description": "Name of the array variable." }]
+  },
+  "$arrayClear": {
+    "description": "Removes all elements from the array but keeps the variable (as an empty array). Does nothing if the variable is not an array.",
+    "args": [{ "name": "name", "description": "Name of the array variable." }]
+  },
+  "$arrayLength": {
+    "description": "Returns the number of elements in the array.",
+    "args": [{ "name": "name", "description": "Name of the array variable." }],
+    "returns": "The element count, or `0` if the variable is not an array."
+  },
+  "$arrayAt": {
+    "description": "Gets the element at position `index`, counting from 0. Negative indexes count from the end (`-1` is the last element).",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "index", "description": "Element position, starting at 0; negative values count from the end." }
+    ],
+    "returns": "The element at that position, or empty if there is none.",
+    "example": "$arrayLoad[a;,;x,y,z]\n$arrayAt[a;0] → x\n$arrayAt[a;-1] → z"
+  },
+  "$arrayJoin": {
+    "description": "Joins the array elements into a single string.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "separator", "description": "String placed between elements. Defaults to `, `." }
+    ],
+    "returns": "The joined text, or empty if the variable is not an array.",
+    "example": "$arrayJoin[colors; | ]"
+  },
+  "$arrayIncludes": {
+    "description": "Checks whether the array contains a value. Uses loose comparison: `5` and `\"5\"` are considered equal.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "value", "description": "The value to look for." }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$arrayIndexOf": {
+    "description": "Finds the first position of a value in the array (loose comparison).",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "value", "description": "The value to look for." }
+    ],
+    "returns": "The zero-based position, or `-1` if not found."
+  },
+  "$arrayLastIndexOf": {
+    "description": "Finds the last position of a value in the array (loose comparison).",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "value", "description": "The value to look for." }
+    ],
+    "returns": "The zero-based position, or `-1` if not found."
+  },
+  "$arrayRandomIndex": {
+    "description": "Returns a random valid position in the array.",
+    "args": [{ "name": "name", "description": "Name of the array variable." }],
+    "returns": "A number from 0 to length minus 1, or empty if the variable is not an array."
+  },
+  "$arrayRandomValue": {
+    "description": "Gets a random element of the array.",
+    "args": [{ "name": "name", "description": "Name of the array variable." }],
+    "returns": "A random element, or empty if the array is empty or does not exist.",
+    "example": "$arrayLoad[answers;,;Yes,No,Maybe]\n🎱 $arrayRandomValue[answers]"
+  },
+  "$arrayPush": {
+    "description": "Appends one or more text elements to the end of the array. The array cannot exceed 1,000,000 elements.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable (must be an existing array)." },
+      { "name": "values", "description": "The values to append, kept as text." }
+    ],
+    "example": "$arrayPush[queue;$authorID]"
+  },
+  "$arrayPushJSON": {
+    "description": "Like `$arrayPush`, but each value is parsed as JSON before it is added, so `{\"a\":1}` becomes an object and `5` becomes a number.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "values", "description": "The values to append; valid JSON text is converted to a JSON value." }
+    ]
+  },
+  "$arrayUnshift": {
+    "description": "Adds one or more text elements to the start of the array.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "values", "description": "The values to prepend, in the given order." }
+    ]
+  },
+  "$arrayUnshiftJSON": {
+    "description": "Like `$arrayUnshift`, but each value is parsed as JSON before it is added to the start of the array.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "values", "description": "The values to add; valid JSON text is converted to a JSON value." }
+    ]
+  },
+  "$arrayPop": {
+    "description": "Removes the last element from the array and returns it.",
+    "args": [{ "name": "name", "description": "Name of the array variable." }],
+    "returns": "The removed element, or empty if the array is empty."
+  },
+  "$arrayShift": {
+    "description": "Removes the first element from the array and returns it.",
+    "args": [{ "name": "name", "description": "Name of the array variable." }],
+    "returns": "The removed element, or empty if the array is empty.",
+    "example": "Up next: $arrayShift[queue]"
+  },
+  "$arraySplice": {
+    "description": "Removes `count` elements starting at `index`, then inserts new elements in their place. Works like JavaScript's `Array.splice`.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "index", "description": "Start position, counting from 0; negative values count from the end." },
+      { "name": "count", "description": "Number of elements to remove (0 to only insert)." },
+      { "name": "values", "description": "Elements to insert at that position. Leave empty to only remove." }
+    ],
+    "returns": "An array of the removed elements."
+  },
+  "$arrayFill": {
+    "description": "Overwrites every element of the array with the same value (parsed as JSON when possible).",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "value", "description": "The value to fill every position with." }
+    ],
+    "example": "$arrayCreate[board;9]\n$arrayFill[board;⬜]"
+  },
+  "$arrayShuffle": {
+    "description": "Randomly shuffles the order of the array elements, in place.",
+    "args": [{ "name": "name", "description": "Name of the array variable." }]
+  },
+  "$arrayConcat": {
+    "description": "Merges several arrays into one. The total number of elements cannot exceed 1,000,000.",
+    "args": [
+      {
+        "name": "output",
+        "description": "Name of the variable that receives the resulting array. Leave empty to return the result instead of storing it."
+      },
+      {
+        "name": "names",
+        "description": "Names of the array variables to merge, in order. A variable that is not an array is treated as an empty array."
+      }
+    ],
+    "returns": "The merged array when `output` is not set.",
+    "example": "$arrayConcat[all;team1;team2]"
+  },
+  "$arraySlice": {
+    "description": "Takes a section of the array from `start` up to (but not including) `end`; the original array is unchanged.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "output", "description": "Name of the variable that receives the slice. Leave empty to return the result." },
+      { "name": "start", "description": "Start position, counting from 0; negative values count from the end." },
+      { "name": "end", "description": "End position (exclusive). Defaults to the end of the array." }
+    ],
+    "returns": "The sub-array when `output` is not set.",
+    "example": "$arraySlice[top;;0;3]"
+  },
+  "$arrayUnique": {
+    "description": "Removes duplicate elements, keeping the first occurrence. The original array is unchanged.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "output", "description": "Name of the variable that receives the result. Leave empty to return the result." }
+    ],
+    "returns": "The deduplicated array when `output` is not set."
+  },
+  "$arrayReverse": {
+    "description": "Reverses the order of the elements. The original variable is also updated to the reversed array.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "output", "description": "Name of a variable that receives an extra copy of the result. Leave empty to return the result." }
+    ],
+    "returns": "The reversed array when `output` is not set."
+  },
+  "$arraySort": {
+    "description": "Sorts the array and stores it back in the same variable. Without `order` it sorts as text; with `asc` or `desc` it compares as numbers.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      {
+        "name": "output",
+        "description": "Name of a variable that receives an extra copy of the result. Leave empty to return the result."
+      },
+      { "name": "order", "description": "`asc` (ascending) or `desc` (descending), compared as numbers. Leave empty to sort as text." }
+    ],
+    "returns": "The sorted array when `output` is not set.",
+    "example": "$arrayLoad[n;,;10,2,33]\n$!arraySort[n;;desc]\n$arrayJoin[n] → 33, 10, 2"
+  },
+  "$arrayAdvancedSort": {
+    "description": "Sorts the array using your own comparison code. The code receives two elements through two variables and must return a number: negative if the first element comes first, positive if it comes after.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "first", "description": "Name of the variable holding the first element being compared." },
+      { "name": "second", "description": "Name of the variable holding the second element being compared." },
+      { "name": "code", "description": "Comparison code; its output (or `$return` value) is read as a number." },
+      {
+        "name": "output",
+        "description": "Name of the variable that receives the sorted array. Leave empty to return the result; the original array is unchanged."
+      }
+    ],
+    "returns": "The sorted array when `output` is not set.",
+    "example": "$arrayAdvancedSort[players;a;b;$sub[$jsonGet[$get[b];score];$jsonGet[$get[a];score]]]"
+  },
+  "$arrayForEach": {
+    "description": "Runs code for each element of the array, with the current element in variable `element`. `$break` and `$continue` are supported.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "code", "description": "Code run for each element. Its output is not printed." }
+    ],
+    "example": "$arrayForEach[users;id;$sendMessage[$channelID;<@$get[id]>]]"
+  },
+  "$arrayMap": {
+    "description": "Builds a new array by running code for each element and using its output (or `$return` value) as the new element.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "code", "description": "Code that produces the new element." },
+      { "name": "output", "description": "Name of the variable that receives the new array. Leave empty to return the result." }
+    ],
+    "returns": "The new array when `output` is not set.",
+    "example": "$arrayMap[names;n;$toUpperCase[$get[n]];upper]"
+  },
+  "$arrayFilter": {
+    "description": "Keeps the elements that match a condition; the original array is unchanged.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "condition", "description": "The condition, for example `$get[x] > 10`." },
+      { "name": "output", "description": "Name of the variable that receives the resulting array. Leave empty to return the result." }
+    ],
+    "returns": "The filtered array when `output` is not set.",
+    "example": "$arrayFilter[scores;s;$get[s] >= 50;passed]"
+  },
+  "$arrayReduce": {
+    "description": "Reduces the whole array to a single value. The code runs for each element; its output (or `$return` value) becomes the new accumulated value.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "accumulator", "description": "Name of the variable holding the accumulated value." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "code", "description": "Code that computes the new accumulated value." },
+      { "name": "initial", "description": "Initial accumulated value. Defaults to empty (`null`)." }
+    ],
+    "returns": "The final accumulated value.",
+    "example": "$arrayReduce[prices;total;p;$sum[$get[total];$get[p]];0]"
+  },
+  "$arrayFind": {
+    "description": "Finds the first element that matches a condition.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "condition", "description": "The condition to match." }
+    ],
+    "returns": "The matching element, or empty if none matches."
+  },
+  "$arrayFindLast": {
+    "description": "Finds the last element that matches a condition, scanning from the end of the array.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "condition", "description": "The condition to match." }
+    ],
+    "returns": "The matching element, or empty if none matches."
+  },
+  "$arrayFindIndex": {
+    "description": "Finds the position of the first element that matches a condition.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "condition", "description": "The condition to match." }
+    ],
+    "returns": "The zero-based position, or `-1` if none matches."
+  },
+  "$arrayFindLastIndex": {
+    "description": "Finds the position of the last element that matches a condition.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "condition", "description": "The condition to match." }
+    ],
+    "returns": "The zero-based position, or `-1` if none matches."
+  },
+  "$arraySome": {
+    "description": "Checks whether at least one element matches a condition. Stops at the first matching element.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "condition", "description": "The condition to match." }
+    ],
+    "returns": "`true` or `false` (`false` for an empty array)."
+  },
+  "$arrayEvery": {
+    "description": "Checks whether every element matches a condition. Stops at the first element that does not match.",
+    "args": [
+      { "name": "name", "description": "Name of the array variable." },
+      { "name": "element", "description": "Name of the variable holding the current element." },
+      { "name": "condition", "description": "The condition to match." }
+    ],
+    "returns": "`true` or `false` (`true` for an empty array)."
+  },
+  "$advancedTextSplit": {
+    "description": "Splits text several times in a row: each pair of arguments is a separator and the position of the part to keep, and that part is split again by the next pair.",
+    "args": [
+      { "name": "text", "description": "The text to split." },
+      { "name": "splits", "description": "Pairs of `separator;position` (position counts from 0)." }
+    ],
+    "returns": "The text left after the last split, or empty if a position does not exist.",
+    "example": "$advancedTextSplit[a-b|c-d;|;1;-;0] → c"
+  },
+  "$textSplit": {
+    "description": "Splits text on a separator and stores the parts in the shared split buffer, read back with `$splitText`, `$getSplitTextLength` and `$splitTextJoin`.",
+    "args": [
+      { "name": "text", "description": "The text to split." },
+      { "name": "separator", "description": "The separator." }
+    ],
+    "example": "$textSplit[$message; ]\nFirst word: $splitText[0]"
+  },
+  "$segmentTextSplit": {
+    "description": "Splits text into individual visible characters (keeping combined emoji and accented characters intact) and stores them in the split buffer, like `$textSplit`.",
+    "args": [{ "name": "text", "description": "The text to split." }]
+  },
+  "$splitText": {
+    "description": "Gets one part of the result of the most recent `$textSplit` or `$segmentTextSplit`.",
+    "args": [{ "name": "index", "description": "Position of the part to get, counting from 0." }],
+    "returns": "The text at that position, or empty if there is none."
+  },
+  "$getSplitTextLength": {
+    "description": "Returns the number of parts from the most recent text split.",
+    "args": [],
+    "returns": "The number of parts, or empty if nothing has been split yet."
+  },
+  "$getTextSplitIndex": {
+    "description": "Finds the position of a value in the result of the most recent text split.",
+    "args": [{ "name": "value", "description": "The value to look for." }],
+    "returns": "The zero-based position, `-1` if not found, or empty if nothing has been split yet."
+  },
+  "$splitTextJoin": {
+    "description": "Joins the parts of the most recent text split with a new separator.",
+    "args": [{ "name": "separator", "description": "String placed between parts." }],
+    "returns": "The joined text.",
+    "example": "$textSplit[a b c; ]$splitTextJoin[-] → a-b-c"
+  }
+}

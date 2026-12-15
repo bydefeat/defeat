@@ -1,0 +1,202 @@
+---
+title: Variables and data types
+description: "Declare typed variables with defaults, the user, guild, member, channel, role, message, global and custom scopes, and the read and write functions."
+---
+
+A DefeatDB variable is a value tied to a **name** and a **scope**: a user, a server, a member of a server, a channel, and so on. This page covers declaring, reading, writing, deleting and searching variables.
+
+## Declaring variables
+
+Declare them in the `variables` option of `defeatDB()`:
+
+```ts
+defeatDB({
+  variables: {
+    coins: 0, // number, default 0
+    premium: false, // bool, default false
+    nickname: { type: "string", default: "" }, // string
+    profile: { type: "json", default: { bio: "" } }, // JSON object
+    inventory: { type: "json", default: [] }, // JSON array
+    joined: { type: "number", default: () => Date.now() },
+    note: { type: "any" }, // no default
+  },
+});
+```
+
+There are two forms:
+
+- `name: default`: the type is inferred. Numbers become `number`, `true`/`false` become `bool`, everything else (strings included) becomes `any`.
+- `name: { type, default }`: the type is explicit. `default` can be omitted, or be a function called every time a variable with no value is read.
+
+Defaults are checked as soon as `defeatDB()` is called. If a type is wrong, the bot does not start and reports every invalid variable at once:
+
+```text
+@bydefeat/defeat.db: invalid variables:
+Variable "coins" expects number, got abc
+```
+
+<Callout type="info" title="Undeclared variables still work">
+  Undeclared variables can be read and written normally; their type is `any` and they have no default (reading returns an empty value).
+  Declaring gives you type coercion, defaults, and early error detection.
+</Callout>
+
+## Data types
+
+| Type     | Stores            | Writing another value                                                                          |
+| -------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `number` | Finite numbers    | Numeric strings like `"5"` become `5`. Empty strings, letters, `NaN`, `Infinity` are rejected. |
+| `string` | Strings           | Every value is converted to a string.                                                          |
+| `bool`   | `true` or `false` | The strings `"true"` and `"false"` are converted. Other values are rejected.                   |
+| `json`   | Objects or arrays | JSON strings of an object or array are parsed. Other values are rejected.                      |
+| `any`    | Anything          | Stored exactly as received.                                                                    |
+
+On a type mismatch, the function throws `Variable "coins" expects number, got abc` and writes nothing.
+
+DefeatDB preserves types when reading back: numbers stay numbers, `"007"` stays the string `"007"`, objects and arrays are stored as JSON and read back as objects, and bigints are preserved too. In DefeatScript, a literal argument like `5` or `true` is already a number or boolean, while `007` stays a string.
+
+## Scopes (type)
+
+| Scope     | Belongs to                     | Default ID taken from                  |
+| --------- | ------------------------------ | -------------------------------------- |
+| `user`    | A user, across all servers     | The message author or the event's user |
+| `member`  | A user **within one server**   | The author, the current server         |
+| `channel` | A channel (tied to its server) | The current channel                    |
+| `role`    | A role in a server             | None, a role ID must be passed         |
+| `guild`   | A server                       | The current server                     |
+| `message` | A message                      | The current message                    |
+| `global`  | The whole bot, no ID           |                                        |
+| `custom`  | A free-form ID you choose      | None, an ID must be passed             |
+
+If the ID is omitted, DefeatDB takes it from the running message or event. Calling `$getMemberVar` in a DM (no server) throws because there is no server to use.
+
+## Read, write and delete functions
+
+Each scope has a trio of `set`, `get` and `delete` functions:
+
+| Scope           | Functions                                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| user            | `$setUserVar[name;value;user?]` `$getUserVar[name;user?;default?]` `$deleteUserVar[name;user?]`                                  |
+| guild           | `$setGuildVar[name;value;guild?]` `$getGuildVar[name;guild?;default?]` `$deleteGuildVar[name;guild?]`                            |
+| guild (aliases) | `$setServerVar` `$getServerVar` `$deleteServerVar`, same parameters and same data as the Guild set                               |
+| member          | `$setMemberVar[name;value;member?;guild?]` `$getMemberVar[name;member?;guild?;default?]` `$deleteMemberVar[name;member?;guild?]` |
+| channel         | `$setChannelVar[name;value;channel?]` `$getChannelVar[name;channel?;default?]` `$deleteChannelVar[name;channel?]`                |
+| role            | `$setRoleVar[name;value;role]` `$getRoleVar[name;role;default?]` `$deleteRoleVar[name;role]`                                     |
+| message         | `$setMessageVar[name;value;message?]` `$getMessageVar[name;message?;default?]` `$deleteMessageVar[name;message?]`                |
+| global          | `$setGlobalVar[name;value]` `$getGlobalVar[name;default?]` `$deleteGlobalVar[name]`                                              |
+| custom          | `$setVar[name;id;value]` `$getVar[name;id;default?]` `$deleteVar[name;id]`                                                       |
+
+- `get` returns the stored value. If there is none, it returns the `default` you pass, then the declared default, and finally an empty value.
+- `delete` returns `true` if a value was deleted, `false` if there was nothing to delete.
+
+Examples:
+
+```text
+$setUserVar[nickname;$message]
+New nickname: $getUserVar[nickname]
+
+$setGuildVar[prefix;?]
+$getGuildVar[prefix;;!]
+
+$setMemberVar[warns;$sum[$getMemberVar[warns;$mentioned[0]];1];$mentioned[0]]
+
+$setVar[ticket;$channelID;open]
+```
+
+## Functions shared by all scopes
+
+These functions take a `type` that is one of `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`:
+
+| Function                                      | What it does                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| `$hasVar[type;name;id?;guild?]`               | `true` if the variable has a value (not expired).                      |
+| `$incrementVar[type;name;amount?;id?;guild?]` | Atomic add (default `1`, negative to subtract), returns the new value. |
+| `$expireVar[type;name;duration;id?;guild?]`   | Sets an expiry. See [Key-value and TTL](/defeat-db/guide/kv-and-ttl).  |
+| `$getVarExpiry[type;name;id?;guild?]`         | Milliseconds remaining, `0` if there is no expiry.                     |
+| `$bulkSetVar[type;name;json;guild?]`          | Writes many IDs at once, see below.                                    |
+
+### Safe arithmetic with $incrementVar
+
+```text
+You have $incrementVar[user;coins;50] coins
+$incrementVar[member;warns;1;$mentioned[0]]
+$incrementVar[global;commandsUsed]
+```
+
+`$incrementVar` is **one** statement in the database, so two commands running at the same time (even in two different processes) do not overwrite each other. Always use it instead of `$setUserVar[coins;$sum[$getUserVar[coins];50]]`, because read-then-write can lose an increment when two commands run at once.
+
+- Variable with no value: starts from the declared default (if numeric) or `0`, then adds `amount`.
+- Variable declared with a type other than `number` or `any`: throws `Variable "x" is string, it cannot be incremented`.
+- Current value is not a number: throws `Variable "x" does not hold a number`.
+- The variable's expiry (TTL) is kept when incrementing.
+
+### Bulk writes with $bulkSetVar
+
+```text
+$bulkSetVar[user;coins;{"111111111111111111": 500, "222222222222222222": 300}]
+```
+
+- `json` is an object `{ "id": value }`. All writes happen in one transaction, and the number of IDs written is returned.
+- For `member` and `role`, `guild` defaults to the current server if omitted.
+- Not for `global` (global variables have no ID). Use `$setGlobalVar`.
+
+## Bulk search and delete
+
+| Function                                        | Aliases                             | What it does                                             |
+| ----------------------------------------------- | ----------------------------------- | -------------------------------------------------------- |
+| `$searchDB[name?;id?;type?;value?;guild?]`      | `$searchRecords`, `$searchDataBase` | Returns a JSON array of matching records.                |
+| `$deleteRecords[name?;id?;type?;value?;guild?]` | `$deleteVars`, `$deleteVariables`   | Deletes matching records, returns how many were deleted. |
+| `$getDB`                                        | `$getDataBase`, `$getRecords`       | Every record, as a JSON array.                           |
+| `$wipeDB`                                       | `$deleteDB`, `$clearDB`             | Deletes **all** variables and key-value data.            |
+
+Each record has `type`, `name`, `id`, `guildId`, `value`, `expires`. Matching rules:
+
+- `name` and `value` match exactly, or as an SQL `LIKE` pattern when they contain `%`. For example, a `name` of `quest_%` matches every variable starting with `quest_`.
+- A `value` written as a number (`0.5`, `1e21`) matches numeric values equal to it, so results are the same on every database.
+- An empty filter means no filtering on that field.
+
+```text
+$c[Every variable of one user]
+$searchDB[;$mentioned[0];user]
+
+$c[Delete every quest_ variable of this server]
+Deleted $deleteRecords[quest_%;;;;$guildID] records
+```
+
+<Callout type="warn" title="$deleteRecords needs at least one filter">
+  Calling `$deleteRecords` with every filter empty (usually because a variable happened to be empty) throws instead of wiping the database.
+  To delete everything, use `$wipeDB` deliberately.
+</Callout>
+
+## Using it from JavaScript
+
+`defeatDB()` returns the extension, whose `db` property is the JavaScript API:
+
+```ts
+const ext = defeatDB({ path: "bot.sqlite", variables: { coins: 0 } });
+const db = ext.db;
+
+await db.set("user", "coins", "111111111111111111", 500);
+const coins = await db.get("user", "coins", "111111111111111111");
+await db.increment("member", "warns", userId, 1, guildId);
+await db.delete("guild", "prefix", guildId);
+```
+
+| Method                                                           | Meaning                                                          |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `get(type, name, id?, guild?, fallback?)`                        | Read a value, with a default.                                    |
+| `set(type, name, id, value, guild?, ttl?)`                       | Write; `ttl` is in milliseconds.                                 |
+| `has(type, name, id?, guild?)`                                   | Whether there is a value.                                        |
+| `delete(type, name, id?, guild?)`                                | Delete; returns `true` if something was deleted.                 |
+| `increment(type, name, id?, amount?, guild?)`                    | Atomic add, returns the new value.                               |
+| `expire(type, name, id?, ttl?, guild?)` / `ttl(...)`             | Set or read the expiry.                                          |
+| `leaderboard(type, name, options?)` / `rank(...)` / `count(...)` | Ranking, see [Leaderboards](/defeat-db/guide/leaderboards).      |
+| `find(filter?)` / `deleteWhere(filter?)`                         | Find or delete by a `{ type, name, id, guildId, value }` filter. |
+| `bulkSet(type, name, entries, guild?)`                           | Write many `[id, value]` pairs in one transaction.               |
+| `transaction(fn)`                                                | See [Transactions](/defeat-db/guide/transactions).               |
+| `export()` / `import(backup, clear?)`                            | See [Backup and restore](/defeat-db/guide/backup-restore).       |
+| `kvGet`, `kvSet`, `kvDelete`, `kvList`                           | See [Key-value and TTL](/defeat-db/guide/kv-and-ttl).            |
+| `ping()` / `wipe()` / `close()`                                  | Measure latency, delete everything, close the connection.        |
+
+For `guild` variables, the ID is the server ID and `guild` is left empty. For `member`, the ID is the user ID and `guild` is the server ID. For `global`, the ID is an empty string.
+
+On SQLite the methods return results immediately, on other databases they return Promises. Write `await` so your code works with both.

@@ -1,0 +1,133 @@
+---
+title: Quick start
+description: "Write your first DefeatScript bot: prefix commands, reading arguments, embeds, conditions, stored variables and a welcome event."
+popular: true
+---
+
+This page builds a small bot from scratch. You need the package [installed](/defeatscript/guide/installation) and a bot token with **Message Content Intent** enabled.
+
+## Your first bot
+
+Create `index.ts`:
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+
+const client = new DefeatClient({
+  token: process.env.DISCORD_TOKEN!,
+  prefixes: ["!"],
+  commands: [{ name: "ping", code: "Pong! $ping ms" }],
+});
+
+await client.login();
+console.log(`Logged in as ${client.user?.username}`);
+```
+
+Run `bun index.ts`, then type `!ping` in a server. The bot replies `Pong! 42 ms`.
+
+Each command is an object with a `name` and `code`. `code` is a DefeatScript script. Plain text is kept as is, and every function call such as `$ping` is replaced by its result. The whole result is sent as the reply.
+
+## Reading arguments
+
+A user types `!say hello everyone`. Everything after the command name is the arguments, split on whitespace:
+
+```ts
+{ name: "say", aliases: ["echo"], code: "$onlyIf[$argCount > 0;Usage: !say <text>]$message" }
+```
+
+- `$message` returns all arguments. `$message[0]` returns the first argument, `$message[1]` the second (zero-based).
+- `$argCount` counts the arguments.
+- `$onlyIf[condition;message]` stops the command and sends the message if the condition is false.
+- `aliases` gives the command extra names: `!echo` runs the same command.
+
+Command names are case-insensitive: `!SAY` works too.
+
+## Sending an embed
+
+Embed functions don't return text; they write into the message about to be sent:
+
+```ts
+{
+  name: "info",
+  code: `$reply
+$title[$username]
+$description[You sent $argCount arguments]
+$color[#5865F2]
+$thumbnail[$userAvatar[$authorID]]
+$timestamp`,
+}
+```
+
+`$reply` turns the response into a reply to the caller's message. Line breaks between functions are ordinary text; Discord trims whitespace at the start and end of a message. Details in [Messages and embeds](/defeatscript/guide/messages-and-embeds).
+
+## Conditions
+
+```ts
+{
+  name: "guess",
+  code: `$let[n;$randomNumber[1;6]]
+$if[$message[0] == $get[n];Correct, it was $get[n]!;Wrong, the answer was $get[n].]`,
+}
+```
+
+`$let` sets a local variable for this run and `$get` reads it back. `$if[condition;when true;when false]` picks a branch. See [Conditions](/defeatscript/guide/conditions).
+
+## Stored variables
+
+Local variables are gone when the command finishes. To keep data longer, use per-user, per-server or global variables:
+
+```ts
+{
+  name: "daily",
+  code: `$userCooldown[$authorID;1d;You already claimed it, come back in $parseMS[$get[cooldown]].]
+$setUserVar[coins;$sum[$getUserVar[coins;;0];100]]
+You got 100 coins. Balance: $getUserVar[coins;;0]`,
+}
+```
+
+- `$getUserVar[coins;;0]` reads the caller's `coins` variable, defaulting to `0`.
+- `$setUserVar[coins;value]` writes it.
+- `$userCooldown[$authorID;1d;message]` blocks the command for one day per user. The remaining time is in the `cooldown` variable.
+
+The default store keeps data in memory and loses it when the bot stops. One line saves it to SQLite instead:
+
+```ts
+import { DefeatClient, sqliteStore } from "@bydefeat/defeatscript";
+
+const client = new DefeatClient({ token, prefixes: ["!"], store: await sqliteStore("bot.sqlite"), commands });
+```
+
+See [Variables](/defeatscript/guide/variables) and [Storage](/defeatscript/guide/storage).
+
+## Events
+
+A command whose `type` is an event name runs when that event fires, with no prefix:
+
+```ts
+{
+  type: "guildMemberAdd",
+  code: "$useChannel[123456789012345678]Welcome <@$authorID> to $guildName!",
+}
+```
+
+Events have no channel of their own, so `$useChannel[id]` picks the channel to send to. DefeatScript requests the `GuildMembers` intent for this event automatically. Remember to enable **Server Members Intent** in the Developer Portal. See [Commands and events](/defeatscript/guide/commands-and-events).
+
+## When something is wrong
+
+Misspell a function name and the bot refuses to start, pointing at the exact spot:
+
+```text
+Error: say: 1 error(s):
+Unknown function $mesage, did you mean $message? (at 1:42)
+```
+
+Errors at run time (for example, Discord rejecting a request) go to `onError`, which prints to the console by default. See [Errors](/defeatscript/guide/errors).
+
+## Next
+
+<Cards>
+  <Card title="Project structure" href="/defeatscript/guide/project-structure" description="Split commands into .ds files and folders." />
+  <Card title="Syntax" href="/defeatscript/guide/syntax" description="Every rule of the language." />
+  <Card title="Slash commands" href="/defeatscript/guide/slash-commands" description="Add / commands to the bot." />
+  <Card title="Components" href="/defeatscript/guide/components" description="Buttons, select menus and modals." />
+</Cards>

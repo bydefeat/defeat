@@ -1,0 +1,900 @@
+{
+  "$ban": {
+    "description": "Bans a user from the server, optionally deleting their recent messages. The user does not need to be in the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the user to ban."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      },
+      {
+        "name": "deleteSeconds",
+        "description": "How many seconds of the user's recent messages to delete (Discord allows up to 604800, which is 7 days). Defaults to deleting nothing."
+      }
+    ],
+    "returns": "`true` if the ban succeeded, `false` if Discord rejects the request (see the reason with `$lastError`).",
+    "example": "$if[$ban[$guildID;$mentioned[0];Spam;86400] == false;Could not ban: $lastError;Banned <@$mentioned[0]>]"
+  },
+  "$unban": {
+    "description": "Unbans a user in the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the user to unban."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure (for example, the user is not banned).",
+    "example": "$unban[$guildID;$message[1];Appeal accepted]"
+  },
+  "$isBanned": {
+    "description": "Checks whether a user is banned in the server. The bot needs the `BanMembers` permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the user to check."
+      }
+    ],
+    "returns": "`true` if the user is banned, otherwise `false`."
+  },
+  "$kick": {
+    "description": "Kicks a member from the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` if the kick succeeded, `false` if Discord rejects the request.",
+    "example": "$kick[$guildID;$mentioned[0];Broke the rules]"
+  },
+  "$timeout": {
+    "description": "Times out a member for a period of time, or removes the timeout when the duration is left empty.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "duration",
+        "description": "Duration such as `10m`, `1h`, `1d` (at most 28 days per Discord). Leave empty to remove the timeout."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure.",
+    "example": "$timeout[$guildID;$mentioned[0];30m;Spam]"
+  },
+  "$voiceKick": {
+    "description": "Disconnects a member from the voice channel they are in.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure."
+  },
+  "$voiceMove": {
+    "description": "Moves a member in a voice channel to another voice channel. If the channel is left empty, the member is disconnected.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "channelID",
+        "description": "Target voice channel ID. Leave empty to disconnect the member."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure."
+  },
+  "$memberSetNickname": {
+    "description": "Sets a member's nickname. Works on the bot itself.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "nickname",
+        "description": "New nickname. Leave empty to remove the nickname."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure.",
+    "example": "$memberSetNickname[$guildID;$authorID;$message]"
+  },
+  "$memberAddRoles": {
+    "description": "Adds one or more roles to a member. Each role is added separately, so two commands running at the same time do not overwrite each other's roles.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "IDs of the roles to add, one role per argument."
+      }
+    ],
+    "returns": "`true` if every role was added, `false` if at least one role failed.",
+    "example": "$memberAddRoles[$guildID;$authorID;123456789012345678;234567890123456789]"
+  },
+  "$memberRemoveRoles": {
+    "description": "Removes one or more roles from a member, one role at a time.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "IDs of the roles to remove, one role per argument."
+      }
+    ],
+    "returns": "`true` if every role was removed, `false` if at least one role failed.",
+    "example": "$memberRemoveRoles[$guildID;$authorID;123456789012345678]"
+  },
+  "$memberSetRoles": {
+    "description": "Replaces all of a member's roles with the given list. Roles not in the list are removed.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "IDs of the roles the member will have. Leave empty to remove all roles."
+      }
+    ],
+    "returns": "`true` on success, `false` if the member cannot be fetched or Discord rejects the request."
+  },
+  "$hasRoles": {
+    "description": "Checks whether a member has all of the given roles. The member must be in the server, otherwise the function throws an error.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "IDs of the roles to check."
+      }
+    ],
+    "returns": "`true` if the member has every role, otherwise `false`.",
+    "example": "$onlyIf[$hasRoles[$guildID;$authorID;123456789012345678];You need the Staff role]"
+  },
+  "$hasAnyRole": {
+    "description": "Checks whether a member has at least one of the given roles. The member must be in the server, otherwise the function throws an error.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "IDs of the roles to check."
+      }
+    ],
+    "returns": "`true` if the member has at least one of the roles, otherwise `false`."
+  },
+  "$hasPerms": {
+    "description": "Checks whether a member has all of the given permissions, based on their roles in the server. The server owner and anyone with `Administrator` always count as having them.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "permissions",
+        "description": "Discord permission names, for example `BanMembers`, `ManageMessages`."
+      }
+    ],
+    "returns": "`true` if the member has every permission, otherwise `false`.",
+    "example": "$onlyIf[$hasPerms[$guildID;$authorID;BanMembers];You do not have permission to ban]"
+  },
+  "$hasAnyPerms": {
+    "description": "Checks whether a member has at least one of the given permissions. The server owner and anyone with `Administrator` always count as having it.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "permissions",
+        "description": "Discord permission names, for example `KickMembers`, `BanMembers`."
+      }
+    ],
+    "returns": "`true` if the member has at least one of the permissions, otherwise `false`."
+  },
+  "$pruneMembers": {
+    "description": "Kicks members who have been inactive (with no roles) for a number of days, or only counts how many would be kicked.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "days",
+        "description": "Number of inactive days, defaults to `7`."
+      },
+      {
+        "name": "dryRun",
+        "description": "`true` to only count how many would be kicked without kicking anyone. Defaults to `false`."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional). Not used when `dryRun` is `true`."
+      },
+      {
+        "name": "roleIDs",
+        "description": "Role IDs whose members are also included (by default only members with no roles are included)."
+      }
+    ],
+    "returns": "The number of members kicked (or that would be kicked). Empty if Discord rejects the request.",
+    "example": "$pruneMembers[$guildID;30;true] members would be kicked"
+  },
+  "$fetchMembers": {
+    "description": "Fetches members from Discord into the cache: one member if an ID is given, or all of the server's members. Fetching all members requires the Guild Members intent.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "ID of one member to fetch. Leave empty to fetch all members."
+      }
+    ]
+  },
+  "$memberExists": {
+    "description": "Checks whether a user is currently a member of the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "ID of the user to check (16 to 23 digits)."
+      }
+    ],
+    "returns": "`true` if the user is in the server, otherwise `false`."
+  },
+  "$memberBotRoleID": {
+    "description": "Returns the ID of the role Discord creates for a bot when it joins the server (the role managed by that bot).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "The bot's ID. Leave empty to use the event's user."
+      }
+    ],
+    "returns": "The bot's role ID, or empty if there is none."
+  },
+  "$randomMemberID": {
+    "description": "Returns the ID of a random member in the server. Reads the full member list, so large servers need the Guild Members intent.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      }
+    ],
+    "returns": "The user ID, or empty if the server has no members.",
+    "example": "Lucky winner: <@$randomMemberID>"
+  },
+  "$memberJoinPosition": {
+    "description": "Returns the member's join position in the server, by join time. Reads the full member list.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The position starting at `1`, or `0` if not found.",
+    "example": "You are member number $memberJoinPosition"
+  },
+  "$memberAvatar": {
+    "description": "Returns the member's avatar URL: their server-specific avatar if set, otherwise their account avatar or the default avatar.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "size",
+        "description": "Image size (a power of 2, such as `256`, `1024`). Defaults to `2048`."
+      },
+      {
+        "name": "extension",
+        "description": "Image format such as `png`, `webp`, `jpg`, `gif`. Defaults to `gif` for animated avatars, `png` for static ones."
+      }
+    ],
+    "returns": "The avatar image URL.",
+    "example": "$image[$memberAvatar[$guildID;$authorID;512;png]]"
+  },
+  "$memberBanner": {
+    "description": "Returns the member's banner URL: their server-specific banner if set, otherwise their account banner. Fetches additional user data when needed.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "size",
+        "description": "Image size, defaults to `2048`."
+      },
+      {
+        "name": "extension",
+        "description": "Image format such as `png`, `webp`, `gif`. Defaults based on the banner type."
+      }
+    ],
+    "returns": "The banner image URL, or empty if there is no banner."
+  },
+  "$memberActivity": {
+    "description": "Reads the member's current activities from their presence, such as the game being played or the Spotify track. Requires the Guild Presences intent.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "property",
+        "description": "Property to read from each activity, such as `name`, `type`, `details`, `url`, `largeImage`, `startTimestamp`. Defaults to `name`."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The value for each activity, joined by the separator. Empty if there is no presence.",
+    "example": "Playing: $memberActivity[$guildID;$authorID;name]"
+  },
+  "$memberCustomStatus": {
+    "description": "Reads the member's custom status: the text or the emoji. Requires the Guild Presences intent.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "type",
+        "description": "`state` for the text (default), `emoji` for the emoji."
+      }
+    ],
+    "returns": "The status text or emoji, or empty if the member has not set a status."
+  },
+  "$memberPerms": {
+    "description": "Lists the permissions the member has in the server, computed from their roles. The server owner and anyone with `Administrator` have every permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      },
+      {
+        "name": "asInteger",
+        "description": "`true` to return the permission bitfield number instead of the list of names. Defaults to `false`."
+      }
+    ],
+    "returns": "A list of permission names such as `SendMessages, BanMembers`, or the bitfield number."
+  },
+  "$memberFlags": {
+    "description": "Lists the member's Discord member flags, such as `DidRejoin`, `CompletedOnboarding`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The list of flag names, empty if there are none."
+  },
+  "$memberRoles": {
+    "description": "Lists the IDs of the member's roles, excluding the @everyone role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The role IDs joined by the separator.",
+    "example": "$memberRoles[$guildID;$authorID; ]"
+  },
+  "$platform": {
+    "description": "Returns which platforms the member is online on (`desktop`, `mobile`, `web`). Requires the Guild Presences intent.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The list of platforms, empty if the member is offline."
+  },
+  "$memberRawData": {
+    "description": "Returns all the member data Discord sends back, as JSON.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The member object (JSON), whose properties can be read like `$memberRawData.nick`."
+  },
+  "$memberHighestRoleID": {
+    "description": "Returns the ID of the member's highest role by the server's role order.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The highest role ID, or the server ID (the @everyone role) if the member has no roles."
+  },
+  "$memberLowestRoleID": {
+    "description": "Returns the ID of the member's lowest role, ignoring @everyone.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The lowest role ID, or the server ID (the @everyone role) if the member has no roles."
+  },
+  "$isVerified": {
+    "description": "Checks whether the member has passed the server's membership screening.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` if verified, `false` if still pending."
+  },
+  "$isDeaf": {
+    "description": "Checks whether the member is deafened (by the server or by themselves) in a voice channel. Returns `false` when the member is not in any voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isMuted": {
+    "description": "Checks whether the member is muted (by the server or by themselves) in a voice channel. Returns `false` when the member is not in any voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isGuildDeaf": {
+    "description": "Checks whether the member is server-deafened in a voice channel. Returns `false` when the member is not in any voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isGuildMuted": {
+    "description": "Checks whether the member is server-muted in a voice channel. Returns `false` when the member is not in any voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isSelfDeaf": {
+    "description": "Checks whether the member has deafened themselves in a voice channel. Returns `false` when the member is not in any voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isSelfMuted": {
+    "description": "Checks whether the member has muted themselves in a voice channel. Returns `false` when the member is not in any voice channel.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$voiceID": {
+    "description": "Returns the ID of the voice channel the member is in. The data comes from the voice states the bot knows (requires the Guild Voice States intent).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The voice channel ID, or empty if the member is not in a voice channel.",
+    "example": "You are in <#$voiceID>"
+  },
+  "$isBannable": {
+    "description": "Checks whether the bot can ban this member: the bot has the `BanMembers` permission, the bot's highest role is above the member's, and the member is not the server owner or the bot itself.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isKickable": {
+    "description": "Checks whether the bot can kick this member: the bot has the `KickMembers` permission and is above the member in the role order.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isManageable": {
+    "description": "Checks whether the bot can manage this member (change nickname, roles...): the member is not the server owner or the bot itself, and the bot's highest role is above the member's highest role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isModeratable": {
+    "description": "Checks whether the bot can time out this member: the bot has the `ModerateMembers` permission, is above the member, and the member does not have the `Administrator` permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isBoosting": {
+    "description": "Checks whether the member is boosting the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$isTimedOut": {
+    "description": "Checks whether the member is timed out.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`true` if the timeout has not expired, otherwise `false`."
+  },
+  "$memberAvatarDecoration": {
+    "description": "Returns the URL of the member's avatar decoration, preferring their server-specific one.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The decoration image URL, or empty if there is none."
+  },
+  "$memberBoostingSince": {
+    "description": "Returns when the member started boosting the server, as a millisecond timestamp.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "A millisecond timestamp, or `0` if the member is not boosting."
+  },
+  "$memberDisplayColor": {
+    "description": "Returns the member's display color, that is, the color of their highest colored role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "A hex color code such as `#5865f2`, or `#000000` if no role has a color."
+  },
+  "$memberDisplayName": {
+    "description": "Returns the member's display name: their server nickname, otherwise their global display name, and finally their username.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The display name.",
+    "example": "Hello $memberDisplayName!"
+  },
+  "$memberJoinedAt": {
+    "description": "Returns when the member joined the server, as a millisecond timestamp.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "A millisecond timestamp, or empty if unknown.",
+    "example": "You joined the server <t:$round[$math[$memberJoinedAt / 1000]]:R>"
+  },
+  "$memberTimeoutDuration": {
+    "description": "Returns when the member's timeout expires, as a millisecond timestamp.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "A millisecond timestamp of when the timeout ends, or `0` if the member is not timed out."
+  },
+  "$nickname": {
+    "description": "Returns the member's nickname in the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "The nickname, or empty if the member has not set one."
+  },
+  "$status": {
+    "description": "Returns the member's online status from their presence. Requires the Guild Presences intent.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user (message author, user who clicked the button...)."
+      }
+    ],
+    "returns": "`online`, `idle`, `dnd`, or `offline`; empty if the bot does not have the member's presence.",
+    "example": "Status: $status"
+  }
+}

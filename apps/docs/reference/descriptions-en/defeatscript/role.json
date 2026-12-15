@@ -1,0 +1,630 @@
+{
+  "$addRole": {
+    "description": "Creates a new role in the server with an optional name, color, icon, permissions, and position.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "name",
+        "description": "Role name."
+      },
+      {
+        "name": "color",
+        "description": "Role color (optional). A hex color (`#5865F2`, `#fff`), an integer, or a color name such as `Blue`, `Green`, `Red`."
+      },
+      {
+        "name": "icon",
+        "description": "Role icon (optional, the server needs boost level 2). An http(s) image URL or data URI. Local file paths require `allowUnsafe`."
+      },
+      {
+        "name": "hoist",
+        "description": "`true` to show the role's members separately in the member list. Defaults to `false`."
+      },
+      {
+        "name": "mentionable",
+        "description": "`true` to let everyone mention the role. Defaults to `false`."
+      },
+      {
+        "name": "position",
+        "description": "Position of the role after creation (optional). Leave empty to let Discord put it at the bottom."
+      },
+      {
+        "name": "permissions",
+        "description": "Permission names for the role, such as `SendMessages`, `KickMembers`. Defaults to no permissions."
+      }
+    ],
+    "returns": "The ID of the new role, or empty if Discord rejects the request.",
+    "example": "$let[id;$addRole[$guildID;VIP;#f1c40f;;true;true;;SendMessages;AttachFiles]]Created <@&$get[id]>"
+  },
+  "$cloneRole": {
+    "description": "Creates a copy of a role with the same color, icon, permissions, and settings.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to copy. Leave empty to use the event's role."
+      },
+      {
+        "name": "name",
+        "description": "Name for the new role. Defaults to the original role's name."
+      }
+    ],
+    "returns": "The new role's ID, or empty on failure."
+  },
+  "$deleteRoles": {
+    "description": "Deletes one or more roles from the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleIDs",
+        "description": "IDs of the roles to delete, one role per argument."
+      }
+    ],
+    "returns": "The number of roles deleted successfully.",
+    "example": "Deleted $deleteRoles[$guildID;123456789012345678;234567890123456789] roles"
+  },
+  "$editRole": {
+    "description": "Edits several properties of a role at once. Empty arguments keep their old values.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to edit."
+      },
+      {
+        "name": "name",
+        "description": "New name (optional)."
+      },
+      {
+        "name": "color",
+        "description": "New color (optional). A hex color (`#5865F2`, `#fff`), an integer, or a color name such as `Blue`, `Green`, `Red`."
+      },
+      {
+        "name": "icon",
+        "description": "New icon (optional). An http(s) image URL or data URI. Local file paths require `allowUnsafe`."
+      },
+      {
+        "name": "hoist",
+        "description": "`true` or `false` to turn separate display on or off (optional)."
+      },
+      {
+        "name": "mentionable",
+        "description": "`true` or `false` to allow mentioning the role (optional)."
+      },
+      {
+        "name": "permissions",
+        "description": "New permission list, replacing all old permissions. Leave empty to keep the permissions unchanged."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`).",
+    "example": "$editRole[$guildID;123456789012345678;VIP Member;#e91e63]"
+  },
+  "$editRoleColors": {
+    "description": "Sets a role's colors, including extra colors for a gradient or holographic role if the server supports it.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to edit."
+      },
+      {
+        "name": "primary",
+        "description": "Primary color. A hex color (`#5865F2`, `#fff`), an integer, or a color name such as `Blue`, `Green`, `Red`. Leave empty to remove the color."
+      },
+      {
+        "name": "secondary",
+        "description": "Second color (optional), creates a gradient effect."
+      },
+      {
+        "name": "tertiary",
+        "description": "Third color (optional), used for the holographic style."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
+  },
+  "$editRoleIcon": {
+    "description": "Changes or removes a role's image icon. The server needs boost level 2.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to edit."
+      },
+      {
+        "name": "icon",
+        "description": "New image. An http(s) image URL or data URI. Local file paths require `allowUnsafe`. Leave empty to remove the icon."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
+  },
+  "$editRoleName": {
+    "description": "Renames a role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to edit."
+      },
+      {
+        "name": "name",
+        "description": "New name."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`).",
+    "example": "$editRoleName[$guildID;123456789012345678;Moderator]"
+  },
+  "$editRolePerms": {
+    "description": "Replaces all of a role's permissions. Permissions not in the list are removed; leave empty to remove all permissions.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to edit."
+      },
+      {
+        "name": "permissions",
+        "description": "Discord permission names, such as `SendMessages`, `ManageMessages`, one permission per argument."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
+  },
+  "$editRoleUnicodeEmoji": {
+    "description": "Sets a Unicode emoji as the role's icon, instead of an image. The server needs boost level 2.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to edit."
+      },
+      {
+        "name": "emoji",
+        "description": "A Unicode emoji such as `⭐`. Leave empty to remove it."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
+  },
+  "$editRolePosition": {
+    "description": "Changes a role's position in the role list. The bot can only move roles below its own highest role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to edit."
+      },
+      {
+        "name": "position",
+        "description": "New position (`1` is right above @everyone)."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
+  },
+  "$fetchRoles": {
+    "description": "Refetches the server's role list from Discord and updates the cache.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Unused; the function always fetches all roles."
+      }
+    ]
+  },
+  "$randomRoleID": {
+    "description": "Returns the ID of a random role in the server (may be the @everyone role).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      }
+    ],
+    "returns": "The role ID."
+  },
+  "$roleCount": {
+    "description": "Counts the total number of roles across every server in the bot's cache.",
+    "args": [],
+    "returns": "The total number of roles."
+  },
+  "$roleExists": {
+    "description": "Checks whether a role exists in the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to check."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleID": {
+    "description": "Finds a role ID by exact name (case-sensitive). Without a name, returns the event's role ID.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "name",
+        "description": "Role name. If the name contains `;`, the parts are joined back with `;`."
+      }
+    ],
+    "returns": "The role ID, or empty if not found.",
+    "example": "$memberAddRoles[$guildID;$authorID;$roleID[$guildID;Member]]"
+  },
+  "$roleNames": {
+    "description": "Lists the names of every role in the server, excluding @everyone.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The role names joined by the separator."
+  },
+  "$roleColor": {
+    "description": "Returns the role's color in hex.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      },
+      {
+        "name": "which",
+        "description": "Color to read: `Primary` (default), `Secondary`, or `Tertiary` (multi-color roles)."
+      }
+    ],
+    "returns": "A color code such as `#5865f2`. A role with no color returns `#000000`; a missing extra color returns empty."
+  },
+  "$roleIntColor": {
+    "description": "Returns the role's color as an integer.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      },
+      {
+        "name": "which",
+        "description": "Color to read: `Primary` (default), `Secondary`, or `Tertiary` (multi-color roles)."
+      }
+    ],
+    "returns": "The color integer (`0` when there is no color), or empty if the extra color is missing."
+  },
+  "$roleFlags": {
+    "description": "Lists the role's flags, such as `InPrompt`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The flag names, empty if there are none."
+  },
+  "$roleIcon": {
+    "description": "Returns the URL of the role's image icon.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      },
+      {
+        "name": "size",
+        "description": "Image size, defaults to `2048`."
+      },
+      {
+        "name": "extension",
+        "description": "Image format such as `png`, `webp`. Defaults to `png`."
+      }
+    ],
+    "returns": "The image URL, or empty if the role has no image icon."
+  },
+  "$roleMembers": {
+    "description": "Lists the IDs of the members who have this role. Reads the full member list, so it needs the Guild Members intent.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The user IDs joined by the separator."
+  },
+  "$rolePerms": {
+    "description": "Lists the permissions enabled on the role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      },
+      {
+        "name": "asInteger",
+        "description": "`true` to return the permission bitfield number. Defaults to `false`."
+      }
+    ],
+    "returns": "The permission names, or the bitfield number."
+  },
+  "$rolePosition": {
+    "description": "Returns the role's rank in the server by display order.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      },
+      {
+        "name": "fromTop",
+        "description": "`true` to count from the top (`1` is the highest role). Defaults to `false`: counts from the bottom, with @everyone at `0`."
+      }
+    ],
+    "returns": "The rank number."
+  },
+  "$roleTags": {
+    "description": "Lists the tags Discord attaches to the role, such as `botId`, `integrationId`, `premiumSubscriberRole`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      },
+      {
+        "name": "separator",
+        "description": "Separator string. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "The tag names, empty for regular roles."
+  },
+  "$roleHasPerms": {
+    "description": "Checks whether the role has all of the given permissions. A role with `Administrator` always counts as having them.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role."
+      },
+      {
+        "name": "permissions",
+        "description": "Discord permission names, such as `SendMessages`, `ManageMessages`, one permission per argument."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleHasAnyPerms": {
+    "description": "Checks whether the role has at least one of the given permissions. A role with `Administrator` always counts as having it.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role."
+      },
+      {
+        "name": "permissions",
+        "description": "Discord permission names, such as `SendMessages`, `ManageMessages`, one permission per argument."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleCreatedAt": {
+    "description": "Returns when the role was created, as a millisecond timestamp.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "A millisecond timestamp."
+  },
+  "$roleEditable": {
+    "description": "Checks whether the bot can edit this role: the role is not managed by a bot or integration, the bot has the `ManageRoles` permission, and the bot's highest role is above this role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleHoisted": {
+    "description": "Checks whether the role is shown separately in the member list.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleManageable": {
+    "description": "Checks whether the bot can manage this role. Identical to `$roleEditable`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleManaged": {
+    "description": "Checks whether the role is managed by a bot or integration. Managed roles cannot be assigned manually.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleMentionable": {
+    "description": "Checks whether everyone can mention this role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleName": {
+    "description": "Returns the role's name.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "The role name.",
+    "example": "Role: $roleName[$guildID;123456789012345678]"
+  },
+  "$roleRawData": {
+    "description": "Returns all the role data Discord sends back, as JSON.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "The role object (JSON)."
+  },
+  "$roleRawPosition": {
+    "description": "Returns the raw `position` value of the role as returned by Discord. Several roles can share this value.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "The position number."
+  },
+  "$roleUnicodeEmoji": {
+    "description": "Returns the Unicode emoji used as the role's icon.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "The emoji, or empty if there is none."
+  }
+}

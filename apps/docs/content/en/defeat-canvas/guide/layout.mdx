@@ -1,0 +1,67 @@
+---
+title: Layout
+description: "Split a canvas into rows and columns with $layout and read coordinates with $box, so cards need no hand-computed coordinates."
+---
+
+Computing coordinates by hand is error-prone and hard to change: resize one part and you have to recompute everything. `$layout` splits an area into boxes along a row or column, names each box, and `$box` returns a box's coordinates for you to draw into.
+
+## $layout
+
+```text
+$layout[row|column;area;gap;name=size...?]
+```
+
+- `row`: splits horizontally (boxes sit side by side). `column`: splits vertically (boxes stack on top of each other).
+- `area`: the area to split. Either `x y w h` (four space-separated numbers), the name of an existing box, or empty for the whole canvas.
+- `gap`: the space between boxes (px).
+- Each box is `name=size` or just `name`.
+
+Box sizes:
+
+| Written | Meaning                                                                      |
+| ------- | ---------------------------------------------------------------------------- |
+| `220`   | A fixed 220 px.                                                              |
+| `30%`   | 30% of the remaining space after subtracting the `gap`s.                     |
+| `2fr`   | 2 shares of the leftover space, split in proportion to the other `fr` boxes. |
+| `0fr`   | Takes no space.                                                              |
+| omitted | Same as `1fr`.                                                               |
+
+## $box
+
+```text
+$box[name;x|y|width|height|centerX|centerY|right|bottom?]
+```
+
+Returns one property of the box, or an object with every property when omitted. A box that has not been created is the error `No layout box named "..."`.
+
+## Example: a two-column card
+
+```text
+$createCanvas[card;800;300;#1e1f22]
+$layout[row;20 20 760 260;20;avatar=220;info]
+$layout[column;info;10;name=1fr;bio=1fr;bar=40]
+$avatarCircle[$authorID;$box[avatar;x];$box[avatar;y];220]
+$textBox[**$username**;$box[name;x];$box[name;y];$box[name;width];height=$box[name;height];size=48;fit=true;valign=bottom;color=white]
+$textBox[Member of $guildName;$box[bio;x];$box[bio;y];$box[bio;width];height=$box[bio;height];size=24;color=#b5bac1]
+$progressBar[$box[bar;x];$box[bar;y];$box[bar;width];$box[bar;height];65;100]
+$attachCanvas[card.png]
+```
+
+1. The first row splits the `20 20 760 260` area into an `avatar` box 220 px wide and an `info` box that takes the rest, 20 px apart.
+2. The second column splits the `info` box into `name`, `bio` (sharing the remaining space equally) and a 40 px tall `bar`.
+3. Each drawing function reads its coordinates from `$box`. To make the avatar larger, you only change `avatar=220`.
+
+Boxes live for one run. Creating a box with the same name again overwrites the old one.
+
+## Centering
+
+`centerX` and `centerY` make it easy to center something in a box:
+
+```text
+$layout[row;;0;left;right]
+$textAlign[center]
+$drawText[Left;$box[left;centerX];$box[left;centerY];white;32px sans-serif]
+$drawText[Right;$box[right;centerX];$box[right;centerY];white;32px sans-serif]
+```
+
+With `$textBox`, use `align=center` and `valign=middle` together with `height=$box[...;height]` instead of computing the center.

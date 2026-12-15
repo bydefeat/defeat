@@ -1,0 +1,132 @@
+---
+title: Leaderboards
+description: "Print top users, members, channels and servers by a numeric variable, with pagination, custom row formatting and rank lookups."
+---
+
+DefeatDB leaderboards rank IDs by the numeric value of a variable. Queries go straight to a covering index, so fetching the top 10 or page 50 never scans the whole table and never re-sorts.
+
+## Four kinds of leaderboard
+
+| Function                                                                          | Ranks                  | Variable scope |
+| --------------------------------------------------------------------------------- | ---------------------- | -------------- |
+| `$userLeaderboard[name;sort?;max?;page?;separator?;envValue?;envPosition?;code?]` | Users, across the bot  | `user`         |
+| `$memberLeaderboard[name;guild?;sort?;max?;page?;...]`                            | Members of one server  | `member`       |
+| `$channelLeaderboard[name;guild?;sort?;max?;page?;...]`                           | Channels of one server | `channel`      |
+| `$guildLeaderboard[name;sort?;max?;page?;...]` (alias `$serverLeaderboard`)       | Servers                | `guild`        |
+
+Parameters:
+
+- `name`: the variable to rank by.
+- `guild`: the server, defaults to the current server (member and channel only).
+- `sort`: `desc` (default, largest first) or `asc` (smallest first).
+- `max`: rows per page, default `10`.
+- `page`: the page, starting at `1`.
+- `separator`: the string joining rows, a newline by default.
+
+```text
+$userLeaderboard[coins]
+```
+
+Output:
+
+```text
+1. alice ~ 5400
+2. bob ~ 3200
+3. 123456789012345678 ~ 900
+```
+
+Each row has the form `position. name ~ value`. The name is the username (or server name, channel name) from the bot's cache. If it is not cached, the ID is printed.
+
+## Ranking rules
+
+- Only **numeric** values are ranked. Variables holding strings, JSON or booleans are skipped.
+- Ties are ordered by ID.
+- Expired variables do not appear.
+- Declaring a variable as `number` (see [Variables and data types](/defeat-db/guide/variables)) guarantees every value is ranked.
+
+## Pagination
+
+```text
+$c[!top [page]]
+$let[page;$default[$message[0];1]]
+$title[Coin leaderboard, page $get[page]/$getUserLeaderboardLength[coins;10]]
+$description[$userLeaderboard[coins;desc;10;$get[page]]]
+```
+
+`$getUserLeaderboardLength[name;perPage?;decimals?]` returns the number of pages with `perPage` rows each (rounded up). Without `perPage` it returns the number of IDs with a numeric value. Set `decimals` to `true` to skip rounding.
+
+| Type    | Count function                                                                           |
+| ------- | ---------------------------------------------------------------------------------------- |
+| user    | `$getUserLeaderboardLength[name;perPage?;decimals?]`                                     |
+| member  | `$getMemberLeaderboardLength[name;guild?;perPage?;decimals?]`                            |
+| channel | `$getChannelLeaderboardLength[name;guild?;perPage?;decimals?]`                           |
+| guild   | `$getGuildLeaderboardLength[name;perPage?;decimals?]` (or `$getServerLeaderboardLength`) |
+
+## Custom row formatting
+
+Pass `code` (the last parameter) to write each row yourself. For each row, DefeatDB sets:
+
+- `$env[row;id]`, `$env[row;value]`, `$env[row;label]`, `$env[row;position]`: the ID, value, display name and position.
+- `$get[position]`: the position.
+
+```text
+$memberLeaderboard[xp;;desc;10;1;;;;$if[$get[position]==1;🥇;#$get[position]] **$env[row;label]**: $env[row;value] XP]
+```
+
+Empty parameters take their defaults: here `guild` is the current server and `separator` is a newline.
+
+To avoid clashing with existing variable names, rename them with `envValue` and `envPosition`:
+
+```text
+$userLeaderboard[coins;desc;5;1;, ;r;pos;$get[pos]) $env[r;label]]
+```
+
+Output: `1) alice, 2) bob, 3) carol, ...`
+
+Row code runs like normal code: you can call functions, use `$if` and read other variables. `$return` inside it only returns the value for that row, while `$stop` stops the whole command.
+
+## Looking up ranks and IDs
+
+| Question                | Function                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| What rank is this user? | `$getUserLeaderboardValue[name;sort?;user?]` (or `$getUserLeaderboardPosition`) |
+| Who is at position N?   | `$getUserLeaderboardID[name;sort?;position]`                                    |
+
+```text
+You are ranked #$getUserLeaderboardPosition[coins] with $getUserVar[coins] coins.
+Leader: <@$getUserLeaderboardID[coins;desc;1]>
+```
+
+- The position functions return `0` if the ID has no numeric value.
+- The ID functions return an empty value if nobody is at that position.
+
+Variants by type:
+
+| Type    | Position of an ID                                       | ID at a position                                      |
+| ------- | ------------------------------------------------------- | ----------------------------------------------------- |
+| user    | `$getUserLeaderboardValue[name;sort?;user?]`            | `$getUserLeaderboardID[name;sort?;position]`          |
+| member  | `$getMemberLeaderboardValue[name;sort?;member?;guild?]` | `$getMemberLeaderboardID[name;sort?;position;guild?]` |
+| channel | `$getChannelLeaderboardValue[name;sort?;channel?]`      | `$getChannelLeaderboardID[name;sort?;position]`       |
+| guild   | `$getGuildLeaderboardValue[name;sort?;guild?]`          | `$getGuildLeaderboardID[name;sort?;position]`         |
+
+Each `...Value` function has an alias `...Position`, and the guild set also has `$getServerLeaderboard...` names.
+
+<Callout type="info" title="Value returns the position">
+  Despite the name `...LeaderboardValue`, the function returns the **position** of the ID, not its value. The name is kept for
+  compatibility. To get the value, read the variable with `$getUserVar` as usual.
+</Callout>
+
+## From JavaScript
+
+```ts
+const top = await db.db.leaderboard("user", "coins", { order: "desc", limit: 10, offset: 0 });
+// [{ id: "...", value: 5400, position: 1 }, ...]
+
+const page3 = await db.db.leaderboard("member", "xp", { guild: guildId, limit: 10, offset: 20 });
+const myRank = await db.db.rank("user", "coins", userId); // 0 if none
+const total = await db.db.count("user", "coins"); // number of IDs with a numeric value
+```
+
+## Performance
+
+Fetching a page is one index query, independent of the number of rows in the table. A rank lookup counts the entries ahead of the ID in the index, so its cost grows with the rank (O(rank)), but it never scans the table or sorts. Measurements are in [Performance](/defeat-db/guide/performance).

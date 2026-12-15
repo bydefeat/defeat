@@ -1,0 +1,80 @@
+---
+title: Quick start
+description: "Build a rank card command, a welcome card for new members, and a custom-drawn card with DefeatCanvas."
+popular: true
+---
+
+This page builds three things: a `!rank` command using a built-in card, a welcome message with an image when a new member joins the server, and a card drawn from scratch. Install the packages first as described in [Installation](/defeat-canvas/guide/installation).
+
+## 1. A rank card in one line
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatCanvas } from "@bydefeat/defeat.canvas";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [defeatDB({ variables: { level: 1, xp: 0 } }), defeatCanvas({ assets: "./assets" })],
+  commands: [
+    {
+      name: "rank",
+      code: "$rankCard[level=$getUserVar[level];xp=$getUserVar[xp];needed=500;rank=$getUserLeaderboardPosition[xp]]$attachCanvas[rank.png]",
+    },
+  ],
+});
+await client.login();
+```
+
+- `$rankCard` takes `key=value` options in any order. Without `user`, the card is drawn for the user who ran the command: the avatar and display name are fetched automatically.
+- `$attachCanvas[rank.png]` encodes the canvas as PNG (the format comes from the file extension) and attaches it to the reply.
+
+This example uses [DefeatDB](/defeat-db/guide) to store level and XP. Without DefeatDB, pass fixed numbers or get them from elsewhere.
+
+## 2. A welcome card for new members
+
+```ts
+{
+  type: "guildMemberAdd",
+  code: "$useChannel[123456789012345678]$welcomeCard[subtitle=You are member **$guildMemberCount**]$attachCanvas[welcome.webp]Welcome <@$authorID>!",
+}
+```
+
+- Replace `123456789012345678` with the ID of your welcome channel.
+- The default title is `Welcome <name>`. Change it with `title=...`.
+- The `.webp` extension gives a smaller file than PNG.
+
+## 3. Drawing your own card
+
+```text
+$createCanvas[card;800;300;linear-gradient(135deg, #5865f2, #eb459e)]
+$avatarCircle[$authorID;40;50;200;6;white]
+$textBox[**$username** <#ffd166>Lv. 12</>;270;60;490;size=48;fit=true;maxLines=1;color=white]
+$textBox[Coins: $getUserVar[coins];270;130;490;size=24;color=#ffffffcc]
+$progressBar[270;200;490;36;72;100;#ffd166;#00000055]
+$attachCanvas[card.png]
+```
+
+Line by line:
+
+1. `$createCanvas` creates an 800×300 canvas named `card` with a gradient background and makes it the **current canvas**. The following functions draw on it without naming it.
+2. `$avatarCircle` draws the author's avatar as a circle, 200 px wide, with a 6 px white border.
+3. `$textBox` writes the name in bold, with `Lv. 12` in yellow. `fit=true` shrinks the text if the name is long, and `maxLines=1` keeps it on one line.
+4. The second line of text is slightly transparent white and shows a [DefeatDB](/defeat-db/guide) variable.
+5. `$progressBar` draws a 72/100 progress bar, yellow on a translucent black track.
+6. `$attachCanvas` attaches the image.
+
+<Callout type="info" title="You can still draw on built-in cards">
+  A card creates a canvas and keeps it as the current canvas. You can draw on top before attaching, for example
+  `$rankCard[level=3]$drawText[VIP;840;60;gold;bold 28px sans-serif]$attachCanvas`.
+</Callout>
+
+## Next steps
+
+<Cards>
+  <Card title="Core concepts" href="/defeat-canvas/guide/concepts" />
+  <Card title="Built-in cards" href="/defeat-canvas/guide/cards" />
+  <Card title="Text and fonts" href="/defeat-canvas/guide/text-and-fonts" />
+  <Card title="Layout" href="/defeat-canvas/guide/layout" />
+</Cards>

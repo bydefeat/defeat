@@ -1,0 +1,67 @@
+{
+  "$let": {
+    "description": "Assigns a value to a temporary variable that only exists for the current run. To store data long term, use `$setUserVar`, `$setGuildVar` or `$setGlobalVar`.",
+    "args": [
+      { "name": "name", "description": "Variable name." },
+      { "name": "value", "description": "The value to assign." }
+    ],
+    "example": "$let[name;Alice]Hello $get[name]"
+  },
+  "$get": {
+    "description": "Reads the value of a temporary variable assigned with `$let` (or created by another function, such as an array or a `$httpRequest` result).",
+    "args": [{ "name": "name", "description": "Variable name." }],
+    "returns": "The variable's value, or empty if it does not exist.",
+    "example": "$let[n;5]$get[n] → 5"
+  },
+  "$has": {
+    "description": "Checks whether a temporary variable exists.",
+    "args": [{ "name": "name", "description": "Variable name." }],
+    "returns": "`true` or `false`."
+  },
+  "$delete": {
+    "description": "Deletes a temporary variable.",
+    "args": [{ "name": "name", "description": "Variable name." }],
+    "returns": "`true` if deleted, `false` if the variable does not exist."
+  },
+  "$letSum": {
+    "description": "Adds a number to a temporary variable and stores the result. A missing variable counts as 0.",
+    "args": [
+      { "name": "name", "description": "Variable name." },
+      { "name": "value", "description": "The number to add." }
+    ],
+    "example": "$let[count;0]\n$loop[5;$letSum[count;2]]\n$get[count] → 10"
+  },
+  "$letSub": {
+    "description": "Subtracts a number from a temporary variable and stores the result. A missing variable counts as 0.",
+    "args": [
+      { "name": "name", "description": "Variable name." },
+      { "name": "value", "description": "The number to subtract." }
+    ]
+  },
+  "$letMulti": {
+    "description": "Multiplies a temporary variable by a number and stores the result. A missing variable counts as 0.",
+    "args": [
+      { "name": "name", "description": "Variable name." },
+      { "name": "value", "description": "The number to multiply by." }
+    ]
+  },
+  "$letDivide": {
+    "description": "Divides a temporary variable by a number and stores the result. A missing variable counts as 0.",
+    "args": [
+      { "name": "name", "description": "Variable name." },
+      { "name": "value", "description": "The divisor." }
+    ]
+  },
+  "$env": {
+    "description": "Reads a temporary variable and then walks into its properties in order, useful for variables holding a JSON object.",
+    "args": [{ "name": "path", "description": "Variable name, then the keys: `variable;key1;key2`." }],
+    "returns": "The value found, or empty if there is none.",
+    "example": "$jsonLoad[user;{\"profile\":{\"age\":20}}]\n$env[user;profile;age] → 20"
+  },
+  "$typeof": {
+    "description": "Guesses the type of a text value: `boolean`, `number`, `bigint` (such as `10n`), `object` (valid JSON), `undefined` or `string`.",
+    "args": [{ "name": "value", "description": "The value to inspect." }],
+    "returns": "The type name.",
+    "example": "$typeof[42] → number\n$typeof[hello] → string"
+  }
+}

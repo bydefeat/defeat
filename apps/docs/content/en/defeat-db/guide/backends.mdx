@@ -1,0 +1,153 @@
+---
+title: Choosing a database
+description: "Use SQLite on Bun, Node and Deno, or PostgreSQL, MySQL and MongoDB through a URL, or write your own backend."
+---
+
+Every DefeatDB function behaves the same on every database. You pick the database with one `defeatDB()` option, and your DefeatScript code stays the same.
+
+| Database   | How to select                  | Sync?        | Best for                                                        |
+| ---------- | ------------------------------ | ------------ | --------------------------------------------------------------- |
+| SQLite     | `path` (default) or `database` | Synchronous  | Single-process, single-machine bots. Fastest, no server to run. |
+| PostgreSQL | `url: "postgres://..."`        | Asynchronous | Several processes or machines sharing the same data.            |
+| MySQL      | `url: "mysql://..."`           | Asynchronous | When your infrastructure already runs MySQL/MariaDB.            |
+| MongoDB    | `url: "mongodb://..."`         | Asynchronous | When your infrastructure already runs MongoDB.                  |
+| Custom     | `backend: new MyBackend()`     | Up to you    | Storing data in another system.                                 |
+
+## SQLite
+
+```ts
+defeatDB({ path: "data/bot.sqlite" });
+```
+
+- Uses `bun:sqlite` on Bun and `node:sqlite` on Node 22.13+ and Deno 2. Nothing else to install.
+- Without `path`, the file is `defeatdb.sqlite` in the current working directory. `path: ":memory:"` runs in memory, which is handy for tests.
+- The database runs in WAL mode with `synchronous = NORMAL` and waits up to 5 seconds for locks (`busy_timeout`). Reads do not block writes, and several processes can read the same file.
+- The `vars` (variables) and `kv` (cooldowns, schedules, store keys) tables are created on first open.
+- Every method returns its result immediately, not through a Promise. A leaderboard card or a variable read never has to wait.
+
+### Opening the SQLite driver yourself
+
+To control how the file is opened, pass a driver through `database`. The driver must have `exec(sql)`, `prepare(sql)` returning `{ get, all, run }`, and `close()`, which is the shape of `bun:sqlite` and `node:sqlite`:
+
+```ts
+import { Database } from "bun:sqlite";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const sqlite = new Database("data/bot.sqlite", { create: true, strict: true });
+const db = defeatDB({ database: sqlite });
+```
+
+On Node:
+
+```ts
+import { DatabaseSync } from "node:sqlite";
+
+const db = defeatDB({ database: new DatabaseSync("data/bot.sqlite") });
+```
+
+## PostgreSQL
+
+```ts
+defeatDB({ url: "postgres://user:pass@localhost:5432/bot" });
+```
+
+- Scheme `postgres://` or `postgresql://`.
+- On Bun it uses the built-in `Bun.SQL`. On Node and Deno you need to install `postgres` (version 3 or later).
+- The `vars` and `kv` tables and the `vars_rank` index are created on first use. The user in the URL needs permission to create tables.
+- Names and IDs use the `"C"` collation, so comparisons are case-sensitive and byte-exact.
+
+## MySQL
+
+```ts
+defeatDB({ url: "mysql://user:pass@localhost:3306/bot" });
+```
+
+- On Bun it uses the built-in `Bun.SQL`. On Node and Deno you need to install `mysql2` (version 3 or later).
+- Tables use `utf8mb4` with the `utf8mb4_bin` collation.
+
+<Callout type="warn" title="MySQL-specific limits">
+  Variable names and IDs are limited to 255 characters, and keys in the `kv` table to 512 characters. The `utf8mb4_bin` collation ignores
+  trailing spaces when comparing, so `"a"` and `"a "` are the same variable or the same key. Do not rely on trailing spaces to tell names
+  apart.
+</Callout>
+
+## MongoDB
+
+```ts
+defeatDB({ url: "mongodb://localhost:27017/bot" });
+defeatDB({ url: "mongodb+srv://user:pass@cluster0.example.net/bot" });
+```
+
+- Always requires the `mongodb` package (version 6 or later), even on Bun.
+- The database name comes from the URL path (`/bot`). Without one, the database is named `defeatdb`.
+- Data lives in two collections, `vars` and `kv`. Indexes are created on connect.
+- **Transactions require a replica set** (or a sharded cluster through `mongos`). On a standalone server, `$dbTransaction` still runs the code but cannot roll back. See [Transactions](/defeat-db/guide/transactions#mongodb).
+
+To try transactions locally, run a single-node MongoDB as a replica set:
+
+```sh
+docker run -d -p 27017:27017 mongo:8 --replSet rs0
+docker exec -it $(docker ps -q -f ancestor=mongo:8) mongosh --eval "rs.initiate()"
+```
+
+## Synchronous and asynchronous
+
+SQLite returns results synchronously. PostgreSQL, MySQL and MongoDB return Promises. DefeatScript handles both transparently, so your `$...` code does not change.
+
+In JavaScript, `db.db` has the same methods on every database. On SQLite they return results immediately, on other databases they return Promises. `await` works for both:
+
+```ts
+const coins = await db.db.get("user", "coins", userId);
+await db.db.set("user", "coins", userId, 500);
+```
+
+## Several processes sharing a database
+
+Every write is a single atomic upsert, and `$incrementVar` is a single statement, so several processes (shards, clusters) incrementing the same variable still get the right result.
+
+Two things are only protected **within one process**:
+
+- **Cooldowns**: the cooldown "check then set" step is queued per key inside the process. Two processes running at the same moment against the same database can both see "no cooldown yet".
+- **Read-then-write inside a transaction**: transactions use the database's default isolation level. To add or subtract, use `$incrementVar` rather than reading a value and writing it back.
+
+## Writing your own backend
+
+A backend is an object implementing the `Backend` interface the package exports. Pass it through `backend`:
+
+```ts
+import { type Backend, defeatDB } from "@bydefeat/defeat.db";
+
+class MyBackend implements Backend {
+  // row, put, remove, increment, expire, leaderboard, rank, count,
+  // find, deleteWhere, wipe, kvGet, kvPut, kvDelete, kvList, sweep,
+  // transaction, close
+}
+
+const db = defeatDB({ backend: new MyBackend() });
+```
+
+Required methods:
+
+| Group           | Methods                                                                                                              |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Variables       | `row(key, now)`, `put(row)`, `remove(key, now)`, `increment(key, initial, amount, now)`, `expire(key, expires, now)` |
+| Ranking         | `leaderboard(scope, desc, limit, offset, now)`, `rank(scope, id, value, desc, now)`, `count(scope, now)`             |
+| Find and delete | `find(filter, now)`, `deleteWhere(filter, now)`, `wipe()`                                                            |
+| Key-value       | `kvGet(key, now)`, `kvPut(row)`, `kvDelete(key)`, `kvList(prefix, now)`                                              |
+| Other           | `sweep(now)`, `transaction(fn, outcome?)`, `close()`                                                                 |
+
+- `key` is `[type, name, guild, id]`, `scope` is `[type, name, guild]`.
+- Each method may return a value directly or return a Promise.
+- A row whose `expires` is not `0` and is less than or equal to `now` counts as nonexistent: it cannot be read, ranked or deleted.
+- `remove` only deletes live rows. `increment` returns `undefined` when the current value is not a number.
+- `transaction` can be nested inside a running transaction. When `fn` throws and its writes were not rolled back, set `outcome.rolledBack = false` so their events are still emitted.
+
+The package also exports `SqliteBackend`, `SqlBackend` and `MongoBackend`. Read their source in `src/backends.ts` in the [DefeatDB repository](https://github.com/bydefeat/DefeatDB) before writing a new backend.
+
+## Closing the connection
+
+```ts
+await db.db.close();
+```
+
+`close()` stops the periodic cleanup of expired data and closes the connection. Call it when shutting the bot down deliberately.

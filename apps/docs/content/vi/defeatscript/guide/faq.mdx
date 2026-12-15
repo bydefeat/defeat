@@ -1,0 +1,108 @@
+---
+title: Câu hỏi thường gặp
+description: "Trả lời ngắn các câu hỏi hay gặp khi viết bot bằng DefeatScript, kèm link sang bài chi tiết."
+---
+
+Câu trả lời ngắn cho các câu hỏi hay gặp. Mỗi câu có link sang bài chi tiết.
+
+## Cài đặt và chạy
+
+<Faq>
+  <FaqItem q="DefeatScript chạy trên runtime nào?">
+    Bun, Node 22.13 trở lên và Deno 2. Gói chỉ phụ thuộc `discord-api-types`, không cần discord.js. Xem [Cài
+    đặt](/defeatscript/guide/installation).
+  </FaqItem>
+  <FaqItem q="Bot online nhưng không trả lời lệnh prefix?">
+    Thường do chưa bật **Message Content Intent** trong Developer Portal: bot nhận tin nhắn nhưng nội dung rỗng. Kiểm tra thêm `prefixes` và
+    quyền gửi tin nhắn của bot trong kênh. Xem [Intent](/defeatscript/guide/installation#intent).
+  </FaqItem>
+  <FaqItem q="Bot không khởi động, báo Unknown function?">
+    Một lệnh dùng hàm không tồn tại. Tên hàm phân biệt hoa thường (`$authorID`, không phải `$authorid`). Thông báo lỗi có dòng, cột và gợi ý
+    tên đúng. Chạy `defeat check` để thấy mọi lỗi một lần. Xem [Lỗi](/defeatscript/guide/errors).
+  </FaqItem>
+  <FaqItem q="Biến và cooldown mất sau khi khởi động lại bot?">
+    Store mặc định nằm trong bộ nhớ. Dùng `store: await sqliteStore("bot.sqlite")` hoặc DefeatDB để lưu bền. Xem [Lưu
+    trữ](/defeatscript/guide/storage).
+  </FaqItem>
+  <FaqItem q="Viết lệnh trong tệp riêng được không?">
+    Được. Đặt `commands` là đường dẫn thư mục: mỗi tệp `.ds` là một lệnh prefix, tệp `.ts`/`.js` export một hoặc nhiều lệnh. Xem [Cấu trúc
+    dự án](/defeatscript/guide/project-structure).
+  </FaqItem>
+</Faq>
+
+## Ngôn ngữ
+
+<Faq>
+  <FaqItem q="Làm sao viết ; hoặc ] trong tham số?">
+    Escape bằng dấu `\`: `\;`, `\]`, `\[`, `\$`, `\\`. Xem [Cú pháp](/defeatscript/guide/syntax#escape).
+  </FaqItem>
+  <FaqItem q="Vì sao $message[1] lại là tham số thứ hai?">
+    Chỉ số đếm từ 0: `$message[0]` là tham số đầu tiên. `$message` không ngoặc là toàn bộ tham số.
+  </FaqItem>
+  <FaqItem q="So sánh chữ có dấu cách trong $if thế nào?">
+    Viết bình thường (`hello world == hello world`) hoặc đặt trong ngoặc kép (`"a b" == "a b"`). Ngoặc kép bắt buộc khi chữ chứa toán tử hay
+    ngoặc tròn. Xem [Điều kiện](/defeatscript/guide/conditions).
+  </FaqItem>
+  <FaqItem q="So sánh với chuỗi rỗng báo lỗi Expected a value?">Vế rỗng không hợp lệ trong điều kiện. Viết `$get[x] == ""`.</FaqItem>
+  <FaqItem q="Kết quả có dòng trống thừa?">
+    Xuống dòng trong mã cũng là văn bản. Discord bỏ khoảng trắng đầu và cuối tin nhắn, nhưng dòng trống ở giữa vẫn hiện. Gộp các hàm không
+    xuất gì lên cùng dòng, hoặc dùng `$ifx` (tự cắt khoảng trắng).
+  </FaqItem>
+  <FaqItem q="Biến tạo trong $loop mất sau vòng lặp?">
+    Mỗi vòng có phạm vi riêng. Tạo biến bằng `$let` trước vòng lặp, rồi cập nhật nó bên trong. Xem
+    [Biến](/defeatscript/guide/variables#phạm-vi).
+  </FaqItem>
+  <FaqItem q="Hàm trả về ID làm lẫn vào câu trả lời?">Dùng `$!` để chạy hàm mà không xuất kết quả: `$!sendMessage[...;...;true]`.</FaqItem>
+</Faq>
+
+## Discord
+
+<Faq>
+  <FaqItem q="Lệnh event không gửi gì?">
+    Event như `guildMemberAdd` hay `clientReady` không có kênh. Chọn kênh bằng `$useChannel[id]`. Xem [Lệnh và
+    event](/defeatscript/guide/commands-and-events).
+  </FaqItem>
+  <FaqItem q="Bấm nút thấy This interaction failed?">
+    Không có lệnh `interactionCreate` nào có `name` trùng custom ID của nút, hoặc lệnh mất hơn 3 giây mà chưa `$defer`. Xem
+    [Interaction](/defeatscript/guide/interactions).
+  </FaqItem>
+  <FaqItem q="Slash command không hiện?">
+    Lệnh toàn cục có thể mất một lúc mới hiện. Khi phát triển, dùng `type: "guild"` và `$registerGuildApplicationCommands[guildID]` để cập
+    nhật ngay. Kiểm tra bot được mời với scope `applications.commands`. Xem [Slash command](/defeatscript/guide/slash-commands).
+  </FaqItem>
+  <FaqItem q="Modal không mở được?">
+    Modal phải là câu trả lời đầu tiên. Không gọi `$defer` hay trả lời trước `$showModal`. Lỗi nằm trong `$lastError`.
+  </FaqItem>
+  <FaqItem q="$ban trả về false, làm sao biết vì sao?">
+    Đọc `$lastError` (thông báo) và `$lastError[status]` (mã HTTP) ngay sau đó. Thường do bot thiếu quyền hoặc role của bot thấp hơn người
+    bị ban. Xem [Lỗi](/defeatscript/guide/errors#thao-tác-thất-bại-và-lasterror).
+  </FaqItem>
+  <FaqItem q="Phát nhạc báo cần ffmpeg?">
+    Chỉ Ogg Opus phát được trực tiếp. Định dạng khác cần `ffmpeg` trên PATH hoặc biến `FFMPEG_PATH`. Xem [Voice](/defeatscript/guide/voice).
+  </FaqItem>
+  <FaqItem q="Tin nhắn có @everyone nhưng không ping ai?">
+    Mặc định chỉ ping người dùng, để người dùng không lợi dụng bot ping cả server. Bật bằng `$enableAllMentions`. Xem [Tin nhắn và
+    embed](/defeatscript/guide/messages-and-embeds#nhắc-tên-an-toàn).
+  </FaqItem>
+</Faq>
+
+## Bảo mật
+
+<Faq>
+  <FaqItem q="Vì sao $readFile báo unsafe and disabled?">
+    Hàm đụng tới máy chủ cần `allowUnsafe: true`. Chỉ bật khi mọi lệnh do bạn viết. Xem [Bảo
+    mật](/defeatscript/guide/security#tier-của-hàm).
+  </FaqItem>
+  <FaqItem q="$httpRequest tới localhost bị từ chối?">
+    Địa chỉ nội bộ bị chặn mặc định để script không đọc được dịch vụ trên máy chủ. Bật `allowPrivateNetwork` nếu mọi script do bạn viết. Xem
+    [Mạng](/defeatscript/guide/security#mạng).
+  </FaqItem>
+  <FaqItem q="Cho mỗi server tự viết lệnh có an toàn không?">
+    Bật `sandbox: true`: mỗi script chỉ thấy và tác động lên server của nó, hàm `unsafe` và `admin` bị cấm, mỗi server có hạn mức riêng. Xem
+    [Sandbox](/defeatscript/guide/sandbox).
+  </FaqItem>
+  <FaqItem q="Lệnh bị dừng với Step limit exceeded?">
+    Lần chạy vượt 100 000 bước, thường do vòng lặp không có điểm dừng. Kiểm tra điều kiện của `$while` hoặc `$loop[-1;...]`. Xem [Luồng
+    chạy](/defeatscript/guide/control-flow).
+  </FaqItem>
+</Faq>

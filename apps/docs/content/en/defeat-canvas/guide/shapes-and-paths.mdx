@@ -1,0 +1,136 @@
+---
+title: Shapes, paths and effects
+description: "Draw rounded rectangles, circles, ellipses, lines, polygons, SVG paths and step-by-step paths, plus transforms, opacity, shadows and filters."
+---
+
+Every function on this page draws on the [current canvas](/defeat-canvas/guide/concepts#the-current-canvas). `style` is a color, gradient or pattern. `mode` is `fill` (default), `stroke` or `clear`.
+
+## Built-in shapes
+
+| Function                                                    | Draws                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------ |
+| `$drawRect[x;y;w?;h?;style?;radius?;mode?;lineWidth?]`      | A rectangle. Without `w`, `h` it extends to the canvas edge. |
+| `$drawCircle[x;y;r;style?;mode?;lineWidth?]`                | A circle centered at `x`, `y`.                               |
+| `$drawEllipse[x;y;rx;ry;style?;rotation?;mode?;lineWidth?]` | An ellipse, `rotation` in degrees.                           |
+| `$drawLine[x1;y1;x2;y2;style?;width?;cap?]`                 | A line segment, `cap` is `butt`, `round` or `square`.        |
+| `$drawPolygon[x,y x,y ...;style?;mode?;lineWidth?]`         | A polygon from a list of points.                             |
+| `$drawPath[svg path;style?;mode?;lineWidth?]`               | An SVG path, for example `M0 0 L10 10 Z`.                    |
+
+The `radius` of `$drawRect` is one number (`10`, rounding all four corners equally) or four numbers in the order top left, top right, bottom right, bottom left (`10 10 0 0`).
+
+```text
+$createCanvas[shapes;500;300;#1e1f22]
+$drawRect[20;20;200;120;linear-gradient(to right, #5865f2, #eb459e);16]
+$drawRect[20;160;200;120;white;16;stroke;4]
+$drawCircle[330;80;60;#57f287]
+$drawEllipse[330;220;80;40;#fee75c;20]
+$drawLine[250;20;250;280;#ffffff55;2;round]
+$drawPolygon[420,20 480,140 400,140;#ed4245]
+$drawPath[M420 180 Q450 140 480 180 T480 260 Z;#ffffff;stroke;3]
+$attachCanvas[shapes.png]
+```
+
+Each function uses its own style and line width, and does not change the canvas state for later functions.
+
+## Step-by-step paths
+
+For complex shapes, build a path one call at a time like the browser Canvas API, then fill or stroke it:
+
+| Function                                                                     | What it does                                                            |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `$beginPath` / `$closePath`                                                  | Starts a new path, closes the path back to its start.                   |
+| `$moveTo[x;y]` / `$lineTo[x;y]`                                              | Moves the pen, draws a straight line.                                   |
+| `$arc[x;y;r;start?;end?;ccw?]`                                               | A circular arc, angles in degrees (0 to 360 by default).                |
+| `$arcTo[x1;y1;x2;y2;r]`                                                      | An arc joining two lines.                                               |
+| `$ellipse[x;y;rx;ry;rotation?;start?;end?;ccw?]`                             | An elliptical arc.                                                      |
+| `$bezierCurveTo[cp1x;cp1y;cp2x;cp2y;x;y]` / `$quadraticCurveTo[cpx;cpy;x;y]` | Curves.                                                                 |
+| `$rect[x;y;w;h;radius?]`                                                     | Adds a (optionally rounded) rectangle to the path.                      |
+| `$fill[style?;nonzero\|evenodd?]`                                            | Fills the path.                                                         |
+| `$stroke[style?;width?]`                                                     | Strokes the path.                                                       |
+| `$clip[nonzero\|evenodd?]`                                                   | Uses the path as a clipping region: later drawing only shows inside it. |
+
+```text
+$createCanvas[star;200;200]
+$beginPath
+$moveTo[100;10]
+$lineTo[123;75]
+$lineTo[190;75]
+$lineTo[136;115]
+$lineTo[157;180]
+$lineTo[100;140]
+$lineTo[43;180]
+$lineTo[64;115]
+$lineTo[10;75]
+$lineTo[77;75]
+$closePath
+$fill[gold]
+$stroke[#b8860b;4]
+$attachCanvas[star.png]
+```
+
+### Stroke settings
+
+| Function                                    | Value                                                        |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| `$fillStyle[style]` / `$strokeStyle[style]` | Default style for `$fill`, `$stroke`.                        |
+| `$lineWidth[n]`                             | Line width.                                                  |
+| `$lineJoin[round\|bevel\|miter]`            | Corner join style.                                           |
+| `$lineCap[butt\|round\|square]`             | Line end style.                                              |
+| `$lineDash[5 3]` / `$lineDashOffset[n]`     | Dashed lines: a list of dash and gap lengths, and an offset. |
+
+## Save, restore and transforms
+
+| Function                                                 | What it does                                                                            |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `$save` / `$restore`                                     | Saves and restores the whole drawing state (style, transforms, clipping, filters, ...). |
+| `$translate[x;y]`                                        | Moves the origin.                                                                       |
+| `$rotate[deg;x?;y?]`                                     | Rotates around point `x`, `y`, by default around the **canvas center**.                 |
+| `$scale[x;y?]`                                           | Scales up or down. Without `y`, it equals `x`.                                          |
+| `$transform[a;b;c;d;e;f]` / `$setTransform[a;b;c;d;e;f]` | Multiplies, or resets, the transform matrix.                                            |
+| `$resetTransform` / `$getTransform`                      | Clears transforms, reads the current matrix (an array of 6 numbers).                    |
+
+```text
+$createCanvas[r;300;300;white]
+$save
+$rotate[45]
+$drawRect[100;100;100;100;#5865f2]
+$restore
+$drawText[not rotated;20;280;black;20px sans-serif]
+```
+
+## Opacity, blending, shadows
+
+| Function                                              | What it does                                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `$opacity[n]`                                         | Opacity for later drawing: `0.5` or `50` is 50%.                                                        |
+| `$blendMode[mode]` (alias `$compositeOperation`)      | Blend mode, all 26 canvas modes: `source-over`, `multiply`, `screen`, `overlay`, `destination-out`, ... |
+| `$shadow[color;blur?;x?;y?]` (alias `$shadowOptions`) | Drop shadow for later drawing, `blur` defaults to 10.                                                   |
+| `$clearShadow`                                        | Turns shadows off.                                                                                      |
+| `$imageSmoothing[bool;low\|medium\|high?]`            | Smoothing when scaling images. Turn it off to keep pixels sharp (pixel art).                            |
+
+```text
+$shadow[#00000088;20;0;8]
+$drawRect[40;40;300;150;white;20]
+$clearShadow
+```
+
+## Filters
+
+CSS filters apply to **later drawing**:
+
+| Function                        | What it does                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| `$filter[css]`                  | Sets the filter, for example `blur(4px) grayscale(1)`. Empty to turn off.          |
+| `$addFilter[css]`               | Adds to the current filter.                                                        |
+| `$removeFilter[name]`           | Removes one filter by name, for example `blur`.                                    |
+| `$clearFilter` / `$getFilter`   | Turns all filters off, reads the current filter.                                   |
+| `$applyFilter[css;x?;y?;w?;h?]` | Filters what has **already been drawn** in a region (the whole canvas by default). |
+
+Filters: `blur(4px)`, `grayscale(1)`, `brightness(1.2)`, `contrast(2)`, `sepia(1)`, `invert(1)`, `hue-rotate(90deg)`, `saturate(2)`, `drop-shadow(...)`.
+
+```text
+$createCanvas[bg;800;300;https://example.com/photo.jpg]
+$applyFilter[blur(8px) brightness(0.6)]
+$textBox[**Clear text on a blurred background**;40;120;720;size=48;color=white;align=center]
+$attachCanvas[bg.webp]
+```

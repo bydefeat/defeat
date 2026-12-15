@@ -1,0 +1,204 @@
+{
+  "$schedule": {
+    "description": "Schedules a piece of code to run after a delay. Schedules are kept in the client's `store`, so they still run after the bot restarts (if the store is persistent, such as `sqliteStore`). The code runs in the channel, server, and user context from when it was scheduled.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Schedule name, used to cancel it or check the time left. Scheduling again with the same name replaces the old schedule."
+      },
+      {
+        "name": "duration",
+        "description": "Delay, such as `30s`, `10m`, `2h`, `7d`."
+      },
+      {
+        "name": "code",
+        "description": "DefeatScript code to run (up to 100,000 characters). The code is checked when it is scheduled; `$let` variables from the current run are gone when the code runs."
+      }
+    ],
+    "example": "$schedule[remind-$authorID;1h;<@$authorID> time to drink some water!]I will remind you in 1 hour"
+  },
+  "$cancelSchedule": {
+    "description": "Cancels a schedule created with `$schedule`. Does not throw an error if the schedule does not exist.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Schedule name."
+      }
+    ],
+    "example": "$cancelSchedule[remind-$authorID]Reminder canceled"
+  },
+  "$scheduleTimeLeft": {
+    "description": "Returns how long until a schedule runs.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Schedule name."
+      }
+    ],
+    "returns": "Remaining milliseconds, or `-1` if there is no such schedule.",
+    "example": "$parseMS[$scheduleTimeLeft[remind-$authorID]] left"
+  },
+  "$event": {
+    "description": "Returns all the raw data of the Discord event running the command, as JSON.",
+    "args": [],
+    "returns": "A JSON object whose properties can be read with dot notation. Empty if there is no event.",
+    "example": "$event.user.username"
+  },
+  "$messageData": {
+    "description": "Returns all the data of the message that triggered the command, as JSON. Only usable where there is a message.",
+    "args": [],
+    "returns": "A JSON object whose properties can be read with dot notation."
+  },
+  "$authorIsBot": {
+    "description": "Checks whether the author of the current message is a bot. Only usable where there is a message.",
+    "args": [],
+    "returns": "`true` or `false`."
+  },
+  "$user": {
+    "description": "Returns user data as JSON, with the convenience fields `mention`, `tag`, `displayName`, `avatarURL`, `createdAt`, `bot`.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user."
+      }
+    ],
+    "returns": "A JSON object whose properties can be read with dot notation.",
+    "example": "$user[$authorID].displayName"
+  },
+  "$guild": {
+    "description": "Returns server data as JSON, with the fields `iconURL`, `createdAt`, `memberCount`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      }
+    ],
+    "returns": "A JSON object whose properties can be read with dot notation.",
+    "example": "The server has $guild.memberCount members"
+  },
+  "$channel": {
+    "description": "Returns channel data as JSON, with the fields `mention` and `createdAt`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "Channel ID. Leave empty to use the current channel."
+      }
+    ],
+    "returns": "A JSON object whose properties can be read with dot notation.",
+    "example": "$channel.name"
+  },
+  "$member": {
+    "description": "Returns member data as JSON, with `id`, `user` (like `$user`), `displayName`, `mention`, `joinedAt`. Note the argument order: user first, then server.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user."
+      },
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      }
+    ],
+    "returns": "A JSON object whose properties can be read with dot notation.",
+    "example": "$member[$authorID].displayName"
+  },
+  "$role": {
+    "description": "Returns role data as JSON, with `mention` and `hexColor`. Looks up by ID or exact name; throws an error if not found.",
+    "args": [
+      {
+        "name": "role",
+        "description": "Role ID or name."
+      },
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current server."
+      }
+    ],
+    "returns": "A JSON object whose properties can be read with dot notation.",
+    "example": "$role[Admin].mention"
+  },
+  "$clientID": {
+    "description": "Returns the bot's user ID. Same as `$botID`.",
+    "args": [],
+    "returns": "The bot's ID."
+  },
+  "$lastError": {
+    "description": "Returns why the most recent function that returned `false` or empty (such as `$ban`, `$kick`, `$memberAddRoles`) failed in this run.",
+    "args": [
+      {
+        "name": "property",
+        "description": "`message` (default), `status` (HTTP status), `code` (Discord error code), or `name`."
+      }
+    ],
+    "returns": "The error information, or empty if no function has failed yet.",
+    "example": "$if[$kick[$guildID;$mentioned[0]] == false;Error $lastError[status]: $lastError;Kicked]"
+  },
+  "$clearLastError": {
+    "description": "Clears the recorded error, so `$lastError` returns empty until the next failure.",
+    "args": []
+  },
+  "$useChannel": {
+    "description": "Changes the channel that receives the command's response and the output of `$send` and `$sendMessage`. `$channelID` and the event's channel-reading functions still use the original channel.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel that will receive the response."
+      }
+    ],
+    "example": "$useChannel[123456789012345678]Welcome <@$authorID>!"
+  },
+  "$send": {
+    "description": "Immediately sends a text message to the response channel (the current channel, or the channel chosen with `$useChannel`). The message only pings users, not roles or @everyone.",
+    "args": [
+      {
+        "name": "content",
+        "description": "Message content."
+      }
+    ],
+    "returns": "The ID of the sent message.",
+    "example": "$let[id;$send[Processing...]]"
+  },
+  "$react": {
+    "description": "Adds one or more reactions to the event's message, in order. Only usable where there is a message.",
+    "args": [
+      {
+        "name": "emojis",
+        "description": "Emojis (Unicode or <:name:id>), one emoji per argument."
+      }
+    ],
+    "example": "$react[👍;👎]"
+  },
+  "$dm": {
+    "description": "Sends a direct message (DM) to a user. Throws an error if the user blocks DMs from the bot.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "Recipient ID."
+      },
+      {
+        "name": "content",
+        "description": "Message content."
+      }
+    ],
+    "returns": "The ID of the sent message.",
+    "example": "$dm[$authorID;Thanks for joining!]"
+  },
+  "$removeRole": {
+    "description": "Removes a role from a member in the current server. Throws an error if Discord rejects the request.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user."
+      },
+      {
+        "name": "roleID",
+        "description": "ID of the role to remove."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "example": "$removeRole[$authorID;123456789012345678]"
+  }
+}

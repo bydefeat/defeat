@@ -1,0 +1,155 @@
+---
+title: Conditions
+description: "Writing conditions in DefeatScript: comparison operators, &&, ||, !, parentheses, strings with spaces; used with $if, $elseIf, $onlyIf, $switch and the restriction functions."
+---
+
+Many functions take a **condition** as an argument: [`$if`](/defeatscript/functions/if), [`$elseIf`](/defeatscript/functions/elseif), [`$onlyIf`](/defeatscript/functions/onlyif), [`$while`](/defeatscript/functions/while), [`$checkCondition`](/defeatscript/functions/checkcondition), [`$arrayFilter`](/defeatscript/functions/arrayfilter), collector filters… Conditions have their own syntax, parsed at compile time.
+
+```
+$if[$get[n] == 3 && 2 > 1;three;other]     → other
+$if["a b" == "a b";same;different]         → same
+```
+
+## Operators
+
+| Operator          | Meaning                | Example                                            |
+| ----------------- | ---------------------- | -------------------------------------------------- |
+| `==`              | equal                  | `$get[role] == admin`                              |
+| `!=`              | not equal              | `$authorID != $botOwnerID`                         |
+| `<` `<=` `>` `>=` | **numeric** comparison | `$getUserVar[coins;;0] >= 100`                     |
+| `&&`              | and                    | `$argCount > 0 && $isNumber[$message[0]]`          |
+| `\|\|`            | or                     | `$channelID == 123 \|\| $channelID == 456`         |
+| `!`               | not                    | `!$isBot[$authorID]`                               |
+| `( )`             | grouping               | `($get[a] == 1 \|\| $get[b] == 2) && $get[c] == 3` |
+
+Precedence from lowest to highest: `||`, `&&`, `==` `!=`, `<` `<=` `>` `>=`. `!` and parentheses bind tightest. `&&` and `||` short-circuit: the right side does not run if the left side already decides the result.
+
+## Equality
+
+`==` compares by value and is lenient about types:
+
+- A number and text spelling the same decimal number are equal: `1.50 == $get[x]` is true when `x` is the text `1.50`, `007 == 7` is true, `1e3 == 1000` is true.
+- `0x10` and `0b10000` are **not** equal to `16`. Only decimal notation counts as a number.
+- Arrays and objects are compared by their JSON.
+- Text comparison is case-sensitive. Use [`$toLowerCase`](/defeatscript/functions/tolowercase) when needed.
+
+```
+$if[$toLowerCase[$message[0]] == yes;You chose yes;You chose no]
+```
+
+## Ordering
+
+`<`, `<=`, `>` and `>=` always convert both sides to **numbers**. Text that is not a number becomes `NaN`, and every comparison with `NaN` is false. So `abc < abd` is false. To compare text order, use [`$localeCompare`](/defeatscript/functions/localecompare).
+
+## Operands
+
+Each side of a comparison is text, a function call, or both joined together:
+
+```
+$if[$get[a]-$get[b] == 1-2;match]
+```
+
+- `true`, `false`, `null` and literal numbers are read as their respective types.
+- Words separated by spaces are joined: `hello world == hello world` compares two strings `hello world`.
+- Put text in double quotes `"..."` when it contains operators, parentheses, a leading `!`, or when whitespace must be kept exactly. Inside quotes, everything (including calls) is one string.
+- An empty side is invalid. To compare with an empty string, write `""`:
+
+```
+$if[$get[name] == "";You have not set a name;Your name is $get[name]]
+$if["$message" == "";Missing text]
+```
+
+## Single-value conditions
+
+A condition with no comparison operator is judged **true/false** by its value:
+
+- **False:** `false`, the text `false`, empty, the empty string, the number `0`.
+- **True:** any other value.
+
+```
+$if[$isNumber[$message[0]];A number;Not a number]
+$if[$get[notSet];yes;no]           → no (an unset variable is empty)
+$if[!$hasRoles[$guildID;$authorID;123456789012345678];You do not have the role yet]
+```
+
+## $if, $elseIf, $else
+
+`$if[condition;when true;when false]`. The branch that is not chosen **does not run**, so you can put calls with side effects in it.
+
+```
+$if[$getUserVar[coins;;0] >= 100;
+  $setUserVar[coins;$sub[$getUserVar[coins;;0];100]]Purchased!;
+  You do not have enough coins.
+]
+```
+
+Several branches: wrap a chain of `$if`/`$elseIf`/`$else` in [`$ifx`](/defeatscript/functions/ifx). Only the first true branch runs:
+
+```
+$ifx[
+  $if[$get[score] >= 90;Excellent]
+  $elseIf[$get[score] >= 70;Good]
+  $elseIf[$get[score] >= 50;Average]
+  $else[Fail]
+]
+```
+
+`$ifx` trims whitespace at the start and end of the result, so you can break lines freely.
+
+## $onlyIf: guard conditions
+
+`$onlyIf[condition;message]` stops the command when the condition is false. The message (which can be code, with embeds) is sent as the reply. With no message, the command stops silently.
+
+```
+$onlyIf[$argCount >= 2;Usage: !pay <@recipient> <coins>]
+$onlyIf[$isNumber[$message[1]];The amount must be a number]
+$onlyIf[$message[1] > 0;The amount must be greater than 0]
+$onlyIf[$mentioned[0] != $authorID;You cannot pay yourself]
+...
+```
+
+Put the `$onlyIf`s at the top of the command, one condition each, so error messages are clear.
+
+### Other restriction functions
+
+They work the same way: the first argument is the message, followed by a list of IDs:
+
+| Function                                                                           | Allowed only when                             |
+| ---------------------------------------------------------------------------------- | --------------------------------------------- |
+| [`$onlyForUsers`](/defeatscript/functions/onlyforusers)`[message;id...]`           | the caller is in the list                     |
+| [`$onlyForGuilds`](/defeatscript/functions/onlyforguilds)`[message;id...]`         | the command runs in a server in the list      |
+| [`$onlyForChannels`](/defeatscript/functions/onlyforchannels)`[message;id...]`     | the command runs in a channel in the list     |
+| [`$onlyForCategories`](/defeatscript/functions/onlyforcategories)`[message;id...]` | the channel belongs to a category in the list |
+| [`$onlyForRoles`](/defeatscript/functions/onlyforroles)`[message;id...]`           | the caller has at least one role in the list  |
+
+```
+$onlyForRoles[Only moderators can use this command.;111111111111111111;222222222222222222]
+```
+
+To check permissions, use [`$hasPerms`](/defeatscript/functions/hasperms):
+
+```
+$onlyIf[$hasPerms[$guildID;$authorID;BanMembers];You need the Ban Members permission.]
+```
+
+## $switch and $case
+
+Compares one value against several cases. `$case[default;...]` runs when no case matches:
+
+```
+$switch[$toLowerCase[$message[0]];
+  $case[red;#ED4245]
+  $case[green;#57F287]
+  $case[default;#5865F2]
+]
+```
+
+Matching in `$case` is an exact string comparison.
+
+## Other condition functions
+
+- [`$checkCondition`](/defeatscript/functions/checkcondition)`[condition]` returns `true` or `false`, to store in a variable or join into text.
+- [`$and`](/defeatscript/functions/and) and [`$or`](/defeatscript/functions/or) take several conditions as arguments. Inside a condition, `&&` and `||` are shorter.
+- [`$default`](/defeatscript/functions/default)`[value;fallback]` returns the fallback when the value is empty.
+
+See also: [Control flow](/defeatscript/guide/control-flow) for loops and `$try`.

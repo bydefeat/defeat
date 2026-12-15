@@ -1,0 +1,125 @@
+---
+title: Without Discord
+description: "Run the DefeatScript language on its own through @bydefeat/defeatscript/core: compile, run, Registry, stdlib, limits, network, data and code checking."
+---
+
+The DefeatScript language does not depend on Discord. The `@bydefeat/defeatscript/core` subpackage contains the compiler, the runtime and the standard library (strings, numbers, arrays, JSON, time, HTTP…), with no gateway or REST. Use it for templates, automation rules, chatbots for other platforms, or trying out code.
+
+```ts
+import { compile, Registry, run, stdlib } from "@bydefeat/defeatscript/core";
+
+const registry = new Registry(...stdlib);
+const program = compile("Hello $toUpperCase[world]!", registry);
+
+await run(program); // "Hello WORLD!"
+```
+
+## Steps
+
+1. **Registry**: the set of functions the code may use. `stdlib` is the language modules (no Discord functions). Add your own with `new Registry(...stdlib, ...yourFunctions)`.
+2. **compile(source, registry, options?)**: parses and checks the code, returning a `Program`. Errors throw an `AggregateError` listing every error with line and column.
+3. **run(program, options?)**: runs the program and returns the result string (or a Promise when the code does async work). Returns `null` if the code calls `$stop`.
+
+A `Program` is compiled once and can run any number of times. Compile ahead and reuse it.
+
+## compile options
+
+| Option        | Meaning                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `allowUnsafe` | Allow `unsafe` tier functions (files, system…). Default `false`: code using them does not compile. |
+| `sandbox`     | Refuse `admin` tier functions.                                                                     |
+
+## run options
+
+| Option      | Default               | Meaning                                                                                          |
+| ----------- | --------------------- | ------------------------------------------------------------------------------------------------ |
+| `data`      | `{}`                  | Data for custom functions, read through `ctx.data`.                                              |
+| `scope`     | new                   | Variables available at run time.                                                                 |
+| `maxSteps`  | `100000`              | Maximum steps.                                                                                   |
+| `maxDepth`  | `100`                 | Maximum local function depth.                                                                    |
+| `timeout`   | none                  | Maximum milliseconds.                                                                            |
+| `signal`    | none                  | An `AbortSignal` to cancel the run and everything it started.                                    |
+| `net`       | public addresses only | Network policy: `{ allowPrivate, maxBytes, timeout }`.                                           |
+| `resources` | shared process-wide   | Where timers and sockets are registered, so they can all be stopped with `resources.clearAll()`. |
+| `onError`   | none                  | Receives errors from background code (`$async`, timers, websockets).                             |
+
+## Passing variables in
+
+```ts
+import { compile, Registry, run, Scope, stdlib } from "@bydefeat/defeatscript/core";
+
+const registry = new Registry(...stdlib);
+const template = compile("Hello $get[name], your order #$get[id] comes to $separateNumber[$get[total]] VND.", registry);
+
+const scope = new Scope();
+scope.set("name", "An");
+scope.set("id", 1024);
+scope.set("total", 1500000);
+
+await run(template, { scope });
+// "Hello An, your order #1024 comes to 1,500,000 VND."
+```
+
+Create a new `Scope` for each run so runs don't see each other's variables.
+
+## Adding your own functions
+
+```ts
+import { arg, compile, defineFunction, Registry, run, stdlib } from "@bydefeat/defeatscript/core";
+
+const user = defineFunction({
+  name: "$user",
+  args: [arg.enum(["name", "email"])],
+  run: (ctx, field) => (ctx.data.user as Record<string, string>)[field],
+});
+
+const registry = new Registry(...stdlib, user);
+const program = compile("Send to $user[name] <$user[email]>", registry);
+
+await run(program, { data: { user: { name: "An", email: "an@example.com" } } });
+```
+
+See [Custom functions](/defeatscript/guide/custom-functions) for details on `defineFunction`.
+
+## Limits and cancellation
+
+```ts
+const controller = new AbortController();
+setTimeout(() => controller.abort(), 5000);
+
+try {
+  await run(program, { maxSteps: 10_000, timeout: 2000, signal: controller.signal });
+} catch (e) {
+  // DefeatError: Step limit of 10000 exceeded / Run aborted...
+}
+```
+
+Language errors are `DefeatError`s. The `reason` property is the message without the position, and `span` is the position in the source. `locate(source, offset)` converts a position to line and column.
+
+## Checking without running
+
+```ts
+import { check, parse, Registry, stdlib } from "@bydefeat/defeatscript/core";
+
+const source = "$sun[1;2]";
+const errors = check(parse(source), new Registry(...stdlib), source);
+for (const e of errors) console.log(e.message); // Unknown function $sun, did you mean $sum? (at 1:1)
+```
+
+`check` returns an array of errors instead of throwing, which suits editors and code input forms.
+
+## Network
+
+Network functions (`$httpRequest`, `$ws`…) follow the `net` policy. By default private addresses are blocked, responses are at most 25 MiB, and each request takes at most 30 seconds:
+
+```ts
+await run(program, { net: { allowPrivate: true, maxBytes: 5 * 1024 * 1024 } });
+```
+
+See [Security](/defeatscript/guide/security#network).
+
+## Other exports
+
+`parse`, `parseExpr` (syntax trees), `stringify`, `truthy`, `looseEquals` (how the language converts values to text, judges truthiness and compares), `parseDuration` (reads `1h30m`), `regexLimits`, `callLimits`, `Resources.limits` (tunable limits), `VERSION`.
+
+The main `@bydefeat/defeatscript` package re-exports everything from `core`, plus the Discord parts and stores.

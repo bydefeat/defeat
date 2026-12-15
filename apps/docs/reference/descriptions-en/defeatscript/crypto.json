@@ -1,0 +1,118 @@
+{
+  "$randomUUID": {
+    "description": "Generates a random version 4 UUID.",
+    "args": [],
+    "returns": "A UUID in the form `xxxxxxxx-xxxx-4xxx-xxxx-xxxxxxxxxxxx`.",
+    "example": "Order ID: $randomUUID"
+  },
+  "$sha1": {
+    "description": "Computes the SHA-1 hash of the text.",
+    "args": [
+      { "name": "text", "description": "The text to hash." },
+      { "name": "encoding", "description": "`hex`, `base64`, `base64url` or `latin1`. Defaults to `hex`." }
+    ],
+    "returns": "The hash in the chosen encoding."
+  },
+  "$sha256": {
+    "description": "Computes the SHA-256 hash of the text.",
+    "args": [
+      { "name": "text", "description": "The text to hash." },
+      { "name": "encoding", "description": "`hex`, `base64`, `base64url` or `latin1`. Defaults to `hex`." }
+    ],
+    "returns": "The hash in the chosen encoding.",
+    "example": "$sha256[hello] → 2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+  },
+  "$sha512": {
+    "description": "Computes the SHA-512 hash of the text.",
+    "args": [
+      { "name": "text", "description": "The text to hash." },
+      { "name": "encoding", "description": "`hex`, `base64`, `base64url` or `latin1`. Defaults to `hex`." }
+    ],
+    "returns": "The hash in the chosen encoding."
+  },
+  "$md5": {
+    "description": "Computes the MD5 hash of the text. Use it only for data integrity checks, never for passwords.",
+    "args": [
+      { "name": "text", "description": "The text to hash." },
+      { "name": "encoding", "description": "`hex`, `base64`, `base64url` or `latin1`. Defaults to `hex`." }
+    ],
+    "returns": "The hash in the chosen encoding."
+  },
+  "$base64Encode": {
+    "description": "Encodes text (UTF-8) as Base64.",
+    "args": [{ "name": "text", "description": "The text to encode." }],
+    "returns": "The Base64 string.",
+    "example": "$base64Encode[hello world] → aGVsbG8gd29ybGQ="
+  },
+  "$base64Decode": {
+    "description": "Decodes a Base64 string (base64url is accepted too) back to UTF-8 text. Throws an error if the string is invalid.",
+    "args": [{ "name": "text", "description": "The Base64 string." }],
+    "returns": "The decoded text."
+  },
+  "$encodeURIComponent": {
+    "description": "Encodes text so it can be safely placed in part of a URL (a query parameter or path segment).",
+    "args": [{ "name": "text", "description": "The text to encode." }],
+    "returns": "The percent-encoded text.",
+    "example": "https://www.google.com/search?q=$encodeURIComponent[$message]"
+  },
+  "$decodeURIComponent": {
+    "description": "Decodes text encoded with `$encodeURIComponent`. Throws an error if the string is invalid.",
+    "args": [{ "name": "text", "description": "The encoded text." }],
+    "returns": "The original text."
+  },
+  "$encodeURI": {
+    "description": "Encodes a full URL, leaving characters that have meaning in a URL, such as `:`, `/`, `?`, `&`, unchanged.",
+    "args": [{ "name": "url", "description": "The URL to encode." }],
+    "returns": "The encoded URL."
+  },
+  "$decodeURI": {
+    "description": "Decodes a URL encoded with `$encodeURI`. Throws an error if the string is invalid.",
+    "args": [{ "name": "url", "description": "The encoded URL." }],
+    "returns": "The original URL."
+  },
+  "$createQueryParams": {
+    "description": "Builds a URL query string from key and value pairs, encoding special characters automatically.",
+    "args": [{ "name": "pairs", "description": "Consecutive `key;value` pairs." }],
+    "returns": "The query string, for example `q=hello+world&page=2`.",
+    "example": "https://api.example.com/search?$createQueryParams[q;$message;page;2]"
+  },
+  "$randomBytes": {
+    "description": "Generates a cryptographically secure sequence of random bytes.",
+    "args": [{ "name": "length", "description": "Number of bytes, an integer from 0 to 65,536." }],
+    "returns": "The bytes as hex (twice as many characters as bytes).",
+    "example": "Token: $randomBytes[16]"
+  },
+  "$deflate": {
+    "description": "Compresses text with the deflate algorithm.",
+    "args": [
+      { "name": "text", "description": "The text to compress." },
+      { "name": "encoding", "description": "Encoding of the result: `hex`, `base64`, `base64url` or `latin1`. Defaults to `hex`." }
+    ],
+    "returns": "The compressed data in the chosen encoding."
+  },
+  "$inflate": {
+    "description": "Decompresses deflate data back to UTF-8 text. Stops with an error if the decompressed data exceeds 10 million bytes.",
+    "args": [
+      { "name": "data", "description": "The compressed data." },
+      { "name": "encoding", "description": "Encoding of the input data: `hex`, `base64`, `base64url` or `latin1`. Defaults to `hex`." }
+    ],
+    "returns": "The decompressed text."
+  },
+  "$encrypt": {
+    "description": "Encrypts text with AES-256-GCM using a key derived from your password. Each call gives a different result because a random IV is used.",
+    "args": [
+      { "name": "text", "description": "The text to encrypt." },
+      { "name": "key", "description": "The password used to encrypt; decryption must use the same password." }
+    ],
+    "returns": "The encrypted data as hex.",
+    "example": "$let[secret;$encrypt[wifi password;$getGlobalVar[key]]]"
+  },
+  "$decrypt": {
+    "description": "Decrypts text produced by `$encrypt`. Throws an error if the password is wrong or the data is corrupted.",
+    "args": [
+      { "name": "text", "description": "The hex data produced by `$encrypt`." },
+      { "name": "key", "description": "The password used for encryption." }
+    ],
+    "returns": "The original text."
+  }
+}

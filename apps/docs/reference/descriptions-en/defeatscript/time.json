@@ -1,0 +1,191 @@
+{
+  "$now": {
+    "description": "Returns the current time as a Unix timestamp in milliseconds.",
+    "args": [],
+    "returns": "Milliseconds since January 1, 1970 (UTC).",
+    "example": "$setUserVar[lastDaily;$now]"
+  },
+  "$getTimestamp": {
+    "description": "Like `$now`: returns the current timestamp in milliseconds.",
+    "args": [],
+    "returns": "Milliseconds since January 1, 1970 (UTC)."
+  },
+  "$executionTime": {
+    "description": "Returns how long the current run has taken up to the point of the call.",
+    "args": [],
+    "returns": "Milliseconds, with up to 3 decimal places.",
+    "example": "Processed in $executionTime ms"
+  },
+  "$wait": {
+    "description": "Pauses the run for a period of time, then continues. Up to about 24.8 days, and it still counts toward the run's `timeout`.",
+    "args": [{ "name": "duration", "description": "A duration such as `5s`, `1m30s`, `500ms`, or a number of milliseconds." }],
+    "example": "Counting...\n$wait[3s]\n$sendMessage[$channelID;Time's up!]"
+  },
+  "$duration": {
+    "description": "Converts a written duration to milliseconds. Units: `ms`, `s`, `m`, `h`, `d`, `w`, `M` (30 days), `y` (360 days). Throws an error on invalid syntax.",
+    "args": [{ "name": "duration", "description": "A duration such as `1h30m`, or a number of milliseconds." }],
+    "returns": "Milliseconds.",
+    "example": "$duration[1h30m] → 5400000"
+  },
+  "$formatDuration": {
+    "description": "Writes a number of milliseconds as a compact duration in weeks, days, hours, minutes and seconds.",
+    "args": [{ "name": "ms", "description": "Milliseconds." }],
+    "returns": "Text such as `1d 2h 5m`; a remainder under one second is written as `ms`.",
+    "example": "$formatDuration[5400000] → 1h 30m"
+  },
+  "$parseString": {
+    "description": "Like `$duration`, but returns `0` instead of throwing an error when the duration has invalid syntax.",
+    "args": [{ "name": "duration", "description": "A duration such as `10m`." }],
+    "returns": "Milliseconds, or `0`."
+  },
+  "$parseMS": {
+    "description": "Writes a number of milliseconds as a duration in English words, for example `1 hour 30 minutes`.",
+    "args": [
+      { "name": "ms", "description": "Milliseconds." },
+      { "name": "limit", "description": "Keep only this many of the largest units. Keeps all by default." },
+      { "name": "separator", "description": "String placed between units. Defaults to a space." },
+      { "name": "and", "description": "`true` to join the last unit with ` and `. Defaults to `false`." }
+    ],
+    "returns": "The duration in words.",
+    "example": "$parseMS[90061000] → 1 day 1 hour 1 minute 1 second\n$parseMS[90061000;2] → 1 day 1 hour"
+  },
+  "$parseDigital": {
+    "description": "Writes a number of milliseconds in clock form `HH:MM:SS`.",
+    "args": [{ "name": "ms", "description": "Milliseconds (negative values get a `-` sign)." }],
+    "returns": "Text such as `01:30:00`.",
+    "example": "$parseDigital[5400000] → 01:30:00"
+  },
+  "$unparseDigital": {
+    "description": "Converts a clock-style time `HH:MM:SS` or `MM:SS` back to milliseconds.",
+    "args": [{ "name": "time", "description": "A time such as `1:30:00` or `03:25`." }],
+    "returns": "Milliseconds, or `0` if the format is invalid.",
+    "example": "$unparseDigital[03:25] → 205000"
+  },
+  "$parseDate": {
+    "description": "Formats a timestamp (milliseconds) as a readable date and time, in the time zone set with `$setTimezone`.",
+    "args": [
+      { "name": "ms", "description": "Timestamp in milliseconds." },
+      {
+        "name": "format",
+        "description": "Display style: `LocaleDate` (12/15/2026), `LocaleTime`, `Locale`, `Date`, `ISO`, `UTC` or `Time`."
+      }
+    ],
+    "returns": "The date and time as text (US English style).",
+    "example": "$parseDate[$now;ISO]"
+  },
+  "$unparseDate": {
+    "description": "Converts a written date and time (such as `2026-12-15` or `Dec 15 2026 10:00`) back to a timestamp in milliseconds. Throws an error if it cannot be parsed.",
+    "args": [{ "name": "date", "description": "A date and time as text, or a number of milliseconds." }],
+    "returns": "Milliseconds.",
+    "example": "$unparseDate[2027-01-01T00:00:00Z] → 1798761600000"
+  },
+  "$discordTimestamp": {
+    "description": "Creates a Discord timestamp tag `<t:...:...>`, shown in each viewer's own time zone.",
+    "args": [
+      { "name": "ms", "description": "Timestamp in milliseconds (for example `$now`)." },
+      {
+        "name": "style",
+        "description": "Display style: `ShortTime` (16:20), `LongTime`, `ShortDate`, `LongDate`, `ShortDateTime`, `LongDateTime`, `RelativeTime` (2 hours ago), ..."
+      }
+    ],
+    "returns": "A timestamp tag such as `<t:1765790000:R>`.",
+    "example": "Expires $discordTimestamp[$sum[$now;3600000];RelativeTime]"
+  },
+  "$day": {
+    "description": "Returns the current day of the month in the configured time zone.",
+    "args": [{ "name": "format", "description": "`Numeric` (5) or `TwoDigit` (05). Defaults to `Numeric`." }],
+    "returns": "The day of the month."
+  },
+  "$month": {
+    "description": "Returns the current month in the configured time zone.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` (12), `TwoDigit` (12), `Long` (December), `Short` (Dec) or `Narrow` (D). Defaults to `Numeric`."
+      }
+    ],
+    "returns": "The current month."
+  },
+  "$year": {
+    "description": "Returns the current year in the configured time zone.",
+    "args": [{ "name": "format", "description": "`Numeric` (2026) or `TwoDigit` (26). Defaults to `Numeric`." }],
+    "returns": "The current year."
+  },
+  "$hour": {
+    "description": "Returns the current hour (0 to 23) in the configured time zone.",
+    "args": [{ "name": "format", "description": "`Numeric` (9) or `TwoDigit` (09). Defaults to `Numeric`." }],
+    "returns": "The current hour.",
+    "example": "$setTimezone[Asia/Ho_Chi_Minh]It is now $hour:$minute[TwoDigit]"
+  },
+  "$minute": {
+    "description": "Returns the current minute in the configured time zone.",
+    "args": [{ "name": "format", "description": "`Numeric` (7) or `TwoDigit` (07). Defaults to `Numeric`." }],
+    "returns": "The current minute."
+  },
+  "$second": {
+    "description": "Returns the current second in the configured time zone.",
+    "args": [{ "name": "format", "description": "`Numeric` or `TwoDigit`. Defaults to `Numeric`." }],
+    "returns": "The current second."
+  },
+  "$weekday": {
+    "description": "Returns the current day of the week in the configured time zone.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` or `TwoDigit` for a number from 0 (Sunday) to 6 (Saturday); `Long` (Monday), `Short` (Mon) or `Narrow` (M) for the English name. Defaults to `Numeric`."
+      }
+    ],
+    "returns": "The day of the week."
+  },
+  "$week": {
+    "description": "Returns the week of the current month, counting from 0 (days 1 to 7 are week 0).",
+    "args": [],
+    "returns": "A number from 0 to 4."
+  },
+  "$calendarDay": {
+    "description": "Returns the day of the current year (January 1 is day 1).",
+    "args": [],
+    "returns": "A number from 1 to 366."
+  },
+  "$calendarWeek": {
+    "description": "Returns the week of the current year. After `$setCalendar[Iso8601]` it uses ISO 8601 weeks.",
+    "args": [],
+    "returns": "The week number in the year."
+  },
+  "$setTimezone": {
+    "description": "Sets the time zone for time functions that run after it in this run (`$hour`, `$day`, `$parseDate`, ...). Throws an error if the time zone name is invalid.",
+    "args": [{ "name": "timezone", "description": "An IANA time zone name, for example `Asia/Ho_Chi_Minh`, `UTC`." }],
+    "example": "$setTimezone[Asia/Ho_Chi_Minh]\n$parseDate[$now;Locale]"
+  },
+  "$setCalendar": {
+    "description": "Sets the calendar type for time functions that run after it in this run.",
+    "args": [{ "name": "calendar", "description": "Calendar type, for example `Gregory`, `Buddhist`, `Chinese`, `Iso8601`, `Japanese`." }]
+  },
+  "$setTimeout": {
+    "description": "Schedules code to run once after a delay while the current command keeps running. Timers are lost when the bot restarts; for something more durable, use `$schedule`.",
+    "args": [
+      { "name": "code", "description": "The code to run, with the variables of the scope at the time the timer was set." },
+      { "name": "duration", "description": "Delay such as `10s`, `5m` (up to about 24.8 days). Defaults to 0." },
+      { "name": "name", "description": "Timer name, used to cancel it with `$clearTimeout`. Reusing a name replaces the old timer." }
+    ],
+    "example": "$setTimeout[$sendMessage[$channelID;<@$authorID> your 5 minutes are up!];5m;remind-$authorID]"
+  },
+  "$setInterval": {
+    "description": "Runs code repeatedly at a fixed interval until it is canceled. A new round is skipped if the previous one is still running.",
+    "args": [
+      { "name": "code", "description": "Code run on each round." },
+      { "name": "duration", "description": "Interval between rounds, such as `1m` (at least 10 ms, up to about 24.8 days)." },
+      { "name": "name", "description": "Name used to cancel it with `$clearInterval`. Reusing a name replaces the old one." }
+    ],
+    "example": "$setInterval[$sendMessage[$channelID;Time to drink some water 💧];1h;water]"
+  },
+  "$clearTimeout": {
+    "description": "Cancels a `$setTimeout` timer by name before it runs.",
+    "args": [{ "name": "name", "description": "The name given to the timer." }]
+  },
+  "$clearInterval": {
+    "description": "Stops a `$setInterval` by name.",
+    "args": [{ "name": "name", "description": "The name given to the interval." }],
+    "example": "$clearInterval[water]"
+  }
+}

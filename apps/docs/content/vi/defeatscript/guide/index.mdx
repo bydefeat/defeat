@@ -1,0 +1,78 @@
+---
+title: Tổng quan
+description: "Ngôn ngữ low-code viết bot Discord: được kiểm tra trước khi chạy, hơn 1100 hàm, gateway riêng, chế độ sandbox."
+kind: product
+---
+
+DefeatScript (`@bydefeat/defeatscript`) là ngôn ngữ kịch bản nhỏ và nhanh để viết bot Discord. Bạn mô tả hành vi của bot bằng văn bản có các hàm `$ten[...]`. DefeatScript biên dịch đoạn mã một lần khi bot khởi động, rồi chạy nó với API của Discord.
+
+```
+$title[Hồ sơ]$description[Xin chào <@$authorID>]$color[#5865F2]$addField[Coin;$getUserVar[coins;;0];true]
+```
+
+Đoạn trên gửi một embed có tiêu đề, lời chào, màu và một field hiện số coin của người gọi lệnh. Không cần viết JavaScript cho từng lệnh.
+
+## Điểm nổi bật
+
+- **Biên dịch và kiểm tra trước.** Mọi lệnh được phân tích và kiểm tra kiểu khi bot khởi động. Hàm không tồn tại, sai số tham số, giá trị enum sai đều báo lỗi kèm dòng và cột trước khi bot online. Lệnh `defeat check` chạy cùng bước kiểm tra đó trong CI.
+- **Hơn 1100 hàm** cho tin nhắn, embed, component, slash command, thành viên, role, kênh, thread, poll, voice, webhook, automod, audit log, HTTP, JSON, mảng, toán, thời gian… và 86 event gateway.
+- **Không dùng discord.js.** DefeatScript có gateway riêng (sharding, resume, tự kết nối lại), REST client riêng và cache riêng. Phụ thuộc duy nhất là `discord-api-types`. REST client:
+  - theo đúng rate limit bucket của Discord, các route cùng bucket chờ nhau thay vì nhận lỗi 429;
+  - giữ cả bot dưới giới hạn chung 50 request mỗi giây (trừ callback của interaction);
+  - đếm các request bị từ chối (401, 403, 429) và tạm dừng trước mốc 10 000 lần trong 10 phút, mốc mà Discord chặn IP của bot một giờ;
+  - ngắt request bị treo và thử lại các request an toàn để lặp lại.
+- **An toàn mặc định.** Số bước, độ sâu lồng và thời gian chạy đều có giới hạn. Hàm đụng tới máy chủ bị từ chối nếu bạn không bật. Địa chỉ mạng nội bộ bị chặn. Regex chạy quá 250 ms bị dừng thay vì làm treo tiến trình.
+- **Chế độ sandbox.** Giới hạn mỗi script trong đúng server mà nó chạy, dành cho bot chạy mã do chính các server viết.
+- **Chạy trên Bun, Node 22.13+ và Deno 2.**
+
+## Bot nhỏ nhất
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+
+const client = new DefeatClient({
+  token: process.env.DISCORD_TOKEN!,
+  prefixes: ["!"],
+  commands: [
+    { name: "ping", code: "Pong! $ping ms" },
+    { name: "say", aliases: ["echo"], code: "$onlyIf[$argCount > 0;Cách dùng: !say <nội dung>]$message" },
+    { type: "guildMemberAdd", code: "$useChannel[123456789012345678]Chào mừng $event.user.username!" },
+  ],
+});
+
+await client.login();
+```
+
+Những gì đoạn `code` tạo ra được gửi làm câu trả lời: chữ, embed, component, tệp đính kèm. Lệnh không tạo ra gì thì không gửi gì. Làm theo [Bắt đầu nhanh](/defeatscript/guide/quick-start) để chạy bot này trong vài phút.
+
+## Đọc tiếp
+
+<Cards>
+  <Card title="Cài đặt" href="/defeatscript/guide/installation" description="Bun, Node hoặc Deno, token bot và intent." />
+  <Card title="Bắt đầu nhanh" href="/defeatscript/guide/quick-start" description="Bot đầu tiên với lệnh prefix, embed và biến." />
+  <Card title="Cú pháp" href="/defeatscript/guide/syntax" description="Hàm, tham số, escape, đọc thuộc tính, chú thích." />
+  <Card title="Điều kiện và luồng chạy" href="/defeatscript/guide/conditions" description="$if, $onlyIf, vòng lặp, $try, $async." />
+  <Card title="Slash command" href="/defeatscript/guide/slash-commands" description="Lệnh /, subcommand, autocomplete, menu ngữ cảnh." />
+  <Card title="Component" href="/defeatscript/guide/components" description="Nút, select menu, modal, Components V2." />
+  <Card title="Tuỳ chọn client" href="/defeatscript/guide/client-options" description="Mọi tuỳ chọn của DefeatClient." />
+  <Card title="Bảo mật" href="/defeatscript/guide/security" description="Tier hàm, giới hạn, mạng, regex, sandbox." />
+  <Card title="Tra cứu hàm" href="/defeatscript/functions#control" description="Toàn bộ hàm, event và enum." />
+</Cards>
+
+## Hệ sinh thái
+
+<Cards>
+  <Card
+    title="DefeatDB"
+    href="/defeat-db/guide"
+    description="Lưu biến, cooldown, lịch hẹn vào SQLite, PostgreSQL, MySQL hoặc MongoDB. Có bảng xếp hạng."
+  />
+  <Card title="DefeatCanvas" href="/defeat-canvas/guide" description="Vẽ ảnh, thẻ rank, thẻ chào mừng, GIF ngay trong script." />
+  <Card
+    title="DefeatLSP"
+    href="/defeat-lsp/guide"
+    description="Language server và extension VS Code: báo lỗi, gợi ý, hover cho DefeatScript."
+  />
+</Cards>
+
+DefeatScript phát hành theo giấy phép LGPL-3.0-or-later. Mã nguồn ở [github.com/bydefeat/DefeatScript](https://github.com/bydefeat/DefeatScript).

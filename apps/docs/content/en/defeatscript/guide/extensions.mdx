@@ -1,0 +1,127 @@
+---
+title: Extensions
+description: "Use the official DefeatDB and DefeatCanvas extensions, and write your own with defineExtension: functions, events, store and setup."
+---
+
+An extension bundles functions, events, a store and setup code into a reusable package. Add extensions with the `extensions` option:
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+import { defeatCanvas } from "@bydefeat/defeat.canvas";
+
+new DefeatClient({
+  token,
+  prefixes: ["!"],
+  extensions: [defeatDB({ path: "bot.sqlite" }), defeatCanvas()],
+});
+```
+
+## Official extensions
+
+<Cards>
+  <Card
+    title="DefeatDB"
+    href="/defeat-db/guide"
+    description="Variables, cooldowns and schedules in SQLite, PostgreSQL, MySQL or MongoDB. Leaderboards, TTL, transactions."
+  />
+  <Card
+    title="DefeatCanvas"
+    href="/defeat-canvas/guide"
+    description="Draw images, rank cards, welcome cards and GIFs right from a script."
+  />
+</Cards>
+
+[DefeatLSP](/defeat-lsp/guide) checks and completes the functions of both extensions. Add them to your editor's `defeatscript.extensions` setting.
+
+In a script, [`$hasExtension`](/defeatscript/functions/hasextension)`[name]` tells you whether an extension is loaded, for example `$hasExtension[@bydefeat/defeat.db]`.
+
+## What an extension contains
+
+```ts
+interface Extension {
+  name: string;
+  functions?: (FunctionDef | Module)[];
+  events?: string[];
+  store?: Store;
+  setup?: (client: DefeatClient) => void | Promise<void>;
+}
+```
+
+| Field           | Meaning                                                                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`          | The extension name, usually the npm package name.                                                                                                                              |
+| `functions`     | Functions and modules, written with `defineFunction`/`defineModule`. Unlike the `functions` option, extension functions **may replace** built-in functions with the same name. |
+| `events`        | New event names. Commands can use them as their `type`.                                                                                                                        |
+| `store`         | A suggested store. The client uses the store of the first extension that has one if you don't set `store`.                                                                     |
+| `setup(client)` | Runs during `login()`, before connecting to the gateway and loading commands from folders.                                                                                     |
+
+## Writing an extension
+
+An example extension that counts each user's messages and emits an event when they hit a milestone:
+
+```ts
+// extensions/activity.ts
+import { arg, type DefeatClient, defineExtension, defineFunction, discord } from "@bydefeat/defeatscript";
+
+const counts = new Map<string, number>();
+
+const messageCount = defineFunction({
+  name: "$messageCount",
+  description: "Number of messages the user has sent since the bot started",
+  args: [arg.string().optional()],
+  run: (ctx, user) => {
+    const { message } = discord(ctx);
+    return counts.get(user || message?.author.id || "") ?? 0;
+  },
+});
+
+export const activity = (options: { every?: number } = {}) =>
+  defineExtension({
+    name: "activity",
+    functions: [messageCount],
+    events: ["activityMilestone"],
+    setup(client: DefeatClient) {
+      const every = options.every ?? 100;
+      client.listeners.add((event, data) => {
+        if (event !== "MESSAGE_CREATE") return;
+        const m = data as { author: { id: string; bot?: boolean }; channel_id: string; guild_id?: string };
+        if (m.author.bot) return;
+        const n = (counts.get(m.author.id) ?? 0) + 1;
+        counts.set(m.author.id, n);
+        if (n % every === 0)
+          client.emit("activityMilestone", {
+            channel: m.channel_id,
+            event: { user_id: m.author.id, count: n, channel_id: m.channel_id, guild_id: m.guild_id },
+          });
+      });
+    },
+  });
+```
+
+Usage:
+
+```ts
+new DefeatClient({
+  token,
+  prefixes: ["!"],
+  extensions: [activity({ every: 50 })],
+  commands: [
+    { name: "stats", code: "You have sent $messageCount messages." },
+    { type: "activityMilestone", code: "🎉 <@$authorID> just reached $event.count messages!" },
+  ],
+});
+```
+
+### Things to know
+
+- `client.listeners` receives **every** gateway dispatch: `(dispatch name, data, shard)`. A failing listener does not break the others; the error is reported to `onError`.
+- `client.emit(type, { event, message?, old?, channel? })` runs the commands with that `type`. `$event` returns `event`, and `$authorID`, `$guildID` and `$channelID` read `user_id`, `guild_id` and `channel_id` from `event`.
+- The event command's reply is sent to the `channel` passed to `emit`. Without a `channel`, the command needs `$useChannel`.
+- Set the right `tier` on functions that touch the host (`unsafe`) or affect the whole bot (`admin`). See [Security](/defeatscript/guide/security#function-tiers).
+- `client.report(error)` reports an error to `onError` and the `error` commands.
+- In the [sandbox](/defeatscript/guide/sandbox), use `client.store` (not `client.baseStore`) in functions so data is separated per server.
+
+## Publishing an extension
+
+Export a function that creates the extension (like `defeatDB()`), and declare `@bydefeat/defeatscript` as a peer dependency. For DefeatLSP to read your functions, the package only needs to export the extension, a module or an array of functions. See [DefeatLSP](/defeat-lsp/guide).

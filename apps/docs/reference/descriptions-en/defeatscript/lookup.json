@@ -1,0 +1,221 @@
+{
+  "$findUser": {
+    "description": "Finds a user from an ID, mention, or username (case-insensitive). Usernames are only searched in the bot's cache.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID, mention <@id>, or username."
+      },
+      {
+        "name": "returnAuthor",
+        "description": "`true` to return the event's user ID when nothing is found. Defaults to `false`."
+      }
+    ],
+    "returns": "The user ID, or empty if not found.",
+    "example": "$let[target;$findUser[$message;true]]Profile of <@$get[target]>"
+  },
+  "$findMember": {
+    "description": "Finds a member in the server from an ID, mention, or the start of a username or nickname (uses Discord's member search).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "query",
+        "description": "ID, mention, or name to search for."
+      },
+      {
+        "name": "returnAuthor",
+        "description": "`true` to return the event's user ID when nothing is found. Defaults to `false`."
+      }
+    ],
+    "returns": "The user ID, or empty if not found.",
+    "example": "$findMember[$guildID;$message[1];true]"
+  },
+  "$findMembers": {
+    "description": "Finds members whose username or nickname starts with the given string, then returns one property of each.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "query",
+        "description": "Start of the username or nickname."
+      },
+      {
+        "name": "limit",
+        "description": "Maximum number of results (1 to 1000), defaults to `10`."
+      },
+      {
+        "name": "property",
+        "description": "Property of each member, such as `id` (default), `displayName`, `mention`, `nickname`, `avatar`."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      }
+    ],
+    "returns": "The list of values, or empty if Discord rejects the request.",
+    "example": "$findMembers[$guildID;an;5;mention; ]"
+  },
+  "$findRole": {
+    "description": "Finds a role in the server from an ID, mention, or exact name (case-insensitive).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "query",
+        "description": "ID, mention <@&id>, or role name."
+      }
+    ],
+    "returns": "The role ID, or empty if not found.",
+    "example": "$memberAddRoles[$guildID;$authorID;$findRole[$guildID;member]]"
+  },
+  "$findRoles": {
+    "description": "Finds roles whose ID or name matches the given string, then returns one property of each.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "query",
+        "description": "String to search for in the role name or ID."
+      },
+      {
+        "name": "limit",
+        "description": "Maximum number of results, defaults to `10`."
+      },
+      {
+        "name": "property",
+        "description": "Property of each role, such as `id` (default), `name`, `color`, `position`, `members`."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      },
+      {
+        "name": "method",
+        "description": "Match method (case-sensitive): `includes` (contains, default), `startsWith`, or `endsWith`."
+      }
+    ],
+    "returns": "The list of values."
+  },
+  "$findChannel": {
+    "description": "Finds a cached channel from an ID, mention, or exact name (case-insensitive), across every server the bot is in.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID, mention <#id>, or channel name."
+      },
+      {
+        "name": "returnCurrent",
+        "description": "`true` to return the current channel ID when nothing is found. Defaults to `false`."
+      }
+    ],
+    "returns": "The channel ID, or empty if not found."
+  },
+  "$findGuildChannel": {
+    "description": "Finds a channel in one server from an ID, mention, or exact name (case-insensitive).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "query",
+        "description": "ID, mention <#id>, or channel name."
+      },
+      {
+        "name": "returnCurrent",
+        "description": "`true` to return the current channel ID when nothing is found. Defaults to `false`."
+      }
+    ],
+    "returns": "The channel ID, or empty if not found.",
+    "example": "$useChannel[$findGuildChannel[$guildID;general;true]]Hello!"
+  },
+  "$findChannels": {
+    "description": "Finds the server's channels whose ID or name matches the given string, then returns one property of each.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "query",
+        "description": "String to search for in the channel name or ID."
+      },
+      {
+        "name": "limit",
+        "description": "Maximum number of results, defaults to `10`."
+      },
+      {
+        "name": "property",
+        "description": "Property of each channel, such as `id` (default), `name`, `type`, `url`, `parentID`."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items, defaults to `, `."
+      },
+      {
+        "name": "method",
+        "description": "Match method (case-sensitive): `includes` (contains, default), `startsWith`, or `endsWith`."
+      }
+    ],
+    "returns": "The list of values.",
+    "example": "$findChannels[$guildID;ticket-;25;name;, ;startsWith]"
+  },
+  "$findGuild": {
+    "description": "Finds a server the bot is in by ID or exact name.",
+    "args": [
+      {
+        "name": "query",
+        "description": "Server ID or name."
+      },
+      {
+        "name": "returnCurrent",
+        "description": "`true` to return the current server ID when nothing is found. Defaults to `false`."
+      }
+    ],
+    "returns": "The server ID, or empty if not found."
+  },
+  "$findGuildEmoji": {
+    "description": "Finds a server's emoji by ID, name (case-insensitive), or <:name:id> form.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "query",
+        "description": "ID, name, or emoji to search for."
+      }
+    ],
+    "returns": "The emoji ID, or empty if not found."
+  },
+  "$findApplicationEmoji": {
+    "description": "Finds an application emoji by ID, name (case-insensitive), or <:name:id> form.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID, name, or emoji to search for."
+      }
+    ],
+    "returns": "The emoji ID, or empty if not found."
+  },
+  "$findEmoji": {
+    "description": "Finds an emoji by ID, name, or <:name:id> form, first in every server the bot is in, then in the application's emojis.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID, name, or emoji to search for."
+      }
+    ],
+    "returns": "The emoji ID, or empty if not found.",
+    "example": "<:pepe:$findEmoji[pepe]>"
+  }
+}

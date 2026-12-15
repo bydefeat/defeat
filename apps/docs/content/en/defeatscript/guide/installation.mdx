@@ -1,0 +1,168 @@
+---
+title: Installation
+description: "Install DefeatScript on Bun, Node 22.13+ or Deno 2, create a Discord bot, get its token and enable the right intents."
+popular: true
+---
+
+Installing DefeatScript takes three steps: set up a runtime, create a bot application on Discord, then add the `@bydefeat/defeatscript` package to your project.
+
+## Requirements
+
+| Runtime                               | Version        | Notes                                                                       |
+| ------------------------------------- | -------------- | --------------------------------------------------------------------------- |
+| <Tech icon="bun">Bun</Tech>           | latest stable  | Recommended. Runs `.ts` files directly; the SQLite store uses `bun:sqlite`. |
+| <Tech icon="nodedotjs">Node.js</Tech> | 22.13 or later | The SQLite store uses the built-in `node:sqlite`.                           |
+| Deno                                  | 2 or later     | Install through an npm specifier.                                           |
+
+DefeatScript depends only on `discord-api-types`. No discord.js, no native libraries.
+
+Playing audio in formats other than Ogg Opus also needs `ffmpeg` on the PATH (or the `FFMPEG_PATH` variable). See [Voice](/defeatscript/guide/voice).
+
+## 1. Create a bot on Discord
+
+<Steps>
+  <Step>
+    Open the [Discord Developer Portal](https://discord.com/developers/applications), click **New Application** and give it a name.
+  </Step>
+  <Step>
+    Go to **Bot**, click **Reset Token** and copy the token. It is shown only once. Anyone with the token controls the bot, so never put it
+    in source code or commit it to Git.
+  </Step>
+  <Step>
+    Still under **Bot**, enable the **Privileged Gateway Intents** the bot needs (see the table below). A bot with prefix commands must
+    enable **Message Content Intent**.
+  </Step>
+  <Step>
+    Go to **OAuth2 → URL Generator**, select the `bot` and `applications.commands` scopes, pick the permissions you need, then open the
+    generated link to invite the bot to a server.
+  </Step>
+</Steps>
+
+## 2. Install the package
+
+<Tabs items={["Bun", "npm", "pnpm", "Deno"]}>
+<Tab value="Bun">
+
+```sh
+bun add @bydefeat/defeatscript
+```
+
+</Tab>
+<Tab value="npm">
+
+```sh
+npm install @bydefeat/defeatscript
+```
+
+</Tab>
+<Tab value="pnpm">
+
+```sh
+pnpm add @bydefeat/defeatscript
+```
+
+</Tab>
+<Tab value="Deno">
+
+```sh
+deno add npm:@bydefeat/defeatscript
+```
+
+</Tab>
+</Tabs>
+
+The package is ESM. On Node, set `"type": "module"` in `package.json` or use `.mjs` files.
+
+The package also installs the `defeat` command for checking scripts in CI. See [CLI](/defeatscript/guide/cli).
+
+## 3. Set the token
+
+Read the token from an environment variable instead of hard-coding it:
+
+```sh
+# .env (Bun reads this file automatically; on Node use: node --env-file=.env index.js)
+DISCORD_TOKEN=your-token
+```
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+
+const token = process.env.DISCORD_TOKEN;
+if (!token) throw new Error("DISCORD_TOKEN is not set");
+
+const client = new DefeatClient({ token, prefixes: ["!"], commands: [{ name: "ping", code: "Pong! $ping ms" }] });
+await client.login();
+```
+
+Run it:
+
+<Tabs items={["Bun", "Node", "Deno"]}>
+<Tab value="Bun">
+
+```sh
+bun index.ts
+```
+
+</Tab>
+<Tab value="Node">
+
+```sh
+node --env-file=.env index.js
+```
+
+</Tab>
+<Tab value="Deno">
+
+```sh
+deno run --allow-net --allow-env --allow-read index.ts
+```
+
+Add `--allow-write` if the bot uses `sqliteStore` to write a database file.
+
+</Tab>
+</Tabs>
+
+`client.login()` resolves once every shard is ready and slash commands (if any) are registered.
+
+## Intents
+
+Intents are the groups of events Discord sends to the bot. DefeatScript **computes intents automatically** from the `type` of the commands you declare, so usually you set nothing:
+
+- `Guilds` and `GuildVoiceStates` are always included.
+- Prefix commands (`messageCreate`, the default) add `GuildMessages`, `DirectMessages` and `MessageContent`.
+- A `guildMemberAdd` command adds `GuildMembers`, a `messageReactionAdd` command adds `GuildMessageReactions` and `DirectMessageReactions`, and so on.
+
+The full table of events and their intents is in the [Event reference](/defeatscript/events).
+
+These three intents are **privileged**: Discord only sends them if you enable them in the Developer Portal.
+
+| Intent           | Needed for                                                 | Portal toggle          |
+| ---------------- | ---------------------------------------------------------- | ---------------------- |
+| `MessageContent` | Reading message content, i.e. every prefix command         | Message Content Intent |
+| `GuildMembers`   | `guildMemberAdd`, `guildMemberRemove`, `guildMemberUpdate` | Server Members Intent  |
+| `GuildPresences` | `presenceUpdate`, members' online status                   | Presence Intent        |
+
+<Callout type="warn" title="Error 4014 on login">
+  If the bot needs a privileged intent you have not enabled in the Portal, Discord closes the connection and `client.login()` throws. Enable
+  the intent and run again.
+</Callout>
+
+To choose intents yourself, set `intents` to a bit field. Use the exported `Intents` object:
+
+```ts
+import { DefeatClient, Intents } from "@bydefeat/defeatscript";
+
+new DefeatClient({
+  token,
+  intents: Intents.Guilds | Intents.GuildMessages | Intents.MessageContent,
+});
+```
+
+When `intents` is set, DefeatScript uses exactly that value and adds nothing.
+
+## More tips
+
+- Install the VS Code extension `bydefeat.defeatscript` from the Marketplace for diagnostics, function completion and hover as you type. See [DefeatLSP](/defeat-lsp/guide).
+- To keep variables and cooldowns across restarts, use `sqliteStore` or [DefeatDB](/defeat-db/guide). See [Storage](/defeatscript/guide/storage).
+
+Next: [Quick start](/defeatscript/guide/quick-start).

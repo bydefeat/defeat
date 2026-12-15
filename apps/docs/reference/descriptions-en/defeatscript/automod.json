@@ -1,0 +1,272 @@
+{
+  "$automodActionType": {
+    "description": "Returns the type of AutoMod action taken, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "`BlockMessage`, `SendAlertMessage`, `Timeout`, or `BlockMemberInteraction`. Empty outside this event."
+  },
+  "$automodAlertSystemMessageID": {
+    "description": "Returns the ID of the system alert message AutoMod sent to the alert channel, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "The message ID, if any. Empty outside this event."
+  },
+  "$automodChannelID": {
+    "description": "Returns the alert channel ID of a `SendAlertMessage` action, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "The channel ID, if any. Empty outside this event."
+  },
+  "$automodContent": {
+    "description": "Returns the content of the message that triggered AutoMod (requires the Message Content intent), in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "The message content. Empty outside this event."
+  },
+  "$automodCustomMessage": {
+    "description": "Returns the custom message shown to the user when their message is blocked, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "The message, if any. Empty outside this event."
+  },
+  "$automodDuration": {
+    "description": "Returns the timeout duration of a `Timeout` action, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "Milliseconds, if any. Empty outside this event."
+  },
+  "$automodMatchedContent": {
+    "description": "Returns the part of the content that matched the rule, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "The matched content. Empty outside this event."
+  },
+  "$automodMatchedKeyword": {
+    "description": "Returns the rule's keyword or pattern that matched, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "The keyword, if any. Empty outside this event.",
+    "example": "$useChannel[123456789012345678]<@$authorID> used a banned word: $automodMatchedKeyword"
+  },
+  "$automodRuleID": {
+    "description": "Returns the ID of the AutoMod rule that was triggered, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "The rule ID. Empty outside this event."
+  },
+  "$automodRuleTriggerType": {
+    "description": "Returns the rule's trigger type, in an `autoModerationActionExecution` event command (when AutoMod has just acted on a message or member).",
+    "args": [],
+    "returns": "`Keyword`, `Spam`, `KeywordPreset`, `MentionSpam`, or `MemberProfile`. Empty outside this event."
+  },
+  "$createAutomodRule": {
+    "description": "Creates a new AutoMod rule in the server, using the actions, keywords, and exemptions set earlier with the `$setAutomod...` functions. The draft is cleared after the call.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "name",
+        "description": "Rule name."
+      },
+      {
+        "name": "triggerType",
+        "description": "Trigger type: `Keyword`, `Spam`, `KeywordPreset`, `MentionSpam`, or `MemberProfile`."
+      },
+      {
+        "name": "eventType",
+        "description": "When to check: `MessageSend` (when a message is sent) or `MemberUpdate` (when a member updates their profile)."
+      },
+      {
+        "name": "enabled",
+        "description": "Whether to enable the rule right away. Defaults to `true`."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "The ID of the new rule, or empty if Discord rejects the request.",
+    "example": "$setAutomodKeywordFilter[*scam*;free nitro]\n$setAutomodAction[BlockMessage;;;Your message contains a banned word]\n$createAutomodRule[$guildID;Block scams;Keyword;MessageSend]"
+  },
+  "$editAutomodRule": {
+    "description": "Edits an AutoMod rule. Besides the arguments, every value set earlier with the `$setAutomod...` functions is sent as well (and replaces the old value).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "ruleID",
+        "description": "AutoMod rule ID."
+      },
+      {
+        "name": "name",
+        "description": "New name. Leave empty to keep it unchanged."
+      },
+      {
+        "name": "eventType",
+        "description": "`MessageSend` or `MemberUpdate`. Leave empty to keep it unchanged."
+      },
+      {
+        "name": "enabled",
+        "description": "`true` or `false` to enable or disable the rule. Leave empty to keep it unchanged."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure."
+  },
+  "$deleteAutomodRule": {
+    "description": "Deletes an AutoMod rule from the server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "ruleID",
+        "description": "AutoMod rule ID."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` on success, `false` on failure."
+  },
+  "$getAutomodRule": {
+    "description": "Reads information about one of the server's AutoMod rules.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "ruleID",
+        "description": "AutoMod rule ID."
+      },
+      {
+        "name": "property",
+        "description": "Property to read, such as `name`, `enabled`, `triggerType`, `keywordFilter`, `exemptRoles`. Leave empty to get the full JSON data."
+      },
+      {
+        "name": "separator",
+        "description": "Separator for list values. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "The property's value, or the rule object as JSON.",
+    "example": "Rule: $getAutomodRule[$guildID;123456789012345678;name]"
+  },
+  "$getAutomodRuleActions": {
+    "description": "Reads the list of actions of an AutoMod rule.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "ruleID",
+        "description": "AutoMod rule ID."
+      },
+      {
+        "name": "property",
+        "description": "Property of each action: `type`, `channelID`, `durationSeconds`, or `customMessage`. Leave empty to get the full JSON data."
+      },
+      {
+        "name": "separator",
+        "description": "Separator for list values. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "The list of values for each action, or a JSON array."
+  },
+  "$setAutomodAction": {
+    "description": "Adds an action to the AutoMod rule about to be created or edited. Call it several times to add several actions. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "type",
+        "description": "`BlockMessage`, `SendAlertMessage`, `Timeout`, or `BlockMemberInteraction`."
+      },
+      {
+        "name": "channelID",
+        "description": "Channel that receives the alert, used with `SendAlertMessage`."
+      },
+      {
+        "name": "durationSeconds",
+        "description": "Timeout duration in seconds, used with `Timeout` (at most 2419200)."
+      },
+      {
+        "name": "customMessage",
+        "description": "Message shown to the blocked user, used with `BlockMessage`."
+      }
+    ],
+    "example": "$setAutomodAction[SendAlertMessage;123456789012345678]"
+  },
+  "$setAutomodExemptChannels": {
+    "description": "Sets the channels the AutoMod rule does not apply to. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "channelIDs",
+        "description": "Channel IDs, one channel per argument."
+      }
+    ]
+  },
+  "$setAutomodExemptRoles": {
+    "description": "Sets the roles the AutoMod rule does not apply to. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "roleIDs",
+        "description": "Role IDs, one role per argument."
+      }
+    ]
+  },
+  "$setAutomodAllowList": {
+    "description": "Sets the list of words to ignore (not block) for a `Keyword`, `KeywordPreset`, or `MemberProfile` rule. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "keywords",
+        "description": "Allowed keywords, one word per argument. Supports `*` wildcards like Discord."
+      }
+    ]
+  },
+  "$setAutomodKeywordFilter": {
+    "description": "Sets the list of blocked keywords for a `Keyword` or `MemberProfile` rule. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "keywords",
+        "description": "Keywords, one word per argument. Use `*` at the start or end to match part of a word, such as `*scam*`."
+      }
+    ],
+    "example": "$setAutomodKeywordFilter[free nitro;*discord.gift*]"
+  },
+  "$setAutomodRegexFilter": {
+    "description": "Sets the regular expressions (regex, Rust syntax) the rule will block. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "patterns",
+        "description": "Regex patterns, one per argument (Discord allows up to 10)."
+      }
+    ]
+  },
+  "$setAutomodPresets": {
+    "description": "Picks Discord's built-in keyword presets for a `KeywordPreset` rule. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "presets",
+        "description": "`Profanity`, `SexualContent`, and/or `Slurs`, one preset per argument."
+      }
+    ]
+  },
+  "$setAutomodMentionRaidProtection": {
+    "description": "Enables or disables mention raid protection for a `MentionSpam` rule. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "enabled",
+        "description": "`true` to enable, `false` to disable."
+      }
+    ]
+  },
+  "$setAutomodMentionTotalLimit": {
+    "description": "Sets the maximum number of mentions (users and roles) in one message for a `MentionSpam` rule. The value is written to the AutoMod rule draft, used by the next `$createAutomodRule` or `$editAutomodRule` call in the same command.",
+    "args": [
+      {
+        "name": "limit",
+        "description": "Maximum number of mentions (Discord allows up to 50)."
+      }
+    ]
+  }
+}

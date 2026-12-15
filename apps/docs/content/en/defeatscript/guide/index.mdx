@@ -1,0 +1,86 @@
+---
+title: Overview
+description: "A low-code language for Discord bots: checked before it runs, 1100+ functions, its own gateway, sandbox mode."
+kind: product
+---
+
+DefeatScript (`@bydefeat/defeatscript`) is a small, fast scripting language for writing Discord bots. You describe the bot's behavior as text with `$name[...]` functions. DefeatScript compiles the code once when the bot starts, then runs it against the Discord API.
+
+```
+$title[Profile]$description[Hello <@$authorID>]$color[#5865F2]$addField[Coins;$getUserVar[coins;;0];true]
+```
+
+The snippet above sends an embed with a title, a greeting, a color and a field showing the caller's coin balance. No JavaScript per command.
+
+## Highlights
+
+- **Compiled and checked up front.** Every command is parsed and type-checked when the bot starts. Unknown functions, wrong argument counts and invalid enum values are reported with line and column before the bot goes online. The `defeat check` command runs the same check in CI.
+- **1100+ functions** for messages, embeds, components, slash commands, members, roles, channels, threads, polls, voice, webhooks, automod, audit logs, HTTP, JSON, arrays, math, time… and 86 gateway events.
+- **No discord.js.** DefeatScript has its own gateway (sharding, resume, auto-reconnect), its own REST client and its own cache. The only dependency is `discord-api-types`. The REST client:
+  - follows Discord's rate limit buckets, so routes in the same bucket wait for each other instead of getting a 429;
+  - keeps the whole bot under the global limit of 50 requests per second (except interaction callbacks);
+  - counts rejected requests (401, 403, 429) and pauses before the 10,000-in-10-minutes threshold at which Discord bans the bot's IP for an hour;
+  - aborts hung requests and retries requests that are safe to repeat.
+- **Safe by default.** Step count, nesting depth and run time are all limited. Functions that touch the host are refused unless you enable them. Private network addresses are blocked. A regex running longer than 250 ms is stopped instead of hanging the process.
+- **Sandbox mode.** Confines each script to the server it runs in, for bots that run code written by the servers themselves.
+- **Runs on Bun, Node 22.13+ and Deno 2.**
+
+## The smallest bot
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+
+const client = new DefeatClient({
+  token: process.env.DISCORD_TOKEN!,
+  prefixes: ["!"],
+  commands: [
+    { name: "ping", code: "Pong! $ping ms" },
+    { name: "say", aliases: ["echo"], code: "$onlyIf[$argCount > 0;Usage: !say <text>]$message" },
+    { type: "guildMemberAdd", code: "$useChannel[123456789012345678]Welcome $event.user.username!" },
+  ],
+});
+
+await client.login();
+```
+
+Whatever the `code` produces is sent as the reply: text, embeds, components, attachments. A command that produces nothing sends nothing. Follow the [Quick start](/defeatscript/guide/quick-start) to run this bot in a few minutes.
+
+## Read next
+
+<Cards>
+  <Card title="Installation" href="/defeatscript/guide/installation" description="Bun, Node or Deno, bot token and intents." />
+  <Card title="Quick start" href="/defeatscript/guide/quick-start" description="A first bot with prefix commands, embeds and variables." />
+  <Card title="Syntax" href="/defeatscript/guide/syntax" description="Functions, arguments, escaping, property access, comments." />
+  <Card title="Conditions and flow" href="/defeatscript/guide/conditions" description="$if, $onlyIf, loops, $try, $async." />
+  <Card
+    title="Slash commands"
+    href="/defeatscript/guide/slash-commands"
+    description="/ commands, subcommands, autocomplete, context menus."
+  />
+  <Card title="Components" href="/defeatscript/guide/components" description="Buttons, select menus, modals, Components V2." />
+  <Card title="Client options" href="/defeatscript/guide/client-options" description="Every DefeatClient option." />
+  <Card title="Security" href="/defeatscript/guide/security" description="Function tiers, limits, network, regex, sandbox." />
+  <Card title="Function reference" href="/defeatscript/functions#control" description="All functions, events and enums." />
+</Cards>
+
+## Ecosystem
+
+<Cards>
+  <Card
+    title="DefeatDB"
+    href="/defeat-db/guide"
+    description="Store variables, cooldowns and schedules in SQLite, PostgreSQL, MySQL or MongoDB. Includes leaderboards."
+  />
+  <Card
+    title="DefeatCanvas"
+    href="/defeat-canvas/guide"
+    description="Draw images, rank cards, welcome cards and GIFs right from a script."
+  />
+  <Card
+    title="DefeatLSP"
+    href="/defeat-lsp/guide"
+    description="Language server and VS Code extension: diagnostics, completion and hover for DefeatScript."
+  />
+</Cards>
+
+DefeatScript is released under LGPL-3.0-or-later. The source is at [github.com/bydefeat/DefeatScript](https://github.com/bydefeat/DefeatScript).

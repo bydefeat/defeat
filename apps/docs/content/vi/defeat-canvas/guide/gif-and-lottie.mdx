@@ -1,0 +1,80 @@
+---
+title: GIF và Lottie
+description: "Tạo ảnh GIF động từ các khung hình, đọc GIF có sẵn theo từng khung, và vẽ hoạt ảnh Lottie."
+---
+
+## Tạo GIF động
+
+Canvas chính là bộ mã hoá GIF: vẽ một khung, chụp lại bằng `$addFrame`, vẽ khung tiếp, rồi đính kèm.
+
+| Hàm                                          | Làm gì                                                                  |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| `$addFrame[delay?;canvas?]`                  | Chụp canvas thành một khung, hiển thị `delay` mili giây (mặc định 100). |
+| `$deleteFrame[index?]`                       | Xoá một khung (mặc định khung cuối).                                    |
+| `$clearFrames`                               | Xoá mọi khung.                                                          |
+| `$frameCount`                                | Số khung hiện có.                                                       |
+| `$gifLoops[n]` (tên khác `$setEncoderLoops`) | Số lần lặp, `0` là lặp mãi (mặc định).                                  |
+| `$attachGif[file?;canvas?]`                  | Đính kèm GIF. `$attachCanvas[x.gif]` cũng được.                         |
+
+```text
+$createCanvas[spin;200;200;#1e1f22]
+$loop[12;
+  $clearCanvas
+  $drawRect[0;0;200;200;#1e1f22]
+  $save
+  $rotate[$math[$get[i] * 30]]
+  $drawRect[60;60;80;80;#5865f2;12]
+  $restore
+  $addFrame[80]
+;i;true]
+$attachGif[spin.gif]
+```
+
+- GIF có kích thước của **khung đầu tiên**. Sau `$resizeCanvas` hay `$trimCanvas`, gọi `$clearFrames` trước khi thêm khung kích thước mới, nếu không `$addFrame` báo lỗi.
+- Chưa có khung nào, xuất GIF cho ra ảnh một khung từ canvas hiện tại.
+- Số khung tối đa là `maxFrames` (mặc định 300), và cũng bị giới hạn để vừa `cacheBytes`. Mỗi khung còn tính vào ngân sách bộ nhớ của lần chạy (`maxRunBytes`).
+- Bảng màu (NeuQuant) do bộ mã hoá tự lo, bạn không phải quản lý.
+
+## Đọc GIF có sẵn
+
+| Hàm                                                        | Làm gì                                                                                    |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `$gifInfo[source;width\|height\|frames\|loops\|duration?]` | Thông tin GIF, hoặc object đủ các trường khi bỏ trống. `duration` là tổng thời gian (ms). |
+| `$gifFrameDelay[source;index]`                             | Thời gian hiển thị của một khung (ms).                                                    |
+| `frame:N:source`                                           | Nguồn ảnh là khung số `N` (từ 0) của GIF, đã ghép hoàn chỉnh.                             |
+
+GIF được giải mã bằng bộ giải mã có sẵn, truy cập ngẫu nhiên tới từng khung đã ghép hoàn chỉnh (không phải tự xử lý phần khung chồng lên nhau).
+
+### Ví dụ: avatar động hình tròn
+
+`$userAvatar` trả URL GIF với avatar động. Ví dụ sau cắt từng khung thành hình tròn và ghép lại:
+
+```text
+$let[url;$userAvatar]
+$createCanvas[a;128;128]
+$loop[$gifInfo[$get[url];frames];$clearCanvas$drawImage[frame:$sub[$get[i];1]:$get[url];0;0;128;128;circle]$addFrame[$gifFrameDelay[$get[url];$sub[$get[i];1]]];i;true]
+$attachGif[avatar.gif]
+```
+
+## Lottie
+
+| Hàm                                                                | Làm gì                                                                            |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `$drawLottie[source;frame;x?;y?;w?;h?]` (tên khác `$lottieRender`) | Vẽ khung số `frame` của hoạt ảnh Lottie (JSON).                                   |
+| `$lottieInfo[source;property]`                                     | `duration`, `fps`, `frames`, `width`, `height`, `version`, `inPoint`, `outPoint`. |
+
+Kết hợp với `$addFrame` để chuyển Lottie thành GIF:
+
+```text
+$let[src;animations/confetti.json]
+$createCanvas[l;$lottieInfo[$get[src];width];$lottieInfo[$get[src];height]]
+$loop[30;$clearCanvas$drawLottie[$get[src];$math[($get[i] - 1) * 2]]$addFrame[40];i;true]
+$attachGif[confetti.gif]
+```
+
+<Callout type="warn" title="Ảnh trong Lottie">
+  Ảnh bên trong một tệp Lottie phải được nhúng dạng base64 `data:image/...` và cũng phải qua giới hạn `maxImageBytes`, `maxImagePixels`.
+  Lottie tham chiếu ảnh bằng tệp, URL hoặc data URI khác bị từ chối.
+</Callout>
+
+Font và lớp chữ trong Lottie tuân theo cùng quy tắc font như phần còn lại, kể cả dưới `sandbox`. Xem [Chữ và font](/defeat-canvas/guide/text-and-fonts).

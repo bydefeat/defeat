@@ -1,0 +1,150 @@
+---
+title: CLI
+description: "The defeat command: check scripts in CI with defeat check, convert legacy syntax with defeat migrate, export function docs with defeat docs."
+---
+
+The `@bydefeat/defeatscript` package ships with the `defeat` command. Run it through `bunx`, `npx` or a `package.json` script.
+
+```sh
+defeat check [dir|files...] [--unsafe] [--json]   # compile every command, report errors with line:column
+defeat migrate <dir|files...> [--write]           # fix function name casing and legacy condition syntax
+defeat docs [--out file]                          # every function, event and enum as JSON
+defeat --version                                  # installed version
+```
+
+Run `defeat` with no arguments (or `defeat help`) to see usage.
+
+## defeat check
+
+Compiles every command in the files or folders you pass, exactly as the bot does at startup, but without logging in to Discord.
+
+```sh
+bunx defeat check commands
+```
+
+```text
+commands/ban.ds:1:9 Unknown function $hasperms, did you mean $hasPerms?
+commands/say.ds:1:50 Unknown function $mesage, did you mean $message?
+2 error(s) in 14 command(s), 9 file(s)
+```
+
+- With no path, it checks the current directory.
+- Folders are read recursively. `.ds`, `.js`, `.mjs` and `.ts` files are checked; `.d.ts` files are skipped.
+- For `.ts`/`.js` files, errors point to the exact line and column in the file, even when `code` is a string in source code. When the exact position cannot be found, the error line adds `(in command ..., position within its code)`.
+- It checks: function names, argument counts, literal `number`/`bool`/enum arguments, condition syntax, unclosed brackets, and whether a command's `type` is a valid event.
+- `unsafe` tier functions are reported as errors, as they would be when the bot runs without `allowUnsafe`. Add `--unsafe` if your bot enables `allowUnsafe`.
+- `defeat check` only knows built-in functions. Custom functions and extension functions (DefeatDB, DefeatCanvas) are reported as `Unknown function`. For projects that use extensions, check by creating a `DefeatClient` in a test script (see below).
+
+On errors the command exits with code `1`, so CI fails.
+
+### JSON output
+
+```sh
+defeat check commands --json
+```
+
+```json
+{
+  "files": 9,
+  "commands": 14,
+  "errors": [
+    {
+      "path": "/app/commands/say.ds",
+      "line": 1,
+      "col": 50,
+      "exact": true,
+      "message": "Unknown function $mesage, did you mean $message?",
+      "command": "say"
+    }
+  ]
+}
+```
+
+### In GitHub Actions
+
+```yaml
+# .github/workflows/check.yml
+name: check
+on: [push, pull_request]
+jobs:
+  defeatscript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bunx defeat check commands
+```
+
+### Checking extension functions too
+
+`DefeatClient` compiles every command right in its constructor (when `commands` is an array) and throws if any command is invalid. A small script is enough to check against your actual extensions, with no real token:
+
+```ts
+// scripts/check.ts
+import { DefeatClient, loadCommands } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+new DefeatClient({
+  token: "check",
+  extensions: [defeatDB({ path: ":memory:" })],
+  commands: await loadCommands("./commands"),
+});
+console.log("All commands are valid");
+```
+
+## defeat migrate
+
+Converts scripts written in the legacy syntax of other `$func` frameworks to DefeatScript syntax. By default it only **previews**; add `--write` to write the files.
+
+```sh
+bunx defeat migrate commands           # print the changes
+bunx defeat migrate commands --write   # overwrite the files
+```
+
+```text
+commands/ban.ds
+  - $onlyif[$hasperms[$guildid;$authorid;BanMembers]==true;Missing permissions]
+  + $onlyIf[$hasPerms[$guildID;$authorID;BanMembers]==true;Missing permissions]
+  commands/ban.ds:1:1 $onlyif -> $onlyIf
+  commands/ban.ds:1:9 $hasperms -> $hasPerms
+  commands/ban.ds:1:19 $guildid -> $guildID
+  commands/ban.ds:1:28 $authorid -> $authorID
+commands/say.ds
+  commands/say.ds:1:4 cannot convert: $mesage is not a DefeatScript function; rename it, or escape it as \$ if it is text
+1 file(s) would change (use --write), 1 problem(s)
+```
+
+`defeat migrate` fixes:
+
+- **Function name casing.** DefeatScript is case-sensitive: `$authorid` must be written `$authorID`.
+- **`$and[...]` and `$or[...]` in conditions** become `&&` and `||`.
+- **Condition operands with spaces, brackets or special characters** are wrapped in double quotes so they stay text.
+- **Conditions with a single value** get `== true` appended, because the legacy syntax only treated the literal text `true` as true.
+- **`[` inside arguments** is escaped as `\[` (the legacy syntax did not nest brackets), and a `[` or `.name` right after a function is escaped so it stays text.
+- **A `\` after the last function** is doubled to keep its meaning.
+
+Anything that cannot be converted automatically is reported as `cannot convert`, for example a function that does not exist in DefeatScript or the `$@[...]` count syntax. When there are such problems, the command exits with code `1`. Fix those spots by hand, then run `defeat check`.
+
+For `.ts`/`.js` files, `migrate` edits the `code` strings in place. If it cannot replace one in place (for example a concatenated string), it prints a diff for you to apply by hand.
+
+## defeat docs
+
+Prints every built-in function, event and enum as JSON. Use it for documentation, editor completion or automated checks.
+
+```sh
+bunx defeat docs --out defeatscript.json
+```
+
+Each function has `name`, `module`, `source` (`core` or `discord`), `description`, `tier`, `brackets` (`none`, `optional`, `required`), `ignoreArgs` and `args` (each argument has `kind`, `optional`, `rest`, `values`). Each event has `name`, `dispatch` and `intents`.
+
+The [Reference](/defeatscript/functions#control) section of this site is generated from that same data.
+
+## defeat --version
+
+```sh
+bunx defeat --version
+# 1.0.2
+```
+
+`-v` and `version` work too. In a script, read the version from the exported `VERSION`, or with the [`$version`](/defeatscript/functions/version) function.

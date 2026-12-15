@@ -1,0 +1,1392 @@
+{
+  "$addActionRow": {
+    "description": "Adds a new action row to the message being composed. Buttons and menus added afterwards go into this row; inside `$addContainer` the row goes into the container.",
+    "args": [],
+    "example": "$addActionRow\n$addButton[yes;Agree;Success]\n$addButton[no;Decline;Danger]\nDo you agree?"
+  },
+  "$addActionRowTo": {
+    "description": "Runs a piece of component-building code (`$addActionRow`, `$addButton`, ...) and writes the result to a sent message. The components are checked against Discord's limits before sending.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "code",
+        "description": "Code that builds the components."
+      },
+      {
+        "name": "keep",
+        "description": "Keep the existing components and append after them. Defaults to `false`: replaces all old components."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`).",
+    "example": "$addActionRowTo[;$get[id];$addActionRow$addButton[more;See more;Primary];true]"
+  },
+  "$addButton": {
+    "description": "Adds a button to the current row (after `$addActionRow`), or as the accessory of `$addSection`. If there is no row, the button is ignored.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the button, used as the `name` of the `interactionCreate` command. For the `Link` style this is the URL, for the `Premium` style the SKU ID."
+      },
+      {
+        "name": "label",
+        "description": "Text on the button. Can be empty if the button has an emoji. Ignored for the `Premium` style."
+      },
+      {
+        "name": "style",
+        "description": "Button style."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji on the button: a Unicode emoji, `<:name:id>` or an emoji ID. Optional."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the button (cannot be clicked). Defaults to `false`."
+      }
+    ],
+    "example": "$addActionRow\n$addButton[ping;Ping;Primary;🏓]\n$addButton[https://docs.defeat.vn;Docs;Link]"
+  },
+  "$addButtonTo": {
+    "description": "Adds a button to a sent message. The button goes into the last row if it has room (fewer than 5 buttons, no menu), otherwise a new row is created.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Custom ID of the button, used as the `name` of the `interactionCreate` command. For the `Link` style this is the URL, for the `Premium` style the SKU ID."
+      },
+      {
+        "name": "label",
+        "description": "Text on the button. Can be empty if the button has an emoji. Ignored for the `Premium` style."
+      },
+      {
+        "name": "style",
+        "description": "Button style."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji on the button: a Unicode emoji, `<:name:id>` or an emoji ID. Optional."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the button (cannot be clicked). Defaults to `false`."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$addStringSelectMenu": {
+    "description": "Adds a string select menu to the current row, or to `$addLabel` in a modal. Add choices with `$addOption`.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "required",
+        "description": "Only applies in modals: a selection is required. Leave empty for Discord's default of `true`."
+      }
+    ],
+    "example": "$addActionRow\n$addStringSelectMenu[color;Pick a color]\n$addOption[Red;;red;🔴]\n$addOption[Blue;;blue;🔵]"
+  },
+  "$addStringSelectMenuTo": {
+    "description": "Adds a string select menu (with no choices yet) to a sent message, on a new row.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$editStringSelectMenu": {
+    "description": "Edits a string select menu in the message being composed. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      }
+    ]
+  },
+  "$editStringSelectMenuOf": {
+    "description": "Edits a string select menu in a sent message. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$addUserSelectMenu": {
+    "description": "Adds a user select menu to the current row, or to `$addLabel` in a modal. Discord fills in the list of choices automatically.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "required",
+        "description": "Only applies in modals: a selection is required. Leave empty for Discord's default of `true`."
+      }
+    ],
+    "example": "$addActionRow\n$addUserSelectMenu[pick;Pick members;1;3]"
+  },
+  "$addUserSelectMenuTo": {
+    "description": "Adds a user select menu to a sent message, on a new row.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the users selected by default. Optional."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$editUserSelectMenu": {
+    "description": "Edits a user select menu in the message being composed. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the users selected by default. Leave empty to keep the current defaults."
+      }
+    ]
+  },
+  "$editUserSelectMenuOf": {
+    "description": "Edits a user select menu in a sent message. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the users selected by default. Leave empty to keep the current defaults."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$addRoleSelectMenu": {
+    "description": "Adds a role select menu to the current row, or to `$addLabel` in a modal. Discord fills in the list of choices automatically.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "required",
+        "description": "Only applies in modals: a selection is required. Leave empty for Discord's default of `true`."
+      }
+    ]
+  },
+  "$addRoleSelectMenuTo": {
+    "description": "Adds a role select menu to a sent message, on a new row.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the roles selected by default. Optional."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$editRoleSelectMenu": {
+    "description": "Edits a role select menu in the message being composed. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the roles selected by default. Leave empty to keep the current defaults."
+      }
+    ]
+  },
+  "$editRoleSelectMenuOf": {
+    "description": "Edits a role select menu in a sent message. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the roles selected by default. Leave empty to keep the current defaults."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$addChannelSelectMenu": {
+    "description": "Adds a channel select menu to the current row, or to `$addLabel` in a modal. Discord fills in the list of choices automatically.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "required",
+        "description": "Only applies in modals: a selection is required. Leave empty for Discord's default of `true`."
+      }
+    ]
+  },
+  "$addChannelSelectMenuTo": {
+    "description": "Adds a channel select menu to a sent message, on a new row.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the channels selected by default. Optional."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$editChannelSelectMenu": {
+    "description": "Edits a channel select menu in the message being composed. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the channels selected by default. Leave empty to keep the current defaults."
+      }
+    ]
+  },
+  "$editChannelSelectMenuOf": {
+    "description": "Edits a channel select menu in a sent message. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the channels selected by default. Leave empty to keep the current defaults."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$addMentionableSelectMenu": {
+    "description": "Adds a user and role select menu to the current row, or to `$addLabel` in a modal. Discord fills in the list of choices automatically.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "required",
+        "description": "Only applies in modals: a selection is required. Leave empty for Discord's default of `true`."
+      }
+    ]
+  },
+  "$addMentionableSelectMenuTo": {
+    "description": "Adds a user and role select menu to a sent message, on a new row. An ID is treated as a role if the server has that role, otherwise as a user.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Custom ID of the menu."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text shown when nothing is selected. Optional."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of selections. Leave empty for Discord's default of 1."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable the menu. Defaults to `false`."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the users or roles selected by default. Optional."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$editMentionableSelectMenu": {
+    "description": "Edits a user and role select menu in the message being composed. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the users or roles selected by default. Leave empty to keep the current defaults."
+      }
+    ]
+  },
+  "$editMentionableSelectMenuOf": {
+    "description": "Edits a user and role select menu in a sent message. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Current custom ID of the menu to edit."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID (can be the same as the old one)."
+      },
+      {
+        "name": "placeholder",
+        "description": "New hint text."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the menu."
+      },
+      {
+        "name": "minValues",
+        "description": "New minimum number of selections."
+      },
+      {
+        "name": "maxValues",
+        "description": "New maximum number of selections."
+      },
+      {
+        "name": "defaultIDs",
+        "description": "IDs of the users or roles selected by default. Leave empty to keep the current defaults."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$addChannelType": {
+    "description": "Adds channel types allowed in the channel select menu just added (it must be the last component of the current row or label).",
+    "args": [
+      {
+        "name": "types",
+        "description": "One or more channel types."
+      }
+    ],
+    "example": "$addActionRow\n$addChannelSelectMenu[log;Pick a log channel]\n$addChannelType[GuildText;GuildAnnouncement]"
+  },
+  "$setChannelType": {
+    "description": "Resets the list of channel types allowed in the channel select menu just added, replacing the old list.",
+    "args": [
+      {
+        "name": "types",
+        "description": "One or more channel types."
+      }
+    ]
+  },
+  "$addDefaultChannelOption": {
+    "description": "Preselects channels in the channel select menu just added.",
+    "args": [
+      {
+        "name": "channelIDs",
+        "description": "IDs of the channels to preselect."
+      }
+    ]
+  },
+  "$addDefaultRoleOption": {
+    "description": "Preselects roles in the role select menu or mentionable menu just added.",
+    "args": [
+      {
+        "name": "roleIDs",
+        "description": "IDs of the roles to preselect."
+      }
+    ]
+  },
+  "$addDefaultUserOption": {
+    "description": "Preselects users in the user select menu or mentionable menu just added.",
+    "args": [
+      {
+        "name": "userIDs",
+        "description": "IDs of the users to preselect."
+      }
+    ]
+  },
+  "$addCheckbox": {
+    "description": "Adds a checkbox to the current `$addLabel` of a modal.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the checkbox; read the result with `$input`."
+      },
+      {
+        "name": "default",
+        "description": "Initial checked state. Leave empty to let Discord decide."
+      }
+    ]
+  },
+  "$addCheckboxGroup": {
+    "description": "Adds a checkbox group to the current `$addLabel` of a modal. Add each checkbox with `$addCheckboxOption`.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the group; read the result with `$input`."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of boxes to check. Optional."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of boxes that can be checked. Optional."
+      },
+      {
+        "name": "required",
+        "description": "A selection is required. Defaults to `false`."
+      }
+    ]
+  },
+  "$addCheckboxOption": {
+    "description": "Adds a checkbox to the group just created with `$addCheckboxGroup`.",
+    "args": [
+      {
+        "name": "label",
+        "description": "Displayed text."
+      },
+      {
+        "name": "value",
+        "description": "Value returned when the box is checked."
+      },
+      {
+        "name": "description",
+        "description": "Short description. Optional."
+      },
+      {
+        "name": "default",
+        "description": "Checked by default. Defaults to `false`."
+      }
+    ]
+  },
+  "$addRadioGroup": {
+    "description": "Adds a single-choice (radio) group to the current `$addLabel` of a modal. Add choices with `$addRadioOption`.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the group; read the result with `$input`."
+      },
+      {
+        "name": "required",
+        "description": "A selection is required. Defaults to `false`."
+      }
+    ]
+  },
+  "$addRadioOption": {
+    "description": "Adds a choice to the radio group just created with `$addRadioGroup`.",
+    "args": [
+      {
+        "name": "label",
+        "description": "Displayed text."
+      },
+      {
+        "name": "value",
+        "description": "Value returned when selected."
+      },
+      {
+        "name": "description",
+        "description": "Short description. Optional."
+      },
+      {
+        "name": "default",
+        "description": "Selected by default. Defaults to `false`."
+      }
+    ]
+  },
+  "$addFileUpload": {
+    "description": "Adds a file upload field to the current `$addLabel` of a modal. On submit, `$input` returns the file URLs.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the field."
+      },
+      {
+        "name": "minValues",
+        "description": "Minimum number of files. Optional."
+      },
+      {
+        "name": "maxValues",
+        "description": "Maximum number of files. Optional."
+      },
+      {
+        "name": "required",
+        "description": "An upload is required. Defaults to `false`."
+      }
+    ]
+  },
+  "$addChoice": {
+    "description": "Adds a choice to the autocomplete response. Up to 25 choices, and each name and value can be up to 100 characters; exceeding a limit raises an error.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Text the user sees."
+      },
+      {
+        "name": "value",
+        "description": "Value sent to the command when selected."
+      }
+    ],
+    "example": "$addChoice[Vietnam;vn]$addChoice[Japan;jp]$autocomplete"
+  },
+  "$addContainer": {
+    "description": "Adds a container (Components V2) to the message: the components built in `code` sit inside this frame. The message switches to Components V2 mode automatically.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Code that builds the inner content (`$addTextDisplay`, `$addSection`, `$addActionRow`, ...)."
+      },
+      {
+        "name": "color",
+        "description": "Left border color, as hex like `#5865F2`. An invalid format raises an error."
+      },
+      {
+        "name": "spoiler",
+        "description": "Blur the content. Defaults to `false`."
+      }
+    ],
+    "example": "$addContainer[\n  $addTextDisplay[## Leaderboard]\n  $addSeparator\n  $addTextDisplay[1. Alice]\n;#5865F2]"
+  },
+  "$addFile": {
+    "description": "Adds a file component (Components V2) that displays an attached file in the message.",
+    "args": [
+      {
+        "name": "url",
+        "description": "File URL, usually `attachment://file-name` pointing to a file added with `$attachment`."
+      },
+      {
+        "name": "spoiler",
+        "description": "Blur the file. Defaults to `false`."
+      }
+    ]
+  },
+  "$addLabel": {
+    "description": "Adds a label to a modal, wrapping an input component built in `code`. Only works while handling an interaction.",
+    "args": [
+      {
+        "name": "label",
+        "description": "Label text, up to 45 characters."
+      },
+      {
+        "name": "description",
+        "description": "Description under the label. Optional."
+      },
+      {
+        "name": "code",
+        "description": "Code that adds exactly one component: `$addTextInput`, a select menu, `$addCheckbox`, `$addRadioGroup`, `$addFileUpload`..."
+      }
+    ],
+    "example": "$modal[feedback;Feedback]\n$addLabel[What do you choose?;;$addStringSelectMenu[choice]$addOption[Yes;;yes]$addOption[No;;no]]\n$showModal"
+  },
+  "$addMediaGallery": {
+    "description": "Adds a media gallery (Components V2). Add images with `$addMediaItem` in `code`.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Code that calls `$addMediaItem` for each image."
+      }
+    ],
+    "example": "$addMediaGallery[$addMediaItem[https://example.com/a.png]$addMediaItem[https://example.com/b.png;Image 2]]"
+  },
+  "$addMediaItem": {
+    "description": "Adds an image or video to the current `$addMediaGallery`.",
+    "args": [
+      {
+        "name": "url",
+        "description": "Image or video URL, or `attachment://file-name`."
+      },
+      {
+        "name": "description",
+        "description": "Description (alt text). Optional."
+      },
+      {
+        "name": "spoiler",
+        "description": "Blur it. Defaults to `false`."
+      }
+    ]
+  },
+  "$addOption": {
+    "description": "Adds a choice to the string select menu just added with `$addStringSelectMenu`.",
+    "args": [
+      {
+        "name": "label",
+        "description": "Displayed text."
+      },
+      {
+        "name": "description",
+        "description": "Short description under the choice. Can be empty."
+      },
+      {
+        "name": "value",
+        "description": "Value returned when selected, read with `$selectMenuValues`."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji of the choice. Optional."
+      },
+      {
+        "name": "default",
+        "description": "Selected by default. Defaults to `false`."
+      }
+    ],
+    "example": "$addOption[Support;Open a support ticket;support;🎫]"
+  },
+  "$addSection": {
+    "description": "Adds a section (Components V2): up to 3 `$addTextDisplay` blocks with an accessory on the right, either `$addThumbnail` or `$addButton`.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Code that builds the section content."
+      }
+    ],
+    "example": "$addSection[$addTextDisplay[**$username**]$addThumbnail[$authorAvatar]]"
+  },
+  "$addSeparator": {
+    "description": "Adds a separator (Components V2).",
+    "args": [
+      {
+        "name": "spacing",
+        "description": "Spacing: `Small` or `Large`. Leave empty and Discord uses `Small`."
+      },
+      {
+        "name": "divider",
+        "description": "Show a divider line. Defaults to `true`; set `false` to only add empty space."
+      }
+    ]
+  },
+  "$addTextDisplay": {
+    "description": "Adds a text display block with markdown support. Inside a section or modal the text goes there; otherwise the message switches to Components V2.",
+    "args": [
+      {
+        "name": "content",
+        "description": "Text content."
+      }
+    ],
+    "example": "$addTextDisplay[# Welcome $username!]"
+  },
+  "$addTextInput": {
+    "description": "Adds a text input to a modal. Inside `$addLabel` it uses that label; otherwise it creates a label from `label`.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the field; read the value with `$input`."
+      },
+      {
+        "name": "label",
+        "description": "Field label (up to 45 characters), used when not inside `$addLabel`."
+      },
+      {
+        "name": "style",
+        "description": "`Short` (single line) or `Paragraph` (multiple lines). Defaults to `Paragraph`."
+      },
+      {
+        "name": "required",
+        "description": "Input is required. Defaults to `false`."
+      },
+      {
+        "name": "placeholder",
+        "description": "Hint text. Optional."
+      },
+      {
+        "name": "value",
+        "description": "Prefilled value. Optional."
+      },
+      {
+        "name": "minLength",
+        "description": "Minimum length. Optional."
+      },
+      {
+        "name": "maxLength",
+        "description": "Maximum length. Optional."
+      }
+    ],
+    "example": "$modal[report;Report]\n$addTextInput[reason;Reason;Paragraph;true;Describe the problem]\n$showModal"
+  },
+  "$addThumbnail": {
+    "description": "Sets a thumbnail image as the right-side accessory of the current `$addSection`. Does nothing outside a section.",
+    "args": [
+      {
+        "name": "url",
+        "description": "Image URL or `attachment://file-name`."
+      },
+      {
+        "name": "description",
+        "description": "Description (alt text). Optional."
+      },
+      {
+        "name": "spoiler",
+        "description": "Blur it. Defaults to `false`."
+      }
+    ]
+  },
+  "$deleteActionRow": {
+    "description": "Removes a component row from the message being composed, by position.",
+    "args": [
+      {
+        "name": "index",
+        "description": "Row position, starting at 0."
+      }
+    ]
+  },
+  "$deleteActionRowFrom": {
+    "description": "Removes a component row from a sent message, by position.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "index",
+        "description": "Row position, starting at 0."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$deleteComponent": {
+    "description": "Removes the component with this custom ID from the message being composed, wherever it is (including inside containers). Rows left empty after removal are removed too.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the component."
+      }
+    ]
+  },
+  "$deleteComponentFrom": {
+    "description": "Removes the component with this custom ID from a sent message. Rows left empty after removal are removed too.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Custom ID of the component."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$disableButtons": {
+    "description": "Disables (grays out) the buttons in the message being composed, or only the buttons in one row.",
+    "args": [
+      {
+        "name": "index",
+        "description": "Row position (starting at 0). Without brackets, applies to every row."
+      }
+    ]
+  },
+  "$disableButtonsOf": {
+    "description": "Disables (grays out) the buttons in a sent message, or only the buttons in one row.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "index",
+        "description": "Row position (starting at 0). Leave empty to apply to every row."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$disableComponents": {
+    "description": "Disables (grays out) every button and select menu in the message being composed.",
+    "args": []
+  },
+  "$disableComponentsOf": {
+    "description": "Disables (grays out) every button and select menu in a sent message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`).",
+    "example": "$disableComponentsOf[;$messageID]"
+  },
+  "$enableButtons": {
+    "description": "Re-enables the buttons in the message being composed, or only the buttons in one row.",
+    "args": [
+      {
+        "name": "index",
+        "description": "Row position (starting at 0). Without brackets, applies to every row."
+      }
+    ]
+  },
+  "$enableButtonsOf": {
+    "description": "Re-enables the buttons in a sent message, or only the buttons in one row.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "index",
+        "description": "Row position (starting at 0). Leave empty to apply to every row."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$enableComponents": {
+    "description": "Re-enables every button and select menu in the message being composed.",
+    "args": []
+  },
+  "$enableComponentsOf": {
+    "description": "Re-enables every button and select menu in a sent message.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
+  },
+  "$editButton": {
+    "description": "Edits a button in the message being composed, by custom ID.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Current custom ID of the button."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID; for the `Link` style a URL, for `Premium` a SKU ID."
+      },
+      {
+        "name": "label",
+        "description": "New text. Leave empty to keep it."
+      },
+      {
+        "name": "style",
+        "description": "New style. Leave empty to keep it."
+      },
+      {
+        "name": "emoji",
+        "description": "New emoji. Leave empty to keep it."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the button. Leave empty to keep it."
+      }
+    ]
+  },
+  "$editButtonOf": {
+    "description": "Edits a button in a sent message, by custom ID.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
+      },
+      {
+        "name": "messageID",
+        "description": "ID of the message to edit."
+      },
+      {
+        "name": "customID",
+        "description": "Current custom ID of the button."
+      },
+      {
+        "name": "newCustomID",
+        "description": "New custom ID; for the `Link` style a URL, for `Premium` a SKU ID."
+      },
+      {
+        "name": "label",
+        "description": "New text. Leave empty to keep it."
+      },
+      {
+        "name": "style",
+        "description": "New style. Leave empty to keep it."
+      },
+      {
+        "name": "emoji",
+        "description": "New emoji. Leave empty to keep it."
+      },
+      {
+        "name": "disabled",
+        "description": "Disable or enable the button. Leave empty to keep it."
+      }
+    ],
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`).",
+    "example": "$editButtonOf[;$messageID;vote;vote;Voted;Secondary;;true]"
+  },
+  "$editOption": {
+    "description": "Edits the first choice with this label in the string select menus of the message being composed. Parameters left empty are kept as they are.",
+    "args": [
+      {
+        "name": "label",
+        "description": "Current label of the choice."
+      },
+      {
+        "name": "newLabel",
+        "description": "New label."
+      },
+      {
+        "name": "description",
+        "description": "New description."
+      },
+      {
+        "name": "value",
+        "description": "New value."
+      },
+      {
+        "name": "emoji",
+        "description": "New emoji."
+      },
+      {
+        "name": "default",
+        "description": "Whether it is selected by default."
+      }
+    ]
+  }
+}

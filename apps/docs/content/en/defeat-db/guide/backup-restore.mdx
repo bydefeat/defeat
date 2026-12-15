@@ -1,0 +1,103 @@
+---
+title: Backup and restore
+description: "Export all DefeatDB data to JSON with $dbExport, load it back with $dbImport, and move data between databases."
+---
+
+DefeatDB can export every variable and all key-value data to a JSON backup, then load it back into any database. This is also how you move a bot from SQLite to PostgreSQL, MySQL or MongoDB.
+
+## Two functions
+
+| Function                 | What it does                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `$dbExport`              | Returns a JSON backup of every variable and every live key-value entry.                                            |
+| `$dbImport[json;clear?]` | Loads a backup and returns the number of records loaded. If `clear` is `true`, all existing data is deleted first. |
+
+Both are **admin** level (they affect the whole bot). They are rejected under `sandbox` mode, because one server must not read or write another server's data.
+
+## Backing up through Discord
+
+A command only the bot owner can use, sending the backup as an attachment:
+
+```text
+$c[!backup]
+$onlyIf[$authorID==123456789012345678;Only the bot owner can use this command]
+$attachment[$dbExport;backup-$getTimestamp.json;true]
+The backup is attached.
+```
+
+Replace `123456789012345678` with your Discord ID.
+
+## Backing up from JavaScript
+
+The most reliable approach is to call the JavaScript API and write a file, for example on a nightly schedule:
+
+```ts
+import { writeFile } from "node:fs/promises";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const ext = defeatDB({ path: "data/bot.sqlite" });
+
+export async function backup() {
+  const data = await ext.db.export();
+  await writeFile(`backups/${Date.now()}.json`, JSON.stringify(data));
+}
+```
+
+Restoring:
+
+```ts
+import { readFile } from "node:fs/promises";
+
+const backup = JSON.parse(await readFile("backups/1765800000000.json", "utf8"));
+const count = await ext.db.import(backup, true); // true: delete existing data first
+console.log(`Loaded ${count} records`);
+```
+
+## Backup format
+
+```json
+{
+  "version": 1,
+  "vars": [
+    { "type": "user", "name": "coins", "id": "111111111111111111", "guildId": "", "value": 500, "expires": 0 },
+    { "type": "member", "name": "xp", "id": "111111111111111111", "guildId": "222222222222222222", "value": 1200, "expires": 0 },
+    { "type": "global", "name": "big", "id": "", "guildId": "", "value": "90071992547409930", "expires": 0, "bigint": true }
+  ],
+  "kv": [{ "key": "cd:daily_user_111111111111111111", "value": 1765886400000, "expires": 1765886400000 }]
+}
+```
+
+- `expires` is the expiry time (Unix milliseconds), `0` means no expiry. Expired rows are not exported.
+- Bigints are written as strings with `"bigint": true`, because JSON has no bigint. On import they become bigints again.
+- `version` must be `1`, and `vars` and `kv` must be arrays. If the format is wrong, `$dbImport` reports `Invalid DefeatDB backup` and loads nothing.
+
+## How importing works
+
+- All records are loaded in **one transaction**. If one record fails, none are loaded (except on MongoDB without a replica set, see [Transactions](/defeat-db/guide/transactions#mongodb)).
+- Without `clear`, records with the same key are overwritten and other records are kept.
+- Values are loaded as-is and do **not** go through the type checks of declared variables.
+- `$dbImport` does **not emit** `variableCreate` or `variableUpdate` events.
+
+## Moving to another database
+
+For example, moving from SQLite to PostgreSQL:
+
+```ts
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const from = defeatDB({ path: "data/bot.sqlite" });
+const to = defeatDB({ url: "postgres://user:pass@localhost:5432/bot" });
+
+const count = await to.db.import(await from.db.export(), true);
+console.log(`Moved ${count} records`);
+
+await from.db.close();
+await to.db.close();
+```
+
+Run this script once while the bot is stopped, then switch the bot's configuration to the new `url`.
+
+<Callout type="warn" title="Moving to MySQL">
+  MySQL limits names and IDs to 255 characters and treats `"a"` and `"a "` as the same. Data with longer names, or names that differ only by
+  trailing spaces, will fail or overwrite each other. See [Choosing a database](/defeat-db/guide/backends#mysql).
+</Callout>

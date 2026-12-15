@@ -1,0 +1,67 @@
+---
+title: Câu hỏi thường gặp
+description: "Trả lời ngắn các câu hỏi hay gặp khi dùng DefeatLSP và extension VS Code DefeatScript."
+---
+
+## Cài đặt
+
+<Faq>
+  <FaqItem q="Có phải cài Node hay gói npm riêng cho extension VS Code không?">
+    Không. Extension đóng gói sẵn language server và chạy nó bằng runtime của VS Code. Xem [Cài cho VS Code](/defeat-lsp/guide/vscode).
+  </FaqItem>
+  <FaqItem q="Dùng được trong Cursor, VSCodium không?">
+    Có. Tìm DefeatScript trong kho extension của editor, hoặc cài tệp `.vsix` từ [GitHub
+    releases](https://github.com/bydefeat/DefeatLSP/releases).
+  </FaqItem>
+  <FaqItem q="Dùng với Neovim, Helix được không?">
+    Được. Chạy `node dist/server.mjs` qua stdio. Có cấu hình mẫu ở [Editor khác](/defeat-lsp/guide/other-editors).
+  </FaqItem>
+  <FaqItem q="Language server có trên npm không?">Không. Lấy `server.mjs` bằng cách build từ mã nguồn, hoặc giải nén tệp `.vsix`.</FaqItem>
+</Faq>
+
+## Chẩn đoán
+
+<Faq>
+  <FaqItem q="$setUserVar, $rankCard bị báo Unknown function?">
+    Đó là hàm của DefeatDB và DefeatCanvas. Cài gói trong dự án và thêm chúng vào `defeatscript.extensions`. Xem [Hàm của
+    extension](/defeat-lsp/guide/extensions).
+  </FaqItem>
+  <FaqItem q="Đã thêm extensions mà vẫn báo lỗi?">
+    Kiểm tra workspace đã được tin cậy chưa, gói có trong `node_modules` của thư mục workspace chưa, và xem log bằng **DefeatScript: Show
+    Output**.
+  </FaqItem>
+  <FaqItem q="Hàm unsafe bị báo lỗi dù bot bật allowUnsafe?">
+    Editor không đọc cấu hình bot. Bật `defeatscript.allowUnsafe`, hoặc dùng quick fix **Allow unsafe functions**.
+  </FaqItem>
+  <FaqItem q="Chuỗi code: không được kiểm tra?">
+    Chỉ khoá `code:` của object được kiểm tra, và template literal có `${}` bị bỏ qua. Biến chứa code (`const c = "..."`) cũng không được
+    kiểm tra. Xem [Tính năng](/defeat-lsp/guide/features).
+  </FaqItem>
+  <FaqItem q="Muốn thấy lỗi của mọi tệp, không chỉ tệp đang mở?">
+    Bật `defeatscript.features.workspaceDiagnostics`. Server kiểm tra tối đa 2000 tệp, bỏ qua `node_modules`, `dist` và tệp trên 1 MB.
+  </FaqItem>
+  <FaqItem q="Cảnh báo biến chưa đặt nhưng biến có đặt ở lệnh khác?">
+    Kiểm tra biến chỉ xét trong một tài liệu. Biến `$let` sống trong một lần chạy, nên đặt ở lệnh khác thì lệnh này vẫn không đọc được. Biến
+    lưu bền dùng `$getUserVar` và các hàm tương tự.
+  </FaqItem>
+</Faq>
+
+## VS Code
+
+<Faq>
+  <FaqItem q="Không có gợi ý khi gõ trong code:?">
+    Extension bật gợi ý trong chuỗi cho TS/JS. Nếu bạn đã đặt `editor.quickSuggestions` riêng, thiết lập của bạn được ưu tiên. Gõ `$` hoặc
+    nhấn <kbd>Ctrl</kbd>+<kbd>Space</kbd>.
+  </FaqItem>
+  <FaqItem q="Thanh trạng thái báo DefeatScript đã dừng?">
+    Mở **DefeatScript: Show Output** xem lỗi, rồi chạy **DefeatScript: Restart Language Server**.
+  </FaqItem>
+  <FaqItem q="Sửa tệp hàm tự viết mà editor chưa cập nhật?">
+    Chạy **DefeatScript: Reload Extensions**. Server không tự theo dõi tệp extension.
+  </FaqItem>
+  <FaqItem q="Rich Presence không hiện?">
+    Cần bật `defeatscript.richPresence.enabled`, điền `clientId` trong cài đặt người dùng, và ứng dụng Discord trên máy đang chạy. Lỗi kết
+    nối được ghi trong Output.
+  </FaqItem>
+  <FaqItem q="Muốn giao diện tiếng Việt?">Cài Vietnamese Language Pack và đổi ngôn ngữ hiển thị của VS Code sang `vi`.</FaqItem>
+</Faq>

@@ -1,0 +1,114 @@
+---
+title: FAQ
+description: "Short answers to common questions about writing bots with DefeatScript, with links to the detailed pages."
+---
+
+Short answers to common questions. Each one links to the detailed page.
+
+## Installing and running
+
+<Faq>
+  <FaqItem q="Which runtimes does DefeatScript run on?">
+    Bun, Node 22.13 or later, and Deno 2. The package depends only on `discord-api-types`; no discord.js needed. See
+    [Installation](/defeatscript/guide/installation).
+  </FaqItem>
+  <FaqItem q="The bot is online but does not answer prefix commands?">
+    Usually **Message Content Intent** is not enabled in the Developer Portal: the bot receives messages but their content is empty. Also
+    check `prefixes` and the bot's permission to send messages in the channel. See [Intents](/defeatscript/guide/installation#intents).
+  </FaqItem>
+  <FaqItem q="The bot does not start and reports Unknown function?">
+    A command uses a function that does not exist. Function names are case-sensitive (`$authorID`, not `$authorid`). The error message has
+    the line, column and a suggested name. Run `defeat check` to see every error at once. See [Errors](/defeatscript/guide/errors).
+  </FaqItem>
+  <FaqItem q="Variables and cooldowns are lost after restarting the bot?">
+    The default store lives in memory. Use `store: await sqliteStore("bot.sqlite")` or DefeatDB for durable storage. See
+    [Storage](/defeatscript/guide/storage).
+  </FaqItem>
+  <FaqItem q="Can I write commands in separate files?">
+    Yes. Set `commands` to a folder path: each `.ds` file is a prefix command, and `.ts`/`.js` files export one or more commands. See
+    [Project structure](/defeatscript/guide/project-structure).
+  </FaqItem>
+</Faq>
+
+## Language
+
+<Faq>
+  <FaqItem q="How do I write ; or ] inside an argument?">
+    Escape it with `\`: `\;`, `\]`, `\[`, `\$`, `\\`. See [Syntax](/defeatscript/guide/syntax#escaping).
+  </FaqItem>
+  <FaqItem q="Why is $message[1] the second argument?">
+    Indexes start at 0: `$message[0]` is the first argument. `$message` without brackets is all the arguments.
+  </FaqItem>
+  <FaqItem q="How do I compare text with spaces in $if?">
+    Write it as is (`hello world == hello world`) or in double quotes (`"a b" == "a b"`). Quotes are required when the text contains
+    operators or parentheses. See [Conditions](/defeatscript/guide/conditions).
+  </FaqItem>
+  <FaqItem q="Comparing with an empty string reports Expected a value?">
+    An empty side is invalid in a condition. Write `$get[x] == ""`.
+  </FaqItem>
+  <FaqItem q="The result has extra blank lines?">
+    Line breaks in code are text too. Discord trims whitespace at the start and end of a message, but blank lines in the middle still show.
+    Put functions that output nothing on the same line, or use `$ifx` (which trims whitespace).
+  </FaqItem>
+  <FaqItem q="A variable created in $loop is gone after the loop?">
+    Each iteration has its own scope. Create the variable with `$let` before the loop, then update it inside. See
+    [Variables](/defeatscript/guide/variables#scopes).
+  </FaqItem>
+  <FaqItem q="A function's returned ID ends up in the reply?">
+    Use `$!` to run a function without outputting its result: `$!sendMessage[...;...;true]`.
+  </FaqItem>
+</Faq>
+
+## Discord
+
+<Faq>
+  <FaqItem q="An event command sends nothing?">
+    Events such as `guildMemberAdd` or `clientReady` have no channel. Pick one with `$useChannel[id]`. See [Commands and
+    events](/defeatscript/guide/commands-and-events).
+  </FaqItem>
+  <FaqItem q="Clicking a button shows This interaction failed?">
+    No `interactionCreate` command has a `name` matching the button's custom ID, or the command took more than 3 seconds without `$defer`.
+    See [Interactions](/defeatscript/guide/interactions).
+  </FaqItem>
+  <FaqItem q="Slash commands do not show up?">
+    Global commands can take a while to appear. During development, use `type: "guild"` and `$registerGuildApplicationCommands[guildID]` to
+    update immediately. Check that the bot was invited with the `applications.commands` scope. See [Slash
+    commands](/defeatscript/guide/slash-commands).
+  </FaqItem>
+  <FaqItem q="The modal does not open?">
+    A modal must be the first response. Don't call `$defer` or respond before `$showModal`. The error is in `$lastError`.
+  </FaqItem>
+  <FaqItem q="$ban returns false, how do I find out why?">
+    Read `$lastError` (the message) and `$lastError[status]` (the HTTP status) right after. Usually the bot lacks permissions or its role is
+    lower than the member being banned. See [Errors](/defeatscript/guide/errors#failed-operations-and-lasterror).
+  </FaqItem>
+  <FaqItem q="Playing music says ffmpeg is needed?">
+    Only Ogg Opus plays directly. Other formats need `ffmpeg` on the PATH or the `FFMPEG_PATH` variable. See
+    [Voice](/defeatscript/guide/voice).
+  </FaqItem>
+  <FaqItem q="A message has @everyone but pings nobody?">
+    By default only users are pinged, so users cannot abuse the bot to ping the whole server. Enable it with `$enableAllMentions`. See
+    [Messages and embeds](/defeatscript/guide/messages-and-embeds#safe-mentions).
+  </FaqItem>
+</Faq>
+
+## Security
+
+<Faq>
+  <FaqItem q="Why does $readFile report unsafe and disabled?">
+    Functions that touch the host need `allowUnsafe: true`. Only enable it when every command is written by you. See
+    [Security](/defeatscript/guide/security#function-tiers).
+  </FaqItem>
+  <FaqItem q="$httpRequest to localhost is refused?">
+    Private addresses are blocked by default so scripts cannot read services on the host. Enable `allowPrivateNetwork` if every script is
+    written by you. See [Network](/defeatscript/guide/security#network).
+  </FaqItem>
+  <FaqItem q="Is it safe to let each server write its own commands?">
+    Enable `sandbox: true`: each script only sees and affects its own server, `unsafe` and `admin` functions are forbidden, and each server
+    has its own quotas. See [Sandbox](/defeatscript/guide/sandbox).
+  </FaqItem>
+  <FaqItem q="A command stops with Step limit exceeded?">
+    The run went over 100,000 steps, usually because of a loop with no exit. Check the condition of `$while` or `$loop[-1;...]`. See
+    [Control flow](/defeatscript/guide/control-flow).
+  </FaqItem>
+</Faq>
