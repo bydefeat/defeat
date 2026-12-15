@@ -1,0 +1,81 @@
+{
+  "$bufferAlloc": [
+    "Buffers are fixed-size byte arrays for packing numbers and text into compact binary data, for example a short save code. They are stored by name for the current run only and are gone in the next command. Calling it again with the same name replaces the buffer with a new zeroed one.",
+    {
+      "input": "!pack 1200 -5",
+      "output": "Save code: sAQAAPv___8",
+      "code": "$bufferAlloc[save;8]\n$bufferWriteInt32[save;0;$message[0]]\n$bufferWriteInt32[save;4;$message[1]]\nSave code: $bufferToString[save;base64url]"
+    },
+    "The size must be a whole number from 0 to 16,777,216; anything else stops the command. Each 32-bit integer takes 4 bytes, so size the buffer as 4 times the number of integers you write."
+  ],
+  "$bufferAllocUnsafe": [
+    "An alias of `$bufferAlloc`: the buffer is still filled with zero bytes, never with leftover memory. Prefer `$bufferAlloc` in new code.",
+    {
+      "input": "!t",
+      "output": "00000000",
+      "code": "$bufferAllocUnsafe[b;4]\n$bufferToString[b;hex]"
+    }
+  ],
+  "$bufferLength": [
+    "Returns the current size in bytes, which changes after `$bufferResize`. Use it to check that a buffer exists: the result is empty when there is no buffer with that name in this run.",
+    {
+      "input": "!t",
+      "output": "8 / []",
+      "code": "$bufferAlloc[b;8]\n$bufferLength[b] / [$bufferLength[missing]]"
+    }
+  ],
+  "$bufferReadInt32": [
+    "Reads 4 bytes as a signed little-endian integer, the same format `$bufferWriteInt32` writes. Offsets count bytes, not integers, so the second integer is at offset `4`.",
+    {
+      "input": "!t",
+      "output": "42 -7",
+      "code": "$bufferAlloc[b;8]\n$bufferWriteInt32[b;0;42]\n$bufferWriteInt32[b;4;-7]\n$bufferReadInt32[b;0] $bufferReadInt32[b;4]"
+    },
+    "An offset closer than 4 bytes to the end stops the command with `Out of bounds access`. A buffer that does not exist reads as `0`."
+  ],
+  "$bufferWriteInt32": [
+    "Writes a signed 32-bit little-endian integer at a byte offset. Values outside -2,147,483,648 to 2,147,483,647 wrap around and decimals are cut off, so `3000000000` reads back as `-1294967296` and `1.9` as `1`.",
+    {
+      "input": "!t",
+      "output": "7 9 8",
+      "code": "$bufferAlloc[b;4]\n$bufferWriteInt32[b;0;7]\n$bufferResize[b;8]\n$bufferWriteInt32[b;4;9]\n$bufferReadInt32[b;0] $bufferReadInt32[b;4] $bufferLength[b]"
+    },
+    "Writing past the end stops the command with `Out of bounds access`. If the buffer does not exist, nothing happens."
+  ],
+  "$bufferReadUtf8": [
+    "Decodes a byte range as UTF-8 text. Leave `end` out to read to the end of the buffer, but note that unused space is zero bytes, which come back as invisible `\\u0000` characters; pass an `end` when you know the length.",
+    {
+      "input": "!t",
+      "output": "hello | el",
+      "code": "$bufferAlloc[b;16]\n$bufferWriteUtf8[b;0;hello]\n$bufferReadUtf8[b;0;5] | $bufferReadUtf8[b;1;3]"
+    },
+    "Cutting in the middle of a multi-byte character gives a replacement character (`�`). The result is empty if the buffer does not exist."
+  ],
+  "$bufferWriteUtf8": [
+    "Encodes the text as UTF-8 and copies it in from the offset. Text that does not fit is dropped silently, and a character is never written halfway: with 4 bytes, `héllo` stores `h`, `é` (2 bytes) and `l`.",
+    {
+      "input": "!t",
+      "output": "68c3a96c",
+      "code": "$bufferAlloc[b;4]\n$bufferWriteUtf8[b;0;héllo]\n$bufferToString[b;hex]"
+    },
+    "Remember the byte count of what you wrote if you want to read it back with `$bufferReadUtf8`: characters outside ASCII take 2 to 4 bytes. Nothing happens if the buffer does not exist or the offset is past the end."
+  ],
+  "$bufferResize": [
+    "Replaces the buffer with a new one of the given size and copies over the bytes that fit. Growing adds zero bytes at the end; shrinking cuts the end off.",
+    {
+      "input": "!t",
+      "output": "hello\n68656c6c6f000000\nhe",
+      "code": "$bufferAlloc[b;5]\n$bufferWriteUtf8[b;0;hello]\n$bufferToString[b]\n$bufferResize[b;8]$bufferToString[b;hex]\n$bufferResize[b;2]$bufferToString[b]"
+    },
+    "The new size follows the same 0 to 16,777,216 rule as `$bufferAlloc`. Nothing happens if the buffer does not exist."
+  ],
+  "$bufferToString": [
+    "Converts the whole buffer at once. `hex` and `base64url` are good for codes users copy around; `utf8` decodes text (including any trailing zero bytes). For part of the buffer as text, use `$bufferReadUtf8`.",
+    {
+      "input": "!t",
+      "output": "2a000000 | KgAAAA== | KgAAAA",
+      "code": "$bufferAlloc[b;4]\n$bufferWriteInt32[b;0;42]\n$bufferToString[b;hex] | $bufferToString[b;base64] | $bufferToString[b;base64url]"
+    },
+    "An unknown encoding stops the command with an error that lists the valid ones. The result is empty if the buffer does not exist."
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "$randomUUID": [
+    "Generates a random version 4 UUID with a secure random source, so every call gives a new value. Use it for IDs that must not collide, such as ticket or order numbers.",
+    {
+      "input": "!order",
+      "output": "Order ID: 7b50b870-ba2d-4369-b0d9-d8c5363a2e62",
+      "code": "Order ID: $randomUUID"
+    },
+    "The output above is one sample; yours will differ on every run. For a shorter random token, use `$randomBytes`."
+  ],
+  "$sha1": [
+    "Hashes the UTF-8 bytes of the text with SHA-1. The same text always gives the same hash, so it is useful for comparing values or building stable keys without storing the original text. SHA-1 is no longer safe against deliberate collisions; prefer `$sha256` for anything security related.",
+    {
+      "input": "!hash hello",
+      "output": "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d\nqvTGHdzF6KLavt4PO0gs2a6pQ00=",
+      "code": "$sha1[$message]\n$sha1[$message;base64]"
+    },
+    "The second argument picks the output encoding: `hex` (default), `base64`, `base64url` or `latin1`. An unknown encoding stops the command with an error."
+  ],
+  "$sha256": [
+    "Hashes the UTF-8 bytes of the text with SHA-256. The same text always gives the same hash, so it is useful for comparing values or building stable keys without storing the original text. This is the usual choice for checksums and fingerprints.",
+    {
+      "input": "!hash hello",
+      "output": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824\nLPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
+      "code": "$sha256[$message]\n$sha256[$message;base64]"
+    },
+    "The second argument picks the output encoding: `hex` (default), `base64`, `base64url` or `latin1`. An unknown encoding stops the command with an error."
+  ],
+  "$sha512": [
+    "Hashes the UTF-8 bytes of the text with SHA-512. The same text always gives the same hash, so it is useful for comparing values or building stable keys without storing the original text. It gives a 128-character hex hash, twice as long as `$sha256`.",
+    {
+      "input": "!hash hello",
+      "output": "9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043\nm3HSJL1i83hdltRq0+o9czGb+8KJDKra4t/3JRlnPKcjI8PZm6XBHXx6zG4UuMXaDEZjR1wuXDre9G9zvN7AQw==",
+      "code": "$sha512[$message]\n$sha512[$message;base64]"
+    },
+    "The second argument picks the output encoding: `hex` (default), `base64`, `base64url` or `latin1`. An unknown encoding stops the command with an error."
+  ],
+  "$md5": [
+    "Hashes the UTF-8 bytes of the text with MD5. The same text always gives the same hash, so it is useful for comparing values or building stable keys without storing the original text. MD5 is fast and short but broken for security; use it only where an API asks for it or for quick change detection.",
+    {
+      "input": "!hash hello",
+      "output": "5d41402abc4b2a76b9719d911017c592\nXUFAKrxLKna5cZ2REBfFkg==",
+      "code": "$md5[$message]\n$md5[$message;base64]"
+    },
+    "The second argument picks the output encoding: `hex` (default), `base64`, `base64url` or `latin1`. An unknown encoding stops the command with an error."
+  ],
+  "$base64Encode": [
+    "Encodes the text as UTF-8 first, so accented letters and emoji survive the round trip through `$base64Decode`. The output is standard Base64 with `+`, `/` and `=` padding; wrap it in `$encodeURIComponent` before putting it in a URL.",
+    {
+      "input": "!b64 héllo wörld",
+      "output": "aMOpbGxvIHfDtnJsZA==",
+      "code": "$base64Encode[$message]"
+    }
+  ],
+  "$base64Decode": [
+    "Accepts standard Base64 and the URL-safe variant (`-` and `_`), with or without `=` padding, and decodes the bytes as UTF-8 text.",
+    {
+      "input": "!unb64 aMOpbGxvIHfDtnJsZA",
+      "output": "héllo wörld",
+      "code": "$base64Decode[$message]"
+    },
+    "Text that is not Base64 stops the command with `Invalid base64`. Bytes that are not valid UTF-8 (for example Base64 of an image) come out as replacement characters, so only decode data that was text."
+  ],
+  "$encodeURIComponent": [
+    "Escapes every character that has a meaning in URLs, including `/`, `?`, `&` and `=`, so the result is safe as one query value or path segment. This is the one to use for user input.",
+    {
+      "input": "!search cats & dogs?",
+      "output": "https://www.google.com/search?q=cats%20%26%20dogs%3F",
+      "code": "https://www.google.com/search?q=$encodeURIComponent[$message]"
+    },
+    "To build a whole query string from several values, `$createQueryParams` does the escaping and joining in one call."
+  ],
+  "$decodeURIComponent": [
+    "Turns `%XX` escapes back into characters. It does not turn `+` into a space; text from `$createQueryParams` or HTML forms uses `+` for spaces.",
+    {
+      "input": "!decode a%20b%26c%2Fd",
+      "output": "a b&c/d",
+      "code": "$decodeURIComponent[$message]"
+    },
+    "A broken escape such as `%E0%A4%A` stops the command with `$decodeURIComponent: invalid URI input`."
+  ],
+  "$encodeURI": [
+    "Encodes a full URL: spaces and non-ASCII characters are escaped, but `:`, `/`, `?`, `&`, `=` and `#` are kept so the URL still works. Use `$encodeURIComponent` instead for a single value that may contain those characters.",
+    {
+      "input": "!link https://x.com/a b?q=é&x=1",
+      "output": "https://x.com/a%20b?q=%C3%A9&x=1",
+      "code": "$encodeURI[$message]"
+    }
+  ],
+  "$decodeURI": [
+    "The reverse of `$encodeURI`. Escapes of characters that structure a URL, like `%26` (`&`) or `%2F` (`/`), are left as they are, so the URL keeps its meaning.",
+    {
+      "input": "!unlink https://x.com/a%20b?q=%C3%A9%26",
+      "output": "https://x.com/a b?q=é%26",
+      "code": "$decodeURI[$message]"
+    },
+    "Invalid escapes stop the command with `$decodeURI: invalid URI input`."
+  ],
+  "$createQueryParams": [
+    "Arguments go in `key;value` pairs and are joined with `&`. Values are escaped the way HTML forms do it, so spaces become `+`. A key without a value at the end gets an empty value.",
+    {
+      "input": "!search hello world",
+      "output": "https://api.example.com/search?q=hello+world&page=2",
+      "code": "https://api.example.com/search?$createQueryParams[q;$message;page;2]"
+    },
+    "The same key can appear several times (`tag;a;tag;b`). The result does not start with `?`, so add it yourself."
+  ],
+  "$randomBytes": [
+    "Returns secure random bytes as hex text, two characters per byte, so `$randomBytes[16]` gives 32 characters. Good for tokens, nonces and invite codes.",
+    {
+      "input": "!token",
+      "output": "Your token: 0ec14318a7d2b95e",
+      "code": "Your token: $randomBytes[8]"
+    },
+    "The output above is one sample. The length must be a whole number from 0 to 65,536; anything else stops the command."
+  ],
+  "$deflate": [
+    "Compresses the text with zlib deflate (the output starts with the `78 9c` header). It only pays off for longer or repetitive text: short strings get bigger, and hex doubles the size, so pick `base64` or `base64url` when the result has to be short.",
+    {
+      "input": "!zip hello hello hello hello",
+      "output": "789ccb48cdc9c957c8402701680308b1\neJzLSM3JyVfIQCcBaAMIsQ==",
+      "code": "$deflate[$message]\n$deflate[$message;base64]"
+    },
+    "Decompress with `$inflate`, passing the same encoding."
+  ],
+  "$inflate": [
+    "Reverses `$deflate`. The encoding must match the one used to compress (default `hex`).",
+    {
+      "input": "!unzip eJzLSM3JyVfIQCcBaAMIsQ==",
+      "output": "hello hello hello hello",
+      "code": "$inflate[$message;base64]"
+    },
+    "Input that is not valid for the encoding stops the command (`Invalid hex input`, `Invalid base64`), and data that decodes but is not deflate stops it with `$inflate: input is not valid deflate data`."
+  ],
+  "$encrypt": [
+    "Encrypts with AES-256-GCM. The key is derived from your password with PBKDF2 (100,000 rounds), and a random 12-byte IV is prepended, so encrypting the same text twice gives different output. The result is hex: 24 characters of IV, the encrypted text, then a 32-character authentication tag.",
+    {
+      "input": "!secret my wifi",
+      "output": "Length: 70\nBack: my wifi",
+      "code": "$let[s;$encrypt[$message;hunter2]]\nLength: $charCount[$get[s]]\nBack: $decrypt[$get[s];hunter2]"
+    },
+    "Keep the password out of your code, for example in a global variable. The key derivation uses a fixed salt, so the password alone protects the data; use a long, random one."
+  ],
+  "$decrypt": [
+    "Decrypts the hex text from `$encrypt` with the same password. Because GCM checks integrity, any change to the text or a wrong password fails instead of returning garbage.",
+    {
+      "input": "!unlock 7f2c...",
+      "output": "Wrong password.",
+      "code": "$try[$decrypt[$message;hunter2];Wrong password.]"
+    },
+    "Failures stop the command with `$decrypt: wrong key or corrupted text`, so catch them when the input comes from users."
+  ]
+}

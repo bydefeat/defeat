@@ -1,0 +1,47 @@
+{
+  "$ws": [
+    "Starts connecting and returns a numeric socket ID at once; the socket is not open yet. Register listeners with `$wsOn` right away and send from the `open` listener. The socket keeps running after the command ends, until it or the server closes it.",
+    {
+      "input": "!echo hello socket",
+      "output": "Echo: hello socket (socket is Open)",
+      "code": "$let[sock;$ws[wss://echo.websocket.org]]\n$wsOn[$get[sock];open;$wsSend[$get[sock];$message];]\n$wsOn[$get[sock];message;$if[$get[data]==$message;$sendMessage[$channelID;Echo: $get[data] (socket is $wsState[$get[sock]])]$wsClose[$get[sock];1000]];data]"
+    },
+    "Listener code runs after the reply, so its output is not sent anywhere; reply with `$sendMessage` as above. This echo server first sends a greeting, which the `$if` skips."
+  ],
+  "$wsClose": [
+    "Starts closing the socket; `$wsState` reports `Closing` until the server confirms, and the `close` listeners then fire. Once closed, the ID is forgotten and the other socket functions return empty for it.",
+    {
+      "input": "!echo hello socket",
+      "output": "Echo: hello socket (socket is Open)",
+      "code": "$let[sock;$ws[wss://echo.websocket.org]]\n$wsOn[$get[sock];open;$wsSend[$get[sock];$message];]\n$wsOn[$get[sock];message;$if[$get[data]==$message;$sendMessage[$channelID;Echo: $get[data] (socket is $wsState[$get[sock]])]$wsClose[$get[sock];1000]];data]"
+    },
+    "Codes must be `1000` or in the range `3000` to `4999`; other values fail. An unknown ID does nothing."
+  ],
+  "$wsOn": [
+    "Adds a listener for `open`, `message`, `close` or `error`. Each time the event fires, the event data is written to the variables you name and the code runs. Listeners are never removed and you can add several for the same event.",
+    {
+      "input": "!t",
+      "output": "op=1 d=hi",
+      "code": "$let[sock;$ws[wss://echo.websocket.org]]\n$wsOn[$get[sock];open;$wsSend[$get[sock];$jsonParse[{\"op\":1,\"d\":\"hi\"}]];]\n$wsOn[$get[sock];message;$if[$get[m].op==1;$sendMessage[$channelID;op=$get[m].op d=$get[m].d]$wsClose[$get[sock]]];m]"
+    },
+    "A `message` that is JSON text is parsed into an object, so you can read fields directly as above. For `close` the variables get the close code and the reason. At least one variable name is required even for `open`, which has no data: end the call with an empty argument, `$wsOn[id;open;code;]`. Errors inside the listener code are swallowed silently."
+  ],
+  "$wsSend": [
+    "Sends text as is; objects and arrays (for example from `$jsonParse`) are sent as JSON text. Only send once the socket is `Open`: from an `open` or `message` listener, or after checking `$wsState`.",
+    {
+      "input": "!t",
+      "output": "Error: The object is in an invalid state.",
+      "code": "$let[sock;$ws[wss://echo.websocket.org]]\n$wsSend[$get[sock];hi;;err]\nError: $get[err]"
+    },
+    "Above, the socket is still connecting, so the send fails and the error message lands in `err` instead of stopping the command; on success the variable is empty. The optional callback runs right after the send attempt either way. An unknown ID does nothing."
+  ],
+  "$wsState": [
+    "Returns the socket's ready state as a word. Right after `$ws` it is `Connecting`; it becomes `Open` once the `open` event fires.",
+    {
+      "input": "!t",
+      "output": "Connecting... state: Connecting",
+      "code": "$let[sock;$ws[wss://echo.websocket.org]]\nConnecting... state: $wsState[$get[sock]]"
+    },
+    "Once a socket has closed, its ID is removed, so you get empty rather than `Closed`; treat empty as \"gone\"."
+  ]
+}

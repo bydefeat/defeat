@@ -1,0 +1,152 @@
+{
+  "$api": [
+    "Calls any Discord REST endpoint, for the rare cases DefeatScript has no function for. The request goes through the bot's own rate limiter and token. Write the path after the method, starting with `/`, and a JSON response comes back as data you can store with `$let` and read with dot notation or the JSON functions.",
+    {
+      "input": "!channels",
+      "output": "This server has 2 channels. First: general",
+      "code": "$let[ch;$api[;GET;/guilds/$guildID/channels]]This server has $arrayLength[ch] channels. First: $jsonGet[$get[ch];0.name]"
+    },
+    "For `POST`, `PATCH` and `PUT`, pass the body after the path. Text that parses as JSON is sent as JSON:",
+    {
+      "input": "!announce",
+      "output": "Hello from the API",
+      "code": "$let[sent;$api[;POST;/channels/$channelID/messages;{\"content\":\"Hello from the API\"}]]"
+    },
+    "Any failure (unknown route, missing permission, invalid body) returns empty instead of stopping the command, so check the result before using it. The method is case-insensitive. It needs `allowUnsafe` because it can do anything the bot's token allows."
+  ],
+  "$coroutine": [
+    "Starts a piece of code and moves on immediately, so the command's reply is sent without waiting for it. The background code can still send messages, for example with `$send`, once it is done.",
+    {
+      "input": "!slow",
+      "output": "Started",
+      "code": "$coroutine[$wait[5s]$send[Done in the background]]Started"
+    },
+    "The bot replies `Started` right away, then sends `Done in the background` five seconds later. Anything the background code returns is discarded, and errors inside it are silently ignored, so it fails without a trace: test the code normally before moving it into `$coroutine`."
+  ],
+  "$djsEval": [
+    "Runs JavaScript on the bot's host with `client` (the DefeatClient) and `ctx` (the current run) in scope, and returns the value of the last expression. Strings come back as they are; other values are printed the way Node's `util.inspect` shows them.",
+    {
+      "input": "!jsinfo",
+      "output": "2 | 10 | { a: 1 }",
+      "code": "$djsEval[1 + 1] | $djsEval[const a = 5;a * 2] | $djsEval[({ a: 1 })]"
+    },
+    "Arguments are joined with `;`, so semicolons in your JavaScript can be written as separate arguments, as in the second call. The code has full access to the machine: never put user input into it, and restrict any command using it to the bot owner."
+  ],
+  "$eval": [
+    "Compiles text as DefeatScript and runs it in the current command, as if it had been written there. The usual case is an owner-only command that runs code typed in the message.",
+    {
+      "input": "!eval Hello $sum[1;2]",
+      "output": "Hello 3",
+      "code": "$onlyIf[$authorID==300;]$eval[$message]"
+    },
+    "The evaluated code is always compiled without `unsafe` functions, even when the bot allows them: `!eval $exec[ls]` stops with `$exec is unsafe and disabled`. Code with a syntax error or an unknown function also stops the command with an error. The second argument is accepted for compatibility and does nothing."
+  ],
+  "$exec": [
+    "Runs a shell command on the machine hosting the bot and returns what it printed to standard output, including the final line break.",
+    {
+      "input": "!version",
+      "output": "Running commit 2a79e9e",
+      "code": "Running commit $exec[git rev-parse --short HEAD]"
+    },
+    "The command waits for the process to finish. A non-zero exit code stops the command with an error, and what the process writes to standard error is not returned. Never build the command from user input."
+  ],
+  "$function": [
+    "Runs the arguments one by one as separate blocks and stops at the first `$return`, giving back its value. That lets you write early exits, like a small inline function.",
+    {
+      "input": "!grade 75",
+      "output": "Grade: B",
+      "code": "Grade: $function[$if[$message>=90;$return[A]];$if[$message>=70;$return[B]];$return[C]]"
+    },
+    "Only the `$return` value is returned. Plain text produced by the blocks is discarded, so `$function[a;b]` gives an empty result."
+  ],
+  "$gc": [
+    "Asks the JavaScript engine to free unused memory immediately. The engine already does this on its own, so it is only useful for measuring memory, for example right before reading `$ram`.",
+    {
+      "input": "!gc",
+      "output": "Collected: false",
+      "code": "Collected: $gc"
+    },
+    "It returns `false` and does nothing unless the process was started with garbage collection exposed (`node --expose-gc`)."
+  ],
+  "$instanceName": [
+    "Tells you what kind of data the run is reading from: `Message` in a message command, or the kind loaded by the last `$load...Context` call (`Channel`, `Emoji`, `Guild`, `Member`, `Message`, `Role`, `Sticker`, `User`).",
+    {
+      "input": "!ctx",
+      "output": "Message, then User",
+      "code": "$instanceName, then $loadUserContext[301]$instanceName"
+    },
+    "It is empty in runs that have no message and nothing loaded, such as `$schedule` code."
+  ],
+  "$loadChannelContext": [
+    "Fetches a channel and makes it the data that functions such as `$channelID`, `$channelName` and `$guildID` read for the rest of the run. The original message is dropped from the context, so message functions such as `$authorIsBot` no longer work afterwards.",
+    {
+      "input": "!peek",
+      "output": "logs (201) in server 400",
+      "code": "$loadChannelContext[201]$channelName ($channelID) in server $guildID"
+    },
+    "The reply still goes to the channel where the command was used; use `$useChannel` to change that. An unknown channel stops the command with an error."
+  ],
+  "$loadEmojiContext": [
+    "Finds a custom emoji in the servers the bot has cached and makes it the context of the run, with the emoji's server as `$guildID`.",
+    {
+      "input": "!emojictx",
+      "output": "Emoji server: 400",
+      "code": "$loadEmojiContext[123456789012345678]Emoji server: $guildID"
+    },
+    "Only server emojis from the cache are searched; an emoji that is not found stops the command with `$loadEmojiContext: emoji <id> not found`."
+  ],
+  "$loadGuildContext": [
+    "Fetches a server and makes it the context of the run, so functions such as `$guildID` and `$guildName` read that server. Useful in code that has no server of its own, like DMs or `$schedule` code.",
+    {
+      "input": "!servername",
+      "output": "Guild 400: Defeat Lab",
+      "code": "$loadGuildContext[400]$instanceName $guildID: $guildName"
+    },
+    "The loaded context has no user and no channel, so `$authorID` stops with an error and `$channelID` is empty afterwards."
+  ],
+  "$loadMemberContext": [
+    "Fetches a member and makes them the context of the run: `$authorID` and user functions read that user, and `$guildID` reads that server. Note the order: server first, then user.",
+    {
+      "input": "!as",
+      "output": "Member 300 in 400: vani",
+      "code": "$loadMemberContext[400;300]$instanceName $authorID in $guildID: $username"
+    },
+    "A user who is not in the server stops the command with an error."
+  ],
+  "$loadMessageContext": [
+    "Fetches another message and makes it the context of the run: `$authorID`, `$channelID`, `$guildID`, `$messageData`, `$authorIsBot` and the other message functions read it. `$message` is different: it still returns the arguments of the command that is running.",
+    {
+      "input": "!quote",
+      "output": "minh said: gm everyone",
+      "code": "$loadMessageContext[200;150]$username said: $messageData.content"
+    },
+    "The channel ID comes first, then the message ID. The bot needs access to read that channel's history, otherwise the command stops with an error."
+  ],
+  "$loadRoleContext": [
+    "Makes a role the context of the run, with its server as `$guildID`. The role is taken from the cache when the bot is in that server, and fetched from Discord otherwise.",
+    {
+      "input": "!rolectx",
+      "output": "Role 400",
+      "code": "$loadRoleContext[400;500]$instanceName $guildID"
+    },
+    "The server ID comes first, then the role ID."
+  ],
+  "$loadStickerContext": [
+    "Fetches a sticker by ID and makes it the context of the run. For a server sticker, `$guildID` then reads the sticker's server.",
+    {
+      "input": "!stickerctx",
+      "output": "Sticker from server 400",
+      "code": "$loadStickerContext[700]$instanceName from server $guildID"
+    },
+    "An unknown sticker ID stops the command with an error."
+  ],
+  "$loadUserContext": [
+    "Fetches a user and makes them the context of the run, so `$authorID`, `$username` and other user functions read that user instead of the command's author.",
+    {
+      "input": "!lookup",
+      "output": "User 301: minh",
+      "code": "$loadUserContext[301]$instanceName $authorID: $username"
+    },
+    "The loaded context has no server or channel, so server functions without an explicit ID no longer work after it. An unknown user stops the command with an error."
+  ]
+}
