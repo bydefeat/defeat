@@ -2,6 +2,10 @@ import type { TOCItemType } from "fumadocs-core/toc";
 import { Callout } from "fumadocs-ui/components/callout";
 import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock.core";
 import { Heading } from "fumadocs-ui/components/heading";
+import { HeroFibers } from "@defeat/ui/components/hero-fibers";
+import { buttonVariants } from "fumadocs-ui/components/ui/button";
+import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
+import { Check, Clipboard } from "lucide-react";
 import { Fragment, Suspense, use, type ReactNode } from "react";
 import { data, Link } from "react-router";
 import { DocShell, generatedFolder, isGenerated, functionChunk, NAV, pageSlug, TAB_TITLES, type Generated } from "~/components/shell";
@@ -69,6 +73,120 @@ function Page({
   );
 }
 
+function Badge({ tone = "muted", children }: { tone?: "muted" | "red" | "amber" | "brand"; children: ReactNode }) {
+  const tones = {
+    muted: "bg-fd-muted text-fd-muted-foreground",
+    red: "bg-red-500/10 text-red-600 dark:text-red-400",
+    amber: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+    brand: "bg-fd-primary/10 text-fd-primary",
+  };
+  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>;
+}
+
+function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  const [checked, onClick] = useCopyButton(() => navigator.clipboard.writeText(text));
+  return (
+    <div className="absolute top-2 right-2 z-2 rounded-lg text-fd-muted-foreground backdrop-blur-lg">
+      <button
+        type="button"
+        data-checked={checked || undefined}
+        aria-live="polite"
+        onClick={onClick}
+        className={buttonVariants({
+          className: "hover:text-fd-accent-foreground data-checked:text-fd-accent-foreground",
+          size: "icon-xs",
+        })}
+      >
+        {checked ? <Check /> : <Clipboard />}
+        <span className="sr-only">{checked ? done : label}</span>
+      </button>
+    </div>
+  );
+}
+
+function Usage({ fn, t }: { fn: Fn; t: (typeof T)[Lang] }) {
+  return (
+    <div className="not-prose relative isolate my-6 overflow-hidden rounded-2xl border bg-fd-background">
+      <HeroFibers />
+      <CopyButton text={fn.usage} label={t.copy} done={t.copied} />
+      <div className="relative flex min-h-48 items-center justify-center px-4 py-12">
+        <code className="flex max-w-full flex-wrap items-center gap-x-1 gap-y-2 rounded-xl border bg-fd-background px-4 py-3 text-sm font-semibold shadow-sm">
+          <span>{fn.name}</span>
+          {fn.args.length > 0 && (
+            <>
+              <span>[</span>
+              {fn.args.map((a, i) => (
+                <Fragment key={i}>
+                  {i > 0 && <span className="text-fd-muted-foreground">;</span>}
+                  <span className={`rounded-md border px-1.5 py-0.5 font-medium ${a.optional ? "text-fd-muted-foreground" : ""}`}>
+                    {a.rest && "..."}
+                    {a.name}
+                    {a.optional && "?"}
+                  </span>
+                </Fragment>
+              ))}
+              <span>]</span>
+            </>
+          )}
+        </code>
+      </div>
+    </div>
+  );
+}
+
+function ArgsTable({ fn, pkg, t }: { fn: Fn; pkg: string; t: (typeof T)[Lang] }) {
+  return (
+    <div className="not-prose my-6 overflow-x-auto rounded-xl border">
+      <table className="w-full min-w-xl text-sm">
+        <thead>
+          <tr className="text-left text-xs tracking-wide text-fd-muted-foreground uppercase">
+            <th className="px-4 py-3 font-medium">{t.name}</th>
+            <th className="px-4 py-3 font-medium">{t.type}</th>
+            <th className="px-4 py-3 font-medium">{t.required}</th>
+            <th className="px-4 py-3 font-medium">{t.description}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {fn.args.map((a, i) => (
+            <tr key={i} className="border-t align-top">
+              <td className="px-4 py-3 font-medium whitespace-nowrap">
+                {a.rest && <span className="text-fd-muted-foreground">...</span>}
+                {a.name}
+              </td>
+              <td className="px-4 py-3 whitespace-nowrap">
+                {a.enum ? (
+                  <Link prefetch="intent" to={`/${pkg}/enums/${a.enum.toLowerCase()}`}>
+                    <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold text-fd-primary hover:underline">{a.enum}</code>
+                  </Link>
+                ) : (
+                  <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold">{t.kinds[a.kind] ?? a.kind}</code>
+                )}
+              </td>
+              <td className="px-4 py-3">
+                <Badge tone={a.optional ? "muted" : "red"}>{a.optional ? t.no : t.yes}</Badge>
+              </td>
+              <td className="px-4 py-3 text-fd-muted-foreground [&_code]:rounded [&_code]:bg-fd-muted [&_code]:px-1 [&_code]:text-fd-foreground">
+                <Text>{a.description}</Text>
+                {a.values && (
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1">
+                    <span>{t.oneOf}:</span>
+                    {a.values.slice(0, 12).map((v) => (
+                      <code key={v} className="text-xs">
+                        {v}
+                      </code>
+                    ))}
+                    {a.values.length > 12 && <span>…</span>}
+                  </span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: string }) {
   const t = T[lang];
   const fn = use(chunk<Record<string, Fn>>(chunkOf(lang, pkg, "functions", slug)))?.[slug];
@@ -80,35 +198,34 @@ function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: stri
       pkg={pkg}
       tab="functions"
       slug={slug}
-      title={fn.name}
+      title={fn.args.length ? `${fn.name}[]` : fn.name}
       description={fn.summary || `${t.function} ${fn.name}.`}
       toc={toc([
         ["usage", t.usage],
-        ["args", t.args],
+        ...(fn.args.length ? [["args", t.args] as [string, string]] : []),
         ...(fn.returns ? [["returns", t.returns] as [string, string]] : []),
         ...(fn.example ? [["example", t.example] as [string, string]] : []),
       ])}
     >
-      <p>
+      <div className="not-prose -mt-2 mb-8 flex flex-wrap items-center gap-2">
         {fn.module && (
-          <>
-            <strong>{t.module}:</strong>{" "}
-            <Link prefetch="intent" to={`/${pkg}/functions#${fn.module}`}>
-              {fn.moduleTitle}
-            </Link>
-            {" · "}
-          </>
+          <Link prefetch="intent" to={`/${pkg}/functions#${fn.module}`} className="hover:opacity-80">
+            <Badge tone="brand">{fn.moduleTitle}</Badge>
+          </Link>
         )}
-        <strong>{t.package}:</strong>{" "}
-        <a href={`https://www.npmjs.com/package/${npm}`} target="_blank" rel="noopener">
-          <code>{npm}</code>
+        {fn.args.length > 0 && (
+          <Badge tone={fn.optionalBrackets ? "muted" : "red"}>{fn.optionalBrackets ? t.bracketsOptional : t.requiresBrackets}</Badge>
+        )}
+        {fn.tier === "unsafe" && <Badge tone="red">Unsafe</Badge>}
+        {fn.tier === "admin" && <Badge tone="amber">Admin</Badge>}
+        <a href={`https://www.npmjs.com/package/${npm}`} target="_blank" rel="noopener" className="hover:opacity-80">
+          <Badge>{npm}</Badge>
         </a>
-        {" · "}
-        <a href={fn.source} target="_blank" rel="noopener">
-          {t.source}
+        <a href={fn.source} target="_blank" rel="noopener" className="ms-auto text-sm text-fd-muted-foreground hover:text-fd-foreground">
+          {t.source} ↗
         </a>
-      </p>
-      {fn.description && (
+      </div>
+      {fn.description && fn.description !== fn.summary && (
         <p>
           <Text>{fn.description}</Text>
         </p>
@@ -121,65 +238,19 @@ function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: stri
       <Heading as="h2" id="usage">
         {t.usage}
       </Heading>
-      <Code>{fn.usage}</Code>
-      {fn.optionalBrackets && (
+      <Usage fn={fn} t={t} />
+      {fn.optionalBrackets && fn.args.length > 0 && (
         <p>
           <Text>{t.optionalBrackets}</Text>
         </p>
       )}
-      <Heading as="h2" id="args">
-        {t.args}
-      </Heading>
-      {fn.args.length === 0 ? (
-        <p>{t.noArgs}</p>
-      ) : (
-        <table>
-          <thead>
-            <tr>
-              <th>{t.name}</th>
-              <th>{t.description}</th>
-              <th>{t.type}</th>
-              <th>{t.required}</th>
-              <th>{t.rest}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {fn.args.map((a, i) => (
-              <tr key={i}>
-                <td>
-                  <code>{a.name}</code>
-                </td>
-                <td>
-                  <Text>{a.description}</Text>
-                  {a.values && (
-                    <>
-                      {" "}
-                      {t.oneOf}:{" "}
-                      {a.values.slice(0, 12).map((v, j) => (
-                        <Fragment key={v}>
-                          {j > 0 && ", "}
-                          <code>{v}</code>
-                        </Fragment>
-                      ))}
-                      {a.values.length > 12 ? ", …" : "."}
-                    </>
-                  )}
-                </td>
-                <td>
-                  {a.enum ? (
-                    <Link prefetch="intent" to={`/${pkg}/enums/${a.enum.toLowerCase()}`}>
-                      {a.enum}
-                    </Link>
-                  ) : (
-                    (t.kinds[a.kind] ?? a.kind)
-                  )}
-                </td>
-                <td>{a.optional ? t.no : t.yes}</td>
-                <td>{a.rest ? t.yes : t.no}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {fn.args.length > 0 && (
+        <>
+          <Heading as="h2" id="args">
+            {t.args}
+          </Heading>
+          <ArgsTable fn={fn} pkg={pkg} t={t} />
+        </>
       )}
       {fn.returns && (
         <>
