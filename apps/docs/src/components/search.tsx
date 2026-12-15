@@ -10,11 +10,9 @@ import {
   SearchDialogOverlay,
   type SharedProps,
 } from "fumadocs-ui/components/dialog/search";
-import { useI18n } from "fumadocs-ui/contexts/i18n";
 
 export default function DocsSearch(props: SharedProps) {
-  const { locale } = useI18n();
-  const search = useStaticSearch({ from: `/api/search/${locale}` });
+  const search = useStaticSearch({ from: "/api/search" });
   return (
     <SearchDialog {...search} {...props}>
       <SearchDialogOverlay />

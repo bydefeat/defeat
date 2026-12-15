@@ -11,10 +11,9 @@ export default {
   prerender: {
     concurrency: availableParallelism(),
     async paths({ getStaticPaths }) {
-      const paths = new Set([...getStaticPaths(), "/api/search/en"]);
-      for await (const entry of glob("*/**/*.mdx", { cwd: "content" })) {
-        const [, ...rest] = entry.replaceAll("\\", "/").split("/");
-        const url = getUrl(getSlugs(rest.join("/"))).replace(/\/$/, "") || "/";
+      const paths = new Set([...getStaticPaths(), "/api/search"]);
+      for await (const entry of glob("**/*.mdx", { cwd: "content" })) {
+        const url = getUrl(getSlugs(entry.replaceAll("\\", "/"))).replace(/\/$/, "") || "/";
         paths.add(url);
         paths.add(`/llms.mdx${url}.md`);
       }
