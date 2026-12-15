@@ -1,0 +1,148 @@
+{
+  "$isNumber": [
+    "Uses JavaScript number parsing, so besides plain and decimal numbers it also accepts `1e3`, hex like `0x1f`, `Infinity`, and surrounding spaces. Empty text is `false`. Use `$isInteger` when only whole numbers make sense.",
+    {
+      "input": "!bet ten",
+      "output": "Please enter a number.",
+      "code": "$onlyIf[$isNumber[$message];Please enter a number.]You bet $message coins."
+    },
+    {
+      "input": "!t",
+      "output": "true true true true false",
+      "code": "$isNumber[1e3] $isNumber[-2.5] $isNumber[0x1f] $isNumber[Infinity] $isNumber[12abc]"
+    }
+  ],
+  "$isInteger": [
+    "`3.0` and `1e3` count as integers because they parse to whole numbers. Text that is not a number at all is `false`.",
+    {
+      "input": "!buy 2.5",
+      "output": "You can only buy whole items.",
+      "code": "$onlyIf[$isInteger[$message];You can only buy whole items.]Bought $message items."
+    },
+    {
+      "input": "!t",
+      "output": "true true true false",
+      "code": "$isInteger[3] $isInteger[3.0] $isInteger[1e3] $isInteger[abc]"
+    }
+  ],
+  "$isFloat": [
+    "Only numbers with a non-zero fractional part are floats, so `2.0` is `false`. Non-numeric text is `false`.",
+    {
+      "input": "!t",
+      "output": "true false false",
+      "code": "$isFloat[2.5] $isFloat[2.0] $isFloat[abc]"
+    }
+  ],
+  "$inRange": [
+    "Both bounds are inclusive and both are needed: if either is missing the result is `false`. Pair it with `$isNumber` first if the input may not be a number.",
+    {
+      "input": "!rate 11",
+      "output": "Rate from 1 to 10.",
+      "code": "$onlyIf[$inRange[$message;1;10];Rate from 1 to 10.]Thanks for rating $message/10!"
+    },
+    {
+      "input": "!t",
+      "output": "false true true",
+      "code": "$inRange[5;1] $inRange[1;1;10] $inRange[10;1;10]"
+    }
+  ],
+  "$maxSafeInteger": [
+    "Integers above this value lose precision in regular math. For larger values use the bigint functions such as `$separateBigint`.",
+    {
+      "input": "!t",
+      "output": "9007199254740991",
+      "code": "$maxSafeInteger"
+    }
+  ],
+  "$minSafeInteger": [
+    "The negative counterpart of `$maxSafeInteger`; integers below it lose precision.",
+    {
+      "input": "!t",
+      "output": "-9007199254740991",
+      "code": "$minSafeInteger"
+    }
+  ],
+  "$abbreviateNumber": [
+    "Numbers under 1,000 are returned as they are. Negative numbers keep their sign.",
+    {
+      "input": "!t",
+      "output": "1.23M 999 15.3K 2.5B -1.23K",
+      "code": "$abbreviateNumber[1234567] $abbreviateNumber[999] $abbreviateNumber[15300] $abbreviateNumber[2500000000] $abbreviateNumber[-1234]"
+    }
+  ],
+  "$ordinal": [
+    "Handles the 11th to 13th exceptions, including in larger numbers like `111th`.",
+    {
+      "input": "!place 22",
+      "output": "You finished 22nd! 11th 13th 101st",
+      "code": "You finished $ordinal[$message]! $ordinal[11] $ordinal[13] $ordinal[101]"
+    }
+  ],
+  "$hexToInt": [
+    "The first `#` is removed, then the hex digits at the start are read; parsing stops at the first non-hex character. Text that starts with no hex digit gives `NaN`. `$intToHex` converts back.",
+    {
+      "input": "!color #5865F2",
+      "output": "5793266 255 NaN",
+      "code": "$hexToInt[$message] $hexToInt[ff] $hexToInt[zz]"
+    }
+  ],
+  "$intToHex": [
+    "The result is lowercase and padded to at least 6 digits, ready to use as a color. Larger numbers simply get more digits.",
+    {
+      "input": "!t",
+      "output": "0000ff 5865f2",
+      "code": "$intToHex[255] $intToHex[5793266]"
+    }
+  ],
+  "$parseInt": [
+    "Reads digits from the start and stops at the first character that is not valid in the base, so `3.9` gives `3`. Text that does not start with a digit gives `NaN`. Without a radix, a `0x` prefix switches to base 16.",
+    {
+      "input": "!t",
+      "output": "42 NaN 255 31 3 5",
+      "code": "$parseInt[42abc] $parseInt[abc42] $parseInt[ff;16] $parseInt[0x1f] $parseInt[3.9] $parseInt[101;2]"
+    }
+  ],
+  "$average": [
+    "The separator comes first. Any part that is not a number makes the whole result `NaN`, and empty parts count as `0`.",
+    {
+      "input": "!avg 4,8,9",
+      "output": "Average: 7",
+      "code": "Average: $average[,;$message]"
+    },
+    {
+      "input": "!t",
+      "output": "1.5 NaN",
+      "code": "$average[ ;1 2] $average[,;1,x]"
+    }
+  ],
+  "$separateNumber": [
+    "Decimals are kept as they are. A custom separator only replaces the thousands commas, so with `.` as the separator the decimal point stays `.` too and the two look the same.",
+    {
+      "input": "!t",
+      "output": "1,234,567 1.234.567 1,234,567.891 1 234.5",
+      "code": "$separateNumber[1234567] $separateNumber[1234567;.] $separateNumber[1234567.891] $separateNumber[1234.5; ]"
+    }
+  ],
+  "$separateBigint": [
+    "Use it for integers beyond `$maxSafeInteger`, where `$separateNumber` would round. Only whole numbers are accepted; decimals or other text raise an error.",
+    {
+      "input": "!t",
+      "output": "123,456,789,012,345,678,901,234,567,890 1.234.567",
+      "code": "$separateBigint[123456789012345678901234567890] $separateBigint[1234567;.]"
+    }
+  ],
+  "$randomNumber": [
+    "With two numbers the result is at least `min` and below `max`, so a six-sided die is `$randomNumber[1;7]`. With one number it is from 0 up to that number. A `max` of `0` is treated as missing, so `$randomNumber[5;0]` behaves like `$randomNumber[5]`.",
+    {
+      "input": "!roll",
+      "output": "You rolled a 5.",
+      "code": "You rolled a $randomNumber[1;7]."
+    },
+    "Pass `true` as the third argument to keep the decimal part.",
+    {
+      "input": "!t",
+      "output": "0.31517798618004667",
+      "code": "$randomNumber[0;1;true]"
+    }
+  ]
+}

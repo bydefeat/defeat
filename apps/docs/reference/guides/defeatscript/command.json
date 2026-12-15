@@ -1,0 +1,46 @@
+{
+  "$commandName": [
+    "Returns the `name` of the command object that is running, not the word the user typed, so an alias still gives the main name. In a slash command handled from the application commands folder, it returns the slash command's name. Event commands without a `name` give an empty result.",
+    {
+      "input": "!me",
+      "output": "You used !whoami",
+      "code": "$c[Command: { name: \"whoami\", aliases: [\"me\"] }]\nYou used !$commandName"
+    }
+  ],
+  "$commandCount": [
+    "Counts the commands loaded into the client. Pass one or more types to count only those; event commands and `interactionCreate` handlers count as commands too, so the total without arguments is usually higher than the number of prefix commands.",
+    {
+      "input": "!help",
+      "output": "Commands: help, say, info, whoami, plain\nTotal: 5 prefix, 7 all",
+      "code": "Commands: $commandNames[messageCreate]\nTotal: $commandCount[messageCreate] prefix, $commandCount all"
+    },
+    "Slash commands loaded from `applicationCommands` are stored separately and are not counted."
+  ],
+  "$commandInfo": [
+    "Looks up the first command of that type whose `name` or one of its `aliases` matches exactly (case-sensitive), and returns the field at `path`. Arrays and objects come back as JSON. Without a path you get the whole command object, including the `code`.",
+    {
+      "input": "!info",
+      "output": "Aliases of say: [\"echo\",\"s\"]\nCode: $deleteCommand$message\nMissing: []",
+      "code": "Aliases of say: $commandInfo[messageCreate;echo;aliases]\nCode: $commandInfo[messageCreate;say;code]\nMissing: [$commandInfo[messageCreate;nope;code]]"
+    },
+    "Custom fields you add to the command object (such as `description` or `category`) can be read the same way, which makes it a good base for a help command. An unknown command or field gives an empty result."
+  ],
+  "$commandNames": [
+    "Lists the `name` of every command of one type, in the order they were loaded. Aliases are not included, and commands without a name (every-message commands, catch-all event handlers) are skipped.",
+    {
+      "input": "!plain",
+      "output": "Names: help | say | info | whoami | plain\nEvents: 2",
+      "code": "Names: $commandNames[messageCreate; | ]\nEvents: $commandCount[guildMemberAdd;interactionCreate]"
+    },
+    "An empty separator falls back to `, `."
+  ],
+  "$deleteCommand": [
+    "Deletes the user's message that ran the command, which keeps channels clean for commands like `say`. The reply is still sent to the channel.",
+    {
+      "input": "!say hello there",
+      "output": "hello there",
+      "code": "$deleteCommand$message"
+    },
+    "In event commands with no message, and in interactions, it does nothing. A failed delete (for example, the bot lacks Manage Messages) is ignored and the command continues."
+  ]
+}

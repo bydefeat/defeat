@@ -1,0 +1,296 @@
+{
+  "$addRole": [
+    "Creates the role and returns its ID, so you can store it with `$let` and use it right away. Only the server and name are required; the role gets no permissions unless you list them at the end, one per argument.",
+    {
+      "input": "!makevip",
+      "output": "Created <@&1180000000000000010>",
+      "code": "$let[id;$addRole[;VIP;#f1c40f;;true;true;;SendMessages;AttachFiles]]\nCreated <@&$get[id]>"
+    },
+    "An invalid color stops the command with an error, and so does an icon URL that cannot be downloaded. If Discord refuses the role (missing Manage Roles permission, role limit reached), the result is empty. When a position is given, the role is moved there in a second request after it is created."
+  ],
+  "$cloneRole": [
+    "Copies the name, colors (including gradient colors), icon, hoist, mentionable flag, permissions and Unicode emoji of a role into a new one. The copy is placed at the bottom like any new role, and members are not copied.",
+    {
+      "input": "!clonerole",
+      "output": "Copy: <@&1180000000000000011>",
+      "code": "Copy: <@&$cloneRole[;1180000000000000002;Moderator (trial)]>"
+    },
+    "Leave the name empty to keep the original one. The role to copy must exist in the server, otherwise the command stops with an error; if Discord rejects the new role, the result is empty."
+  ],
+  "$deleteRoles": [
+    "Deletes each role in turn and returns how many were deleted. A role that does not exist or that the bot may not delete is skipped without stopping the command.",
+    {
+      "input": "!cleanup",
+      "output": "Deleted 1 of 2 roles.",
+      "code": "Deleted $deleteRoles[;1180000000000000003;1180000000000000099] of 2 roles."
+    }
+  ],
+  "$editRole": [
+    "Sends only the fields you fill in, so `$editRole[;id;;#e91e63]` changes the color and nothing else. Hoist and mentionable are left alone when empty. Permissions, when given, replace the whole permission set, like `$editRolePerms`.",
+    {
+      "input": "!vip",
+      "output": "Updated: true",
+      "code": "Updated: $editRole[;1180000000000000003;VIP Member;#e91e63;;true]"
+    },
+    "The result is `false` when Discord rejects the change, for example when the role is above the bot's highest role. An invalid color stops the command with an error."
+  ],
+  "$editRoleColors": [
+    "Sets all three role colors in one request. Only the primary color is required; an empty primary color resets the role to no color, and leaving the secondary or tertiary color empty removes it. Gradient and holographic colors need the server to have the Enhanced Role Colors feature, otherwise Discord rejects the change and the result is `false`.",
+    {
+      "input": "!gradient",
+      "output": "Gradient set: true",
+      "code": "Gradient set: $editRoleColors[;1180000000000000003;#ff0000;#0000ff]"
+    }
+  ],
+  "$editRoleIcon": [
+    "Downloads the image and uploads it as the role icon, or removes the icon when the URL is empty. Role icons need the server to be at boost level 2; below that, Discord rejects it and the result is `false`.",
+    {
+      "input": "!roleicon",
+      "output": "Icon removed: true",
+      "code": "Icon removed: $editRoleIcon[;1180000000000000003]"
+    },
+    "A role shows either an image icon or a Unicode emoji; see `$editRoleUnicodeEmoji`."
+  ],
+  "$editRoleName": [
+    "Renames the role and returns whether Discord accepted it. The bot needs Manage Roles and a highest role above the one it renames.",
+    {
+      "input": "!rename Regulars",
+      "output": "Renamed: true",
+      "code": "Renamed: $editRoleName[;1180000000000000003;$message]"
+    }
+  ],
+  "$editRolePerms": [
+    "Replaces the role's permissions with exactly the listed ones: anything not listed is removed. To add one permission without losing the rest, read the current list with `$rolePerms` first. With no permissions, the role ends up with none.",
+    {
+      "input": "!trimmod",
+      "output": "Saved: true\nCached: KickMembers, BanMembers, ManageMessages, ModerateMembers",
+      "code": "Saved: $editRolePerms[;1180000000000000002;KickMembers;ManageMessages]\nCached: $rolePerms[;1180000000000000002]"
+    },
+    "Above, `$rolePerms` still shows the old list: the cached role only changes when Discord sends the `roleUpdate` event back. Permission names are checked when the code is compiled, so a misspelled one is an error before the command ever runs."
+  ],
+  "$editRoleUnicodeEmoji": [
+    "Uses a standard emoji as the role icon instead of an image. Leave the emoji empty to remove it. Like image icons, it needs boost level 2.",
+    {
+      "input": "!star",
+      "output": "Emoji set: true",
+      "code": "Emoji set: $editRoleUnicodeEmoji[;1180000000000000003;⭐]"
+    }
+  ],
+  "$editRolePosition": [
+    "Moves the role in the role list. Positions count from the bottom: `0` is @everyone, `1` is right above it. Discord shifts the other roles to make room, and refuses to move a role to or above the bot's own highest role.",
+    {
+      "input": "!movevip",
+      "output": "Moved: true",
+      "code": "Moved: $editRolePosition[;1180000000000000003;2]"
+    },
+    "Compare with `$rolePosition`, which reads the rank of a role."
+  ],
+  "$fetchRoles": [
+    "Replaces the cached role list of the server with a fresh copy from Discord. The cache normally stays up to date through role events, so this is only needed when events may have been missed. It returns nothing, and the second argument is ignored.",
+    {
+      "input": "!refresh",
+      "output": "Before: Admin, Moderator, Member, Server Booster\nAfter: Member, Events",
+      "code": "Before: $roleNames$fetchRoles\nAfter: $roleNames"
+    }
+  ],
+  "$randomRoleID": [
+    "Picks any role of the server with equal chance, the @everyone role (whose ID is the server ID) included. Filter it out yourself if it should not be picked. Empty when the server has no roles.",
+    {
+      "input": "!randomrole",
+      "output": "Today's role: Moderator",
+      "code": "$let[id;$randomRoleID]\nToday's role: $roleName[;$get[id]]"
+    }
+  ],
+  "$roleCount": [
+    "Adds up the cached roles of every server the bot is in, @everyone roles included. For one server, count its roles from `$roleNames` instead.",
+    {
+      "input": "!stats",
+      "output": "I can see 5 roles across 1 server(s).",
+      "code": "I can see $roleCount roles across $guildCount server(s)."
+    }
+  ],
+  "$roleExists": [
+    "Returns `false` for anything that is not a role ID of that server, including role names and malformed IDs, so it is a safe check before the role getters, which stop with an error on unknown roles.",
+    {
+      "input": "!check 1180000000000000002",
+      "output": "Found Moderator.",
+      "code": "$if[$roleExists[;$message];Found $roleName[;$message].;That is not a role here.]"
+    }
+  ],
+  "$roleID": [
+    "Finds a role by its exact name, case included. The result is empty when no role matches, and when several roles share the name, the first one in the server's list wins.",
+    {
+      "input": "!roleid Moderator",
+      "output": "Moderator is 1180000000000000002",
+      "code": "$let[id;$roleID[;$message]]\n$if[$charCount[$get[id]]==0;No role named $message.;$message is $get[id]]"
+    },
+    "With no name at all, it returns the ID of the event's role in `roleCreate` and `roleUpdate` commands."
+  ],
+  "$roleNames": [
+    "Lists every role name except @everyone, in the order Discord keeps them (not necessarily the display order). Without brackets, or with an empty separator, names are joined by `, `.",
+    {
+      "input": "!roles",
+      "output": "Roles: Admin, Moderator, Member, Server Booster\nAdmin | Moderator | Member | Server Booster",
+      "code": "Roles: $roleNames\n$roleNames[; | ]"
+    }
+  ],
+  "$roleColor": [
+    "Returns the color as a lowercase hex code. A role with no color gives an empty result rather than `#000000`. For gradient and holographic roles, ask for `Secondary` or `Tertiary`; these are empty on single-color roles. The role is looked up in the cached server (or the server is fetched when it is not cached). An ID that is not in the server stops the command with a `role not found` error; leave the role ID empty inside role events to use the event's role.",
+    {
+      "input": "!color",
+      "output": "Moderator: #3498db\nMember: []",
+      "code": "Moderator: $roleColor[;1180000000000000002]\nMember: [$roleColor[;1180000000000000003]]"
+    },
+    {
+      "input": "!holo",
+      "output": "#a9c9ff / #ffbbec / #ffc3a0",
+      "code": "$roleColor[;1180000000000000005] / $roleColor[;1180000000000000005;Secondary] / $roleColor[;1180000000000000005;Tertiary]"
+    }
+  ],
+  "$roleIntColor": [
+    "Same as `$roleColor`, as a decimal number, which is what embed and canvas functions that take numbers expect. A role with no primary color gives `0`; a missing secondary or tertiary color gives an empty result.",
+    {
+      "input": "!color",
+      "output": "Moderator: 3447003, Member: 0, Moderator secondary: []",
+      "code": "Moderator: $roleIntColor[;1180000000000000002], Member: $roleIntColor[;1180000000000000003], Moderator secondary: [$roleIntColor[;1180000000000000002;Secondary]]"
+    }
+  ],
+  "$roleFlags": [
+    "Role flags are rare; the only one Discord defines is `InPrompt`, set on roles that can be picked in the server's onboarding prompts. The result is empty for most roles.",
+    {
+      "input": "!flags",
+      "output": "Flags: [InPrompt]",
+      "code": "Flags: [$roleFlags[;1180000000000000006]]"
+    }
+  ],
+  "$roleIcon": [
+    "Only covers image icons; a role that uses a Unicode emoji has no image, so read that with `$roleUnicodeEmoji`. Animated icons default to `gif`, others to `png`, and the size defaults to `2048`.",
+    {
+      "input": "!icon",
+      "output": "https://cdn.discordapp.com/role-icons/1180000000000000007/9f8e7d6c5b4a.png?size=2048\nhttps://cdn.discordapp.com/role-icons/1180000000000000007/9f8e7d6c5b4a.webp?size=64\nhttps://cdn.discordapp.com/role-icons/1180000000000000008/a_3c4d5e6f.gif?size=2048",
+      "code": "$roleIcon[;1180000000000000007]\n$roleIcon[;1180000000000000007;64;webp]\n$roleIcon[;1180000000000000008]"
+    }
+  ],
+  "$roleMembers": [
+    "Fetches the server's member list (up to the first 1000 members) and keeps the IDs of those who have the role. The request needs the Server Members privileged intent, and on large servers members past the first 1000 are not checked. Each call makes a new request.",
+    {
+      "input": "!mods",
+      "output": "Moderators:\n682590203624357891\n700000000000000002",
+      "code": "Moderators:\n$roleMembers[;1180000000000000002;\n]"
+    },
+    "The default separator is `, `. Wrap the IDs in mentions with the text functions if you want to ping them."
+  ],
+  "$rolePerms": [
+    "Lists the permission names set on the role itself, not the permissions a member ends up with from all their roles. A role with `Administrator` lists only `Administrator`, because that is the only bit it has. Pass `true` as the last argument to get the raw bitfield number instead.",
+    {
+      "input": "!perms",
+      "output": "Moderator: KickMembers, BanMembers, ManageMessages, ModerateMembers\nBitfield: 1099511635974\nAdmin: Administrator",
+      "code": "Moderator: $rolePerms[;1180000000000000002]\nBitfield: $rolePerms[;1180000000000000002;;true]\nAdmin: $rolePerms[;1180000000000000001]"
+    }
+  ],
+  "$rolePosition": [
+    "Ranks the server's roles the way Discord displays them: sorted by position, and roles with the same position sorted by ID, newest lower. Counting from the bottom, @everyone is `0`; with `fromTop` set to `true`, the highest role is `1`.",
+    {
+      "input": "!rank",
+      "output": "Admin: 4 from the bottom, 1 from the top\n@everyone: 0",
+      "code": "Admin: $rolePosition[;1180000000000000001] from the bottom, $rolePosition[;1180000000000000001;true] from the top\n@everyone: $rolePosition[;400]"
+    },
+    "For the raw `position` field Discord stores, use `$roleRawPosition`."
+  ],
+  "$roleTags": [
+    "Always returns a JSON array; the separator argument is not used. Only the tags that work as yes/no markers are listed: `premiumSubscriberRole` (the server's booster role), `availableForPurchase` and `guildConnections`. Tags that carry an ID, such as the bot ID of a bot's own role or an integration ID, are left out.",
+    {
+      "input": "!tags",
+      "output": "Booster role: [\"premiumSubscriberRole\"]\nMember: []",
+      "code": "Booster role: $roleTags[;1180000000000000004]\nMember: $roleTags[;1180000000000000003]"
+    }
+  ],
+  "$roleHasPerms": [
+    "Checks the permissions set on the role itself. Every listed permission must be there, unless the role has `Administrator`, which passes any check. Permission names are checked when the code is compiled, so a misspelled one is an error before the command runs. The role is looked up in the cached server (or the server is fetched when it is not cached). An ID that is not in the server stops the command with a `role not found` error; leave the role ID empty inside role events to use the event's role.",
+    {
+      "input": "!canmod",
+      "output": "Kick and ban: true\nKick and manage server: false\nAdmin, manage server: true",
+      "code": "Kick and ban: $roleHasPerms[;1180000000000000002;KickMembers;BanMembers]\nKick and manage server: $roleHasPerms[;1180000000000000002;KickMembers;ManageGuild]\nAdmin, manage server: $roleHasPerms[;1180000000000000001;ManageGuild]"
+    }
+  ],
+  "$roleHasAnyPerms": [
+    "Like `$roleHasPerms`, but one matching permission is enough. `Administrator` still passes any check.",
+    {
+      "input": "!canmod",
+      "output": "Moderator: true\nMember: false",
+      "code": "Moderator: $roleHasAnyPerms[;1180000000000000002;KickMembers;ManageGuild]\nMember: $roleHasAnyPerms[;1180000000000000003;KickMembers;ManageGuild]"
+    }
+  ],
+  "$roleCreatedAt": [
+    "Read from the role's ID, in milliseconds. Divide by 1000 for a Discord timestamp tag.",
+    {
+      "input": "!roleage",
+      "output": "Moderator was created <t:1701404323:R>",
+      "code": "Moderator was created <t:$round[$math[$roleCreatedAt[;1180000000000000002]/1000]]:R>"
+    }
+  ],
+  "$roleEditable": [
+    "Fetches the bot's own member entry and checks three things: the role is not managed by an integration, the bot has `ManageRoles` (or `Administrator`), and the bot's highest role is above this role. The server owner bot passes the rank check. Use it before `$editRole` or adding the role to members.",
+    {
+      "input": "!canedit",
+      "output": "Member: true\nAdmin: false\nDefeat (my own role): false",
+      "code": "Member: $roleEditable[;1180000000000000003]\nAdmin: $roleEditable[;1180000000000000001]\nDefeat (my own role): $roleEditable[;1180000000000000040]"
+    }
+  ],
+  "$roleHoisted": [
+    "`true` when members with this role are listed in their own group in the member list.",
+    {
+      "input": "!hoisted",
+      "output": "Moderator: true, Member: false",
+      "code": "Moderator: $roleHoisted[;1180000000000000002], Member: $roleHoisted[;1180000000000000003]"
+    }
+  ],
+  "$roleManageable": [
+    "Despite its name, this returns the role's `managed` flag: `true` for roles owned by an integration (a bot's own role, the booster role), which cannot be assigned or edited by hand. It does not check the bot's permissions or rank; use `$roleEditable` for that.",
+    {
+      "input": "!managed",
+      "output": "Server Booster: true, Member: false",
+      "code": "Server Booster: $roleManageable[;1180000000000000004], Member: $roleManageable[;1180000000000000003]"
+    }
+  ],
+  "$roleMentionable": [
+    "`true` when anyone can ping the role. Members with Mention Everyone can ping it either way.",
+    {
+      "input": "!mentionable",
+      "output": "Moderator: true, Member: false",
+      "code": "Moderator: $roleMentionable[;1180000000000000002], Member: $roleMentionable[;1180000000000000003]"
+    }
+  ],
+  "$roleName": [
+    "The role's name as shown in Discord. The role is looked up in the cached server (or the server is fetched when it is not cached). An ID that is not in the server stops the command with a `role not found` error; leave the role ID empty inside role events to use the event's role.",
+    {
+      "input": "!rolename 1180000000000000002",
+      "output": "Role: Moderator",
+      "code": "Role: $roleName[;$message]"
+    }
+  ],
+  "$roleRawData": [
+    "Returns the cached role object exactly as Discord sent it, with Discord's own field names (`hoist`, `permissions` as a bitfield string, `colors`...). Useful for fields that have no dedicated getter.",
+    {
+      "input": "!raw",
+      "output": "{\"id\":\"1180000000000000003\",\"name\":\"Member\",\"position\":1,\"permissions\":\"0\",\"color\":0,\"hoist\":false,\"managed\":false,\"mentionable\":false,\"flags\":0}",
+      "code": "$roleRawData[;1180000000000000003]"
+    }
+  ],
+  "$roleRawPosition": [
+    "Discord's stored `position` number. Two roles can have the same value (as `Member` and `Server Booster` below), which is why `$rolePosition` exists.",
+    {
+      "input": "!raw",
+      "output": "Member: 1, Server Booster: 1",
+      "code": "Member: $roleRawPosition[;1180000000000000003], Server Booster: $roleRawPosition[;1180000000000000004]"
+    }
+  ],
+  "$roleUnicodeEmoji": [
+    "The standard emoji set as the role's icon, if any. Roles with an image icon or no icon return empty; image icons are read with `$roleIcon`.",
+    {
+      "input": "!emoji",
+      "output": "Moderator: 🛡️, Member: []",
+      "code": "Moderator: $roleUnicodeEmoji[;1180000000000000002], Member: [$roleUnicodeEmoji[;1180000000000000003]]"
+    }
+  ]
+}

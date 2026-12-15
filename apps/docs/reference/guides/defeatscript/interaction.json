@@ -1,0 +1,480 @@
+{
+  "$applicationCommandDescription": [
+    "Without brackets it looks up the command being run right now (slash command or autocomplete) and makes one API request for it. For a command registered in a server it reads the server command, otherwise the global one. With a command ID it always reads the global command list, so server-only commands are not found that way.",
+    {
+      "input": "/ping",
+      "output": "Checks latency",
+      "code": "$applicationCommandDescription"
+    },
+    "Pair it with `$applicationCommandName` and `$applicationCommandOptions` to build a small help command:",
+    {
+      "input": "/cmdinfo id: 501",
+      "output": "**/help**: Shows the help menu\nOptions: [{\"name\":\"page\",\"description\":\"Page number\",\"type\":4}]",
+      "code": "**/$applicationCommandName[$option[id]]**: $applicationCommandDescription[$option[id]]\nOptions: $applicationCommandOptions[$option[id]]"
+    },
+    "If the command does not exist or the request fails, the result is empty."
+  ],
+  "$applicationCommandDisplay": [
+    "Rebuilds the command line from the interaction data: `/name`, then the subcommand group and subcommand if any, then every option as `name: value`. Option values are the raw values Discord sends, so users, roles and channels appear as IDs.",
+    {
+      "input": "/ban user: @vani reason: spam",
+      "output": "Command: ban\nYou typed: /ban user: 300 reason: spam\nValues only: /ban 300 spam",
+      "code": "Command: $applicationCommandName\nYou typed: $applicationCommandDisplay\nValues only: $applicationCommandDisplay[true]"
+    },
+    "Context menu commands have no options, so they return just `/name`. Outside a command (buttons, modals, autocomplete, prefix commands) the result is empty. A slash command with no options keeps a trailing space after its name."
+  ],
+  "$applicationCommandID": [
+    "Without brackets it returns the ID of the slash or context menu command being run, without any API request. With a name it fetches the bot's global commands and returns the ID of the one with that name, which is what you need for a clickable command mention `</name:id>`.",
+    {
+      "input": "/ping",
+      "output": "ID: 500\nHelp link: </help:501>",
+      "code": "ID: $applicationCommandID\nHelp link: </help:$applicationCommandID[help]>"
+    },
+    "Server-only commands are not in the global list, so looking them up by name returns empty."
+  ],
+  "$applicationCommandName": [
+    "Without brackets it reads the name straight from the interaction, so it works for slash commands, context menu commands and autocomplete. For a context menu command this is the menu label, such as `User Info`. With a command ID it fetches that global command from the API.",
+    {
+      "input": "/ban user: @vani reason: spam",
+      "output": "Command: ban",
+      "code": "Command: $applicationCommandName"
+    },
+    "For a subcommand such as `/config role add` it still returns the top-level name `config`; use `$applicationSubCommandGroupName` and `$applicationSubCommandName` for the rest."
+  ],
+  "$applicationCommandOptions": [
+    "Returns the option declarations registered with Discord (name, description, type, choices...), not the values the user typed. For typed values use `$option`. The result is a JSON array; it is empty when the command has no options or cannot be found.",
+    {
+      "input": "/cmdinfo id: 501",
+      "output": "Options: [{\"name\":\"page\",\"description\":\"Page number\",\"type\":4}]",
+      "code": "Options: $applicationCommandOptions[$option[id]]"
+    }
+  ],
+  "$applicationSubCommandGroupName": [
+    "Only returns something when the command uses a subcommand group, as in `/config role add`. For a plain subcommand such as `/mod warn` it is empty.",
+    {
+      "input": "/config role add role: @Mod",
+      "output": "/config role add role: 600|role|add",
+      "code": "$applicationCommandDisplay|$applicationSubCommandGroupName|$applicationSubCommandName"
+    }
+  ],
+  "$applicationSubCommandName": [
+    "Works with and without a subcommand group: for `/config role add` it returns `add`, for `/mod warn` it returns `warn`. Use it to branch one slash command file into several actions.",
+    {
+      "input": "/config role add role: @Mod",
+      "output": "/config role add role: 600|role|add",
+      "code": "$applicationCommandDisplay|$applicationSubCommandGroupName|$applicationSubCommandName"
+    },
+    "Empty when the command has no subcommand. `$option` already looks inside subcommands, so you do not need the subcommand name to read options."
+  ],
+  "$authorizingIntegrationOwners": [
+    "Useful for user-installable apps: a command can be run where the bot was added to the server, or where a user added the app to their own account. `Guild` returns the ID of the installing server, `User` the ID of the installing user; either is empty if the app was not installed that way.",
+    {
+      "input": "/where",
+      "output": "Installed by server: 400\nInstalled by user: 300\nAll: {\"0\":\"400\",\"1\":\"300\"}",
+      "code": "Installed by server: $authorizingIntegrationOwners[Guild]\nInstalled by user: $authorizingIntegrationOwners[User]\nAll: $authorizingIntegrationOwners"
+    },
+    "Without brackets it returns Discord's raw object, keyed `0` (server) and `1` (user)."
+  ],
+  "$autocomplete": [
+    "In an autocomplete interaction, the choices queued with `$addChoice` are sent to Discord. Calling `$autocomplete` sends them right away and clears the queue; if you never call it, whatever is queued is sent when the code ends. Nothing is sent when no choice was added.",
+    {
+      "input": "/color color: r",
+      "output": "(suggestions: Red, Green, Blue)",
+      "code": "$addChoice[Red;red]$addChoice[Green;green]$addChoice[Blue;blue]$autocomplete"
+    },
+    "An autocomplete interaction cannot show a message, so text output is ignored. Discord accepts at most 25 choices."
+  ],
+  "$context": [
+    "Tells where the interaction was used: `Guild` for a server, `BotDM` for the bot's DMs, `PrivateChannel` for group DMs and DMs between other users (user-installed apps). Prefix commands are not interactions, so it is empty there.",
+    {
+      "input": "/info",
+      "output": "Context: Guild | Locale: vi",
+      "code": "Context: $context | Locale: $locale"
+    }
+  ],
+  "$customID": [
+    "For a button or select menu this is the custom ID you gave the component; for a submitted modal it is the modal's custom ID. It is also what an `interactionCreate` command's `name` is matched against, so one command can handle several related buttons by checking `$customID`.",
+    {
+      "input": "(clicks the Yes button)",
+      "output": "You agreed",
+      "code": "$if[$customID == yes;You agreed;You declined]"
+    },
+    "Empty for slash commands, autocomplete and prefix commands."
+  ],
+  "$defer": [
+    "Discord gives a bot 3 seconds to answer an interaction. `$defer` answers immediately with a \"thinking...\" state; the command's output, or the next `$interactionReply`, then replaces it.",
+    {
+      "input": "/report month: May",
+      "output": "Report ready for May.",
+      "code": "$defer\nReport ready for $option[month]."
+    },
+    "Call `$ephemeral` before `$defer` if the final answer should be private: the ephemeral flag is decided at defer time and cannot be changed later. It does nothing for autocomplete or outside an interaction. Use it only once and before any reply: deferring an interaction that was already answered is rejected by Discord and stops the command with an error.",
+    "For buttons and menus where you want to edit the clicked message instead, use `$deferUpdate`."
+  ],
+  "$deferUpdate": [
+    "Answers a button click, menu selection or modal submission without showing \"thinking...\". The next reply (the command output or `$interactionReply`) then edits the message holding the component instead of sending a new one.",
+    {
+      "input": "(clicks the Save button)",
+      "output": "Saved: save",
+      "code": "$deferUpdate\nSaved: $customID"
+    },
+    "It only works for components and modals; on slash commands it does nothing. To send a new message after it, use `$interactionFollowUp`."
+  ],
+  "$ephemeral": [
+    "Sets the Ephemeral flag on the reply being built, so only the user who used the command sees it. Where you put it in the code does not matter, as long as it runs before the reply is sent.",
+    {
+      "input": "/balance",
+      "output": "Your balance is 120 coins.",
+      "code": "Your balance is 120 coins.$ephemeral"
+    },
+    "With `$defer`, call `$ephemeral` first: the deferred reply decides whether the final answer is private."
+  ],
+  "$focusedOptionName": [
+    "During autocomplete, Discord sends every option the user has filled so far and marks the one being typed in. This returns that option's name, so one autocomplete handler can serve several options. It also looks inside subcommands.",
+    {
+      "input": "/eat amount: 2 fruit: ban",
+      "output": "(suggestions: You typed: ban, Apple)",
+      "code": "$if[$focusedOptionName == fruit;$addChoice[You typed: $focusedOptionValue;$focusedOptionValue]$addChoice[Apple;apple]]"
+    },
+    "Empty outside an autocomplete interaction. In a normal slash command, read options with `$option`."
+  ],
+  "$focusedOptionValue": [
+    "The partial text the user has typed so far in the focused option. Use it to filter or build suggestions for `$addChoice`. Values of other options are available with `$option`.",
+    {
+      "input": "/eat amount: 2 fruit: ban",
+      "output": "(suggestions: You typed: ban, Apple)",
+      "code": "$if[$focusedOptionName == fruit;$addChoice[You typed: $focusedOptionValue;$focusedOptionValue]$addChoice[Apple;apple]]"
+    },
+    "Empty outside autocomplete. For number options Discord sends the typed value as is, so it may be an incomplete number."
+  ],
+  "$input": [
+    "Reads a field of the modal that triggered this code, by the custom ID you gave the field. Text inputs return the typed text. Fields with several values (select menus, checkbox groups) are joined with the separator, and file upload fields return the file URLs.",
+    {
+      "input": "(submits the ticket form)",
+      "output": "Thanks! Topic: Login bug\nDetails: Cannot sign in\nTags: bug | urgent",
+      "code": "Thanks! Topic: $input[topic]\nDetails: $input[details]\nTags: $input[tags; | ]"
+    },
+    "Use it in the `interactionCreate` command named after the modal's custom ID, or inside `$awaitModalSubmit`. Outside a modal submission, or for an unknown field ID, it returns empty."
+  ],
+  "$interactionDelete": [
+    "Deletes the reply this interaction already sent (the \"original\" response). For a button that was answered with `$deferUpdate` or `$interactionUpdate`, the original response is the message holding the button, so that message is deleted.",
+    {
+      "input": "/boom",
+      "output": "Self-destructing in 5 seconds...",
+      "code": "$interactionReply[Self-destructing in 5 seconds...]$wait[5s]$interactionDelete"
+    },
+    "Errors are ignored, for example when there is no reply yet or it was already deleted. It does nothing for autocomplete or outside an interaction."
+  ],
+  "$interactionFollowUp": [
+    "Sends an extra message after the interaction has been answered. Unlike `$interactionReply`, it never edits: every call posts a new message. Use it for progress updates or several results.",
+    {
+      "input": "/job",
+      "output": "Processing...\nDone!",
+      "code": "$interactionReply[Processing...]\n$interactionFollowUp[Done!]"
+    },
+    "The interaction must already be answered (`$interactionReply`, `$defer`, `$deferUpdate`); a follow-up is not used as the first answer, and if Discord rejects it, nothing is sent and no error is raised. Embeds, components and `$ephemeral` set before the call go into this message, then the builder starts empty again.",
+    "With `true` as the second argument it returns the new message's ID instead of nothing:",
+    {
+      "input": "/job",
+      "output": "Working...\nStep 1 done\nPrevious message: 71",
+      "code": "$interactionReply[Working...]$let[id;$interactionFollowUp[Step 1 done;true]]$interactionFollowUp[Previous message: $get[id]]"
+    }
+  ],
+  "$interactionRawData": [
+    "Returns the full interaction payload as Discord sent it: type, data, member, locale, token and more. Handy for debugging or reading a field no function exposes, with `$jsonGet`.",
+    {
+      "input": "/raw",
+      "output": "Type: 2 | Name: raw",
+      "code": "Type: $jsonGet[$interactionRawData;type] | Name: $jsonGet[$interactionRawData;data.name]"
+    },
+    "The payload contains the interaction token, so avoid posting it publicly. Empty outside an interaction."
+  ],
+  "$interactionReply": [
+    "Sends the answer now instead of waiting for the command to end, using the content plus anything built before it (embeds, components, files, `$ephemeral`). If the interaction was already deferred or answered, it edits that first answer instead, so calling it twice edits the same message.",
+    {
+      "input": "/job",
+      "output": "Processing...\nDone!",
+      "code": "$interactionReply[Processing...]\n$interactionFollowUp[Done!]"
+    },
+    "After it runs the builder is empty, so the command's remaining text output becomes an edit of the reply. With `true` as the second argument it returns the reply's message ID:",
+    {
+      "input": "/job",
+      "output": "Counting...\nReply ID: 70",
+      "code": "$let[id;$interactionReply[Counting...;true]]$interactionFollowUp[Reply ID: $get[id]]"
+    },
+    "It does nothing outside an interaction; in prefix commands use the normal output or `$sendMessage`."
+  ],
+  "$interactionRequirePremium": [
+    "Answers the interaction with Discord's legacy \"premium required\" prompt for the app's subscription. Discord has deprecated this response; prefer a button with the `Premium` style.",
+    {
+      "input": "/pro",
+      "output": "(Discord shows the upgrade prompt)",
+      "code": "$interactionRequirePremium"
+    },
+    "This uses up the interaction's first answer, but the function does not mark it as answered, so keep the rest of the command silent: any text output would be sent as a second answer and rejected."
+  ],
+  "$interactionUpdate": [
+    "For a button or select menu, replaces the message that holds the component with the new content, embeds and components instead of sending a new message. This is how you make menus that change in place.",
+    {
+      "input": "(picks Pizza in the menu)",
+      "output": "You chose pizza",
+      "code": "$interactionUpdate[You chose $selectMenuValues]"
+    },
+    "If the interaction was already answered (for example by `$deferUpdate`), it edits that answer instead. It only makes sense for components: on a slash command Discord rejects it, and the error is ignored silently. Unlike `$interactionReply`, it cannot return a message ID."
+  ],
+  "$isActivityCommand": [
+    "Returns `true` when the interaction is the app's Activity entry point command (Discord's command type 4), `false` otherwise, including outside an interaction (for example in a prefix command).",
+    "Pair it with `$launchActivity` in an `interactionCreate` command.",
+    {
+      "input": "/launch",
+      "output": "(the Activity opens)",
+      "code": "$onlyIf[$isActivityCommand;]$launchActivity"
+    }
+  ],
+  "$isAnySelectMenu": [
+    "Returns `true` when the interaction comes from a select menu of any kind: string, user, role, mentionable or channel, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    "Use it before `$selectMenuValues` when one handler serves several menu types.",
+    {
+      "input": "(picks a member in a mentionable menu)",
+      "output": "any=true str=false ment=true btn=false",
+      "code": "any=$isAnySelectMenu str=$isStringSelectMenu ment=$isMentionableSelectMenu btn=$isButton"
+    }
+  ],
+  "$isAutocomplete": [
+    "Returns `true` when the interaction is an autocomplete request, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    "Slash command code also runs for autocomplete, so check this to decide between suggesting choices and answering. Autocomplete cannot be replied to: only `$addChoice` choices are sent.",
+    {
+      "input": "/eat fruit: ban",
+      "output": "(suggestions: Apple)",
+      "code": "$if[$isAutocomplete;$addChoice[Apple;apple];You ate $option[fruit].]"
+    }
+  ],
+  "$isButton": [
+    "Returns `true` when the interaction comes from a button click, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    "`$onlyIf` with an empty message stops silently, so a menu with the same custom ID gets no answer.",
+    {
+      "input": "(picks an option in a menu)",
+      "output": "(no reply)",
+      "code": "$onlyIf[$isButton;]Clicked $customID"
+    }
+  ],
+  "$isChannelSelectMenu": [
+    "Returns `true` when the interaction comes from a channel select menu, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(picks #general in a channel menu)",
+      "output": "Channel: <#200>",
+      "code": "$if[$isChannelSelectMenu;Channel: <#$selectMenuValues[0]>;Not a channel menu]"
+    }
+  ],
+  "$isCommand": [
+    "Returns `true` when the interaction is a slash command (chat input). It is identical to `$isSlashCommand`; context menu commands return `false`, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "/ping",
+      "output": "Slash command",
+      "code": "$if[$isCommand;Slash command;Something else]"
+    }
+  ],
+  "$isContextMenu": [
+    "Returns `true` when the interaction is a context menu command of either kind (right-click on a user or on a message). Use `$isUserContextMenu` or `$isMessageContextMenu` to tell them apart, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(Apps > User Info on a member)",
+      "output": "ctx=true user=true msg=false",
+      "code": "ctx=$isContextMenu user=$isUserContextMenu msg=$isMessageContextMenu"
+    }
+  ],
+  "$isMentionableSelectMenu": [
+    "Returns `true` when the interaction comes from a mentionable select menu (users and roles in the same menu), `false` otherwise, including outside an interaction (for example in a prefix command).",
+    "A plain user menu or role menu returns `false` here; use `$isUserSelectMenu` and `$isRoleSelectMenu` for those.",
+    {
+      "input": "(picks a member in a mentionable menu)",
+      "output": "any=true ment=true usr=false",
+      "code": "any=$isAnySelectMenu ment=$isMentionableSelectMenu usr=$isUserSelectMenu"
+    }
+  ],
+  "$isMessageComponent": [
+    "Returns `true` when the interaction comes from a component on a message: a button or any select menu. Submitted modals are not message components, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(submits a modal)",
+      "output": "modal=true component=false",
+      "code": "modal=$isModal component=$isMessageComponent"
+    }
+  ],
+  "$isMessageContextMenu": [
+    "Returns `true` when the interaction is a message context menu command (right-click on a message, Apps). Read the target with `$targetMessage`, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(Apps > Quote on a message)",
+      "output": "ctx=true user=false msg=true",
+      "code": "ctx=$isContextMenu user=$isUserContextMenu msg=$isMessageContextMenu"
+    }
+  ],
+  "$isModal": [
+    "Returns `true` when the interaction is a submitted modal. Read its fields with `$input`, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(submits a modal)",
+      "output": "modal=true component=false",
+      "code": "modal=$isModal component=$isMessageComponent"
+    }
+  ],
+  "$isRepliable": [
+    "Returns `true` when the interaction can receive a message reply: slash and context menu commands, components and modals. Autocomplete is the only interaction type that cannot, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "/ping",
+      "output": "Pong!",
+      "code": "$if[$isRepliable;Pong!;]"
+    }
+  ],
+  "$isRoleSelectMenu": [
+    "Returns `true` when the interaction comes from a role select menu, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(picks two roles in a role menu)",
+      "output": "Roles picked: 600, 601",
+      "code": "$if[$isRoleSelectMenu;Roles picked: $selectMenuValues;Not a role menu]"
+    }
+  ],
+  "$isSlashCommand": [
+    "Returns `true` when the interaction is a slash command (chat input). Context menu and Activity commands return `false`. Same as `$isCommand`, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "/ping",
+      "output": "slash=true context=false button=false",
+      "code": "slash=$isSlashCommand context=$isContextMenu button=$isButton"
+    }
+  ],
+  "$isStringSelectMenu": [
+    "Returns `true` when the interaction comes from a string select menu, the kind whose options you define yourself with `$addSelectMenuOption`, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(picks Pizza in the menu)",
+      "output": "You chose pizza",
+      "code": "$if[$isStringSelectMenu;You chose $selectMenuValues;]"
+    }
+  ],
+  "$isUserContextMenu": [
+    "Returns `true` when the interaction is a user context menu command (right-click on a user, Apps). Read the target with `$targetMember`, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(Apps > User Info on a member)",
+      "output": "ctx=true user=true msg=false",
+      "code": "ctx=$isContextMenu user=$isUserContextMenu msg=$isMessageContextMenu"
+    }
+  ],
+  "$isUserSelectMenu": [
+    "Returns `true` when the interaction comes from a user select menu. A mentionable menu (users and roles) returns `false`, `false` otherwise, including outside an interaction (for example in a prefix command).",
+    {
+      "input": "(picks @an in a user menu)",
+      "output": "You picked <@301>",
+      "code": "$if[$isUserSelectMenu;You picked <@$selectMenuValues[0]>;]"
+    }
+  ],
+  "$launchActivity": [
+    "Answers a slash command or component with Discord's \"launch Activity\" response, which opens the app's Activity (embedded app) for the user. The app must have Activities enabled in the Developer Portal.",
+    {
+      "input": "/launch",
+      "output": "(the Activity opens)",
+      "code": "$onlyIf[$isActivityCommand;]$launchActivity"
+    },
+    "It must be the first answer to the interaction. The function does not mark the interaction as answered, so keep the rest of the code silent: any text output would be sent as a second answer and rejected. It does nothing for modals, autocomplete or outside an interaction."
+  ],
+  "$locale": [
+    "The language the user's Discord client is set to, such as `vi`, `en-US` or `fr`. Use it to answer in the user's language.",
+    {
+      "input": "/info",
+      "output": "Context: Guild | Locale: vi",
+      "code": "Context: $context | Locale: $locale"
+    },
+    "Empty outside an interaction: prefix messages do not carry a locale."
+  ],
+  "$modal": [
+    "Starts a modal (popup form) for the current interaction. Add fields after it with `$addTextInput` or `$addLabel`; the modal is shown when the code ends, or immediately with `$showModal`. Only slash commands, context menu commands and components can open a modal; it does nothing in a prefix command.",
+    {
+      "input": "/feedback",
+      "output": "(a \"Send feedback\" form opens)",
+      "code": "$modal[feedback;Send feedback]$addTextInput[text;Your feedback;Paragraph;true]$showModal"
+    },
+    "The modal must be the interaction's first answer: once you reply or defer, it cannot be shown. When the user submits, Discord sends a new interaction whose custom ID is the modal's, so handle it in an `interactionCreate` command with that name (read fields with `$input`), or wait for it in the same code with `$awaitModalSubmit`."
+  ],
+  "$option": [
+    "Reads the value the user typed for a slash command option. It looks through subcommands and subcommand groups automatically, so `$option[user]` works the same in `/warn` and `/mod warn`.",
+    {
+      "input": "/greet name: An loud: True",
+      "output": "Hello An! Shout: true",
+      "code": "Hello $option[name]! Shout: $option[loud]"
+    },
+    "User, role, channel and mentionable options return the ID; attachment options return the file URL:",
+    {
+      "input": "/upload file: cat.png",
+      "output": "File: https://cdn.discordapp.com/attachments/1/2/cat.png",
+      "code": "File: $option[file]"
+    },
+    "An optional option the user skipped, or an unknown name, returns empty. In prefix commands use `$message` instead."
+  ],
+  "$selectMenuValues": [
+    "Returns what the user picked in a select menu: the option values for string menus, IDs for user, role, mentionable and channel menus. With an index you get one value; without, all of them joined with `, ` or your separator.",
+    {
+      "input": "(picks Pizza, Sushi and Tacos)",
+      "output": "First: pizza\nAll: pizza, sushi, tacos\nCustom: pizza / sushi / tacos",
+      "code": "First: $selectMenuValues[0]\nAll: $selectMenuValues\nCustom: $selectMenuValues[; / ]"
+    },
+    "Empty when the interaction is not a select menu or the index is past the last value. To pass only a separator, leave the index empty as above."
+  ],
+  "$showModal": [
+    "Sends the modal built with `$modal` right away instead of at the end of the code, which matters when the code continues afterwards, for example with `$awaitModalSubmit`.",
+    {
+      "input": "/feedback",
+      "output": "(a \"Send feedback\" form opens)",
+      "code": "$modal[feedback;Send feedback]$addTextInput[text;Your feedback;Paragraph;true]$showModal"
+    },
+    "After showing the modal the interaction counts as answered and anything built before it (content, embeds, components) is discarded. If the interaction was already replied to or deferred, Discord rejects the modal and the error is ignored silently, so call it before any reply. It does nothing without a `$modal`, for modals, autocomplete or outside an interaction."
+  ],
+  "$targetMember": [
+    "In a user context menu command (right-click a member, Apps), reads a property of the member that was clicked, using the member data Discord sends with the interaction. Properties include `displayName`, `nickname`, `roles`, `timestamp` (join time), `permissions` and `avatar`.",
+    {
+      "input": "(Apps > User Info on @An)",
+      "output": "Name: An\nJoined: 1704067200000\nRoles: 600, 400",
+      "code": "Name: $targetMember[displayName]\nJoined: $targetMember[timestamp]\nRoles: $targetMember[roles;, ]"
+    },
+    "List properties such as `roles` include the server's @everyone role (the server ID). Empty for message context menus, slash commands and in DMs, where there is no member."
+  ],
+  "$targetMessage": [
+    "In a message context menu command (right-click a message, Apps), reads a property of the message that was clicked. The message comes with the interaction, so no extra request or permission is needed.",
+    {
+      "input": "(Apps > Quote on a message)",
+      "output": "Author: an\nContent: hello world\nLink: https://discord.com/channels/400/200/55",
+      "code": "Author: $targetMessage[username]\nContent: $targetMessage[content]\nLink: $targetMessage[url]"
+    },
+    "Empty for any other kind of interaction. For the embeds of the target message use `$targetMessageEmbeds`."
+  ],
+  "$targetMessageEmbeds": [
+    "Reads the embeds of the message clicked in a message context menu command. Without arguments it returns all embeds as a JSON array; with an index, that embed as JSON; with an index and a property, a single value. For `fieldName`, `fieldValue` and `fieldInline` the third argument picks the field (default 0).",
+    {
+      "input": "(Apps > Embed Info on a rules message)",
+      "output": "Title: Server rules\nField: 2 = No spam",
+      "code": "Title: $targetMessageEmbeds[0;title]\nField: $targetMessageEmbeds[0;fieldName;1] = $targetMessageEmbeds[0;fieldValue;1]"
+    },
+    "An index past the last embed gives empty. Empty for any interaction that is not a message context menu."
+  ],
+  "$awaitComponent": [
+    "Pauses the code until someone clicks a button or uses a menu on the given message and the filter is `true`, then runs the code argument as that new interaction: `$customID`, `$selectMenuValues` and `$interactionUpdate` refer to the click. Every interaction, matched or not, still also runs any `interactionCreate` command with the same custom ID.",
+    {
+      "input": "!confirm",
+      "output": "Click OK within 30 seconds\n(after clicking OK, the message becomes) Clicked!",
+      "code": "$addActionRow$addButton[ok;OK;Success]\n$let[id;$sendMessage[;Click OK within 30 seconds;true]]\n$let[ok;$awaitComponent[;$get[id];$customID == ok;$interactionUpdate[Clicked!];30s]]"
+    },
+    "The code's text output is not sent; reply inside it with `$interactionUpdate` or `$interactionReply`, or the user sees \"This interaction failed\". It returns `true` when an interaction was handled and `false` on timeout; wrap the call in `$let` as above so that value is not posted as a message. Only the first matching interaction is handled. The filter does not check who clicked: add `$authorID == ...` to it if only one user should be able to answer."
+  ],
+  "$awaitMessage": [
+    "Pauses the code until a new message in the channel passes the filter. For every new message, its ID is stored in the variable you name, so the filter reads it with `$get` and passes it to functions such as `$messageContent`. The first message whose filter is `true` wins and its ID is returned.",
+    {
+      "input": "!confirm",
+      "output": "Type ok within 30 seconds to confirm.\n(after someone types ok) Confirmed.",
+      "code": "$sendMessage[;Type ok within 30 seconds to confirm.]\n$let[m;$awaitMessage[$channelID;msg;$messageContent[;$get[msg]] == ok;30s]]\n$if[$get[m];Confirmed.;Time is up.]"
+    },
+    "On timeout it returns empty, which `$if` treats as false. The filter runs in the original command's context, so `$authorID` is still the user who started the command, not the author of the new message; reading the new message's content or author needs a lookup by ID as above, which needs permission to read the channel's message history (and the Message Content intent to see the text). Messages from any user, including bots, are checked."
+  ],
+  "$awaitModalSubmit": [
+    "Lets one command show a modal and handle its answer, without a separate `interactionCreate` command. It waits until the same user submits a modal with this custom ID, then runs the code as that submission, where `$input` reads the fields.",
+    {
+      "input": "/hello",
+      "output": "Hi An!",
+      "code": "$modal[name;Your name]$addTextInput[n;Name;Short;true]$showModal\n$let[ok;$awaitModalSubmit[name;$interactionReply[Hi $input[n]!];2m]]"
+    },
+    "Call `$showModal` first; otherwise the modal is only shown when the code ends, after the wait has already timed out. The code's output is not sent, so reply inside it. It returns `true` after handling the submission, `false` on timeout or when the current interaction cannot open modals (modals, autocomplete, prefix commands); wrap it in `$let` so that value is not sent as a message. Discord does not tell the bot when a user closes the modal, so the wait always runs until the time limit in that case."
+  ]
+}

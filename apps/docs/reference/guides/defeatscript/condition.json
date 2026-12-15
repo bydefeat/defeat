@@ -1,0 +1,65 @@
+{
+  "$and": [
+    "Each argument is a full condition with the same operators as `$if`. They are evaluated left to right and evaluation stops at the first `false`, so later conditions are not run.",
+    {
+      "input": "!enter 12 150",
+      "output": "You can enter the tournament!",
+      "code": "$if[$and[$message[0] >= 10;$message[1] > 100];You can enter the tournament!;You need level 10 and over 100 coins.]"
+    }
+  ],
+  "$or": [
+    "Evaluation stops at the first `true`. Handy for accepting several inputs without nesting `$if`.",
+    {
+      "input": "!hi hello",
+      "output": "Hey there!",
+      "code": "$if[$or[$message == hi;$message == hello;$message == hey];Hey there!;...]"
+    },
+    {
+      "input": "!t",
+      "output": "true false false",
+      "code": "$or[1 == 2;2 == 2] $and[1 == 1;2 == 3] $or[1 == 2;3 == 4]"
+    }
+  ],
+  "$checkCondition": [
+    "Turns a condition into `true` or `false` text so you can print or store it. Inside one condition you can combine parts with `&&`, `||`, `!` and parentheses instead of nesting `$and` and `$or`.",
+    {
+      "input": "!guess 7",
+      "output": "Correct: true",
+      "code": "Correct: $checkCondition[$message > 5 && $message < 10]"
+    },
+    {
+      "input": "!t",
+      "output": "true true",
+      "code": "$checkCondition[!(1 == 2) || 3 < 1] $checkCondition[abc == abc]"
+    }
+  ],
+  "$isBoolean": [
+    "Only the exact lowercase words `true` and `false` pass; `True`, `1` or `yes` do not.",
+    {
+      "input": "!setting yes",
+      "output": "Use true or false.",
+      "code": "$onlyIf[$isBoolean[$message];Use true or false.]Notifications: $message"
+    }
+  ],
+  "$isValidHex": [
+    "The check reads hex digits from the start and ignores what follows, so text like `#ff00zz` passes. Text with no leading hex digit, or a value above `ffffff`, fails.",
+    {
+      "input": "!t",
+      "output": "true true false true false",
+      "code": "$isValidHex[#ff0000] $isValidHex[fff] $isValidHex[1000000] $isValidHex[12zz] $isValidHex[zz]"
+    }
+  ],
+  "$isValidLink": [
+    "Looks for a link anywhere in the text, so it works as a link filter on whole messages. A bare domain such as `example.com` does not match, and neither does a host without a dot like `localhost`.",
+    {
+      "input": "!t check www.example.com please",
+      "output": "Links are not allowed here.",
+      "code": "$if[$isValidLink[$message];Links are not allowed here.;ok]"
+    },
+    {
+      "input": "!t",
+      "output": "true false false",
+      "code": "$isValidLink[https://a.co] $isValidLink[example.com] $isValidLink[http://localhost]"
+    }
+  ]
+}

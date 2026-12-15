@@ -324,7 +324,7 @@
         "description": "Role ID (required)."
       }
     ],
-    "example": "$setRoleVar[price;5000;$findRole[VIP]]"
+    "example": "$setRoleVar[price;5000;$findRole[$guildID;VIP]]"
   },
   "$getRoleVar": {
     "description": "Reads the value of a variable attached to a role in the current server.",
@@ -359,7 +359,7 @@
     "returns": "`true` if deleted, `false` if the variable does not exist."
   },
   "$setGlobalVar": {
-    "description": "Stores the value of a global variable shared by the whole bot (under `sandbox`, each server has its own copy).",
+    "description": "Stores the value of a global variable shared by the whole bot.",
     "args": [
       {
         "name": "name",
@@ -1407,7 +1407,7 @@
         "description": "The field to read: `type`, `name`, `id`, `guildId` or `value`. Leave empty to get the whole record as JSON."
       }
     ],
-    "returns": "The field value, the whole record, or empty outside variable events.",
+    "returns": "The field value or the whole record. Outside variable events it reads the current event instead (in a message command, the message data).",
     "example": "$log[Variable $data[name] of $data[id] was created: $data[value]]"
   },
   "$newData": {
@@ -1453,7 +1453,7 @@
     "returns": "Milliseconds."
   },
   "$getDB": {
-    "description": "Gets every live variable in the database (under `sandbox`, only those of the current server). Be careful with large databases.",
+    "description": "Gets every live variable in the database. Be careful with large databases.",
     "args": [],
     "returns": "A JSON array of records, each with `type`, `name`, `id`, `guildId`, `value`, `expires`."
   },
@@ -1484,7 +1484,7 @@
       },
       {
         "name": "value",
-        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; written as a number (`0.5`), it is compared numerically."
+        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; compared as text, so `50` matches the number 50 but `50.0` does not."
       },
       {
         "name": "guildID",
@@ -1511,7 +1511,7 @@
       },
       {
         "name": "value",
-        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; written as a number (`0.5`), it is compared numerically."
+        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; compared as text, so `50` matches the number 50 but `50.0` does not."
       },
       {
         "name": "guildID",
@@ -1537,7 +1537,7 @@
       },
       {
         "name": "value",
-        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; written as a number (`0.5`), it is compared numerically."
+        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; compared as text, so `50` matches the number 50 but `50.0` does not."
       },
       {
         "name": "guildID",
@@ -1547,7 +1547,7 @@
     "returns": "A JSON array of the matching records."
   },
   "$deleteRecords": {
-    "description": "Bulk-deletes the variables that match the filters (matching works like `$searchDB`). At least one filter is required; to delete everything, use `$wipeDB`.",
+    "description": "Bulk-deletes the variables that match the filters (matching works like `$searchDB`). With every filter empty it deletes all variables; `$wipeDB` also clears cooldowns.",
     "args": [
       {
         "name": "name",
@@ -1563,7 +1563,7 @@
       },
       {
         "name": "value",
-        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; written as a number (`0.5`), it is compared numerically."
+        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; compared as text, so `50` matches the number 50 but `50.0` does not."
       },
       {
         "name": "guildID",
@@ -1590,7 +1590,7 @@
       },
       {
         "name": "value",
-        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; written as a number (`0.5`), it is compared numerically."
+        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; compared as text, so `50` matches the number 50 but `50.0` does not."
       },
       {
         "name": "guildID",
@@ -1616,7 +1616,7 @@
       },
       {
         "name": "value",
-        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; written as a number (`0.5`), it is compared numerically."
+        "description": "The value. Matches exactly, or as a `LIKE` pattern when it contains `%`; compared as text, so `50` matches the number 50 but `50.0` does not."
       },
       {
         "name": "guildID",
@@ -1626,7 +1626,7 @@
     "returns": "The number of records deleted."
   },
   "$wipeDB": {
-    "description": "Wipes every variable and cooldown in the database (under `sandbox`, only the current server's data). This cannot be undone.",
+    "description": "Wipes every variable and cooldown in the database. This cannot be undone.",
     "args": []
   },
   "$deleteDB": {
@@ -1649,13 +1649,13 @@
     "example": "$dbTransaction[\n  $incrementVar[user;coins;-100]\n  $incrementVar[user;coins;100;$mentioned[0]]\n]"
   },
   "$dbExport": {
-    "description": "Exports the whole database (variables and keys such as cooldowns) as a JSON backup. Refused under `sandbox`.",
+    "description": "Exports the whole database (variables and keys such as cooldowns) as a JSON backup.",
     "args": [],
     "returns": "A JSON backup object, usable with `$dbImport`.",
     "example": "$writeFile[backup.json;$dbExport]"
   },
   "$dbImport": {
-    "description": "Loads data back from a backup created by `$dbExport`, in a single transaction. Emits no variable events; refused under `sandbox`.",
+    "description": "Loads data back from a backup created by `$dbExport`, in a single transaction. Emits no variable events.",
     "args": [
       {
         "name": "json",

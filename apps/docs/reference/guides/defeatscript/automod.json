@@ -1,0 +1,212 @@
+{
+  "$automodActionType": [
+    "AutoMod sends one `autoModerationActionExecution` event per action of the rule, so a rule that blocks the message and also sends an alert runs your event command twice. Check `$automodActionType` to react to only one of them. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(AutoMod blocks a message)",
+      "output": "<@301> triggered `Keyword` with `free nitro` (BlockMessage)",
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==BlockMessage;]\n$sendMessage[200;<@$authorID> triggered `$automodRuleTriggerType` with `$automodMatchedKeyword` ($automodActionType)]"
+    }
+  ],
+  "$automodAlertSystemMessageID": [
+    "Only set for a `SendAlertMessage` action: it is the ID of the alert AutoMod posted in the alert channel (`$automodChannelID`). Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(AutoMod sends an alert to #rules)",
+      "output": "Alert 800000000000000002 posted in <#204>",
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==SendAlertMessage;]\n$sendMessage[200;Alert $automodAlertSystemMessageID posted in <#$automodChannelID>]"
+    }
+  ],
+  "$automodChannelID": [
+    "This is the alert channel of the rule's `SendAlertMessage` action, not the channel the member wrote in. For other action types it is empty. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(AutoMod sends an alert to #rules)",
+      "output": "SendAlertMessage in <#204>",
+      "code": "$c[autoModerationActionExecution event command]\n$sendMessage[200;$automodActionType in <#$automodChannelID>]"
+    }
+  ],
+  "$automodContent": [
+    "The full text that triggered the rule. Discord only sends it when the bot has the Message Content intent; otherwise it is empty. `$automodMatchedContent` gives only the part that matched. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(a member writes \"get free nitro here\")",
+      "output": "Blocked message: get free nitro here",
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==BlockMessage;]\n$sendMessage[200;Blocked message: $automodContent]"
+    }
+  ],
+  "$automodCustomMessage": [
+    "The text given as `customMessage` in `$setAutomodAction[BlockMessage;;;...]`. Empty when the action has none or is not a `BlockMessage` action. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(AutoMod blocks a message)",
+      "output": "BlockMessage: No scams here",
+      "code": "$c[autoModerationActionExecution event command]\n$sendMessage[200;$automodActionType: $automodCustomMessage]"
+    }
+  ],
+  "$automodDuration": [
+    "Discord gives the timeout length in seconds; this returns it in milliseconds, so divide by `60000` for minutes. Empty for actions other than `Timeout`. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(AutoMod times out a member for 10 minutes)",
+      "output": "<@301> was timed out for 10 minutes",
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==Timeout;]\n$sendMessage[200;<@$authorID> was timed out for $divide[$automodDuration;60000] minutes]"
+    }
+  ],
+  "$automodMatchedContent": [
+    "The part of the text that matched, while `$automodMatchedKeyword` is the rule entry that matched it (the keyword `*scam*` can match the content `scammer`). Like `$automodContent`, it is empty without the Message Content intent. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(a member writes \"get free nitro here\")",
+      "output": "Matched: free nitro",
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==BlockMessage;]\n$sendMessage[200;Matched: $automodMatchedContent]"
+    }
+  ],
+  "$automodMatchedKeyword": [
+    "The keyword or regex pattern from the rule that matched. Empty for rule types without a keyword list, such as `MentionSpam` and `Spam`. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(a member writes \"get free nitro here\")",
+      "output": "<@301> used a banned word: free nitro",
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==BlockMessage;]\n$sendMessage[200;<@$authorID> used a banned word: $automodMatchedKeyword]"
+    }
+  ],
+  "$automodRuleID": [
+    "Pass it to `$getAutomodRule` to read more about the rule that fired, such as its name. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(AutoMod blocks a message)",
+      "output": "Rule triggered: 700000000000000001",
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==BlockMessage;]\n$sendMessage[200;Rule triggered: $automodRuleID]"
+    }
+  ],
+  "$automodRuleTriggerType": [
+    "Uses the same names as `$createAutomodRule`: `Keyword`, `Spam`, `KeywordPreset`, `MentionSpam`, or `MemberProfile`. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
+    {
+      "input": "(AutoMod blocks a message)",
+      "output": "Trigger: Keyword",
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==BlockMessage;]\n$sendMessage[200;Trigger: $automodRuleTriggerType]"
+    }
+  ],
+  "$createAutomodRule": [
+    "Build the rule with the `$setAutomod...` functions first, then call `$createAutomodRule` in the same command. It sends everything collected so far and clears the draft, so a second call starts empty. The list setters (`$setAutomodKeywordFilter`, `$setAutomodExemptRoles`...) replace their previous value, while each `$setAutomodAction` adds one more action.",
+    {
+      "input": "!antiscam",
+      "output": "Created rule 700000000000000001",
+      "code": "$setAutomodKeywordFilter[*scam*;free nitro]$setAutomodAllowList[scampi]$setAutomodAction[BlockMessage;;;No scams here]$setAutomodAction[SendAlertMessage;204]Created rule $createAutomodRule[$guildID;Block scams;Keyword;MessageSend]"
+    },
+    "`guildID` is required (pass `$guildID`). The rule is enabled unless the fifth argument is `false`. When Discord rejects the rule (no action, invalid regex, missing `ManageGuild` permission...), the result is empty instead of an error:",
+    {
+      "input": "!antiscam",
+      "output": "Could not create the rule",
+      "code": "$let[id;$createAutomodRule[$guildID;Block scams;Keyword;MessageSend]]$if[$get[id];Created rule $get[id];Could not create the rule]"
+    }
+  ],
+  "$editAutomodRule": [
+    "Only what you pass changes: empty `name`, `eventType`, and `enabled` are left out of the request. Values set with the `$setAutomod...` functions before the call are sent too and replace the rule's current value, so to add a keyword you set the whole list again.",
+    {
+      "input": "!addword 700000000000000001",
+      "output": "Rule updated",
+      "code": "$setAutomodKeywordFilter[*scam*;free nitro;steam gift]$if[$editAutomodRule[$guildID;$message;;;;Added steam gift];Rule updated;Could not update the rule]"
+    },
+    "To turn a rule off without deleting it, pass `false` as `enabled`:",
+    {
+      "input": "!off 700000000000000001",
+      "output": "Rule disabled",
+      "code": "$if[$editAutomodRule[$guildID;$message;;;false];Rule disabled;Could not update the rule]"
+    }
+  ],
+  "$deleteAutomodRule": [
+    "Returns `false` instead of throwing an error when the rule does not exist or the bot lacks `ManageGuild`, so you can answer with your own message.",
+    {
+      "input": "!delrule 700000000000000001",
+      "output": "Rule deleted",
+      "code": "$if[$deleteAutomodRule[$guildID;$message;Cleanup];Rule deleted;Could not delete the rule]"
+    },
+    {
+      "input": "!delrule 1",
+      "output": "Could not delete the rule",
+      "code": "$if[$deleteAutomodRule[$guildID;$message];Rule deleted;Could not delete the rule]"
+    }
+  ],
+  "$getAutomodRule": [
+    "Each call fetches the rule from Discord. List properties (`keywordFilter`, `regexPatterns`, `allowList`, `presets`, `exemptRoles`, `exemptChannels`) come back as a JSON array unless you give a separator. An unknown rule ID stops the command with an error rather than returning empty.",
+    {
+      "input": "!rule 700000000000000001",
+      "output": "Name: Block scams\nTrigger: Keyword\nKeywords: *scam*, free nitro\nEnabled: true\nExempt roles: [\"500000000000000002\"]",
+      "code": "Name: $getAutomodRule[$guildID;$message;name]\nTrigger: $getAutomodRule[$guildID;$message;triggerType]\nKeywords: $getAutomodRule[$guildID;$message;keywordFilter;, ]\nEnabled: $getAutomodRule[$guildID;$message;enabled]\nExempt roles: $getAutomodRule[$guildID;$message;exemptRoles]"
+    }
+  ],
+  "$getAutomodRuleActions": [
+    "Returns one value per action, in the rule's order. Without a separator the result is a JSON array, where an action without that property (such as `customMessage` on a `SendAlertMessage` action) gives `null`. An unknown rule ID stops the command with an error.",
+    {
+      "input": "!actions 700000000000000001",
+      "output": "BlockMessage, SendAlertMessage\n[\"No scams here\",null]",
+      "code": "$getAutomodRuleActions[$guildID;$message;type;, ]\n$getAutomodRuleActions[$guildID;$message;customMessage]"
+    }
+  ],
+  "$setAutomodAction": [
+    "Each call adds one action to the draft. Fill only the argument that goes with the type: `channelID` for `SendAlertMessage`, `durationSeconds` for `Timeout`, `customMessage` for `BlockMessage`. Empty arguments are not sent.",
+    {
+      "input": "!mentionspam",
+      "output": "Rule 700000000000000003 created",
+      "code": "$setAutomodMentionTotalLimit[5]$setAutomodAction[Timeout;;600]$setAutomodAction[BlockMessage]Rule $createAutomodRule[$guildID;Mention spam;MentionSpam;MessageSend] created"
+    },
+    "Discord only allows `Timeout` on `Keyword`, `MentionSpam`, and `MemberProfile` rules, and `BlockMemberInteraction` only on `MemberProfile` rules."
+  ],
+  "$setAutomodExemptChannels": [
+    "Replaces the whole exempt channel list in the draft (calling it twice keeps only the second list). With `$editAutomodRule`, the list replaces the rule's current one.",
+    {
+      "input": "!antiscam",
+      "output": "Created rule 700000000000000001",
+      "code": "$setAutomodKeywordFilter[*scam*]$setAutomodExemptChannels[204;205]$setAutomodAction[BlockMessage]Created rule $createAutomodRule[$guildID;Block scams;Keyword;MessageSend]"
+    }
+  ],
+  "$setAutomodExemptRoles": [
+    "Members with any of these roles are not checked by the rule, which is handy for staff. The list replaces the previous one in the draft, and with `$editAutomodRule` it replaces the rule's current list.",
+    {
+      "input": "!antiscam",
+      "output": "Created rule 700000000000000001",
+      "code": "$setAutomodKeywordFilter[*scam*]$setAutomodExemptRoles[$findRole[$guildID;Moderator]]$setAutomodAction[BlockMessage]Created rule $createAutomodRule[$guildID;Block scams;Keyword;MessageSend]"
+    }
+  ],
+  "$setAutomodAllowList": [
+    "Words in the allow list are never blocked, even when a keyword or preset matches them. Typical use: a wildcard keyword that would also catch harmless words, as `*scam*` catches `scampi`.",
+    {
+      "input": "!antiscam",
+      "output": "Created rule 700000000000000001",
+      "code": "$setAutomodKeywordFilter[*scam*]$setAutomodAllowList[scampi]$setAutomodAction[BlockMessage]Created rule $createAutomodRule[$guildID;Block scams;Keyword;MessageSend]"
+    }
+  ],
+  "$setAutomodKeywordFilter": [
+    "One keyword per argument. Without `*` a keyword must match a whole word; `*word` matches word endings, `word*` word starts, and `*word*` anywhere in a word. The list replaces the previous one, so when editing a rule pass the full list again.",
+    {
+      "input": "!antiscam",
+      "output": "Created rule 700000000000000001",
+      "code": "$setAutomodKeywordFilter[*scam*;free nitro]$setAutomodAction[BlockMessage;;;No scams here]Created rule $createAutomodRule[$guildID;Block scams;Keyword;MessageSend]"
+    }
+  ],
+  "$setAutomodRegexFilter": [
+    "Patterns are sent to Discord as written, and an invalid one makes `$createAutomodRule` return empty. The backslash is DefeatScript's escape character, so write `\\\\` for each backslash the pattern needs: `discord\\\\.gg` reaches Discord as `discord\\.gg`.",
+    {
+      "input": "!noinvites",
+      "output": "Created rule 700000000000000005",
+      "code": "$setAutomodRegexFilter[discord\\\\.gg/\\\\w+]$setAutomodAction[BlockMessage]Created rule $createAutomodRule[$guildID;No invites;Keyword;MessageSend]"
+    }
+  ],
+  "$setAutomodPresets": [
+    "Presets are Discord's own word lists, used with the `KeywordPreset` trigger type. Combine with `$setAutomodAllowList` to let specific words through.",
+    {
+      "input": "!presets",
+      "output": "Created rule 700000000000000004",
+      "code": "$setAutomodPresets[Profanity;Slurs]$setAutomodAction[BlockMessage]Created rule $createAutomodRule[$guildID;Word presets;KeywordPreset;MessageSend]"
+    }
+  ],
+  "$setAutomodMentionRaidProtection": [
+    "Only used by `MentionSpam` rules. When enabled, Discord also catches mention raids spread over several messages, not only single messages over the limit set with `$setAutomodMentionTotalLimit`.",
+    {
+      "input": "!mentionspam",
+      "output": "Rule 700000000000000003 created",
+      "code": "$setAutomodMentionTotalLimit[5]$setAutomodMentionRaidProtection[true]$setAutomodAction[BlockMessage]Rule $createAutomodRule[$guildID;Mention spam;MentionSpam;MessageSend] created"
+    }
+  ],
+  "$setAutomodMentionTotalLimit": [
+    "Only used by `MentionSpam` rules. Every user and role mention counts toward the limit; a message with more mentions triggers the rule's actions.",
+    {
+      "input": "!mentionspam",
+      "output": "Rule 700000000000000003 created",
+      "code": "$setAutomodMentionTotalLimit[5]$setAutomodAction[Timeout;;600]$setAutomodAction[BlockMessage]Rule $createAutomodRule[$guildID;Mention spam;MentionSpam;MessageSend] created"
+    }
+  ]
+}

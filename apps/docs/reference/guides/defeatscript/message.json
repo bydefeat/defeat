@@ -1,0 +1,506 @@
+{
+  "$message": [
+    "`$message` only has a value in prefix commands. The text after the command name is split on whitespace, so repeated spaces collapse into one when you read it back in full.",
+    {
+      "input": "!say Hello   there",
+      "output": "Hello there",
+      "code": "$onlyIf[$argCount > 0;Usage: !say <text>]$message"
+    },
+    "With one number you get a single word, counting from `0`. With two you get the words from `index` up to before `end`. A position past the last word gives an empty result, and negative positions are not supported here: use `$messageSlice` for those.",
+    {
+      "input": "!ticket 300 500 refund",
+      "output": "From 300 to 500: 300 500",
+      "code": "From $message[0] to $message[1]: $message[0;2]"
+    }
+  ],
+  "$noMentionMessage": [
+    "Mentions are removed before the words are split, so positions are counted without them. In `!warn @user spamming links`, position `0` is `spamming`, not the mention. Read the mentioned user with `$mentioned` and the rest with `$noMentionMessage`.",
+    {
+      "input": "!warn <@123456789012345678> spamming links",
+      "output": "Reason: links",
+      "code": "Reason: $noMentionMessage[1]"
+    },
+    "Only `<@id>`, `<@!id>`, `<@&id>` and `<#id>` forms are removed. Plain text such as `@everyone` stays."
+  ],
+  "$messageSlice": [
+    "Use it when you want \"everything after the first few words\", or count from the end with negative numbers. Both positions are optional: an empty `start` means `0`, an empty `end` means the last word.",
+    {
+      "input": "!ticket 300 500 refund for order 42",
+      "output": "From 300 to 500: refund for order 42",
+      "code": "From $message[0] to $message[1]: $messageSlice[2]"
+    },
+    {
+      "input": "!t one two three four",
+      "output": "three four | one two three",
+      "code": "$messageSlice[-2] | $messageSlice[0;-1]"
+    }
+  ],
+  "$messageID": [
+    "In a prefix command this is the ID of the message that ran the command. In button, reaction, edit and delete events it is the ID of the message the event is about. Many message functions use this ID when you leave their `messageID` empty.",
+    {
+      "input": "!id",
+      "output": "Message ID: 1180000000000000000",
+      "code": "Message ID: $messageID"
+    }
+  ],
+  "$messageContent": [
+    "Without arguments it reads the message of the current event, so in a prefix command you get the whole text including the prefix and command name. Pass a channel and message ID to read another message. That makes an API call, so the bot needs to see the channel, and reading other users' text also needs the Message Content intent.",
+    {
+      "input": "!quote 1180000000000000001",
+      "output": "> Welcome to the server!",
+      "code": "> $messageContent[;$message]"
+    }
+  ],
+  "$messageCreatedAt": [
+    "The time comes from the message ID itself, so no API call is made for the current message. Divide by 1000 to use it in a Discord timestamp.",
+    {
+      "input": "!when",
+      "output": "Sent at <t:1701404323:f>, ID 1180000000000000000",
+      "code": "Sent at <t:$round[$divide[$messageCreatedAt;1000]]:f>, ID $messageID"
+    }
+  ],
+  "$messageEditedAt": [
+    "Empty when the message was never edited, so you can test it with `$if`. In a message edit event, call `$fetchMessage` first if you need the newest value for the current message.",
+    {
+      "input": "!edited 1180000000000000001",
+      "output": "Last edited: 1704110400000",
+      "code": "Last edited: $messageEditedAt[;$message]"
+    }
+  ],
+  "$messageLink": [
+    "The server ID is taken from the message, or from the cached channel when the API response does not include it. In DMs the link uses `@me` instead of a server ID.",
+    {
+      "input": "!link",
+      "output": "https://discord.com/channels/400/200/1180000000000000000",
+      "code": "$messageLink"
+    }
+  ],
+  "$messageRawData": [
+    "Returns the message object as Discord sent it. Read nested fields with dot access, or store it with `$let` first so you do not fetch it again for every field.",
+    {
+      "input": "!raw",
+      "output": "Author: vani",
+      "code": "$let[raw;$messageRawData]Author: $get[raw].author.username"
+    }
+  ],
+  "$messageReferenceID": [
+    "Works for replies, forwards and other references such as crossposts. Empty when the message does not point to another message.",
+    {
+      "input": "!ref 1180000000000000001",
+      "output": "Replies to 1180000000000000000",
+      "code": "Replies to $messageReferenceID[;$message]"
+    }
+  ],
+  "$messageAttachmentCount": [
+    "Handy to require a file before doing anything else. Get the files themselves with `$messageAttachment` or `$messageAttachments`.",
+    {
+      "input": "!upload (2 files attached)",
+      "output": "You sent 2 file(s).",
+      "code": "$onlyIf[$messageAttachmentCount > 0;Attach a file first.]You sent $messageAttachmentCount file(s)."
+    }
+  ],
+  "$messageStickerCount": [
+    "Counts the stickers sent with the message, `0` when there are none. Use `$messageStickers` to list them.",
+    {
+      "input": "!stickers 1180000000000000001",
+      "output": "Stickers: 1",
+      "code": "Stickers: $messageStickerCount[;$message]"
+    }
+  ],
+  "$messageType": [
+    "Names follow Discord's message types: `Default` for a normal message, `Reply` for a reply, `UserJoin` for join messages, and so on. Types without a known name return empty.",
+    {
+      "input": "!type 1180000000000000001",
+      "output": "Type: Reply",
+      "code": "Type: $messageType[;$message]"
+    }
+  ],
+  "$messageWebhookID": [
+    "Empty for messages sent by users or bots. A non-empty value means the message came from a webhook (including interaction follow-ups and channel follows).",
+    {
+      "input": "!hook 1180000000000000001",
+      "output": "Webhook: 500000000000000000",
+      "code": "Webhook: $messageWebhookID[;$message]"
+    }
+  ],
+  "$hasComponents": [
+    "`true` when the message has at least one top-level component. Read them with `$getComponents` or copy them with `$fetchComponents`.",
+    {
+      "input": "!check 1180000000000000001",
+      "output": "true",
+      "code": "$hasComponents[;$message]"
+    }
+  ],
+  "$hasEmbeds": [
+    "Counts any embed, including link previews Discord generated. Read them with `$getEmbeds`.",
+    {
+      "input": "!check 1180000000000000001",
+      "output": "Has embeds: true",
+      "code": "Has embeds: $hasEmbeds[;$message]"
+    }
+  ],
+  "$hasSnapshots": [
+    "Forwarded messages carry the original message as a snapshot. Use this to detect them, then read the original with `$getSnapshots`.",
+    {
+      "input": "!fwd 1180000000000000001",
+      "output": "Forwarded: Server maintenance tonight at 22:00",
+      "code": "$if[$hasSnapshots[;$message];Forwarded: $getSnapshots[;$message;0;content];Not a forward]"
+    }
+  ],
+  "$isPinned": [
+    "Reflects the message data as fetched. For the message of the current event it is the value at the time the event arrived.",
+    {
+      "input": "!pinned 1180000000000000001",
+      "output": "Pinned: true",
+      "code": "Pinned: $isPinned[;$message]"
+    }
+  ],
+  "$messageAttachment": [
+    "Without brackets it returns the first attachment of the current message. With brackets the position is required. Negative positions count from the end, and a position with no file gives an empty result.",
+    {
+      "input": "!last (2 images attached)",
+      "output": "https://cdn.discordapp.com/b.png",
+      "code": "$messageAttachment[;;-1]"
+    }
+  ],
+  "$messageAttachmentFlags": [
+    "Flag names are `IsClip`, `IsThumbnail`, `IsRemix`, `IsSpoiler` and `IsAnimated`. A file without flags gives an empty list. With brackets the attachment position is required.",
+    {
+      "input": "!flags 1180000000000000001",
+      "output": "IsSpoiler",
+      "code": "$messageAttachmentFlags[;$message;0;, ]"
+    }
+  ],
+  "$messageAttachments": [
+    "Without a separator you get a JSON array, which you can loop over or store. Give a separator to get plain text.",
+    {
+      "input": "!files 1180000000000000001",
+      "output": "https://cdn.discordapp.com/attachments/200/1/rules.png",
+      "code": "$messageAttachments[;$message;, ]"
+    }
+  ],
+  "$messageEmojis": [
+    "Finds custom emojis (`<:name:id>` and animated `<a:name:id>`) and Unicode emojis in the text. Unicode emojis are matched one code point at a time, so a flag comes back as two letters and a skin tone modifier comes back as a separate item.",
+    {
+      "input": "!emojis hi 😀 <:pog:123456789012345678> <a:dance:223456789012345678>",
+      "output": "😀, <:pog:123456789012345678>, <a:dance:223456789012345678>",
+      "code": "$messageEmojis[;;, ]"
+    },
+    "Set `returnIDs` to `true` to keep only custom emoji IDs, for example to fetch their images:",
+    {
+      "input": "!emojis hi 😀 <:pog:123456789012345678> <a:dance:223456789012345678>",
+      "output": "123456789012345678, 223456789012345678",
+      "code": "$messageEmojis[;;, ;true]"
+    }
+  ],
+  "$messageFlags": [
+    "Lists every flag set on the message, for example `SuppressEmbeds` after `$suppressEmbeds`, `HasSnapshot` on forwards or `IsComponentsV2`. Empty list when no flags are set.",
+    {
+      "input": "!flags 1180000000000000001",
+      "output": "SuppressEmbeds",
+      "code": "$messageFlags[;$message;, ]"
+    }
+  ],
+  "$messageSticker": [
+    "Returns a CDN URL: `.png` for normal stickers, `.gif` for GIF stickers and `.json` for Lottie stickers. With brackets the position is required.",
+    {
+      "input": "!sticker 1180000000000000001",
+      "output": "https://cdn.discordapp.com/stickers/749054660769218631.png",
+      "code": "$messageSticker[;$message;0]"
+    }
+  ],
+  "$messageStickers": [
+    "Use `id` to get IDs you can pass to `$sticker` to resend the same stickers.",
+    {
+      "input": "!stickers 1180000000000000001",
+      "output": "749054660769218631",
+      "code": "$messageStickers[;$message;, ;id]"
+    }
+  ],
+  "$messageExists": [
+    "Both arguments are required: an empty channel ID does not fall back to the current channel and gives `false`. An ID that is not a snowflake returns `false` without calling the API. A message the bot cannot see also returns `false`.",
+    {
+      "input": "!exists 1180000000000000009",
+      "output": "Not found.",
+      "code": "$if[$messageExists[$channelID;$message];Found it.;Not found.]"
+    }
+  ],
+  "$getMessage": [
+    "One call fetches the message (unless it is the current one) and reads one property. Besides plain fields such as `content`, `authorID` or `timestamp`, there are checks computed against the bot: `editable` (the bot wrote it), `deletable`, `pinnable` (not a system message) and `crosspostable`.",
+    {
+      "input": "!who 1180000000000000001",
+      "output": "Author: <@1>, editable: true",
+      "code": "Author: <@$getMessage[;$message;authorID]>, editable: $getMessage[;$message;editable]"
+    },
+    "Each call fetches again. When you need several fields of the same message, store the whole JSON once with `$let[msg;$getMessage[;$message]]`. The `url` property uses the server ID from the message data, which the API omits for fetched messages, so prefer `$messageLink` for links."
+  ],
+  "$getSnapshots": [
+    "A forwarded message has an empty `content` of its own. The original text, embeds and files live in the snapshot. Without an index you get every snapshot as a JSON array. With an index and a property you read one field, using the same property names as `$getMessage`.",
+    {
+      "input": "!fwd 1180000000000000001",
+      "output": "Original: Server maintenance tonight at 22:00",
+      "code": "Original: $getSnapshots[;$message;0;content]"
+    }
+  ],
+  "$getEmbeds": [
+    "Without an index you get all embeds as JSON. Add an index for one embed, then a property for a single value. For `fieldName`, `fieldValue` and `fieldInline` the last argument picks the field (default `0`). An index with no embed gives empty.",
+    {
+      "input": "!embed 1180000000000000001",
+      "output": "Rules: No spam",
+      "code": "$getEmbeds[;$message;0;title]: $getEmbeds[;$message;0;fieldValue;0]"
+    }
+  ],
+  "$getComponents": [
+    "Classic messages have rows of components: `rowIndex` picks the row and `index` the component inside it. With Components V2, `rowIndex` picks the top-level component (container, section...) and `components` or `accessory` as the property goes one level deeper.",
+    {
+      "input": "!buttons 1180000000000000001",
+      "output": "Yes / vote_no (Danger)",
+      "code": "$getComponents[;$message;0;0;label] / $getComponents[;$message;0;1;customID] ($getComponents[;$message;0;1;style])"
+    },
+    "A row or component that does not exist gives an empty result. Without a property you get the JSON of the selected level."
+  ],
+  "$getMessageClientTheme": [
+    "Some messages carry a client theme someone shared. Properties are `baseMix`, `baseTheme` (`Dark`, `Light`, `Darker`, `Midnight`), `gradientAngle` and `colors` (hex strings). All are empty when the message has no theme.",
+    {
+      "input": "!theme 1180000000000000001",
+      "output": "5865F2, EB459E at 45°",
+      "code": "$getMessageClientTheme[;$message;colors;, ] at $getMessageClientTheme[;$message;gradientAngle]°"
+    }
+  ],
+  "$getPoll": [
+    "With brackets the property is required. Only the bare `$getPoll` (current message) returns the whole poll as JSON. `totalVotes` adds up the vote counts Discord reports, and `expiresTimestamp` is in milliseconds.",
+    {
+      "input": "!poll 1180000000000000001",
+      "output": "Pizza or burgers? 8 votes on 2 answers",
+      "code": "$getPoll[;$message;question] $getPoll[;$message;totalVotes] votes on $getPoll[;$message;answerCount] answers"
+    },
+    "On a message without a poll every property is empty. For per-answer results see `$pollAnswerVoteCount` and the other poll functions."
+  ],
+  "$getMessageReactions": [
+    "Always fetches the message from the API, even for the current one, so the counts are current. Pick a property for every reaction: `emoji` (default), `count`, `normalCount`, `burstCount`, `me`, `meBurst` or `burstColors`. The lists line up, so position 0 of `emoji` matches position 0 of `count`.",
+    {
+      "input": "!reactions 1180000000000000001",
+      "output": "👍, <:pog:123456789012345678> / 3, 1",
+      "code": "$getMessageReactions[;$message;emoji;, ] / $getMessageReactions[;$message;count;, ]"
+    }
+  ],
+  "$getMessageReactionCount": [
+    "Matches custom emojis by ID, so `<:pog:id>`, `pog:id` and the bare ID all work. Unicode emojis match by the character. Gives `0` when nobody reacted with that emoji. Add `normal` or `burst` to count only one kind.",
+    {
+      "input": "!count 1180000000000000001",
+      "output": "👍 3 (1 super)",
+      "code": "👍 $getMessageReactionCount[;$message;👍] ($getMessageReactionCount[;$message;👍;burst] super)"
+    },
+    "The current message is read as it was when the event arrived. Use `$fetchMessage` first if you need live counts."
+  ],
+  "$getMessageReactionUsers": [
+    "Pages through the API 100 users at a time until it has everyone, so it can take several requests on popular messages. The default separator is `, `.",
+    {
+      "input": "!voters 1180000000000000001",
+      "output": "Voted: 300, 301",
+      "code": "Voted: $getMessageReactionUsers[;$message;👍]"
+    }
+  ],
+  "$reply": [
+    "Without brackets the response replies to the message that ran the command and pings its author. Pass a message ID to reply to another message in the same channel, and `true` as the third argument to reply without the ping. If the target message is gone, the response is sent as a normal message.",
+    {
+      "input": "!ping",
+      "output": "Pong!",
+      "code": "Pong!$reply[;;true]"
+    }
+  ],
+  "$silent": [
+    "Mentions still render and highlight, but nobody gets a push or desktop notification. Useful for reminders and logs.",
+    {
+      "input": "!remind",
+      "output": "<@300> just a gentle reminder.",
+      "code": "$silent<@$authorID> just a gentle reminder."
+    }
+  ],
+  "$tts": [
+    "Discord reads the text aloud for users who have text-to-speech enabled. The bot needs the Send TTS Messages permission, otherwise the message is sent as normal text.",
+    {
+      "input": "!announce",
+      "output": "Hello everyone",
+      "code": "Hello everyone$tts"
+    }
+  ],
+  "$sticker": [
+    "The sticker must be a default sticker or one from the current server. The response can be only a sticker, with no text.",
+    {
+      "input": "!wave",
+      "output": "Hi!",
+      "code": "Hi!$sticker[749054660769218631]"
+    }
+  ],
+  "$deleteIn": [
+    "The timer starts after the response is sent. Durations use units like `10s`, `5m` or `1h30m`. A plain number is read as milliseconds. If the bot restarts before the timer ends, the message stays.",
+    {
+      "input": "!temp",
+      "output": "This message deletes itself in 10 seconds.",
+      "code": "This message deletes itself in 10 seconds.$deleteIn[10s]"
+    }
+  ],
+  "$attachment": [
+    "With `asText` set to `true`, `source` is the file content itself. That is the easy way to send logs or exports. Use `base64` as the encoding to send binary data you already have as text.",
+    {
+      "input": "!export",
+      "output": "Here is your file",
+      "code": "$attachment[Hello world;hello.txt;true]Here is your file"
+    },
+    "Otherwise `source` is downloaded from an http(s) URL, and the command fails if the download fails. Local paths only work when the client allows unsafe functions. Call it several times to attach several files."
+  ],
+  "$loadEmbeds": [
+    "Takes embeds in Discord's JSON format, as one object or an array, and adds them after embeds already built with `$title`, `$description` and friends. Nothing is validated: an element that is not an embed object is either dropped or rejected by Discord.",
+    {
+      "input": "!hello",
+      "output": "",
+      "code": "$loadEmbeds[{\"title\":\"Hello\",\"color\":5793266}]"
+    }
+  ],
+  "$loadComponents": [
+    "A single component or a flat array is wrapped in one action row for you. An array of arrays becomes one row per inner array. Components that are already top-level (an action row, or Components V2 parts such as containers and sections) are added as they are.",
+    {
+      "input": "!confirm",
+      "output": "Are you sure?",
+      "code": "Are you sure?$loadComponents[[[{\"type\":2,\"style\":3,\"label\":\"Yes\",\"custom_id\":\"yes\"}],[{\"type\":2,\"style\":4,\"label\":\"No\",\"custom_id\":\"no\"}]]]"
+    }
+  ],
+  "$fetchEmbeds": [
+    "Copies the embeds into the response you are building, so you can resend or modify them. Leave the index empty to copy all of them.",
+    {
+      "input": "!copy 1180000000000000001",
+      "output": "Copied:",
+      "code": "$fetchEmbeds[;$message;1]Copied:"
+    }
+  ],
+  "$fetchComponents": [
+    "Replaces the components already added to the response. The message flags are not copied, so copying from a Components V2 message does not turn the response into one.",
+    {
+      "input": "!copy 1180000000000000001",
+      "output": "Same buttons:",
+      "code": "$fetchComponents[;$message]Same buttons:"
+    }
+  ],
+  "$fetchResponse": [
+    "Copies everything except the text: embeds, components, files (downloaded again and re-uploaded) and stickers. Write the new text yourself in the command.",
+    {
+      "input": "!repost 1180000000000000001",
+      "output": "copy",
+      "code": "$fetchResponse[;$message]copy"
+    }
+  ],
+  "$fetchSnapshot": [
+    "Copies embeds, components, files and stickers of a forwarded message's snapshot into the response. The snapshot's text is replaced by your command's own output, so read it with `$getSnapshots` if you want to repeat it.",
+    {
+      "input": "!unwrap 1180000000000000001",
+      "output": "Forwarded: Server maintenance tonight at 22:00",
+      "code": "$fetchSnapshot[;$message]Forwarded: $getSnapshots[;$message;0;content]"
+    },
+    "When the message has no snapshot at that position, nothing is copied."
+  ],
+  "$fetchMessage": [
+    "Message readers such as `$messageContent` use the event's copy of the current message without calling the API. Call `$fetchMessage` to refresh that copy, for example after editing it or after reactions changed. For any other message ID it fetches but changes nothing.",
+    {
+      "input": "!t",
+      "output": "!t  edited text",
+      "code": "$messageContent $fetchMessage $messageContent"
+    }
+  ],
+  "$editMessage": [
+    "Everything built before the call (embeds, components, files, and the text when `content` is empty) goes into the edit and is then cleared, so it does not also appear in the command's reply. Only the bot's own messages can be edited.",
+    {
+      "input": "!update 1180000000000000001",
+      "output": "Edited: true",
+      "code": "$title[Updated]Edited: $editMessage[;$message;New content]"
+    }
+  ],
+  "$deleteMessage": [
+    "One ID is deleted with a normal request. Several IDs use bulk delete in batches of 100, and a batch either succeeds fully or counts as 0 (for example when a message is older than 14 days). Duplicates are ignored. The bot needs Manage Messages to delete other users' messages.",
+    {
+      "input": "!purge",
+      "output": "Deleted 2 message(s)",
+      "code": "Deleted $deleteMessage[;1180000000000000001;1180000000000000002;1180000000000000001] message(s)"
+    }
+  ],
+  "$forwardMessage": [
+    "Forwards keep the original message as a snapshot and show where it came from. The bot needs to read the source channel and send messages in the target channel.",
+    {
+      "input": "!share 1180000000000000001",
+      "output": "Forwarded: true",
+      "code": "Forwarded: $forwardMessage[;$message;250]"
+    }
+  ],
+  "$addMessageReactions": [
+    "Reactions are added one by one, in order, and the result counts how many succeeded. An emoji the bot cannot use, or a missing Add Reactions permission, makes that one fail without stopping the rest.",
+    {
+      "input": "!vote 1180000000000000001",
+      "output": "Added 2",
+      "code": "Added $addMessageReactions[;$message;👍;👎]"
+    }
+  ],
+  "$deleteUserMessageReaction": [
+    "Removing someone else's reaction needs Manage Messages. Passing the bot's own ID removes the bot's reaction, which needs no permission.",
+    {
+      "input": "!unreact 1180000000000000001",
+      "output": "true",
+      "code": "$deleteUserMessageReaction[;$message;👍;300]"
+    }
+  ],
+  "$deleteAllMessageReactions": [
+    "Clears every emoji at once. To remove a single user's reaction use `$deleteUserMessageReaction`.",
+    {
+      "input": "!clear 1180000000000000001",
+      "output": "Cleared: true",
+      "code": "Cleared: $deleteAllMessageReactions[;$message]"
+    }
+  ],
+  "$pinMessage": [
+    "Needs the Pin Messages permission (Manage Messages on older setups). System messages cannot be pinned: check with `$getMessage[...;pinnable]`.",
+    {
+      "input": "!pin 1180000000000000001",
+      "output": "Pinned: true",
+      "code": "Pinned: $pinMessage[;$message]"
+    }
+  ],
+  "$unpinMessage": [
+    "Returns `false` when Discord rejects the request, for example when the bot lacks permission.",
+    {
+      "input": "!unpin 1180000000000000001",
+      "output": "Unpinned: true",
+      "code": "Unpinned: $unpinMessage[;$message]"
+    }
+  ],
+  "$publishMessage": [
+    "Only works in announcement channels. The bot can publish its own messages with Send Messages, and other users' messages with Manage Messages. Each message can be published once.",
+    {
+      "input": "!publish 1180000000000000001",
+      "output": "Published: true",
+      "code": "Published: $publishMessage[;$message]"
+    }
+  ],
+  "$removeAttachments": [
+    "Edits the message with an empty attachment list, so it only works on messages the bot sent. Text and embeds are kept.",
+    {
+      "input": "!strip 1180000000000000001",
+      "output": "true",
+      "code": "$removeAttachments[;$message]"
+    }
+  ],
+  "$suppressEmbeds": [
+    "Fetches the message to keep its other flags, then adds `SuppressEmbeds`. On other users' messages the bot needs Manage Messages. Good for cleaning up link previews.",
+    {
+      "input": "!nopreview 1180000000000000001",
+      "output": "true",
+      "code": "$suppressEmbeds[;$message]"
+    }
+  ],
+  "$unsuppressEmbeds": [
+    "Removes the `SuppressEmbeds` flag that `$suppressEmbeds` (or a user) set, keeping the other flags.",
+    {
+      "input": "!preview 1180000000000000001",
+      "output": "true",
+      "code": "$unsuppressEmbeds[;$message]"
+    }
+  ]
+}

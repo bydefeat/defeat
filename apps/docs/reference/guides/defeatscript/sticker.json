@@ -1,0 +1,166 @@
+{
+  "$stickerID": [
+    "Only works inside sticker event commands (`stickerCreate`, `stickerUpdate`, `stickerDelete`), where it returns the ID of the sticker that changed. Anywhere else it stops with an error, because it takes no argument to fall back on.",
+    {
+      "input": "(stickerCreate command: someone uploads the sticker Party parrot)",
+      "output": "New sticker: Party parrot (1200000000000000002)",
+      "code": "$useChannel[200]New sticker: $stickerName ($stickerID)"
+    },
+    "The other sticker getters use the event's sticker in the same way when you leave their ID empty."
+  ],
+  "$stickerAvailable": [
+    "A server sticker becomes unavailable when the server loses the boost level that gave it the slot. The sticker is read from the cache of the servers the bot is in, or fetched from Discord when it is not there. The result is empty when Discord does not send the field.",
+    {
+      "input": "!stickercheck 1200000000000000001",
+      "output": "Waving cat can be used: true",
+      "code": "$stickerName[$message] can be used: $stickerAvailable[$message]"
+    }
+  ],
+  "$stickerCreatedAt": [
+    "Read from the sticker ID, so it works for any sticker. The result is a millisecond timestamp.",
+    {
+      "input": "!stickerage 1200000000000000001",
+      "output": "Created at 1706172694921",
+      "code": "Created at $stickerCreatedAt[$message]"
+    }
+  ],
+  "$stickerDescription": [
+    "Returns the description set when the sticker was uploaded; it is empty when there is none.",
+    {
+      "input": "!sticker 749054660769218631",
+      "output": "Wave: Wumpus waves hello",
+      "code": "$stickerName[$message]: $stickerDescription[$message]"
+    },
+    "Any sticker ID works, including Discord's standard stickers: IDs that are not in a cached server are fetched from Discord."
+  ],
+  "$stickerFormat": [
+    "Tells you which file type the sticker is: `PNG`, `APNG`, `Lottie` (an animated JSON file, used by many standard stickers), or `GIF`. `$stickerURL` uses the matching extension.",
+    {
+      "input": "!format 749054660769218631",
+      "output": "Lottie",
+      "code": "$stickerFormat[$message]"
+    }
+  ],
+  "$stickerGuildID": [
+    "Returns the server a sticker belongs to. Discord's standard stickers belong to no server, so the result is empty for them.",
+    {
+      "input": "!stickerserver 1200000000000000001",
+      "output": "400",
+      "code": "$stickerGuildID[$message]"
+    }
+  ],
+  "$stickerName": [
+    "Returns the sticker's display name.",
+    {
+      "input": "!stickername 1200000000000000001",
+      "output": "That sticker is Waving cat",
+      "code": "That sticker is $stickerName[$message]"
+    }
+  ],
+  "$stickerPackID": [
+    "Only Discord's standard stickers come in packs; server stickers give an empty result.",
+    {
+      "input": "!pack 749054660769218631",
+      "output": "Pack 847199849233514549, position 12",
+      "code": "Pack $stickerPackID[$message], position $stickerSortValue[$message]"
+    }
+  ],
+  "$stickerRawData": [
+    "Returns the sticker object as JSON, for fields without a getter. A cached server sticker also gets a `guild_id` field.",
+    {
+      "input": "!stickerraw 1200000000000000001",
+      "output": "{\"id\":\"1200000000000000001\",\"name\":\"Waving cat\",\"description\":\"A cat waving hello\",\"tags\":\"wave\",\"format_type\":1,\"type\":2,\"available\":true,\"guild_id\":\"400\"}",
+      "code": "$stickerRawData[$message]"
+    }
+  ],
+  "$stickerSortValue": [
+    "The position of a standard sticker within its pack. Server stickers have no sort value, so the result is empty for them.",
+    {
+      "input": "!pack 749054660769218631",
+      "output": "Pack 847199849233514549, position 12",
+      "code": "Pack $stickerPackID[$message], position $stickerSortValue[$message]"
+    }
+  ],
+  "$stickerTags": [
+    "Returns the tags as one string, the way Discord stores them. For server stickers this is usually the name of the related emoji.",
+    {
+      "input": "!tags 1200000000000000001",
+      "output": "Suggested for: wave",
+      "code": "Suggested for: $stickerTags[$message]"
+    }
+  ],
+  "$stickerType": [
+    "Returns `Standard` for Discord's own stickers and `Guild` for stickers uploaded to a server.",
+    {
+      "input": "!stickertype 749054660769218631",
+      "output": "Standard",
+      "code": "$stickerType[$message]"
+    }
+  ],
+  "$stickerURL": [
+    "Builds the CDN link with an extension that matches the format: `.json` for Lottie stickers, `.gif` for GIF stickers, `.png` otherwise. Lottie files are animation data, not images, so they will not show in an embed.",
+    {
+      "input": "!stickerlink 1200000000000000001",
+      "output": "https://cdn.discordapp.com/stickers/1200000000000000001.png",
+      "code": "$stickerURL[$message]"
+    }
+  ],
+  "$stickerOwnerID": [
+    "The cached sticker data does not include the uploader, so for server stickers this asks Discord for the full sticker. That needs the bot to have the Manage Expressions permission; if the request fails the result is empty. Standard stickers have no uploader.",
+    {
+      "input": "!stickerowner 1200000000000000001",
+      "output": "Waving cat was uploaded by <@300>",
+      "code": "$stickerName[$message] was uploaded by <@$stickerOwnerID[$message]>"
+    }
+  ],
+  "$addSticker": [
+    "Downloads the file and uploads it as a server sticker. Pass the server ID explicitly, such as `$guildID`; an empty ID is not replaced with the current server. `tags` is required by Discord: give the name of a related emoji, such as `wave`. The new sticker's ID is returned.",
+    {
+      "input": "!addsticker https://cdn.discordapp.com/embed/avatars/0.png",
+      "output": "Added sticker 1200000000000000003",
+      "code": "Added sticker $addSticker[$guildID;$message;Wumpus;wave;The default avatar]"
+    },
+    "If Discord rejects the upload (wrong size or format, no free slots, missing permission) the result is empty. A file URL that cannot be downloaded stops the command with an error."
+  ],
+  "$deleteStickers": [
+    "Deletes each sticker in turn and returns how many succeeded; failures are skipped. The server ID must be given explicitly.",
+    {
+      "input": "!removesticker 1200000000000000001",
+      "output": "Deleted 1 sticker",
+      "code": "Deleted $deleteStickers[$guildID;$message] sticker"
+    }
+  ],
+  "$editSticker": [
+    "Changes several fields at once; empty arguments are left as they are. The sticker's server is found from the sticker itself, so no server ID is needed. Every argument after the description is a tag, and they are joined with spaces.",
+    {
+      "input": "!editsticker 1200000000000000001",
+      "output": "true",
+      "code": "$editSticker[$message;Waving cat;A cat that says hi;wave]"
+    },
+    "To change a single field, `$setStickerName`, `$setStickerDescription`, and `$setStickerTags` are shorter. All of them return `false` when Discord refuses the change."
+  ],
+  "$setStickerName": [
+    "Renames a server sticker. The server is found from the sticker, so only its ID is needed.",
+    {
+      "input": "!renamesticker 1200000000000000001 Hello cat",
+      "output": "Renamed: true",
+      "code": "Renamed: $setStickerName[$message[0];$message[1;3]]"
+    }
+  ],
+  "$setStickerDescription": [
+    "Replaces the description of a server sticker. Passing an empty description clears it.",
+    {
+      "input": "!describe 1200000000000000001 A cat waving at you",
+      "output": "true",
+      "code": "$setStickerDescription[$message[0];$message[1;10]]"
+    }
+  ],
+  "$setStickerTags": [
+    "Replaces the sticker's tags. Each argument is one tag, and they are joined with spaces before being sent.",
+    {
+      "input": "!stickertags 1200000000000000001",
+      "output": "true",
+      "code": "$setStickerTags[$message;wave;hello]"
+    }
+  ]
+}

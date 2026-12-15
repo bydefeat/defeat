@@ -1,0 +1,538 @@
+{
+  "$addActionRow": [
+    "Buttons and select menus always sit in a row. `$addActionRow` starts a new row and makes it the current one, so every `$addButton` or `$add...SelectMenu` after it lands there. Call it again to start the next row. Discord allows 5 rows, and a row holds up to 5 buttons or a single select menu.",
+    {
+      "input": "!vote",
+      "output": "Do you agree?",
+      "code": "$addActionRow\n$addButton[yes;Agree;Success]\n$addButton[no;Decline;Danger]\nDo you agree?"
+    },
+    "The text of the command is sent together with the buttons. Inside `$addContainer` the row is added to the container instead of the top level of the message. A click runs the `interactionCreate` command whose `name` is the button's custom ID."
+  ],
+  "$addActionRowTo": [
+    "Builds components for a message that was already sent. The code in `code` runs against an empty message (or one that already holds the old components when `keep` is `true`), and the result replaces the message's components. Anything else the code produces, such as text, is ignored.",
+    {
+      "input": "!more 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $addActionRowTo[$channelID;$message[0];$addActionRow$addButton[more;See more;Primary];true]"
+    },
+    "Leave `keep` empty to replace the old components, so code that builds nothing clears them. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. If `code` stops with `$stop`, nothing is saved."
+  ],
+  "$addButton": [
+    "The first argument depends on the style: a custom ID for `Primary`, `Secondary`, `Success` and `Danger`, a URL for `Link`, and a SKU ID for `Premium` (which shows the SKU and ignores the label and emoji). The emoji can be a Unicode emoji, `<:name:id>`, `<a:name:id>` or a bare emoji ID.",
+    {
+      "input": "!links",
+      "output": "Pick one:",
+      "code": "$addActionRow\n$addButton[ping;Ping;Primary;🏓]\n$addButton[https://docs.defeat.vn;Docs;Link]\nPick one:"
+    },
+    "Without a current row the button is silently dropped, so call `$addActionRow` first. Inside `$addSection` the button becomes the section's accessory instead. Link and Premium buttons do not send an interaction."
+  ],
+  "$addButtonTo": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!extra 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $addButtonTo[$channelID;$message[0];extra;Extra;Secondary]"
+    },
+    "The button is pushed into the last row of the message. Nothing checks whether that row has room, and no new row is created: when the last component is not an action row (no components at all, or a Components V2 container) the message is saved unchanged and the result is still `true`. A full row or a row holding a select menu makes Discord reject the edit, so the result is `false`. To add a whole new row, use `$addActionRowTo` with `keep` set to `true`."
+  ],
+  "$addStringSelectMenu": [
+    "A string select menu shows choices you add yourself with `$addOption`, right after the menu. Note the argument order: here `disabled` comes before `minValues` and `maxValues`, while the user, role, channel and mentionable menus put it after them.",
+    {
+      "input": "!color",
+      "output": "Pick a color",
+      "code": "$addActionRow\n$addStringSelectMenu[color;Pick a color]\n$addOption[Red;;red;🔴]\n$addOption[Blue;;blue;🔵]\nPick a color"
+    },
+    "The picked values arrive in the `interactionCreate` command named after the custom ID; read them with `$selectMenuValues`. Inside `$addLabel` the menu goes into the modal's label instead of a row, and only there does `required` matter."
+  ],
+  "$addStringSelectMenuTo": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    "The menu goes on a new row with no options, and options cannot be added to a sent message afterwards (`$addOption` only works on the message being composed). Discord requires at least one option, so expect the edit to be refused. To add a string menu with its options to a sent message, build it inside `$addActionRowTo`:",
+    {
+      "input": "!menu 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $addActionRowTo[$channelID;$message[0];\n  $addActionRow\n  $addStringSelectMenu[color;Pick a color]\n  $addOption[Red;;red]\n  $addOption[Blue;;blue]\n;true]"
+    }
+  ],
+  "$editStringSelectMenu": [
+    "Finds a string menu by custom ID anywhere in the message being composed (rows, containers, labels) and changes it. `newCustomID` is always applied, so pass the same ID to keep it. Empty `placeholder`, `disabled`, `minValues` and `maxValues` keep their values. If no menu has that ID, nothing happens.",
+    {
+      "input": "!size",
+      "output": "Choose a size",
+      "code": "$addActionRow\n$addStringSelectMenu[size;Size]\n$addOption[Small;;s]\n$addOption[Large;;l]\n$editStringSelectMenu[size;size;Choose one size;;1;1]\nChoose a size"
+    },
+    "It is handy when shared code builds the menu and one command needs a small change. To change a menu that is already sent, use `$editStringSelectMenuOf`."
+  ],
+  "$editStringSelectMenuOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit. If no string menu has the custom ID, the message is saved unchanged.",
+    {
+      "input": "!lockmenu 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $editStringSelectMenuOf[$channelID;$message[0];color;color;Voting closed;true]"
+    },
+    "`newCustomID` is always applied, so pass the old ID to keep it. Empty `placeholder`, `disabled`, `minValues` and `maxValues` keep their values. In an `interactionCreate` command, `$channelID` and `$messageID` point at the message whose menu was used."
+  ],
+  "$addUserSelectMenu": [
+    "Discord fills the list with server members, so there are no options to add. Preselect users with `$addDefaultUserOption` right after the menu, and read the picked user IDs with `$selectMenuValues` in the `interactionCreate` command named after the custom ID.",
+    {
+      "input": "!team",
+      "output": "Who should join?",
+      "code": "$addActionRow\n$addUserSelectMenu[team;Pick members;1;3]\nWho should join?"
+    },
+    "The order is `placeholder`, `minValues`, `maxValues`, `disabled`, `required`, unlike `$addStringSelectMenu`. `required` only matters inside `$addLabel` in a modal."
+  ],
+  "$addUserSelectMenuTo": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!team 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $addUserSelectMenuTo[$channelID;$message[0];team;Pick members;1;3;;$authorID]"
+    },
+    "The menu goes on a new row after the existing components. Every argument after `disabled` is a user ID to preselect."
+  ],
+  "$editUserSelectMenu": [
+    "Finds a user menu by custom ID in the message being composed and changes it. `newCustomID` is always applied, so pass the same ID to keep it. Empty fields keep their values; default IDs, when given, replace the current defaults.",
+    {
+      "input": "!team",
+      "output": "Who should join?",
+      "code": "$addActionRow\n$addUserSelectMenu[team;Pick members]\n$editUserSelectMenu[team;team;;;;;$authorID]\nWho should join?"
+    },
+    "The argument order is `placeholder`, `disabled`, `minValues`, `maxValues`, then the default IDs, which differs from `$addUserSelectMenu`."
+  ],
+  "$editUserSelectMenuOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit. If no user menu has the custom ID, the message is saved unchanged.",
+    {
+      "input": "!lockteam 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $editUserSelectMenuOf[$channelID;$message[0];team;team;Team is full;true]"
+    },
+    "`newCustomID` is always applied. Empty fields keep their values; default IDs, when given, replace the current defaults."
+  ],
+  "$addRoleSelectMenu": [
+    "Discord fills the list with the server's roles. Preselect roles with `$addDefaultRoleOption`, and read the picked role IDs with `$selectMenuValues` in the `interactionCreate` command named after the custom ID.",
+    {
+      "input": "!roles",
+      "output": "Pick your roles",
+      "code": "$addActionRow\n$addRoleSelectMenu[roles;Pick roles;0;5]\nPick your roles"
+    },
+    "A `minValues` of `0` lets the user clear the selection. The order is `placeholder`, `minValues`, `maxValues`, `disabled`, `required`."
+  ],
+  "$addRoleSelectMenuTo": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!roles 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $addRoleSelectMenuTo[$channelID;$message[0];roles;Pick roles;0;5]"
+    },
+    "The menu goes on a new row. Every argument after `disabled` is a role ID to preselect."
+  ],
+  "$editRoleSelectMenu": [
+    "Finds a role menu by custom ID in the message being composed and changes it. `newCustomID` is always applied. Empty fields keep their values; default IDs, when given, replace the current defaults.",
+    {
+      "input": "!roles",
+      "output": "Pick your roles",
+      "code": "$addActionRow\n$addRoleSelectMenu[roles;Pick roles]\n$editRoleSelectMenu[roles;roles;;;0;5]\nPick your roles"
+    }
+  ],
+  "$editRoleSelectMenuOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit. If no role menu has the custom ID, the message is saved unchanged.",
+    {
+      "input": "!closeroles 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $editRoleSelectMenuOf[$channelID;$message[0];roles;roles;Closed;true]"
+    }
+  ],
+  "$addChannelSelectMenu": [
+    "Discord fills the list with the server's channels. Limit which kinds appear with `$addChannelType` or `$setChannelType`, and preselect with `$addDefaultChannelOption`, each right after the menu.",
+    {
+      "input": "!setlog",
+      "output": "Where should logs go?",
+      "code": "$addActionRow\n$addChannelSelectMenu[log;Pick a log channel]\n$addChannelType[GuildText;GuildAnnouncement]\nWhere should logs go?"
+    },
+    "The picked channel IDs are read with `$selectMenuValues` in the `interactionCreate` command named after the custom ID."
+  ],
+  "$addChannelSelectMenuTo": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!setlog 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $addChannelSelectMenuTo[$channelID;$message[0];log;Pick a log channel;;;;$channelID]"
+    },
+    "The menu goes on a new row. Every argument after `disabled` is a channel ID to preselect. There is no channel type argument; build the menu inside `$addActionRowTo` if you need `$addChannelType`."
+  ],
+  "$editChannelSelectMenu": [
+    "Finds a channel menu by custom ID in the message being composed and changes it. `newCustomID` is always applied. Empty fields keep their values; default IDs, when given, replace the current defaults. Channel types are not touched.",
+    {
+      "input": "!setlog",
+      "output": "Where should logs go?",
+      "code": "$addActionRow\n$addChannelSelectMenu[log;Pick a channel]\n$editChannelSelectMenu[log;log;;;;;$channelID]\nWhere should logs go?"
+    }
+  ],
+  "$editChannelSelectMenuOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit. If no channel menu has the custom ID, the message is saved unchanged.",
+    {
+      "input": "!locklog 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $editChannelSelectMenuOf[$channelID;$message[0];log;log;Saved;true]"
+    }
+  ],
+  "$addMentionableSelectMenu": [
+    "A mentionable menu lists both members and roles. Preselect entries with `$addDefaultUserOption` and `$addDefaultRoleOption`; `$selectMenuValues` returns the picked IDs, users and roles mixed.",
+    {
+      "input": "!ping-target",
+      "output": "Who should be pinged?",
+      "code": "$addActionRow\n$addMentionableSelectMenu[target;User or role]\nWho should be pinged?"
+    }
+  ],
+  "$addMentionableSelectMenuTo": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    "Each default ID is checked against the server's roles (from the cache, or fetched when the server is not cached): a match becomes a role default, anything else a user default. The server is the one the command runs in.",
+    {
+      "input": "!target 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $addMentionableSelectMenuTo[$channelID;$message[0];target;User or role;;;;$authorID]"
+    }
+  ],
+  "$editMentionableSelectMenu": [
+    "Finds a mentionable menu by custom ID in the message being composed and changes it. `newCustomID` is always applied and empty fields keep their values. Default IDs, when given, replace the current defaults; each one becomes a role default if the server has a role with that ID, otherwise a user default.",
+    {
+      "input": "!target",
+      "output": "Who should be pinged?",
+      "code": "$addActionRow\n$addMentionableSelectMenu[target;User or role]\n$editMentionableSelectMenu[target;target;;;;;$authorID]\nWho should be pinged?"
+    }
+  ],
+  "$editMentionableSelectMenuOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit. If no mentionable menu has the custom ID, the message is saved unchanged.",
+    {
+      "input": "!locktarget 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $editMentionableSelectMenuOf[$channelID;$message[0];target;target;Closed;true]"
+    }
+  ],
+  "$addChannelType": [
+    "Limits the channel menu just added to some channel types. Each call adds to the list, so two calls are the same as one call with both types. Old names such as `GuildNews` are accepted as aliases of the current ones.",
+    {
+      "input": "!setlog",
+      "output": "Where should logs go?",
+      "code": "$addActionRow\n$addChannelSelectMenu[log;Pick a log channel]\n$addChannelType[GuildText]\n$addChannelType[GuildAnnouncement]\nWhere should logs go?"
+    },
+    "It looks at the first component of the current row (or the component of the current `$addLabel`). If that is not a channel select menu, the call does nothing."
+  ],
+  "$setChannelType": [
+    "Same as `$addChannelType`, but replaces the list instead of adding to it. Useful after shared code that already set types.",
+    {
+      "input": "!voicelog",
+      "output": "Pick a voice channel",
+      "code": "$addActionRow\n$addChannelSelectMenu[vc;Voice channel]\n$addChannelType[GuildText]\n$setChannelType[GuildVoice;GuildStageVoice]\nPick a voice channel"
+    }
+  ],
+  "$addDefaultChannelOption": [
+    "Preselects channels in the channel menu just added. Each call adds to the existing defaults, and empty IDs are skipped. It does nothing when the first component of the current row is not a channel menu.",
+    {
+      "input": "!setlog",
+      "output": "Where should logs go?",
+      "code": "$addActionRow\n$addChannelSelectMenu[log;Pick a log channel]\n$addDefaultChannelOption[$channelID]\nWhere should logs go?"
+    }
+  ],
+  "$addDefaultRoleOption": [
+    "Preselects roles in the role or mentionable menu just added. Each call adds to the existing defaults, and empty IDs are skipped. It does nothing for other components.",
+    {
+      "input": "!roles",
+      "output": "Pick your roles",
+      "code": "$addActionRow\n$addRoleSelectMenu[roles;Pick roles;0;5]\n$addDefaultRoleOption[$guildID]\nPick your roles"
+    },
+    "The `@everyone` role has the same ID as the server, which is why `$guildID` works above."
+  ],
+  "$addDefaultUserOption": [
+    "Preselects users in the user or mentionable menu just added. Each call adds to the existing defaults, and empty IDs are skipped. It does nothing for other components.",
+    {
+      "input": "!team",
+      "output": "Who should join?",
+      "code": "$addActionRow\n$addUserSelectMenu[team;Pick members;1;3]\n$addDefaultUserOption[$authorID]\nWho should join?"
+    }
+  ],
+  "$addCheckbox": [
+    "A single checkbox for a modal. It only goes inside the `code` of `$addLabel`; anywhere else it is dropped. On submit, read it with `$input[customID]`.",
+    {
+      "input": "(clicks the Subscribe button)",
+      "output": "(a modal opens with an Email me updates checkbox)",
+      "code": "$modal[subscribe;Subscribe]\n$addLabel[Email me updates;;$addCheckbox[updates;true]]\n$showModal"
+    },
+    "Leave `default` empty to send no default and let Discord decide."
+  ],
+  "$addCheckboxGroup": [
+    "A group of checkboxes for a modal, placed inside the `code` of `$addLabel`. Add the boxes with `$addCheckboxOption` right after it. On submit, `$input[customID]` returns the checked values joined with `, ` (pass a separator as the second argument to change it).",
+    {
+      "input": "(clicks the Preferences button)",
+      "output": "(a modal opens with three topic checkboxes)",
+      "code": "$modal[prefs;Preferences]\n$addLabel[Topics;Pick up to 2;\n  $addCheckboxGroup[topics;1;2]\n  $addCheckboxOption[News;news]\n  $addCheckboxOption[Events;events]\n  $addCheckboxOption[Giveaways;giveaways]\n]\n$showModal"
+    },
+    "Outside `$addLabel` the group is dropped."
+  ],
+  "$addCheckboxOption": [
+    "Adds a box to the checkbox group of the current `$addLabel`. If the label holds something other than a checkbox group, the call does nothing.",
+    {
+      "input": "(clicks the Preferences button)",
+      "output": "(a modal opens with News checked)",
+      "code": "$modal[prefs;Preferences]\n$addLabel[Topics;;\n  $addCheckboxGroup[topics]\n  $addCheckboxOption[News;news;Server announcements;true]\n  $addCheckboxOption[Events;events]\n]\n$showModal"
+    }
+  ],
+  "$addRadioGroup": [
+    "A single-choice group for a modal, placed inside the `code` of `$addLabel`. Add the choices with `$addRadioOption` right after it. On submit, `$input[customID]` returns the chosen value.",
+    {
+      "input": "(clicks the Rate button)",
+      "output": "(a modal opens with Good / Bad choices)",
+      "code": "$modal[rate;Rate us]\n$addLabel[How was it?;;\n  $addRadioGroup[score;true]\n  $addRadioOption[Good;good]\n  $addRadioOption[Bad;bad]\n]\n$showModal"
+    },
+    "Outside `$addLabel` the group is dropped."
+  ],
+  "$addRadioOption": [
+    "Adds a choice to the radio group of the current `$addLabel`. If the label holds something other than a radio group, the call does nothing.",
+    {
+      "input": "(clicks the Rate button)",
+      "output": "(a modal opens with Good preselected)",
+      "code": "$modal[rate;Rate us]\n$addLabel[How was it?;;\n  $addRadioGroup[score]\n  $addRadioOption[Good;good;Everything worked;true]\n  $addRadioOption[Bad;bad]\n]\n$showModal"
+    }
+  ],
+  "$addFileUpload": [
+    "A file upload field for a modal, placed inside the `code` of `$addLabel`; outside a label it is dropped. On submit, `$input[customID]` returns the uploaded files' URLs joined with `, `.",
+    {
+      "input": "(clicks the Report button)",
+      "output": "(a modal opens with a screenshot upload)",
+      "code": "$modal[report;Bug report]\n$addLabel[Screenshot;Up to 3 images;$addFileUpload[shots;1;3;true]]\n$showModal"
+    }
+  ],
+  "$addChoice": [
+    "Collects one suggestion for an autocomplete reply. The choices are sent when the command ends, or right away by `$autocomplete`. DefeatScript does not check the limits itself; Discord rejects more than 25 choices or names and values longer than 100 characters.",
+    {
+      "input": "/country name: v",
+      "output": "(suggestions: Vietnam, Japan)",
+      "code": "$addChoice[Vietnam;vn]\n$addChoice[Japan;jp]\n$autocomplete"
+    },
+    "Use it in the slash command's autocomplete branch (see `$isAutocomplete` and `$focusedOptionValue`). In other interactions the choices are never sent."
+  ],
+  "$addContainer": [
+    "A container groups Components V2 blocks in a frame with an optional colored left border. Everything the code inside adds (`$addTextDisplay`, `$addSection`, `$addSeparator`, `$addActionRow`, ...) goes into the container.",
+    {
+      "input": "!top",
+      "output": "## Leaderboard\n1. Alice\n2. Bob",
+      "code": "$addContainer[\n  $addTextDisplay[## Leaderboard]\n  $addSeparator\n  $addTextDisplay[1. Alice]\n  $addTextDisplay[2. Bob]\n;#5865F2]"
+    },
+    "The message switches to Components V2, and Discord does not allow plain text or embeds there: the command's own text and any `$title`/`$description` embed are not sent. Put all text in `$addTextDisplay`. A color that is not valid hex stops the command with an error."
+  ],
+  "$addFile": [
+    "Shows an attached file inside a Components V2 message. Attach the file with `$attachment` and point the component at it with `attachment://` plus the same file name.",
+    {
+      "input": "!export",
+      "output": "Your export:",
+      "code": "$attachment[id,name\n1,Alice;users.csv;true]\n$addTextDisplay[Your export:]\n$addFile[attachment://users.csv]"
+    },
+    "Like every Components V2 function it switches the message to V2, so the command's plain text is not sent."
+  ],
+  "$addLabel": [
+    "In a modal, every input sits inside a label. Start the modal with `$modal`, add a label per field, and send it with `$showModal`. The `code` must add one input: `$addTextInput`, a select menu, `$addCheckbox`, `$addCheckboxGroup`, `$addRadioGroup` or `$addFileUpload`.",
+    {
+      "input": "(clicks the Feedback button)",
+      "output": "(a modal opens with a Yes / No menu)",
+      "code": "$modal[feedback;Feedback]\n$addLabel[Would you recommend us?;Pick one;\n  $addStringSelectMenu[recommend]\n  $addOption[Yes;;yes]\n  $addOption[No;;no]\n]\n$showModal"
+    },
+    "Outside an interaction the function does nothing. Modals can only be shown in response to a slash command or a component click, not to a modal submit."
+  ],
+  "$addMediaGallery": [
+    "A gallery of images or videos in a Components V2 message. Add each item with `$addMediaItem` inside `code`; Discord shows 1 to 10 items.",
+    {
+      "input": "!gallery",
+      "output": "(a gallery with two images)",
+      "code": "$addMediaGallery[\n  $addMediaItem[https://example.com/a.png]\n  $addMediaItem[https://example.com/b.png;Image 2]\n]"
+    },
+    "The message switches to Components V2, so plain text is not sent; add a caption with `$addTextDisplay`."
+  ],
+  "$addMediaItem": [
+    "Adds an item to the gallery being built by `$addMediaGallery`. Outside a gallery the call does nothing. The URL can be a web link or `attachment://name` for a file attached with `$attachment`.",
+    {
+      "input": "!spoiler",
+      "output": "(a gallery with one blurred image)",
+      "code": "$addMediaGallery[$addMediaItem[https://example.com/ending.png;The ending;true]]"
+    }
+  ],
+  "$addOption": [
+    "Adds a choice to the string select menu that was just added. The description sits between the label and the value, so leave it empty with `;;` when you do not need it. The emoji takes the same formats as `$addButton`.",
+    {
+      "input": "!help",
+      "output": "What do you need?",
+      "code": "$addActionRow\n$addStringSelectMenu[topic;Choose a topic]\n$addOption[Support;Open a support ticket;support;🎫]\n$addOption[Billing;;billing;💳]\nWhat do you need?"
+    },
+    "It only works while the menu is the current component (right after `$addStringSelectMenu`, in the same row or label). Discord allows 25 options per menu. The picked values are read with `$selectMenuValues`."
+  ],
+  "$addSection": [
+    "A section puts text and an accessory side by side in a Components V2 message: inside `code`, add 1 to 3 `$addTextDisplay` blocks and either `$addThumbnail` or `$addButton` (without a row) as the accessory on the right.",
+    {
+      "input": "!profile",
+      "output": "**vani**\nMember since today",
+      "code": "$addSection[\n  $addTextDisplay[**$username**]\n  $addTextDisplay[Member since today]\n  $addThumbnail[$userAvatar]\n]"
+    },
+    "Discord requires the accessory, so a section without one is rejected. The message switches to Components V2, so plain text is not sent."
+  ],
+  "$addSeparator": [
+    "Adds vertical space between Components V2 blocks, with a divider line by default. `Large` gives more space. Pass `false` as `divider` to keep only the space.",
+    {
+      "input": "!rules",
+      "output": "**Rules**\n1. Be kind.",
+      "code": "$addTextDisplay[**Rules**]\n$addSeparator[Large]\n$addTextDisplay[1. Be kind.]"
+    },
+    "Inside `$addContainer` it goes into the container. The message switches to Components V2."
+  ],
+  "$addTextDisplay": [
+    "The text block of Components V2. It supports markdown, including headings. Once a message uses it, the command's plain text and embeds are not sent, so write all text through it.",
+    {
+      "input": "!hi",
+      "output": "# Welcome vani!",
+      "code": "$addTextDisplay[# Welcome $username!]"
+    },
+    "Inside `$addSection` the text goes into the section, inside `$addContainer` into the container, and while a modal is being built (`$modal`) it is added to the modal as a block of text."
+  ],
+  "$addTextInput": [
+    "A text field for a modal. Inside `$addLabel` it fills that label; on its own it wraps itself in a label named `label`. On submit, read the value with `$input[customID]`.",
+    {
+      "input": "(clicks the Report button)",
+      "output": "(a modal opens with a Reason field)",
+      "code": "$modal[report;Report]\n$addTextInput[reason;Reason;Paragraph;true;Describe the problem]\n$showModal"
+    },
+    "The style defaults to `Paragraph`; use `Short` for one line. A `minLength` or `maxLength` of `0` is treated as not set. Outside a modal the field is dropped."
+  ],
+  "$addThumbnail": [
+    "Sets the image on the right side of the current `$addSection`. Outside a section the call does nothing. The URL can also be `attachment://name` for a file attached with `$attachment`.",
+    {
+      "input": "!avatar",
+      "output": "**vani**",
+      "code": "$addSection[\n  $addTextDisplay[**$username**]\n  $addThumbnail[$userAvatar;Avatar of $username]\n]"
+    }
+  ],
+  "$deleteActionRow": [
+    "Removes a top-level component of the message being composed, by position starting at 0. In a normal message that is a row; in a Components V2 message the positions count every top-level block. A position that does not exist changes nothing.",
+    {
+      "input": "!vote",
+      "output": "Do you agree?",
+      "code": "$addActionRow\n$addButton[yes;Agree;Success]\n$addActionRow\n$addButton[debug;Debug;Secondary]\n$deleteActionRow[1]\nDo you agree?"
+    }
+  ],
+  "$deleteActionRowFrom": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!droprow 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $deleteActionRowFrom[$channelID;$message[0];0]"
+    },
+    "Positions start at 0 and count the message's top-level components. A position that does not exist leaves the message unchanged."
+  ],
+  "$deleteComponent": [
+    "Removes the component with this custom ID from the message being composed. Only components inside top-level action rows are searched, not rows inside a container. When it was the only component of its row, the row is removed too.",
+    {
+      "input": "!vote",
+      "output": "Do you agree?",
+      "code": "$addActionRow\n$addButton[yes;Agree;Success]\n$addButton[no;Decline;Danger]\n$addButton[skip;Skip;Secondary]\n$deleteComponent[skip]\nDo you agree?"
+    }
+  ],
+  "$deleteComponentFrom": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit. If no component has the custom ID, the message is saved unchanged.",
+    {
+      "input": "!noskip 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $deleteComponentFrom[$channelID;$message[0];skip]"
+    },
+    "Only top-level action rows are searched. A row left empty is removed."
+  ],
+  "$disableButtons": [
+    "Grays out buttons in the message being composed. Without brackets it covers every button; with a position it only covers that top-level component (a row, or a container with everything inside it). Select menus are not touched; use `$disableComponents` for those.",
+    {
+      "input": "!closed",
+      "output": "Voting is closed.",
+      "code": "$addActionRow\n$addButton[yes;Agree;Success]\n$addButton[no;Decline;Danger]\n$disableButtons\nVoting is closed."
+    }
+  ],
+  "$disableButtonsOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!close 1200000000000000001",
+      "output": "Closed: true",
+      "code": "Closed: $disableButtonsOf[$channelID;$message[0]]"
+    },
+    "Leave the position empty to cover every button, including buttons inside containers and section accessories. Select menus are not touched; use `$disableComponentsOf` for those. In an `interactionCreate` command, `$disableButtonsOf[$channelID;$messageID]` disables the buttons of the message that was clicked."
+  ],
+  "$disableComponents": [
+    "Grays out every button and select menu in the message being composed, wherever they are. Text inputs and other modal fields are not affected.",
+    {
+      "input": "!preview",
+      "output": "Preview only",
+      "code": "$addActionRow\n$addStringSelectMenu[color;Pick a color]\n$addOption[Red;;red]\n$addActionRow\n$addButton[ok;OK;Primary]\n$disableComponents\nPreview only"
+    }
+  ],
+  "$disableComponentsOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!lock 1200000000000000001",
+      "output": "Locked: true",
+      "code": "Locked: $disableComponentsOf[$channelID;$message[0]]"
+    },
+    "Buttons and all select menus are disabled, including those inside containers. Undo it with `$enableComponentsOf`."
+  ],
+  "$enableButtons": [
+    "The opposite of `$disableButtons`: makes buttons in the message being composed clickable again. Without brackets it covers every button; with a position only that top-level component. Select menus are not touched.",
+    {
+      "input": "!reopen",
+      "output": "Voting is open.",
+      "code": "$addActionRow\n$addButton[yes;Agree;Success;;true]\n$addButton[no;Decline;Danger;;true]\n$enableButtons\nVoting is open."
+    }
+  ],
+  "$enableButtonsOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!reopen 1200000000000000001",
+      "output": "Reopened: true",
+      "code": "Reopened: $enableButtonsOf[$channelID;$message[0]]"
+    },
+    "Leave the position empty to cover every button in the message. Select menus are not touched; use `$enableComponentsOf` for those."
+  ],
+  "$enableComponents": [
+    "The opposite of `$disableComponents`: re-enables every button and select menu in the message being composed.",
+    {
+      "input": "!open",
+      "output": "Ready",
+      "code": "$addActionRow\n$addButton[ok;OK;Primary;;true]\n$enableComponents\nReady"
+    }
+  ],
+  "$enableComponentsOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit.",
+    {
+      "input": "!unlock 1200000000000000001",
+      "output": "Unlocked: true",
+      "code": "Unlocked: $enableComponentsOf[$channelID;$message[0]]"
+    }
+  ],
+  "$editButton": [
+    "Finds a button by custom ID anywhere in the message being composed and changes it. `newCustomID` is always applied; if the new style is `Link` it is used as the URL, and for `Premium` as the SKU ID (the label and emoji are then removed). Empty fields keep their values.",
+    {
+      "input": "!vote",
+      "output": "Do you agree?",
+      "code": "$addActionRow\n$addButton[yes;Agree;Success]\n$editButton[yes;yes;Agree ✓;;;true]\nDo you agree?"
+    },
+    "Only buttons with a custom ID can be found, so Link and Premium buttons cannot be edited this way. If no button matches, nothing happens."
+  ],
+  "$editButtonOf": [
+    "Runs on a message that was already sent, so it first reads that message from Discord and then saves it back with the change. The channel ID is required: an empty value is sent to Discord as-is and the command stops with an error, and so does a message ID that does not exist. Only the final save returns `false` when Discord refuses the edit. If no button has the custom ID, the message is saved unchanged.",
+    {
+      "input": "!voted 1200000000000000001",
+      "output": "Edited: true",
+      "code": "Edited: $editButtonOf[$channelID;$message[0];vote;vote;Voted;Secondary;;true]"
+    },
+    "In an `interactionCreate` command named `vote`, `$editButtonOf[$channelID;$messageID;vote;vote;Voted;Secondary;;true]` changes the button that was just clicked. Link and Premium buttons have no custom ID and cannot be found."
+  ],
+  "$editOption": [
+    "Changes the first option with this label in any string select menu of the message being composed. The new label is always applied, so pass the old label again to keep it. Empty description, value and emoji keep their values; `default` changes only when given.",
+    {
+      "input": "!color",
+      "output": "Pick a color",
+      "code": "$addActionRow\n$addStringSelectMenu[color;Pick a color]\n$addOption[Red;;red]\n$addOption[Blue;;blue]\n$editOption[Blue;Blue (popular);;;💙;true]\nPick a color"
+    },
+    "Options are matched by label, not by value. Options of sent messages cannot be edited with it."
+  ]
+}

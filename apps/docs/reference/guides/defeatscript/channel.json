@@ -1,0 +1,991 @@
+{
+  "$addChannelPerms": [
+    "Use it to grant permissions to one role or member in one channel without touching anything else in their overwrite: permissions already allowed or denied stay as they are, and the ones you list become allowed (if one was denied, the deny is replaced).",
+    "If the target has no overwrite in the channel yet, one is created. Its type is decided by checking the server's roles: an ID that matches a role becomes a role overwrite, anything else a member overwrite. Pass the server ID as `targetID` to change the `@everyone` overwrite.",
+    {
+      "input": "!letin 1180000000000000300",
+      "output": "Done: true",
+      "code": "Done: $addChannelPerms[;$message;ViewChannel;SendMessages]"
+    },
+    "To allow and deny in one call, use `$modifyChannelPerms`."
+  ],
+  "$removeChannelPerms": [
+    "Explicitly denies the listed permissions for a role or member in one channel. Other entries of the overwrite are kept, and a permission that was allowed becomes denied. To go back to \"inherit from the role\" instead of denying, use `$deleteChannelPerms`.",
+    {
+      "input": "!lock",
+      "output": "Channel locked.",
+      "code": "$onlyIf[$removeChannelPerms[;$guildID;SendMessages];Could not lock the channel.]\nChannel locked."
+    }
+  ],
+  "$deleteChannelPerms": [
+    "Removes the listed permissions from both the allow and deny side of the overwrite, so they fall back to whatever the roles give. The overwrite itself stays, even if it ends up empty; to drop the whole overwrite use `$clearChannelPerms` with a target.",
+    {
+      "input": "!unlock",
+      "output": "Channel unlocked.",
+      "code": "$onlyIf[$deleteChannelPerms[;$guildID;SendMessages];Could not unlock the channel.]\nChannel unlocked."
+    }
+  ],
+  "$modifyChannelPerms": [
+    "Each change is a prefix plus a permission name: `+` allows, `-` denies, `/` resets to inherited. Names are case-insensitive, so `+viewchannel` works. Changes are applied in order on top of the existing overwrite, so a later change to the same permission wins.",
+    {
+      "input": "!mute-here",
+      "output": "true",
+      "code": "$modifyChannelPerms[;$authorID;-SendMessages;-AddReactions;/AttachFiles]"
+    },
+    "A change without a prefix or with an unknown name stops the command with an error such as `Invalid overwrite permission \"ViewChannel\", use +Name, -Name or /Name`."
+  ],
+  "$addPermissionOverwrite": [
+    "This only queues an overwrite in memory; nothing is sent to Discord until `$createChannel` runs later in the same command, which applies every queued overwrite and clears the queue. Queued overwrites are lost if the command ends without calling `$createChannel`. `$cloneChannel` does not use them.",
+    "Changes use the same `+Name` / `-Name` / `/Name` syntax as `$modifyChannelPerms`. The overwrite type (role or member) is decided when the channel is created, by checking whether the ID is a role of the server.",
+    {
+      "input": "!ticket",
+      "output": "Your ticket: <#1180000000000000900>",
+      "code": "$addPermissionOverwrite[$guildID;-ViewChannel]\n$addPermissionOverwrite[$authorID;+ViewChannel;+SendMessages]\n$let[id;$createChannel[;ticket-$username;GuildText]]\nYour ticket: <#$get[id]>"
+    }
+  ],
+  "$clearChannelPerms": [
+    "With a `targetID`, deletes that role's or member's overwrite only. Without one, it sets the channel's overwrite list to empty, so the channel follows the server roles (or its category's sync is lost) for everyone.",
+    {
+      "input": "!reset-perms",
+      "output": "Overwrites cleared: true",
+      "code": "Overwrites cleared: $clearChannelPerms[]"
+    }
+  ],
+  "$cloneChannelPerms": [
+    "Reads the overwrites of the source channel and writes them to the destination, replacing everything the destination had. Leaving either ID empty uses the current channel, so `$cloneChannelPerms[1180000000000000500;]` copies another channel's permissions onto this one.",
+    {
+      "input": "!copyperms 1180000000000000500",
+      "output": "Permissions copied.",
+      "code": "$onlyIf[$cloneChannelPerms[$message;];Copy failed.]\nPermissions copied."
+    }
+  ],
+  "$addPostTags": [
+    "Reads the post's current tags and sends the union with the IDs you pass, so tags that are already applied are not duplicated. The post must be a thread in a forum or media channel, and Discord limits a post to 5 tags. The `reason` comes before the tags; leave it empty if you do not need one.",
+    {
+      "input": "!solved",
+      "output": "Marked as solved.",
+      "code": "$onlyIf[$addPostTags[;;1180000000000000701];Could not tag this post.]\nMarked as solved."
+    }
+  ],
+  "$modifyPostTags": [
+    "Each tag ID you pass is flipped: removed if the post has it, added if it does not. Tags you do not mention are kept. Useful for a single button that toggles a status tag.",
+    {
+      "input": "!toggle-urgent",
+      "output": "true",
+      "code": "$modifyPostTags[;Toggled by $username;1180000000000000702]"
+    }
+  ],
+  "$setPostTags": [
+    "Sends exactly the tag list you give, replacing whatever was applied. Pass only the post ID (and optionally a reason) to remove every tag.",
+    {
+      "input": "!retag",
+      "output": "true",
+      "code": "$setPostTags[;;1180000000000000701;1180000000000000703]"
+    }
+  ],
+  "$addThreadMember": [
+    "The first argument is accepted for compatibility and ignored; the thread ID alone decides where the user is added. The bot needs to be able to see the thread, and for a private thread it must be a member or have Manage Threads.",
+    {
+      "input": "!invite-thread 1180000000000000300",
+      "output": "Added: true",
+      "code": "Added: $addThreadMember[;;$message]"
+    }
+  ],
+  "$removeThreadMember": [
+    "The first argument is ignored, like in `$addThreadMember`. Removing someone from a public thread only drops their membership; they can still open the thread.",
+    {
+      "input": "!kick-thread 1180000000000000300",
+      "output": "Removed: true",
+      "code": "Removed: $removeThreadMember[;;$message]"
+    }
+  ],
+  "$archiveThread": [
+    "Works without brackets to act on the current channel. The channel is fetched first: if it is not a thread, the function returns `false` without calling Discord. An unknown or malformed ID stops the command with an `invalid channel` error.",
+    {
+      "input": "!close",
+      "output": "Closing this thread.",
+      "code": "Closing this thread.\n$archiveThread[;Closed by $username]"
+    },
+    "An archived thread is reopened automatically when someone posts in it, unless it is also locked (see `$lockThread`)."
+  ],
+  "$unarchiveThread": [
+    "Same rules as `$archiveThread`: usable without brackets, `false` if the channel is not a thread. Archived threads are not in the cache by default, so pass the thread ID.",
+    {
+      "input": "!reopen 1180000000000000801",
+      "output": "Reopened: true",
+      "code": "Reopened: $unarchiveThread[$message]"
+    }
+  ],
+  "$lockThread": [
+    "Locking does not archive the thread; members can still read it, but only members with Manage Threads can post or unarchive it. Combine it with `$archiveThread` to close a thread for good.",
+    {
+      "input": "!lockdown",
+      "output": "Thread locked and archived.",
+      "code": "$lockThread\n$archiveThread\nThread locked and archived."
+    }
+  ],
+  "$unlockThread": [
+    "Reverses `$lockThread`. If the thread is also archived, unarchive it with `$unarchiveThread` so members can post again.",
+    {
+      "input": "!unlock-thread",
+      "output": "true",
+      "code": "$unlockThread[]"
+    }
+  ],
+  "$clearMessages": [
+    "`amount` is how many recent messages are scanned, not how many are deleted. The channel is read in pages of up to 100; in each page, messages older than 14 days and the ones excluded by `deletePinned`/`deleteBots` are skipped, the rest are bulk deleted (a single message is deleted on its own). The loop stops early when the channel runs out of messages or a delete fails.",
+    {
+      "input": "!purge 20",
+      "output": "Deleted 20 messages.",
+      "code": "$let[n;$clearMessages[;$message;false]]\nDeleted $get[n] messages."
+    },
+    "The bot needs Manage Messages and Read Message History. The count includes the command message itself if it falls within the scanned range."
+  ],
+  "$clearUserMessages": [
+    "Scans the last `amount` messages the same way as `$clearMessages` and deletes only those written by `userID`. With a large `amount` and a quiet user, few or no messages may be deleted; the return value tells you how many.",
+    {
+      "input": "!clean 1180000000000000300",
+      "output": "Removed 7 messages.",
+      "code": "Removed $clearUserMessages[;$message;100] messages."
+    }
+  ],
+  "$cloneChannel": [
+    "Creates a new channel in the same server with the source channel's type, topic, NSFW flag, bitrate, user limit, slowmode, position, category, permission overwrites, voice region and video quality, and forum settings (tags, default reaction, sort order, layout, thread slowmode, archive duration). Messages, threads, pins and webhooks are not copied.",
+    {
+      "input": "!nuke",
+      "output": "New channel: <#1180000000000000902>",
+      "code": "$let[id;$cloneChannel[;]]\n$onlyIf[$get[id]!=;Clone failed.]\nNew channel: <#$get[id]>"
+    },
+    "Returns nothing when Discord rejects the request, so check the result before deleting the original with `$deleteChannels`."
+  ],
+  "$createChannel": [
+    "`type` is a channel type name such as `GuildText`, `GuildVoice`, `GuildCategory`, `GuildAnnouncement`, `GuildStageVoice` or `GuildForum` (case-insensitive). `topic` and `categoryID` are skipped when empty. Overwrites queued with `$addPermissionOverwrite` earlier in the command are attached and then cleared.",
+    {
+      "input": "!newroom lounge",
+      "output": "Created <#1180000000000000903>",
+      "code": "$let[id;$createChannel[;$message;GuildVoice;;1180000000000000400]]\nCreated <#$get[id]>"
+    },
+    "Returns nothing if Discord rejects the request (missing Manage Channels, invalid name, too many channels)."
+  ],
+  "$createForumPost": [
+    "The first message of the post is built like a normal reply: `content` becomes its text, and any embeds, components and files you added earlier in the command go with it. Those parts are then cleared, so they are not also sent as the command's reply.",
+    {
+      "input": "!bug Login button does nothing",
+      "output": "Report posted: <#1180000000000000904>",
+      "code": "$title[Bug report]\n$description[$message]\n$let[id;$createForumPost[1180000000000000600;Bug from $username;;1180000000000000701]]\nReport posted: <#$get[id]>"
+    },
+    "Tags go after the content; Discord rejects the post if the forum requires a tag and none is given."
+  ],
+  "$createForumTag": [
+    "The new tag is appended to the forum's existing tags and the ID Discord assigns to it is returned. The emoji can be a Unicode emoji, a custom emoji like `<:name:id>`, or a bare custom emoji ID. A forum can have at most 20 tags.",
+    {
+      "input": "!addtag Solved",
+      "output": "Tag ID: 1180000000000000705",
+      "code": "Tag ID: $createForumTag[1180000000000000600;$message;✅]"
+    }
+  ],
+  "$editForumTag": [
+    "Only the fields you fill in change; empty `name` and `emoji` and an omitted `moderated` keep the old values. If the tag ID is not one of the forum's tags, the command stops with `Invalid forum tag \"<id>\"`.",
+    {
+      "input": "!lock-tag",
+      "output": "true",
+      "code": "$editForumTag[1180000000000000600;1180000000000000701;;;true]"
+    }
+  ],
+  "$deleteForumTags": [
+    "Rewrites the forum's tag list without the given IDs. IDs that are not tags of the forum are ignored, so the call still returns `true`.",
+    {
+      "input": "!droptags",
+      "output": "true",
+      "code": "$deleteForumTags[1180000000000000600;1180000000000000702;1180000000000000703]"
+    }
+  ],
+  "$createInvite": [
+    "Always asks Discord for a fresh, unique code; it never reuses an existing invite. `maxUses` empty or `0` means unlimited, `maxAge` `0` means it never expires and empty means Discord's 24 hour default. Only the code is returned, so prefix it with `https://discord.gg/` to make a link.",
+    {
+      "input": "!invite",
+      "output": "https://discord.gg/aBcD123",
+      "code": "https://discord.gg/$createInvite[;1;3600;Requested by $username]"
+    }
+  ],
+  "$createStageInstance": [
+    "The channel must be a stage channel with no live instance. `privacyLevel` is `Public` or `GuildOnly`; Discord no longer allows new public stages, so in practice leave it empty or use `GuildOnly`. `notify` needs Mention Everyone.",
+    {
+      "input": "!stage Weekly Q&A",
+      "output": "Stage started: 1180000000000000950",
+      "code": "Stage started: $createStageInstance[1180000000000000550;$message]"
+    }
+  ],
+  "$editStageInstance": [
+    "Pass the stage channel ID. A stage instance ID also works when the instance is in the server cache, because it is translated to its channel. Empty `topic` and `privacyLevel` are left unchanged.",
+    {
+      "input": "!stagetopic Round 2",
+      "output": "true",
+      "code": "$editStageInstance[1180000000000000550;$message]"
+    }
+  ],
+  "$deleteStageInstance": [
+    "Ends the live session of a stage channel; the channel itself stays. Returns `false` if there is no live stage in it.",
+    {
+      "input": "!endstage",
+      "output": "Stage ended.",
+      "code": "$onlyIf[$deleteStageInstance[1180000000000000550];No live stage.]\nStage ended."
+    }
+  ],
+  "$getStageInstance": [
+    "Properties are `id`, `channelID`, `guildID`, `topic`, `timestamp` (creation time in ms), `privacyLevel` (`Public` or `GuildOnly`) and `eventId`. Without a property you get Discord's raw stage object as JSON, with its original snake_case keys.",
+    {
+      "input": "!stageinfo",
+      "output": "Topic: Weekly Q&A",
+      "code": "Topic: $getStageInstance[1180000000000000550;topic]"
+    },
+    "Unlike the edit functions, this one does not return an empty value on failure: if the channel has no live stage, the command stops with an error."
+  ],
+  "$createThread": [
+    "With a `messageID`, the thread starts from that message and `private` is ignored (threads on messages are always public). Without one, a standalone thread is created, public by default or private when `private` is `true`.",
+    {
+      "input": "!discuss Feature ideas",
+      "output": "Thread: <#1180000000000000905>",
+      "code": "$let[id;$createThread[;$message;$messageID]]\nThread: <#$get[id]>"
+    },
+    "Returns nothing if Discord rejects it, for example when the message already has a thread."
+  ],
+  "$deleteThread": [
+    "Deletes the channel by ID. It does not check the channel type, so it will also delete a normal channel if you pass one; use `$isThread` first if the ID comes from user input.",
+    {
+      "input": "!delthread 1180000000000000801",
+      "output": "Deleted: true",
+      "code": "$onlyIf[$isThread[$message];That is not a thread.]\nDeleted: $deleteThread[$message;Cleanup]"
+    }
+  ],
+  "$deleteChannels": [
+    "Sends one delete request per ID, in order, and counts the ones that succeed. A failure does not stop the rest. There is no confirmation step.",
+    {
+      "input": "!wipe 1180000000000000903 1180000000000000904",
+      "output": "Deleted 2 channel(s).",
+      "code": "Deleted $deleteChannels[$message[0];$message[1]] channel(s)."
+    }
+  ],
+  "$fetchChannels": [
+    "Cache-based functions only know channels the gateway has delivered. Call this once before them when you need channels that might be missing, for example in a guild that was not cached. Works without brackets for the current server.",
+    {
+      "input": "!count",
+      "output": "Channels: 24",
+      "code": "$fetchChannels\nChannels: $channelCount"
+    },
+    "With a `channelID`, only that channel is requested. It is stored under the given (or current) server ID, so pass a channel of that server."
+  ],
+  "$fetchThreads": [
+    "Without `archived`, it loads every active thread of the channel's server in one request. With `archived` set to `true`, it pages through the channel's archived public threads (or private ones with `private`) until Discord reports no more. Failed requests are ignored.",
+    {
+      "input": "!threads",
+      "output": "1180000000000000801, 1180000000000000802",
+      "code": "$fetchThreads[;true]\n$channelThreadIDs[;, ]"
+    }
+  ],
+  "$followChannel": [
+    "The source must be an announcement channel. Discord creates a webhook in the target channel that receives every published message; its ID is returned, and you can remove the follow by deleting that webhook. The bot needs Manage Webhooks in the target channel.",
+    {
+      "input": "!follow",
+      "output": "Following, webhook 1180000000000000960",
+      "code": "Following, webhook $followChannel[1180000000000000520;$channelID]"
+    }
+  ],
+  "$sendMessage": [
+    "Use it to post to another channel, or to send a message before the command's own reply. Everything added so far (embeds, components, files, mention settings) goes into this message and is then reset, so the reply starts fresh. If there is nothing to send, no request is made.",
+    {
+      "input": "!announce",
+      "output": "@everyone",
+      "code": "$enableAllMentions\n$title[Announcement]\n$description[Maintenance at 10 PM]\n$sendMessage[;@everyone]"
+    },
+    "By default only user mentions ping; `@everyone` and roles need `$enableAllMentions` (or the role variant) before the call. Pass `true` as `returnID` to get the new message ID:",
+    {
+      "input": "!report",
+      "output": "Report filed.",
+      "code": "$let[id;$sendMessage[;Report filed.;true]]\n$c[$get[id] now holds the message ID]"
+    },
+    "Unlike most functions here, a failed send stops the command with an error instead of returning an empty value."
+  ],
+  "$setChannelArchiveDuration": [
+    "An alias of `$setDefaultThreadArchiveDuration`: it sets how long new threads in this channel stay open without activity. Durations are `OneHour`, `OneDay`, `ThreeDays` and `OneWeek`. To change an existing thread, use `$setThreadArchiveDuration`.",
+    {
+      "input": "!archive-week",
+      "output": "true",
+      "code": "$setChannelArchiveDuration[;OneWeek]"
+    }
+  ],
+  "$setDefaultThreadArchiveDuration": [
+    "Applies to threads created after the change in a text, announcement or forum channel; existing threads keep their own duration. Accepts `OneHour`, `OneDay`, `ThreeDays` or `OneWeek` (case-insensitive).",
+    {
+      "input": "!threads-day",
+      "output": "true",
+      "code": "$setDefaultThreadArchiveDuration[;OneDay;Shorter threads]"
+    }
+  ],
+  "$setThreadArchiveDuration": [
+    "Changes one thread's own auto-archive timer. Same values as the channel default: `OneHour`, `OneDay`, `ThreeDays`, `OneWeek`.",
+    {
+      "input": "!keep",
+      "output": "This thread now stays open for a week.",
+      "code": "$onlyIf[$setThreadArchiveDuration[;OneWeek];Not a thread or missing permission.]\nThis thread now stays open for a week."
+    }
+  ],
+  "$setChannelCategory": [
+    "Sets the channel's parent. An empty `categoryID` sends `null`, which moves the channel out of any category. Permissions are not synced with the new category.",
+    {
+      "input": "!archive-channel",
+      "output": "true",
+      "code": "$setChannelCategory[;1180000000000000400]"
+    }
+  ],
+  "$setChannelNSFW": [
+    "The flag is set to exactly what you pass; leaving it empty turns NSFW off rather than toggling it.",
+    {
+      "input": "!nsfw on",
+      "output": "true",
+      "code": "$setChannelNSFW[;$if[$message==on;true;false]]"
+    }
+  ],
+  "$setChannelName": [
+    "Discord lowercases text channel names and replaces spaces with dashes on its side. Channel renames are heavily rate limited by Discord (about 2 per 10 minutes per channel), so avoid calling it on every message.",
+    {
+      "input": "!rename support chat",
+      "output": "Renamed: true",
+      "code": "Renamed: $setChannelName[;$message]"
+    }
+  ],
+  "$setChannelSlowmode": [
+    "An empty or omitted `seconds` turns slowmode off. Values above 21600 (6 hours) are rejected by Discord and the function returns `false`.",
+    {
+      "input": "!slow 30",
+      "output": "Slowmode set to 30s.",
+      "code": "$onlyIf[$setChannelSlowmode[;$message];Invalid value.]\nSlowmode set to $message[0]s."
+    }
+  ],
+  "$setChannelTopic": [
+    "An empty topic clears it. Text channels allow up to 1024 characters, forum channels up to 4096.",
+    {
+      "input": "!topic Be nice",
+      "output": "true",
+      "code": "$setChannelTopic[;$message]"
+    }
+  ],
+  "$setDefaultForumLayout": [
+    "Only affects forum channels. Layouts are `NotSet`, `ListView` and `GalleryView`.",
+    {
+      "input": "!gallery",
+      "output": "true",
+      "code": "$setDefaultForumLayout[1180000000000000600;GalleryView]"
+    }
+  ],
+  "$setDefaultReactionEmoji": [
+    "Sets the reaction button shown on every post of a forum. Pass a Unicode emoji, `<:name:id>` or a custom emoji ID; an empty emoji removes the default.",
+    {
+      "input": "!react",
+      "output": "true",
+      "code": "$setDefaultReactionEmoji[1180000000000000600;👍]"
+    }
+  ],
+  "$setDefaultSortOrder": [
+    "Orders are `LatestActivity` and `CreationDate`. Leaving the order empty clears the setting so each member's own choice applies.",
+    {
+      "input": "!sort-new",
+      "output": "true",
+      "code": "$setDefaultSortOrder[1180000000000000600;CreationDate]"
+    }
+  ],
+  "$setDefaultThreadSlowmode": [
+    "Sets the slowmode copied into threads (or forum posts) created from now on. It does not change existing threads; use `$setChannelSlowmode` on the thread for that.",
+    {
+      "input": "!postslow 10",
+      "output": "true",
+      "code": "$setDefaultThreadSlowmode[1180000000000000600;$message]"
+    }
+  ],
+  "$setVoiceBitrate": [
+    "Only valid on voice and stage channels. Values above the server's boost limit are rejected, so cap the value with `$guildMaximumBitrate`.",
+    {
+      "input": "!hq",
+      "output": "true",
+      "code": "$setVoiceBitrate[1180000000000000550;96000]"
+    }
+  ],
+  "$setVoiceRegion": [
+    "Regions include `brazil`, `hongkong`, `india`, `japan`, `rotterdam`, `singapore`, `south-korea`, `southafrica`, `sydney`, `us-central`, `us-east`, `us-south` and `us-west`. An empty region sets it back to automatic.",
+    {
+      "input": "!region japan",
+      "output": "true",
+      "code": "$setVoiceRegion[1180000000000000550;$message]"
+    }
+  ],
+  "$setVoiceUserLimit": [
+    "Sets how many members can join a voice channel; `0` removes the limit. Members with Move Members can still join a full channel.",
+    {
+      "input": "!limit 5",
+      "output": "Limit set.",
+      "code": "$onlyIf[$setVoiceUserLimit[1180000000000000550;$message];Could not set the limit.]\nLimit set."
+    }
+  ],
+  "$setVoiceVideoQuality": [
+    "`Auto` lets Discord pick the camera quality, `Full` forces 720p for everyone in the channel.",
+    {
+      "input": "!hdvideo",
+      "output": "true",
+      "code": "$setVoiceVideoQuality[1180000000000000550;Full]"
+    }
+  ],
+  "$setVoiceDeaf": [
+    "Edits the member's voice state, so it only works while they are connected to a voice channel; otherwise Discord rejects it and you get `false`. The bot needs Deafen Members.",
+    {
+      "input": "!deafen 1180000000000000300",
+      "output": "Deafened: true",
+      "code": "Deafened: $setVoiceDeaf[;$message;Requested by $username]"
+    }
+  ],
+  "$setVoiceUndeaf": [
+    "Removes a server deafen set by a moderator or `$setVoiceDeaf`. It cannot undo a member's own self-deafen.",
+    {
+      "input": "!undeafen 1180000000000000300",
+      "output": "true",
+      "code": "$setVoiceUndeaf[;$message]"
+    }
+  ],
+  "$setVoiceMute": [
+    "Server-mutes the member's microphone while they are in voice. The bot needs Mute Members. A member who is not connected cannot be muted and the function returns `false`.",
+    {
+      "input": "!vmute 1180000000000000300",
+      "output": "Muted: true",
+      "code": "Muted: $setVoiceMute[;$message;Too loud]"
+    }
+  ],
+  "$setVoiceUnmute": [
+    "Removes a server mute. It does not affect the member's own self-mute.",
+    {
+      "input": "!vunmute 1180000000000000300",
+      "output": "true",
+      "code": "$setVoiceUnmute[;$message]"
+    }
+  ],
+  "$startTyping": [
+    "Call it at the start of a slow command so users see the bot is working. It returns nothing, works without brackets, and any error (missing permission, unknown channel) is ignored.",
+    {
+      "input": "!slow",
+      "output": "Done thinking.",
+      "code": "$startTyping\nDone thinking."
+    }
+  ],
+  "$transcript": [
+    "Fetches the whole channel history in pages of 100, then runs your code once per message from oldest to newest, with the variable set to the message ID (or the full message JSON when `full` is `true`, so you can read fields like `$get[m].content`). Large channels mean many requests, so use it on tickets and small channels.",
+    {
+      "input": "!log",
+      "output": "vani: Hi, I need help\ndefeat: A staff member will be with you soon.\nvani: !log",
+      "code": "$transcript[;m;$get[m].author.username: $get[m].content;\n;true]"
+    },
+    "`$continue` skips a message, `$break` stops early and keeps what was collected, and `$return[value]` adds `value` for that message. Without a separator the result is a JSON array. The command message itself is part of the history, as the last line above shows."
+  ],
+  "$channelBitrate": [
+    "Reads the bitrate stored on a voice or stage channel, in bits per second. Text channels, categories and threads have no bitrate, so they give `0` instead of an error. Change it with `$setVoiceBitrate`.",
+    {
+      "input": "!bitrate 1300000000000000030",
+      "output": "Lounge runs at 64000 bps",
+      "code": "$channelName[$message] runs at $channelBitrate[$message] bps"
+    }
+  ],
+  "$channelCategoryID": [
+    "Returns the channel's `parent_id`. For a normal channel that is its category; for a thread or forum post it is the channel the thread lives in, not the category above it. A channel outside any category, or a category itself, gives an empty result.",
+    {
+      "input": "!where 1300000000000000050",
+      "output": "Login is broken lives in help",
+      "code": "$channelName[$message] lives in $channelName[$channelCategoryID[$message]]"
+    },
+    "Be careful when passing the result on: an empty channel ID means \"the current channel\" for most channel functions, so `$channelName[$channelCategoryID]` gives the current channel's name when there is no category. Check for an empty result first."
+  ],
+  "$channelChildrenCount": [
+    "Counts the cached channels whose parent is this category. It only works on categories: any other channel type gives an empty result, not `0`. Threads are not counted because their parent is a channel, not the category. Use `$channelChildrenIDs` to get the IDs themselves.",
+    {
+      "input": "!category 1300000000000000020",
+      "output": "Community holds 3 channels",
+      "code": "$channelName[$message] holds $channelChildrenCount[$message] channels"
+    }
+  ],
+  "$channelChildrenIDs": [
+    "Lists the IDs of the cached channels inside a category. Without a separator you get a JSON array that the array functions can load; with one you get plain text. Non-category channels give an empty result.",
+    {
+      "input": "!category 1300000000000000020",
+      "output": "Channels in Community: <#1300000000000000010> <#1300000000000000030> <#1300000000000000040>",
+      "code": "Channels in $channelName[$message]: <#$channelChildrenIDs[$message;> <#]>"
+    },
+    "The separator trick above wraps every ID in a channel mention: each separator closes one mention and opens the next."
+  ],
+  "$channelCount": [
+    "Counts every channel in the bot's cache, across all servers, threads included. Pass one or more `ChannelType` names to count only those types. Use `$guildChannelCount` for a single server or `$channelChildrenCount` for a category.",
+    {
+      "input": "!channels",
+      "output": "Total: 6 | Text: 2 | Voice or forum: 2",
+      "code": "Total: $channelCount | Text: $channelCount[GuildText] | Voice or forum: $channelCount[GuildVoice;GuildForum]"
+    }
+  ],
+  "$channelCreatedAt": [
+    "The creation time is decoded from the channel ID itself, so it costs no API call once the channel is known. The result is in milliseconds; divide by 1000 for a Discord timestamp.",
+    {
+      "input": "!age",
+      "output": "#general was created <t:1730014552:D>",
+      "code": "#$channelName was created <t:$floor[$math[$channelCreatedAt/1000]]:D>"
+    }
+  ],
+  "$channelDeletable": [
+    "Resolves the bot's own permissions in the channel (roles, overwrites, Administrator) and checks for View Channel and Manage Channels, plus Connect on voice channels. Even with those, the server's rules channel and community updates channel always give `false`, because Discord refuses to delete them. DM channels give `false`.",
+    {
+      "input": "!candelete 1300000000000000060",
+      "output": "general: true, rules: false",
+      "code": "general: $channelDeletable, rules: $channelDeletable[$message]"
+    },
+    "Use it as a guard before `$deleteChannels`."
+  ],
+  "$channelExists": [
+    "Only looks at the bot's cache and never calls the API, so it is cheap but returns `false` for channels the bot has not seen (for example in servers it is not in). Anything that is not a 16 to 20 digit ID gives `false`.",
+    {
+      "input": "!exists 1300000000000000040",
+      "output": "true",
+      "code": "$channelExists[$message]"
+    }
+  ],
+  "$channelFlags": [
+    "Lists the `ChannelFlags` names set on the channel. The common ones are `Pinned` on a forum post and `RequireTag` on a forum that forces a tag on new posts. A channel with no flags gives an empty array (or empty text with a separator).",
+    {
+      "input": "!flags 1300000000000000040",
+      "output": "RequireTag",
+      "code": "$channelFlags[$message;, ]"
+    }
+  ],
+  "$channelFull": [
+    "`true` only when the channel is a voice or stage channel, has a user limit, and the number of users in it (from cached voice states) has reached that limit. Channels without a limit, and non-voice channels, give `false`. `$channelJoinable` combines this with the bot's permissions.",
+    {
+      "input": "!full 1300000000000000030",
+      "output": "Lounge is full (2/2)",
+      "code": "$if[$channelFull[$message];$channelName[$message] is full ($channelVoiceMemberCount[$message]/$channelUserLimit[$message]);There is room in $channelName[$message]]"
+    }
+  ],
+  "$channelGuildID": [
+    "Returns the server that owns the channel. DM channels have no server, so the result is empty. Unlike `$guildID`, it works on any channel ID, not just the current one.",
+    {
+      "input": "!server",
+      "output": "1300000000000000001",
+      "code": "$channelGuildID"
+    }
+  ],
+  "$channelHasAnyPerms": [
+    "Same resolution as `$channelHasPerms` (roles, the @everyone and role overwrites, then the member's own overwrite; the server owner and Administrator get everything; threads use their parent channel), but returns `true` as soon as one of the listed permissions is granted. In this server @everyone may send messages in #general but file uploads are denied, so the check below passes.",
+    {
+      "input": "!canpost",
+      "output": "true",
+      "code": "$channelHasAnyPerms[;$authorID;AttachFiles;SendMessages]"
+    },
+    "The target can be a role ID or a member ID. If it is neither (or the channel is a DM) the result is empty, so compare against `true` rather than testing for `false`."
+  ],
+  "$channelHasPerms": [
+    "Checks that the role or member has every listed permission in the channel after all overwrites are applied. Threads are checked against their parent channel. The server owner and anyone with Administrator always pass.",
+    {
+      "input": "!upload",
+      "output": "You cannot upload files here.",
+      "code": "$onlyIf[$channelHasPerms[;$authorID;SendMessages;AttachFiles];You cannot upload files here.]\nUpload away!"
+    },
+    "Pass `$clientID` as the target to check the bot itself before doing something that needs permissions. An unknown role or member gives an empty result."
+  ],
+  "$channelID": [
+    "Without arguments it returns the channel the code runs in. With a name, it searches the whole channel cache (every server) for an exact, case-sensitive match and returns the first one; use `$guildChannelID` to limit the search to one server.",
+    {
+      "input": "!help",
+      "output": "Ask your question in <#1300000000000000040>",
+      "code": "Ask your question in <#$channelID[help]>"
+    },
+    "A name that matches nothing gives an empty result."
+  ],
+  "$channelIDs": [
+    "Lists every channel ID in the bot's cache across all servers, threads included, in cache order. For one server, use `$channelNames` or `$randomGuildChannelID`; for one category, `$channelChildrenIDs`.",
+    {
+      "input": "!ids",
+      "output": "1300000000000000010, 1300000000000000020, 1300000000000000030, 1300000000000000040, 1300000000000000060, 1300000000000000050",
+      "code": "$channelIDs[, ]"
+    }
+  ],
+  "$channelIsChildrenOf": [
+    "Compares the channel's parent with the given ID. For a thread the parent is its channel, so a thread inside a category's channel is not a child of that category.",
+    {
+      "input": "!incommunity 1300000000000000060",
+      "output": "general: true, rules: false",
+      "code": "general: $channelIsChildrenOf[;1300000000000000020], rules: $channelIsChildrenOf[$message;1300000000000000020]"
+    }
+  ],
+  "$channelJoinable": [
+    "`true` when the channel is a voice or stage channel, the bot has View Channel and Connect there, and the channel is not full. A full channel is still joinable if the bot has Move Members. Text channels always give `false`.",
+    {
+      "input": "!join 1300000000000000030",
+      "output": "I cannot join Lounge (full: true)",
+      "code": "$if[$channelJoinable[$message];Joining $channelName[$message];I cannot join $channelName[$message] (full: $channelFull[$message])]"
+    }
+  ],
+  "$channelManageable": [
+    "Checks the bot's resolved permissions for View Channel and Manage Channels (and Connect for voice and stage channels). Use it before renaming, moving or editing a channel. DM channels give `false`. Unlike `$channelDeletable`, it does not exclude the rules or updates channel.",
+    {
+      "input": "!manage 1300000000000000030",
+      "output": "true",
+      "code": "$channelManageable[$message]"
+    }
+  ],
+  "$channelMembers": [
+    "What \"members\" means depends on the channel: for voice and stage channels it is the users connected right now (from cached voice states), for threads it asks the API for the thread members, and for other server channels it fetches the first 1000 server members and keeps those who can view the channel. The last case makes an API call and needs the Server Members intent to be useful on large servers.",
+    {
+      "input": "!who 1300000000000000030",
+      "output": "In Lounge: <@1300000000000000101> <@1300000000000000102>",
+      "code": "In $channelName[$message]: <@$channelMembers[$message;> <@]>"
+    }
+  ],
+  "$channelNSFW": [
+    "Reads the age-restricted flag of the channel. Channels that do not support it give `false`. Toggle it with `$setChannelNSFW`.",
+    {
+      "input": "!nsfw",
+      "output": "This channel is safe for work.",
+      "code": "$if[$channelNSFW;This channel is age-restricted.;This channel is safe for work.]"
+    }
+  ],
+  "$channelName": [
+    "Returns the channel's name as stored by Discord, without the `#`. Threads and forum posts return their title. DM channels have no name and give an empty result.",
+    {
+      "input": "!name 1300000000000000050",
+      "output": "Here: general, there: Login is broken",
+      "code": "Here: $channelName, there: $channelName[$message]"
+    }
+  ],
+  "$channelNames": [
+    "Lists the name of every channel in a server. When the server is cached, the list comes from the cache and includes cached threads; otherwise it is fetched from the API, which returns channels only.",
+    {
+      "input": "!names",
+      "output": "general, Community, Lounge, help, rules, Login is broken",
+      "code": "$channelNames[;, ]"
+    }
+  ],
+  "$channelPermissions": [
+    "Reads the raw permission overwrites set on the channel, in the order Discord returns them, one value per overwrite. `id` gives the role or member ID, `type` gives `Role` or `Member`, and `allow` / `deny` give the permission names of that overwrite. Use the same position across calls to line them up.",
+    {
+      "input": "!overwrites",
+      "output": "IDs: 1300000000000000001, 1300000000000000201 / types: Role, Role",
+      "code": "IDs: $channelPermissions[;id;, ] / types: $channelPermissions[;type;, ]"
+    },
+    "With `allow` or `deny`, each overwrite is itself a list, so without a separator you get an array of arrays. A separator joins both levels with the same text, which makes the result hard to split; leave it empty and use the array functions, or use `$channelPermissionsOf` for one target.",
+    {
+      "input": "!overwrites",
+      "output": "[[\"AttachFiles\"],[]]",
+      "code": "$channelPermissions[;deny]"
+    }
+  ],
+  "$channelPermissionsFor": [
+    "Lists the effective permissions of a role or member in the channel: server roles first, then the @everyone, role and member overwrites. The server owner and Administrator get every permission. Use `$channelHasPerms` when you only need a yes or no.",
+    {
+      "input": "!myperms",
+      "output": "ViewChannel, SendMessages, ReadMessageHistory, Connect",
+      "code": "$channelPermissionsFor[;$authorID;, ]"
+    },
+    "An unknown role or member, or a DM channel, gives an empty result."
+  ],
+  "$channelPermissionsOf": [
+    "Reads one overwrite as it is set on the channel, not the effective result. `allow` lists the permissions the overwrite grants, `deny` those it removes. If the channel has no overwrite for that role or member the result is empty. For the @everyone overwrite, pass the server ID.",
+    {
+      "input": "!denied",
+      "output": "@everyone is denied: AttachFiles",
+      "code": "@everyone is denied: $channelPermissionsOf[;$guildID;deny;, ]"
+    }
+  ],
+  "$channelPinnedMessages": [
+    "Fetches the pins of the channel, newest first, up to 50. If Discord refuses (for example the bot cannot read message history there), the result is empty instead of an error.",
+    {
+      "input": "!pins",
+      "output": "Latest pin: https://discord.com/channels/1300000000000000001/1300000000000000010/1300000000000000302",
+      "code": "$let[pins;$channelPinnedMessages]Latest pin: https://discord.com/channels/$guildID/$channelID/$arrayAt[pins;0]"
+    }
+  ],
+  "$channelPosition": [
+    "Returns the sorting position Discord stores for the channel. Positions are not guaranteed to be unique or contiguous, so sort by them rather than reading them as a rank. Threads have no position and give an empty result.",
+    {
+      "input": "!position 1300000000000000060",
+      "output": "general: 0, rules: 3",
+      "code": "general: $channelPosition, rules: $channelPosition[$message]"
+    }
+  ],
+  "$channelRawData": [
+    "Returns the channel object as the bot has it (cache or API), as JSON. Useful to read fields that have no dedicated function; parse it with the JSON functions.",
+    {
+      "input": "!raw 1300000000000000020",
+      "output": "{\"id\":\"1300000000000000020\",\"type\":4,\"name\":\"Community\",\"position\":0,\"permission_overwrites\":[],\"guild_id\":\"1300000000000000001\"}",
+      "code": "$channelRawData[$message]"
+    }
+  ],
+  "$channelSlowmode": [
+    "Returns the per-user cooldown between messages, in seconds. `0` means slowmode is off, which is also what channels without slowmode support return. Set it with `$setChannelSlowmode`.",
+    {
+      "input": "!slowmode",
+      "output": "Slowmode here: 5 seconds",
+      "code": "Slowmode here: $channelSlowmode seconds"
+    }
+  ],
+  "$channelTags": [
+    "Lists the tag IDs applied to a forum or media post. Pair it with `$getForumTag` on the parent channel to get the names. Channels that are not posts give an empty result.",
+    {
+      "input": "!tags 1300000000000000050",
+      "output": "Bug",
+      "code": "$let[tags;$channelTags[$message]]$getForumTag[$channelCategoryID[$message];$arrayAt[tags;0];name]"
+    },
+    "The post lives in the forum returned by `$channelCategoryID`, which is where its tags are defined."
+  ],
+  "$channelThreadIDs": [
+    "Lists the cached threads and posts whose parent is this channel. Only threads the bot has in its cache are included (active threads it received from Discord), so archived threads are usually missing. Use `$fetchThreads` to load them.",
+    {
+      "input": "!posts 1300000000000000040",
+      "output": "Posts in help: 1300000000000000050",
+      "code": "Posts in $channelName[$message]: $channelThreadIDs[$message;, ]"
+    }
+  ],
+  "$channelTopic": [
+    "Returns the topic shown under the channel name (for forums, the post guidelines). A channel without a topic gives an empty result.",
+    {
+      "input": "!topic",
+      "output": "Topic: Say hi!",
+      "code": "Topic: $channelTopic"
+    }
+  ],
+  "$channelType": [
+    "Returns the `ChannelType` name of the channel, such as `GuildText`, `GuildVoice`, `GuildCategory`, `GuildForum` or `PublicThread`. Use it to branch when a command accepts any channel.",
+    {
+      "input": "!type 1300000000000000040",
+      "output": "general is GuildText, help is GuildForum",
+      "code": "$channelName is $channelType, $channelName[$message] is $channelType[$message]"
+    }
+  ],
+  "$channelURL": [
+    "Builds the link from the server ID and channel ID; DM channels use `@me` in place of the server. It needs no API call once the channel is known.",
+    {
+      "input": "!link",
+      "output": "https://discord.com/channels/1300000000000000001/1300000000000000010",
+      "code": "$channelURL"
+    }
+  ],
+  "$channelUserLimit": [
+    "Returns how many users can join a voice or stage channel. `0` means no limit, and is also what other channel types return.",
+    {
+      "input": "!limit 1300000000000000030",
+      "output": "Lounge allows 2 users",
+      "code": "$channelName[$message] allows $channelUserLimit[$message] users"
+    }
+  ],
+  "$channelVoiceMemberCount": [
+    "Counts the users connected to a voice or stage channel, from the voice states in the cache (the bot needs the Guild Voice States intent to keep them up to date). Non-voice channels give an empty result rather than `0`.",
+    {
+      "input": "!count 1300000000000000030",
+      "output": "2 in Lounge",
+      "code": "$channelVoiceMemberCount[$message] in $channelName[$message]"
+    }
+  ],
+  "$channelVoiceMemberIDs": [
+    "Lists the IDs of the users connected to a voice or stage channel, from cached voice states. Non-voice channels give an empty result.",
+    {
+      "input": "!voice 1300000000000000030",
+      "output": "<@1300000000000000101>, <@1300000000000000102>",
+      "code": "<@$channelVoiceMemberIDs[$message;>, <@]>"
+    }
+  ],
+  "$channelVoiceRegion": [
+    "Returns the voice region forced on the channel, such as `rotterdam`. Most channels use automatic selection, which gives an empty result. Set it with `$setVoiceRegion`.",
+    {
+      "input": "!region 1300000000000000030",
+      "output": "Lounge uses the rotterdam voice region",
+      "code": "$channelName[$message] uses the $channelVoiceRegion[$message] voice region"
+    }
+  ],
+  "$channelWebhooks": [
+    "Fetches the channel's webhooks from the API. Without a property you get the full JSON array; with one (for example `name`, `id` or `url`) you get one value per webhook. If Discord refuses, usually because the bot lacks Manage Webhooks, the result is empty instead of an error.",
+    {
+      "input": "!hooks",
+      "output": "Webhooks here: Announcer",
+      "code": "Webhooks here: $channelWebhooks[;name;, ]"
+    },
+    "`url` contains the webhook token, which lets anyone post as the webhook. Do not send it in a public channel."
+  ],
+  "$dmChannelID": [
+    "Opens the DM channel with a user (or returns the existing one) and gives its ID, which you can pass to `$sendMessage` or other channel functions. Without brackets it uses the author of the event. If Discord refuses, the result is empty.",
+    {
+      "input": "!dm",
+      "output": "Check your DMs!",
+      "code": "$sendMessage[$dmChannelID;Here is your secret code: 1234]Check your DMs!"
+    }
+  ],
+  "$firstMessageID": [
+    "Asks the API for the oldest message in the channel. The result is empty if the channel has no messages or the bot cannot read its history.",
+    {
+      "input": "!first",
+      "output": "First message: https://discord.com/channels/1300000000000000001/1300000000000000010/1300000000000000302",
+      "code": "First message: https://discord.com/channels/$guildID/$channelID/$firstMessageID"
+    }
+  ],
+  "$forumDefaultLayout": [
+    "Returns how a forum shows its posts by default: `ListView`, `GalleryView`, or `NotSet`. Channels that are not forums give an empty result. Change it with `$setDefaultForumLayout`.",
+    {
+      "input": "!layout 1300000000000000040",
+      "output": "ListView",
+      "code": "$forumDefaultLayout[$message]"
+    }
+  ],
+  "$forumDefaultReactionEmoji": [
+    "Returns the emoji shown as the default reaction button on forum posts. Unicode emojis come back as the character; custom emojis come back as `<:name:id>`, but only while the emoji is still in the server's cache. If it was deleted, or no default is set, the result is empty.",
+    {
+      "input": "!reaction 1300000000000000040",
+      "output": "Posts in help get 👍",
+      "code": "Posts in $channelName[$message] get $forumDefaultReactionEmoji[$message]"
+    }
+  ],
+  "$forumDefaultSortOrder": [
+    "Returns how posts are sorted by default: `LatestActivity` or `CreationDate`. Forums that never set an order, and non-forum channels, give an empty result.",
+    {
+      "input": "!sort 1300000000000000040",
+      "output": "LatestActivity",
+      "code": "$forumDefaultSortOrder[$message]"
+    }
+  ],
+  "$forumDefaultThreadArchiveDuration": [
+    "Returns the inactivity time after which new threads or posts in the channel are archived, as a `ThreadAutoArchiveDuration` name. If the channel never set one, the result is empty. Set it with `$setDefaultThreadArchiveDuration`.",
+    {
+      "input": "!archive 1300000000000000040",
+      "output": "New posts archive after OneDay of inactivity",
+      "code": "New posts archive after $forumDefaultThreadArchiveDuration[$message] of inactivity"
+    }
+  ],
+  "$forumDefaultThreadSlowmode": [
+    "Returns the slowmode, in seconds, copied to new threads or posts when they are created. It does not affect threads that already exist. Empty when the channel never set one.",
+    {
+      "input": "!postslow 1300000000000000040",
+      "output": "New posts start with a 10s slowmode",
+      "code": "New posts start with a $forumDefaultThreadSlowmode[$message]s slowmode"
+    }
+  ],
+  "$forumTags": [
+    "Lists the tags a forum or media channel offers. Pick a property (`id`, `name`, `emoji`, `moderated`) to get one value per tag, or leave it empty for the full JSON array. `emoji` gives a Unicode emoji or `<:name:id>`. Channels without tags give an empty result.",
+    {
+      "input": "!tags 1300000000000000040",
+      "output": "Available tags: Solved, Bug",
+      "code": "Available tags: $forumTags[$message;name;, ]"
+    },
+    "Moderated tags can only be applied by members with Manage Threads. Use the `id` values with `$addPostTags` or `$setPostTags`."
+  ],
+  "$getForumTag": [
+    "Looks up one tag of a forum by ID. With a property you get that field; without, the tag as JSON. An unknown tag ID stops the code with an `Invalid forum tag` error, so validate user input with `$forumTags` first.",
+    {
+      "input": "!tag 1300000000000000072",
+      "output": "Bug (moderated: true)",
+      "code": "$getForumTag[1300000000000000040;$message;name] (moderated: $getForumTag[1300000000000000040;$message;moderated])"
+    }
+  ],
+  "$getThreadMembers": [
+    "Calls the API every time, so it sees members that are not cached. It works on threads and forum posts; on other channels, or if Discord refuses, the result is empty. Fetching thread members requires the Server Members intent.",
+    {
+      "input": "!followers 1300000000000000050",
+      "output": "<@1300000000000000101> <@1300000000000000102>",
+      "code": "<@$getThreadMembers[$message;> <@]>"
+    }
+  ],
+  "$guildChannelID": [
+    "Finds a channel by exact, case-sensitive name inside one server (the current one by default). Prefer it over `$channelID[name]`, which searches every server the bot is in. Without brackets it returns the current channel ID.",
+    {
+      "input": "!rules",
+      "output": "Please read <#1300000000000000060>",
+      "code": "Please read <#$guildChannelID[;rules]>"
+    },
+    "When several channels share a name the first one found wins, and no match gives an empty result."
+  ],
+  "$isThread": [
+    "`true` for announcement threads, public threads, private threads and forum posts. Forum and media channels themselves are not threads; use `$isThreadOnly` for those.",
+    {
+      "input": "!thread 1300000000000000050",
+      "output": "general: false, Login is broken: true",
+      "code": "general: $isThread, $channelName[$message]: $isThread[$message]"
+    }
+  ],
+  "$isThreadOnly": [
+    "`true` for forum and media channels, where members can only create posts and not send messages directly. Use it to decide between `$createForumPost` and `$sendMessage`.",
+    {
+      "input": "!isforum 1300000000000000040",
+      "output": "help only accepts posts",
+      "code": "$if[$isThreadOnly[$message];$channelName[$message] only accepts posts;$channelName[$message] accepts messages]"
+    }
+  ],
+  "$lastMessageID": [
+    "Without a user, it fetches the channel from the API and returns its last message ID; that ID can point to a message that was since deleted. With a user ID, it fetches the 100 most recent messages and returns the newest one by that user, or empty if they have none in that window.",
+    {
+      "input": "!last",
+      "output": "Latest: 1300000000000000310, yours: 1300000000000000309",
+      "code": "Latest: $lastMessageID, yours: $lastMessageID[;$authorID]"
+    }
+  ],
+  "$lastPinTimestamp": [
+    "Fetches the channel from the API and returns when the most recent pin happened, in milliseconds. Note that this is the pin time, not when the pinned message was sent. A channel that never had a pin gives an empty result.",
+    {
+      "input": "!lastpin",
+      "output": "Last pin: <t:1796119200:R>",
+      "code": "Last pin: <t:$math[$lastPinTimestamp/1000]:R>"
+    }
+  ],
+  "$randomChannelID": [
+    "Picks a random channel from the bot's whole cache, every server included. Pass `ChannelType` names to restrict the pick. Use `$randomGuildChannelID` to stay in one server. No match gives an empty result.",
+    {
+      "input": "!randomvc",
+      "output": "Hop into <#1300000000000000030>",
+      "code": "Hop into <#$randomChannelID[GuildVoice]>"
+    }
+  ],
+  "$randomGuildChannelID": [
+    "Picks a random channel from one server (the current one by default), optionally only from the given `ChannelType`s. Like `$channelNames`, it uses the cache when the server is cached, which includes threads, and the API otherwise.",
+    {
+      "input": "!explore",
+      "output": "Go check out <#1300000000000000030>",
+      "code": "Go check out <#$randomGuildChannelID[;GuildVoice]>"
+    }
+  ],
+  "$threadIsArchived": [
+    "Reads the archived state of a thread or post. Archived threads are hidden from the channel list and need to be unarchived (`$unarchiveThread`) before the bot can edit them. Non-thread channels give `false`.",
+    {
+      "input": "!archived 1300000000000000050",
+      "output": "Login is broken is open",
+      "code": "$channelName[$message] is $if[$threadIsArchived[$message];archived;open]"
+    }
+  ],
+  "$threadIsLocked": [
+    "Once a locked thread is archived, only members with Manage Threads can unarchive it. Non-thread channels give `false`. Change it with `$lockThread` and `$unlockThread`.",
+    {
+      "input": "!locked 1300000000000000050",
+      "output": "false",
+      "code": "$threadIsLocked[$message]"
+    }
+  ],
+  "$threadOwnerID": [
+    "Returns the user who created the thread or forum post (for bot-created threads, the bot). Non-thread channels give an empty result.",
+    {
+      "input": "!op 1300000000000000050",
+      "output": "Login is broken was opened by <@1300000000000000101>",
+      "code": "$channelName[$message] was opened by <@$threadOwnerID[$message]>"
+    }
+  ],
+  "$threadStarterMessageID": [
+    "A thread started from a message, and every forum post, shares its ID with its starter message in the parent channel. This function fetches that message to confirm it still exists. It is empty for non-thread channels, threads created without a message, or when the starter was deleted.",
+    {
+      "input": "!starter 1300000000000000050",
+      "output": "1300000000000000050",
+      "code": "$threadStarterMessageID[$message]"
+    }
+  ],
+  "$threadTotalMessagesSent": [
+    "Returns Discord's running count of messages ever sent in the thread. Deleting messages does not lower it. Non-thread channels give `0`.",
+    {
+      "input": "!activity 1300000000000000050",
+      "output": "Login is broken has 12 messages",
+      "code": "$channelName[$message] has $threadTotalMessagesSent[$message] messages"
+    }
+  ]
+}

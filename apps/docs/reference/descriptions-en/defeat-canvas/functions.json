@@ -40,7 +40,7 @@
     ]
   },
   "$keepCanvas": {
-    "description": "Keeps the canvas in memory so later runs can reuse it with `$useCanvas`. Up to `keep` canvases (default 32) and `keepBytes` bytes; the oldest is dropped first. Under `sandbox`, each server has its own store.",
+    "description": "Keeps the canvas in memory so later runs can reuse it with `$useCanvas`. Up to `keep` canvases (default 32); the oldest is dropped first. The store is shared by the whole bot.",
     "args": [
       {
         "name": "canvas",
@@ -110,7 +110,7 @@
       },
       {
         "name": "quality",
-        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to the encoder's default."
+        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to 92 for JPEG and WebP, and to the encoder's default for AVIF."
       }
     ],
     "example": "$attachCanvas[rank.png]"
@@ -128,7 +128,7 @@
       },
       {
         "name": "quality",
-        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to the encoder's default."
+        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to 92 for JPEG and WebP, and to the encoder's default for AVIF."
       }
     ],
     "returns": "The Base64 string of the image file."
@@ -146,13 +146,13 @@
       },
       {
         "name": "quality",
-        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to the encoder's default."
+        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to 92 for JPEG and WebP, and to the encoder's default for AVIF."
       }
     ],
     "returns": "The Base64 string of the image file."
   },
   "$canvasDataUrl": {
-    "description": "Encodes the canvas as a data URL, usable as an image source or in an embed.",
+    "description": "Encodes the canvas as a data URL, usable as an image source in other canvas functions.",
     "args": [
       {
         "name": "format",
@@ -164,7 +164,7 @@
       },
       {
         "name": "quality",
-        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to the encoder's default."
+        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to 92 for JPEG and WebP, and to the encoder's default for AVIF."
       }
     ],
     "returns": "A data URL of the form `data:image/png;base64,...`."
@@ -182,7 +182,7 @@
       },
       {
         "name": "quality",
-        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to the encoder's default."
+        "description": "Quality from 0 to 100 for JPEG, WebP and AVIF. Defaults to 92 for JPEG and WebP, and to the encoder's default for AVIF."
       }
     ],
     "example": "$saveCanvas[renders/$authorID.png]"
@@ -357,7 +357,7 @@
       },
       {
         "name": "style",
-        "description": "A CSS color (name, hex, `rgb()`, `hsl()`, Discord color number), `linear-gradient(...)`, `radial-gradient(...)`, `conic-gradient(...)` or `pattern(source, repeat)`. Gradients stretch to the shape's size automatically. Defaults to the current style."
+        "description": "A CSS color (name, hex, `rgb()`, `hsl()`, Discord color number), `linear-gradient(...)`, `radial-gradient(...)`, `conic-gradient(...)` or `pattern(source, repeat)`. Gradients stretch over the whole canvas, not the path. Defaults to the current style."
       },
       {
         "name": "mode",
@@ -880,7 +880,7 @@
     "args": [
       {
         "name": "filter",
-        "description": "A CSS filter such as `blur(4px) grayscale(1)`. Empty to remove the filter."
+        "description": "A CSS filter such as `blur(4px) grayscale(1)`. A blank value (such as an empty variable) removes the filter."
       }
     ],
     "example": "$filter[blur(8px) brightness(0.6)]$drawImage[$get[bg];0;0;800;300]$clearFilter"
@@ -1014,7 +1014,7 @@
       },
       {
         "name": "font",
-        "description": "CSS font for this draw, for example `bold 32px Inter`. Defaults to the current font."
+        "description": "CSS font, for example `bold 32px Inter`. It also stays the current font for later text. Defaults to the current font."
       },
       {
         "name": "maxWidth",
@@ -1121,11 +1121,11 @@
       },
       {
         "name": "width",
-        "description": "Width. Defaults to the image width."
+        "description": "Width. Defaults to the image width, or follows the aspect ratio when only `height` is given."
       },
       {
         "name": "height",
-        "description": "Height. Defaults to the image height."
+        "description": "Height. Defaults to the image height, or follows the aspect ratio when only `width` is given."
       },
       {
         "name": "radius",
@@ -1221,7 +1221,7 @@
     "returns": "Pixels, or an object `{\"width\":...,\"height\":...}`."
   },
   "$deleteImage": {
-    "description": "Removes an image from the cache so it is downloaded again next time. Under `sandbox`, only the entries this server loaded are removed.",
+    "description": "Removes an image from the cache so it is downloaded again next time.",
     "args": [
       {
         "name": "source",
@@ -1231,7 +1231,7 @@
     "returns": "`true` if removed, otherwise `false`."
   },
   "$clearImageCache": {
-    "description": "Clears every image and GIF in the cache (under `sandbox`, only those this server loaded).",
+    "description": "Clears every image and GIF in the cache, for every server the bot is in.",
     "args": []
   },
   "$clearCanvasCache": {
@@ -1409,7 +1409,7 @@
     "returns": "The pixel color."
   },
   "$getPixels": {
-    "description": "Reads the colors of a region of pixels. Returns at most 1,000,000 elements.",
+    "description": "Reads the colors of a region of pixels.",
     "args": [
       {
         "name": "x",
@@ -1632,7 +1632,7 @@
     "args": [
       {
         "name": "source",
-        "description": "GIF source (URL, data URI, ID of a user with an animated avatar, ...)."
+        "description": "GIF source: a URL (such as the `$userAvatar` of an animated avatar), a data URI, a name set with `$loadImage` or a path in `assets`. A user ID loads the static PNG avatar, so it is not a GIF."
       },
       {
         "name": "property",

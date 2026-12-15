@@ -88,7 +88,7 @@
     "example": "$if[$customID == yes;You agreed;You declined]"
   },
   "$defer": {
-    "description": "Tells Discord the bot will reply later, showing \"thinking...\". Use it when processing takes longer than 3 seconds. Call `$ephemeral` first to make the later reply ephemeral. Does nothing if the interaction was already answered.",
+    "description": "Tells Discord the bot will reply later, showing \"thinking...\". Use it when processing takes longer than 3 seconds. Call `$ephemeral` first to make the later reply ephemeral. Call it before any other reply: if the interaction was already answered, Discord rejects it and the command stops with an error.",
     "args": [],
     "example": "$defer\n$wait[5s]\n$interactionReply[Done!]"
   },
@@ -131,7 +131,7 @@
     "args": []
   },
   "$interactionFollowUp": {
-    "description": "Sends a follow-up message for the interaction, with the embeds, components and files added earlier. If the interaction has not been answered yet, this becomes the reply.",
+    "description": "Sends a follow-up message for the interaction, with the embeds, components and files added earlier. The interaction must already be answered or deferred (`$interactionReply`, `$defer`): a follow-up is never sent as the first reply.",
     "args": [
       {
         "name": "content",
@@ -170,7 +170,7 @@
     "args": []
   },
   "$interactionUpdate": {
-    "description": "Edits the message holding the button or menu that was just used, with the composed content, embeds and components. For interactions without a component message, this is a normal reply.",
+    "description": "Edits the message holding the button or menu that was just used, with the composed content, embeds and components. Only for interactions that come from a message component; for slash commands Discord rejects it and nothing is sent.",
     "args": [
       {
         "name": "content",
@@ -315,7 +315,7 @@
     "example": "You chose: $selectMenuValues"
   },
   "$showModal": {
-    "description": "Shows the modal created with `$modal` immediately. The modal must be the first response: if the interaction was already deferred or answered, it is not shown and the error is written to `$lastError`.",
+    "description": "Shows the modal created with `$modal` immediately. The modal must be the first response: if the interaction was already deferred or answered, Discord rejects it and the error is silently ignored. Anything composed before it in the same command is discarded.",
     "args": []
   },
   "$targetMember": {
@@ -391,7 +391,7 @@
       }
     ],
     "returns": "`true` if an interaction was received and the code ran, `false` on timeout.",
-    "example": "$addActionRow$addButton[ok;OK;Success]\n$let[id;$sendMessage[;Click OK within 30 seconds;true]]\n$awaitComponent[;$get[id];$customID == ok;$interactionUpdate[Clicked!];30s]"
+    "example": "$addActionRow$addButton[ok;OK;Success]\n$let[id;$sendMessage[;Click OK within 30 seconds;true]]\n$let[ok;$awaitComponent[;$get[id];$customID == ok;$interactionUpdate[Clicked!];30s]]"
   },
   "$awaitMessage": {
     "description": "Pauses the command to wait for a new message in a channel that matches a condition.",
@@ -414,7 +414,7 @@
       }
     ],
     "returns": "The ID of the received message, or empty on timeout.",
-    "example": "$sendMessage[;Type ok within 30 seconds to confirm.]\n$let[m;$awaitMessage[$channelID;msg;$messageContent[;$get[msg]] == ok;30s]]\n$if[$get[m] == ;Time is up.;Confirmed.]"
+    "example": "$sendMessage[;Type ok within 30 seconds to confirm.]\n$let[m;$awaitMessage[$channelID;msg;$messageContent[;$get[msg]] == ok;30s]]\n$if[$get[m];Confirmed.;Time is up.]"
   },
   "$awaitModalSubmit": {
     "description": "Pauses the command to wait for the current user to submit the modal with this custom ID, then runs code in the context of the modal. Only works in slash commands or components.",
@@ -433,6 +433,6 @@
       }
     ],
     "returns": "`true` if the modal was received and the code ran, `false` on timeout or if it cannot be used here.",
-    "example": "$modal[name;Your name]$addTextInput[n;Name;Short;true]$showModal\n$awaitModalSubmit[name;$interactionReply[Hi $input[n]!];2m]"
+    "example": "$modal[name;Your name]$addTextInput[n;Name;Short;true]$showModal\n$let[ok;$awaitModalSubmit[name;$interactionReply[Hi $input[n]!];2m]]"
   }
 }

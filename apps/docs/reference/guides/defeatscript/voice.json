@@ -1,0 +1,105 @@
+{
+  "$joinVC": [
+    "The command waits until the voice connection is ready, so `$playAudio` or `$queueAudio` right after it can play at once. If the connection is not ready within 15 seconds, the command stops with an error. Calling it again in the same server moves the bot to the new channel.",
+    {
+      "input": "!play https://example.com/song.ogg",
+      "output": "Added to the queue",
+      "code": "$onlyIf[$voiceID;Join a voice channel first]$joinVC[$voiceID]$queueAudio[$message]Added to the queue"
+    },
+    "`$voiceID` is the voice channel of the user who ran the command, so `$onlyIf` stops early when they are not in one:",
+    {
+      "input": "!play https://example.com/song.ogg",
+      "output": "Join a voice channel first",
+      "code": "$onlyIf[$voiceID;Join a voice channel first]$joinVC[$voiceID]$queueAudio[$message]Added to the queue"
+    }
+  ],
+  "$leaveVC": [
+    "Stops the current track, clears the queue, and disconnects. If the bot has no connection in the server, it still asks Discord to leave and does not throw an error. Without brackets it uses the current server.",
+    {
+      "input": "!leave",
+      "output": "Left the voice channel",
+      "code": "Left the voice channel$leaveVC"
+    }
+  ],
+  "$playAudio": [
+    "Starts the file right away and cuts the current track; the queue is kept. To wait for the current track to end, use `$queueAudio`. The command waits until the file starts loading and throws an error if it cannot be read or decoded.",
+    {
+      "input": "!intro",
+      "output": "Playing the intro",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$playAudio[https://example.com/intro.ogg]Playing the intro"
+    },
+    "Ogg Opus files are streamed directly. Other formats (MP3, WAV...) go through `ffmpeg`, which must be on the host's PATH (or set with the `FFMPEG_PATH` environment variable)."
+  ],
+  "$queueAudio": [
+    "If nothing is playing, the file starts at once; otherwise it waits at the end of the queue (see `$audioQueue`). When a track ends, the next one starts by itself.",
+    {
+      "input": "!play https://example.com/song.ogg",
+      "output": "Added to the queue",
+      "code": "$onlyIf[$voiceID;Join a voice channel first]$joinVC[$voiceID]$queueAudio[$message]Added to the queue"
+    }
+  ],
+  "$skipAudio": [
+    "Stops the current track and starts the next one in the queue, if any. Throws an error when the bot has no voice connection in the server, so check `$voiceConnected` first for a friendly message.",
+    {
+      "input": "!skip",
+      "output": "I am not in a voice channel",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]Skipped$skipAudio"
+    }
+  ],
+  "$stopAudio": [
+    "Stops the track and empties the queue, but stays connected. `$leaveVC` also disconnects.",
+    {
+      "input": "!stop",
+      "output": "I am not in a voice channel",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]Stopped and cleared the queue$stopAudio"
+    }
+  ],
+  "$pauseAudio": [
+    "Does nothing if no track is playing or it is already paused. While paused, `$isPlaying` is `false`. Continue with `$resumeAudio`; `$skipAudio` and `$stopAudio` also clear the pause.",
+    {
+      "input": "!pause",
+      "output": "Nothing is playing right now",
+      "code": "$onlyIf[$isPlaying;Nothing is playing right now]Paused$pauseAudio"
+    }
+  ],
+  "$resumeAudio": [
+    "Continues a track paused with `$pauseAudio` from where it stopped. Does nothing when nothing is paused.",
+    {
+      "input": "!resume",
+      "output": "I am not in a voice channel",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]Resumed$resumeAudio"
+    }
+  ],
+  "$isPlaying": [
+    "`true` only while a track is playing: `false` when paused, between tracks, or when the bot is not connected. It never throws an error.",
+    {
+      "input": "!np",
+      "output": "Nothing is playing right now",
+      "code": "$onlyIf[$isPlaying;Nothing is playing right now]Playing"
+    }
+  ],
+  "$voiceConnected": [
+    "`true` once the voice connection is fully ready. Check it before `$playAudio`, `$skipAudio`, and the other controls, which throw an error without a connection.",
+    {
+      "input": "!skip",
+      "output": "I am not in a voice channel",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]Skipped$skipAudio"
+    }
+  ],
+  "$audioQueue": [
+    "Lists the sources waiting after the current track, in play order, as a JSON array. It is `[]` when the queue is empty or the bot is not connected.",
+    {
+      "input": "!queue",
+      "output": "The queue is empty",
+      "code": "$if[$audioQueue==[];The queue is empty;Up next: $audioQueue]"
+    }
+  ],
+  "$stageSpeak": [
+    "In a stage channel the bot joins as a listener. Call `$stageSpeak[true]` after `$joinVC` to become a speaker before playing audio, and `$stageSpeak[false]` to go back to the audience. Throws an error if Discord refuses, for example without the `MuteMembers` permission.",
+    {
+      "input": "!stage",
+      "output": "Live on stage!",
+      "code": "$joinVC[$voiceID]$stageSpeak[true]$playAudio[https://example.com/talk.ogg]Live on stage!"
+    }
+  ]
+}

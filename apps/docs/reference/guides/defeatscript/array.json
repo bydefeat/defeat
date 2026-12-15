@@ -1,0 +1,410 @@
+{
+  "$array": [
+    "Builds an array inline. On its own it prints the array as JSON; store it with `$let` to use the other `$array*` functions on it, which all take the variable name.",
+    {
+      "input": "!t",
+      "output": "3 fruits: apple, orange, banana",
+      "code": "$let[fruits;$array[apple;orange;banana]]\n$arrayLength[fruits] fruits: $arrayJoin[fruits]"
+    },
+    "Use `$array` (or `$arrayLoad`, `$arrayCreate`, `$jsonLoad`) to make the variable. `$let[x;[1,2]]` stores the text `[1,2]`, not an array, so `$arrayLength[x]` gives `0`. Each argument keeps its type: `$array[1;two]` prints `[1,\"two\"]`."
+  ],
+  "$isArray": [
+    "Tells whether a value is an array. Text is parsed as JSON first, so it works on user input, API responses and `$get` of an array variable alike. An object such as `{\"a\":1}` gives `false`.",
+    {
+      "input": "!check [\"a\",\"b\"]",
+      "output": "Got 2 items.",
+      "code": "$if[$isArray[$message];Got $jsonGet[$message;length] items.;Send a JSON array.]"
+    }
+  ],
+  "$arrayCreate": [
+    "Creates an array variable, empty or with a fixed number of `null` slots. The slots are useful when you plan to overwrite them all, for example with `$arrayFill`.",
+    {
+      "input": "!t",
+      "output": "[null,null,null] []",
+      "code": "$arrayCreate[slots;3]$get[slots] $arrayCreate[queue]$get[queue]"
+    },
+    "It always replaces whatever the variable held before, so calling it again resets the array."
+  ],
+  "$arrayLoad": [
+    "The quickest way to turn user input into an array: give it a variable name, a separator and the text. The separator can be more than one character.",
+    {
+      "input": "!roles red, green, blue",
+      "output": "You picked 3 roles: red / green / blue",
+      "code": "$arrayLoad[roles;, ;$message]\nYou picked $arrayLength[roles] roles: $arrayJoin[roles; / ]"
+    },
+    "Every element is text. With no separator (or an empty one) the result is an empty array. If the text itself contains `;`, it would be read as extra arguments, so the arguments after the separator are joined back with `;` before splitting: `$arrayLoad[a;,;x;y,z]` gives `[\"x;y\",\"z\"]`."
+  ],
+  "$arrayUnload": [
+    "Deletes the variable entirely. Afterwards `$get` returns empty and every `$array*` function treats the name as missing (for example `$arrayLength` gives `0`). Use `$arrayClear` instead to keep an empty array.",
+    {
+      "input": "!t",
+      "output": "[] 0",
+      "code": "$arrayLoad[a;,;x,y]$arrayUnload[a][$get[a]] $arrayLength[a]"
+    }
+  ],
+  "$arrayClear": [
+    "Empties the array but keeps the variable, so you can push to it again right away. If the variable is not an array, nothing happens and no array is created.",
+    {
+      "input": "!t",
+      "output": "[] 0",
+      "code": "$arrayLoad[a;,;x,y]$arrayClear[a]$get[a] $arrayLength[a]"
+    }
+  ],
+  "$arrayLength": [
+    "Counts the elements. A variable that does not exist or is not an array gives `0`, so it is safe to call before the array is created.",
+    {
+      "input": "!words the quick brown fox",
+      "output": "4 words, 0 in a missing array",
+      "code": "$arrayLoad[w; ;$message]$arrayLength[w] words, $arrayLength[missing] in a missing array"
+    }
+  ],
+  "$arrayAt": [
+    "Reads one element by position. Positions start at 0, so subtract 1 when the user counts from 1. Negative positions count from the end, and a position past the end gives empty.",
+    {
+      "input": "!pick 2",
+      "output": "You chose Sushi.",
+      "code": "$arrayLoad[menu;,;Pizza,Sushi,Tacos]\nYou chose $arrayAt[menu;$sub[$message[0];1]]."
+    }
+  ],
+  "$arrayJoin": [
+    "Turns the array into text for a message. Elements that are objects or arrays are written as JSON.",
+    {
+      "input": "!t",
+      "output": "x, y, z | x-y-z",
+      "code": "$arrayLoad[a;,;x,y,z]$arrayJoin[a] | $arrayJoin[a;-]"
+    },
+    "An empty separator falls back to the default `, `, so `$arrayJoin[a;]` does not glue the elements together. A missing variable gives empty."
+  ],
+  "$arrayIncludes": [
+    "Checks for a value with loose comparison: elements are compared as text, so the number `5` matches `5` typed by a user. It is a simple way to keep block lists or allow lists.",
+    {
+      "input": "!join 300",
+      "output": "User 300 is banned.",
+      "code": "$arrayLoad[banned;,;100,300,500]\n$if[$arrayIncludes[banned;$message[0]];User $message[0] is banned.;Welcome!]"
+    },
+    "The match is exact otherwise: case matters, and `05` does not match `5`. A missing variable gives `false`."
+  ],
+  "$arrayIndexOf": [
+    "Returns the position of the first match, or `-1`. Add 1 to show it as a rank.",
+    {
+      "input": "!rank Bob",
+      "output": "Bob is #2.",
+      "code": "$arrayLoad[top;,;Ann,Bob,Cid,Bob]\n$let[i;$arrayIndexOf[top;$message[0]]]\n$if[$get[i] == -1;Not ranked.;$message[0] is #$sum[$get[i];1].]"
+    },
+    "Comparison is loose, as in `$arrayIncludes`. To search by a condition instead of an exact value, use `$arrayFindIndex`."
+  ],
+  "$arrayLastIndexOf": [
+    "Like `$arrayIndexOf`, but returns the position of the last match. Comparing both tells you whether a value appears more than once.",
+    {
+      "input": "!t",
+      "output": "1 3 -1",
+      "code": "$arrayLoad[a;,;Ann,Bob,Cid,Bob]$arrayIndexOf[a;Bob] $arrayLastIndexOf[a;Bob] $arrayLastIndexOf[a;Zed]"
+    }
+  ],
+  "$arrayRandomIndex": [
+    "Picks a random position. Use it when you need the position itself, for example to remove the picked element with `$arraySplice`; to only read a random element, `$arrayRandomValue` is shorter.",
+    {
+      "input": "!t",
+      "output": "Winner: Bob\nLeft: Ann, Cid",
+      "code": "$arrayLoad[p;,;Ann,Bob,Cid]\n$let[i;$arrayRandomIndex[p]]\nWinner: $arrayAt[p;$get[i]]$!arraySplice[p;$get[i];1]\nLeft: $arrayJoin[p]"
+    },
+    "An empty array still returns `0`, which is not a valid position, so check `$arrayLength` first. A variable that is not an array gives empty. The output above is one possible result."
+  ],
+  "$arrayRandomValue": [
+    "Returns a random element, each with the same chance. An empty or missing array gives empty.",
+    {
+      "input": "!8ball will it rain?",
+      "output": "🎱 Maybe",
+      "code": "$arrayLoad[answers;,;Yes,No,Maybe]\n🎱 $arrayRandomValue[answers]"
+    },
+    "The reply is random; the output above is one possible result. Nothing is removed from the array. To draw without repeats, shuffle once with `$arrayShuffle` and take elements with `$arrayShift`."
+  ],
+  "$arrayPush": [
+    "Adds elements at the end. Each argument becomes one element and is always stored as text: `$arrayPush[a;5]` adds `\"5\"`. Use `$arrayPushJSON` to add numbers, booleans or objects.",
+    {
+      "input": "!t",
+      "output": "[\"a\",\"b\",\"5\"]",
+      "code": "$arrayCreate[q]$arrayPush[q;a;b]$arrayPush[q;5]$get[q]"
+    },
+    "The variable must already hold an array (from `$arrayCreate`, `$arrayLoad` or `$array`). Pushing to a missing variable does nothing and does not create it."
+  ],
+  "$arrayPushJSON": [
+    "Adds elements at the end, parsing each one as JSON. Numbers, `true`/`false`, objects and arrays keep their type; text that is not valid JSON is added as plain text.",
+    {
+      "input": "!t",
+      "output": "[5,{\"a\":1},true,\"hello\"]",
+      "code": "$arrayCreate[q]$arrayPushJSON[q;5;{\"a\":1};true;hello]$get[q]"
+    },
+    "Like `$arrayPush`, it does nothing if the variable is not already an array."
+  ],
+  "$arrayUnshift": [
+    "Adds elements at the start, keeping the order you give them: `$arrayUnshift[q;a;b]` puts `a` first and `b` second. Values are stored as text.",
+    {
+      "input": "!t",
+      "output": "[\"a\",\"b\",\"c\"]",
+      "code": "$arrayLoad[q;,;c]$arrayUnshift[q;a;b]$get[q]"
+    }
+  ],
+  "$arrayUnshiftJSON": [
+    "Adds elements at the start, parsing each one as JSON first, the way `$arrayPushJSON` does at the end.",
+    {
+      "input": "!t",
+      "output": "[1,[2],\"c\"]",
+      "code": "$arrayLoad[q;,;c]$arrayUnshiftJSON[q;1;[2]]$get[q]"
+    }
+  ],
+  "$arrayPop": [
+    "Removes the last element and returns it, which makes the array work as a stack (last in, first out). Use `$!arrayPop` if you only want to remove it without printing it.",
+    {
+      "input": "!t",
+      "output": "c [\"a\",\"b\"]",
+      "code": "$arrayLoad[s;,;a,b,c]$arrayPop[s] $get[s]"
+    },
+    "An empty or missing array gives empty and changes nothing."
+  ],
+  "$arrayShift": [
+    "Removes the first element and returns it, which makes the array work as a queue (first in, first out) together with `$arrayPush`.",
+    {
+      "input": "!next",
+      "output": "Up next: song1\nStill queued: song2, song3",
+      "code": "$arrayLoad[q;,;song1,song2,song3]\nUp next: $arrayShift[q]\nStill queued: $arrayJoin[q]"
+    },
+    "An empty or missing array gives empty."
+  ],
+  "$arraySplice": [
+    "Removes `count` elements from `index` and inserts the extra values in their place, all in one call. It returns the removed elements as a JSON array; use `$!arraySplice` to hide that.",
+    {
+      "input": "!t",
+      "output": "[\"b\",\"c\"] [\"a\",\"X\",\"d\"]",
+      "code": "$arrayLoad[a;,;a,b,c,d]$arraySplice[a;1;2;X] $get[a]"
+    },
+    "With `count` set to 0 it only inserts: `$arraySplice[a;1;0;new]` puts `new` at position 1. A negative `index` counts from the end, so `$arraySplice[a;-1;1]` removes the last element. Inserted values are stored as text."
+  ],
+  "$arrayFill": [
+    "Sets every existing element to the same value. It does not change the length, so create the slots first with `$arrayCreate`. The value is parsed as JSON when possible, so `0` becomes a number.",
+    {
+      "input": "!board",
+      "output": "⬜, ⬜, ⬜, ⬜, ⬜, ⬜, ⬜, ⬜, ⬜",
+      "code": "$arrayCreate[board;9]$arrayFill[board;⬜]$arrayJoin[board]"
+    }
+  ],
+  "$arrayShuffle": [
+    "Puts the elements in a random order (a fair Fisher-Yates shuffle) and saves the result in the same variable. It prints nothing.",
+    {
+      "input": "!deal",
+      "output": "Your hand: 7, K, 2",
+      "code": "$arrayLoad[deck;,;2,7,9,J,K,A]$arrayShuffle[deck]$arraySlice[deck;hand;0;3]\nYour hand: $arrayJoin[hand]"
+    },
+    "The order is random; the output above is one possible result."
+  ],
+  "$arrayConcat": [
+    "Joins several arrays end to end. The first argument is where the result goes: give a variable name to store it, or leave it empty to print the merged array.",
+    {
+      "input": "!t",
+      "output": "[\"x\",\"y\",\"z\"] [\"z\",\"x\",\"y\"]",
+      "code": "$arrayLoad[a;,;x,y]$arrayLoad[b;,;z]\n$arrayConcat[all;a;b]$get[all] $arrayConcat[;b;a]"
+    },
+    "The source arrays are not changed. A name that is not an array adds nothing instead of failing."
+  ],
+  "$arraySlice": [
+    "Copies part of an array without changing it. `start` is included and `end` is not, so `0` to `3` gives the first three elements. Leave `output` empty to print the result, or name a variable to store it.",
+    {
+      "input": "!t",
+      "output": "[\"b\",\"c\"] [\"d\",\"e\"] [\"a\",\"b\",\"c\"]",
+      "code": "$arrayLoad[a;,;a,b,c,d,e]\n$arraySlice[a;;1;3] $arraySlice[a;;-2] $arraySlice[a;top;0;3]$get[top]"
+    },
+    "Negative positions count from the end. An `end` of `0` is treated like no `end` and slices to the end of the array."
+  ],
+  "$arrayUnique": [
+    "Drops repeated elements, keeping the first of each. The original array is not changed; leave `output` empty to print the result or give a variable name to store it.",
+    {
+      "input": "!t",
+      "output": "[\"x\",\"y\",\"z\"]",
+      "code": "$arrayLoad[a;,;x,y,x,z,y]$arrayUnique[a]"
+    },
+    "Comparison is loose, so the number `5` and the text `\"5\"` count as the same element."
+  ],
+  "$arrayReverse": [
+    "Reverses the order. Unlike `$arraySlice` or `$arrayUnique`, it also saves the reversed order into the original variable. With `output` set, the result is copied there too and nothing is printed.",
+    {
+      "input": "!t",
+      "output": "[\"3\",\"2\",\"1\"] [\"3\",\"2\",\"1\"]",
+      "code": "$arrayLoad[a;,;1,2,3]$arrayReverse[a] $get[a]"
+    }
+  ],
+  "$arraySort": [
+    "Sorts the array and saves it back into the same variable. Without `order` the elements are compared as text, which puts `10` before `2`. Pass `asc` or `desc` to compare them as numbers.",
+    {
+      "input": "!t",
+      "output": "[\"10\",\"2\",\"33\"] [\"2\",\"10\",\"33\"] [\"33\",\"10\",\"2\"]",
+      "code": "$arrayLoad[n;,;10,2,33]$arraySort[n] $arraySort[n;;asc] $arraySort[n;;desc]"
+    },
+    "Text sorting is by character code, so uppercase letters come before lowercase ones. The result is also printed; use `$!arraySort` when you only want the variable sorted. To sort objects or by a custom rule, use `$arrayAdvancedSort`."
+  ],
+  "$arrayAdvancedSort": [
+    "Sorts with your own comparison. The code runs for pairs of elements, which it reads from the two variables you name; it must output a number: below 0 puts the first element before the second, above 0 puts it after. Subtracting two values is the usual pattern.",
+    {
+      "input": "!top",
+      "output": "Bob (90)\nCid (65)\nAnn (40)",
+      "code": "$jsonLoad[players;[{\"name\":\"Ann\",\"score\":40},{\"name\":\"Bob\",\"score\":90},{\"name\":\"Cid\",\"score\":65}]]\n$arrayAdvancedSort[players;a;b;$sub[$jsonGet[$get[b];score];$jsonGet[$get[a];score]];ranked]\n$arrayMap[ranked;p;$jsonGet[$get[p];name] ($jsonGet[$get[p];score]);lines]\n$arrayJoin[lines;\n]"
+    },
+    "Here `b - a` sorts by score from high to low; `a - b` would sort from low to high. Unlike `$arraySort`, the original variable is left unchanged: store the result with `output`, or leave it empty to print it. `$return` can be used inside the code to give the number."
+  ],
+  "$arrayForEach": [
+    "Runs code once per element, with the element in the variable you name. Whatever the code prints is discarded, so use it for side effects such as updating a variable or sending messages.",
+    {
+      "input": "!t",
+      "output": "Total: 7",
+      "code": "$arrayLoad[a;,;1,2,3,4]\n$let[total;0]\n$arrayForEach[a;n;$if[$get[n] == 3;$continue]$let[total;$sum[$get[total];$get[n]]]]\nTotal: $get[total]"
+    },
+    "`$continue` skips to the next element and `$break` stops the loop. A missing array runs the code zero times. To build a new array from the results, use `$arrayMap`."
+  ],
+  "$arrayMap": [
+    "Builds a new array from the output of the code for each element. The original array is unchanged. Leave `output` empty to print the new array, or name a variable to store it.",
+    {
+      "input": "!t",
+      "output": "ANN, BOB",
+      "code": "$arrayLoad[names;,;ann,bob]$arrayMap[names;n;$toUpperCase[$get[n]];upper]$arrayJoin[upper]"
+    },
+    "If the code calls `$return`, its value becomes the element and keeps its type: `$arrayMap[n;x;$return[$multi[$get[x];2]]]` on `1,2,3` gives `[2,4,6]`."
+  ],
+  "$arrayFilter": [
+    "Keeps the elements for which the condition is true. The condition uses the same syntax as `$if`, with the current element in the variable you name. The original array is not changed.",
+    {
+      "input": "!t",
+      "output": "Passed: 72, 90\nAll: 72, 45, 90, 30",
+      "code": "$arrayLoad[scores;,;72,45,90,30]\n$arrayFilter[scores;s;$get[s] >= 50;passed]\nPassed: $arrayJoin[passed]\nAll: $arrayJoin[scores]"
+    },
+    "Leave `output` empty to print the filtered array instead of storing it."
+  ],
+  "$arrayReduce": [
+    "Combines all elements into one value. The accumulator variable starts at `initial`, and after each element it is replaced by the code's output (or its `$return` value). The final accumulator is returned.",
+    {
+      "input": "!t",
+      "output": "Total: 16.5",
+      "code": "$arrayLoad[prices;,;4.5,10,2]\nTotal: $arrayReduce[prices;total;p;$sum[$get[total];$get[p]];0]"
+    },
+    "`initial` must be a number. Without it the accumulator starts empty, which suits reductions that compare text:",
+    {
+      "input": "!t",
+      "output": "Longest: giraffe",
+      "code": "$arrayLoad[w;,;cat,giraffe,ox]\nLongest: $arrayReduce[w;best;x;$if[$charCount[$get[x]] > $charCount[$get[best]];$get[x];$get[best]]]"
+    }
+  ],
+  "$arrayFind": [
+    "Returns the first element for which the condition is true and stops searching there. If nothing matches, the result is empty.",
+    {
+      "input": "!t",
+      "output": "8",
+      "code": "$arrayLoad[a;,;3,8,12,5]$arrayFind[a;x;$get[x] > 6]"
+    },
+    "Use `$arrayFindIndex` to get the position instead, or `$arrayFilter` to get every match."
+  ],
+  "$arrayFindLast": [
+    "Like `$arrayFind`, but searches from the end, so it returns the last element that matches.",
+    {
+      "input": "!t",
+      "output": "8 12",
+      "code": "$arrayLoad[a;,;3,8,12,5]$arrayFind[a;x;$get[x] > 6] $arrayFindLast[a;x;$get[x] > 6]"
+    }
+  ],
+  "$arrayFindIndex": [
+    "Returns the position of the first element that matches the condition, or `-1`. Unlike `$arrayIndexOf`, it can match on any condition rather than an exact value.",
+    {
+      "input": "!t",
+      "output": "1 -1",
+      "code": "$arrayLoad[a;,;3,8,12,5]$arrayFindIndex[a;x;$get[x] > 6] $arrayFindIndex[a;x;$get[x] > 99]"
+    }
+  ],
+  "$arrayFindLastIndex": [
+    "Returns the position of the last element that matches the condition, or `-1`. Positions still count from the start of the array.",
+    {
+      "input": "!t",
+      "output": "2",
+      "code": "$arrayLoad[a;,;3,8,12,5]$arrayFindLastIndex[a;x;$get[x] > 6]"
+    }
+  ],
+  "$arraySome": [
+    "Answers \"does any element match?\" and stops at the first one that does. An empty array gives `false`.",
+    {
+      "input": "!t",
+      "output": "Someone scored over 80.",
+      "code": "$arrayLoad[scores;,;72,45,90]\n$if[$arraySome[scores;s;$get[s] > 80];Someone scored over 80.;Nobody scored over 80.]"
+    }
+  ],
+  "$arrayEvery": [
+    "Answers \"do all elements match?\" and stops at the first one that does not. An empty array gives `true`, so check `$arrayLength` if an empty list should fail.",
+    {
+      "input": "!t",
+      "output": "Not everyone passed.",
+      "code": "$arrayLoad[scores;,;72,45,90]\n$if[$arrayEvery[scores;s;$get[s] >= 50];Everyone passed.;Not everyone passed.]"
+    }
+  ],
+  "$advancedTextSplit": [
+    "`$textSplit` stores every part in the split buffer, and you read them back one by one with `$splitText`. `$advancedTextSplit` does the split and the pick in a single call and stores nothing.",
+    {
+      "input": "!profile name:An|level:12",
+      "output": "Name: An\nLevel: 12",
+      "code": "$let[profile;$message] $c[Input: name:An|level:12]\n\nName: $advancedTextSplit[$get[profile];|;0;:;1]\nLevel: $advancedTextSplit[$get[profile];|;1;:;1]"
+    },
+    "After the text, arguments come in pairs: a separator, then the position of the part to keep, counting from 0. Above, splitting by `|` and keeping position `0` gives `name:An`, and splitting that by `:` and keeping position `1` gives `An`.",
+    "Add as many pairs as you need. Message links are a good fit:",
+    {
+      "input": "!jump https://discord.com/channels/111111111111111111/222222222222222222/333333333333333333",
+      "output": "Channel: 222222222222222222\nMessage: 333333333333333333",
+      "code": "$let[link;$message] $c[Input: a message link]\n\nChannel: $advancedTextSplit[$get[link];channels/;1;/;1]\nMessage: $advancedTextSplit[$get[link];channels/;1;/;2]"
+    },
+    "A position that does not exist gives an empty result. A separator that is not found leaves the text whole, so position `0` still returns it and any other position gives empty. To split on a literal semicolon, escape it as `\\;` so it is not read as an argument separator."
+  ],
+  "$textSplit": [
+    "Splits text and keeps the parts for the rest of the command, so you can read several of them with `$splitText` without splitting again. There is one split buffer: each `$textSplit` or `$segmentTextSplit` replaces the previous result.",
+    {
+      "input": "!t hello big world",
+      "output": "First: hello\nWords: 3\nJoined: hello-big-world",
+      "code": "$textSplit[$message; ]\nFirst: $splitText[0]\nWords: $getSplitTextLength\nJoined: $splitTextJoin[-]"
+    },
+    "The buffer is stored in the variable `splits`, so `$get[splits]` returns it as a JSON array, and a variable of your own named `splits` would be overwritten. For named arrays you can sort or filter, use `$arrayLoad`."
+  ],
+  "$segmentTextSplit": [
+    "Splits text into characters as a person sees them. Emoji made of several code points (families, flags, skin tones) and letters with combining accents stay as one part, which a plain split would break apart.",
+    {
+      "input": "!t héllo👨‍👩‍👧",
+      "output": "6 parts: h|é|l|l|o|👨‍👩‍👧",
+      "code": "$segmentTextSplit[$message]$getSplitTextLength parts: $splitTextJoin[|]"
+    },
+    "The parts go into the same split buffer as `$textSplit`, read with `$splitText` and the other split functions."
+  ],
+  "$splitText": [
+    "Reads one part of the last `$textSplit` or `$segmentTextSplit`, counting from 0. A position that does not exist, or calling it before any split, gives empty.",
+    {
+      "input": "!t Ann 25 Paris",
+      "output": "Ann is 25 and lives in Paris.",
+      "code": "$textSplit[$message; ]$splitText[0] is $splitText[1] and lives in $splitText[2]."
+    }
+  ],
+  "$getSplitTextLength": [
+    "Returns how many parts the last split produced. Before any split it returns empty rather than `0`.",
+    {
+      "input": "!t the quick brown fox",
+      "output": "4 words",
+      "code": "$textSplit[$message; ]$getSplitTextLength words"
+    }
+  ],
+  "$getTextSplitIndex": [
+    "Finds where a value sits in the last split result, comparing loosely as text. Returns `-1` when it is not there, and empty if nothing has been split yet.",
+    {
+      "input": "!t red green blue",
+      "output": "green is at position 1",
+      "code": "$textSplit[$message; ]green is at position $getTextSplitIndex[green]"
+    }
+  ],
+  "$splitTextJoin": [
+    "Joins the parts of the last split with a new separator. Combined with `$textSplit` it replaces one separator with another.",
+    {
+      "input": "!t 2024 12 16",
+      "output": "2024-12-16",
+      "code": "$textSplit[$message; ]$splitTextJoin[-]"
+    },
+    "Before any split it returns empty."
+  ]
+}

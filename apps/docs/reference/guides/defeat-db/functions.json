@@ -1,0 +1,827 @@
+{
+  "$setUserVar": [
+    "User variables follow a person everywhere: the same value is read in every server and in DMs. Without `userID` the value belongs to whoever triggered the command.",
+    {
+      "input": "!setbio I like cats",
+      "output": "Bio saved: I like cats",
+      "code": "$setUserVar[bio;$message]Bio saved: $getUserVar[bio]"
+    },
+    "Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
+    {
+      "input": "!setcoins lots",
+      "output": "Variable \"coins\" expects number, got lots",
+      "code": "$c[coins is declared as a number]$try[$setUserVar[coins;$message[0]]Coins set.;$get[error];error]"
+    },
+    "To add to a number, `$incrementVar[user;coins;10]` is shorter and stays correct when two commands run at once. Each write emits `variableCreate` the first time and `variableUpdate` after that."
+  ],
+  "$getUserVar": [
+    "The arguments are the name, the user ID, then the default. To read the author's value with a default, leave the ID empty: `$getUserVar[coins;;0]`.",
+    {
+      "input": "!balance 301",
+      "output": "<@301> has 450 coins",
+      "code": "<@$message[0]> has $getUserVar[coins;$message[0];0] coins"
+    },
+    "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
+  ],
+  "$deleteUserVar": [
+    "Removes the stored value, so the next read returns the default again. It emits `variableDelete` only when something was actually deleted.",
+    {
+      "input": "!resetbio",
+      "output": "Bio cleared.",
+      "code": "$if[$deleteUserVar[bio];Bio cleared.;You have no bio.]"
+    },
+    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply."
+  ],
+  "$setGuildVar": [
+    "Server variables hold one value per server, which makes them the place for settings such as a prefix or a log channel. `$setServerVar` is the same function and writes the same data.",
+    {
+      "input": "!setprefix ?",
+      "output": "Prefix is now ?",
+      "code": "$setGuildVar[prefix;$message[0]]Prefix is now $getGuildVar[prefix]"
+    },
+    "Without `guildID` the current server is used; in a DM, where there is no server, the command fails unless you pass one. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+  ],
+  "$getGuildVar": [
+    "Leave `guildID` empty to read the current server and still pass a default: `$getGuildVar[prefix;;!]`.",
+    {
+      "input": "!prefix",
+      "output": "Prefix: !",
+      "code": "Prefix: $getGuildVar[prefix;;!]"
+    },
+    "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored. `$getServerVar` reads the same data."
+  ],
+  "$deleteGuildVar": [
+    "Typical for a reset command: after deleting, reads fall back to the default again.",
+    {
+      "input": "!resetprefix",
+      "output": "Prefix reset to !",
+      "code": "$let[deleted;$deleteGuildVar[prefix]]Prefix reset to $getGuildVar[prefix;;!]"
+    },
+    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply. It emits `variableDelete` when a value was removed."
+  ],
+  "$setServerVar": [
+    "Another name for `$setGuildVar`: both write the same `guild` variable, so a value set with one is read by the other.",
+    {
+      "input": "!motto Stay kind",
+      "output": "Motto: Stay kind",
+      "code": "$setServerVar[motto;$message]Motto: $getGuildVar[motto]"
+    }
+  ],
+  "$getServerVar": [
+    "Another name for `$getGuildVar`, reading the same data. Leave `guildID` empty to read the current server with a default.",
+    {
+      "input": "!motto",
+      "output": "Motto: none yet",
+      "code": "Motto: $getServerVar[motto;;none yet]"
+    }
+  ],
+  "$deleteServerVar": [
+    "Another name for `$deleteGuildVar`. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
+    {
+      "input": "!clearmotto",
+      "output": "Motto removed.",
+      "code": "$if[$deleteServerVar[motto];Motto removed.;There was no motto.]"
+    }
+  ],
+  "$setMemberVar": [
+    "Member variables are per user and per server: warnings or XP in one server do not carry over to another. Without arguments they target the author in the current server; a DM has no server, so pass `guildID` there.",
+    {
+      "input": "!warn 301",
+      "output": "<@301> now has 1 warning(s)",
+      "code": "$setMemberVar[warns;$sum[$getMemberVar[warns;$message[0];;0];1];$message[0]]<@$message[0]> now has $getMemberVar[warns;$message[0]] warning(s)"
+    },
+    "Reading and writing back like this can lose a count when two commands run at the same moment. `$incrementVar[member;warns;1;$message[0]]` does the same in one atomic step. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+  ],
+  "$getMemberVar": [
+    "The default comes fourth, after the user and server IDs, so leave the ones you do not need empty: `$getMemberVar[warns;;;0]` for the author.",
+    {
+      "input": "!warns 301",
+      "output": "<@301> has 0 warning(s) here",
+      "code": "<@$message[0]> has $getMemberVar[warns;$message[0];;0] warning(s) here"
+    },
+    "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
+  ],
+  "$deleteMemberVar": [
+    "Deletes the value for one member in one server; the same variable in other servers is untouched. To clear it for everyone in a server, use `$deleteRecords[warns;;member;;$guildID]`.",
+    {
+      "input": "!clearwarns 301",
+      "output": "Warnings of <@301> cleared.",
+      "code": "$if[$deleteMemberVar[warns;$message[0]];Warnings of <@$message[0]> cleared.;<@$message[0]> has no warnings.]"
+    },
+    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply."
+  ],
+  "$setChannelVar": [
+    "Channel variables hold one value per channel, for per-channel settings such as a topic or a counting game. Without `channelID` the current channel is used.",
+    {
+      "input": "!settopic Release planning",
+      "output": "Topic for <#200> saved.",
+      "code": "$setChannelVar[topic;$message]Topic for <#$channelID> saved."
+    },
+    "Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+  ],
+  "$getChannelVar": [
+    "Leave `channelID` empty to read the current channel and still pass a default.",
+    {
+      "input": "!topic",
+      "output": "Topic: Release planning",
+      "code": "Topic: $getChannelVar[topic;;none]"
+    },
+    "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
+  ],
+  "$deleteChannelVar": [
+    "Removes the value of one channel. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
+    {
+      "input": "!cleartopic",
+      "output": "Topic removed.",
+      "code": "$if[$deleteChannelVar[topic];Topic removed.;No topic set.]"
+    }
+  ],
+  "$setMessageVar": [
+    "Message variables attach data to one message, such as a giveaway prize or a poll's state. Without `messageID` they target the message that triggered the command, so pass the ID of the bot's own message (for example from `$sendMessage[...;...;true]`) when that is the one you mean.",
+    {
+      "input": "!giveaway 123456789012345678 Nitro",
+      "output": "Message 123456789012345678 is now a giveaway for Nitro",
+      "code": "$setMessageVar[prize;$message[1];$message[0]]Message $message[0] is now a giveaway for $getMessageVar[prize;$message[0]]"
+    },
+    "Outside an event that has a message (a slash command, for example), `messageID` is required. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+  ],
+  "$getMessageVar": [
+    "Pass the message ID, and a default for messages that have nothing stored.",
+    {
+      "input": "!prize 999999999999999999",
+      "output": "Prize: nothing",
+      "code": "Prize: $getMessageVar[prize;$message[0];nothing]"
+    },
+    "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
+  ],
+  "$deleteMessageVar": [
+    "Removes the data of one message, for example when a giveaway ends. Deleting the Discord message does not delete its variables, so clean them up yourself. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
+    {
+      "input": "!cancel 123456789012345678",
+      "output": "Giveaway cancelled.",
+      "code": "$if[$deleteMessageVar[prize;$message[0]];Giveaway cancelled.;That message is not a giveaway.]"
+    }
+  ],
+  "$setRoleVar": [
+    "Role variables attach data to a role in a server, such as the price of a shop role. The role ID is required, unlike the other types; the server defaults to the current one.",
+    {
+      "input": "!setprice 777 5000",
+      "output": "<@&777> now costs 5000 coins",
+      "code": "$setRoleVar[price;$message[1];$message[0]]<@&$message[0]> now costs $getRoleVar[price;$message[0]] coins"
+    },
+    "The role is not checked against Discord, so any ID is accepted. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+  ],
+  "$getRoleVar": [
+    "The role ID is required; passing an empty one makes the command fail with `$getRoleVar needs a role ID`.",
+    {
+      "input": "!price 777",
+      "output": "<@&777> costs 0 coins",
+      "code": "<@&$message[0]> costs $getRoleVar[price;$message[0];0] coins"
+    },
+    "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
+  ],
+  "$deleteRoleVar": [
+    "Removes the value for one role. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
+    {
+      "input": "!unsell 777",
+      "output": "<@&777> is no longer for sale.",
+      "code": "$if[$deleteRoleVar[price;$message[0]];<@&$message[0]> is no longer for sale.;<@&$message[0]> was not for sale.]"
+    }
+  ],
+  "$setGlobalVar": [
+    "Global variables have a single value for the whole bot, shared by every server and user: good for bot-wide flags and counters.",
+    {
+      "input": "!maintenance on",
+      "output": "Maintenance mode: on",
+      "code": "$setGlobalVar[maintenance;$message[0]]Maintenance mode: $getGlobalVar[maintenance]"
+    },
+    "For a counter, `$incrementVar[global;uses]` is atomic, while reading and writing back can lose counts when commands run at once. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+  ],
+  "$getGlobalVar": [
+    "Takes only the name and a default, since there is one value for the whole bot.",
+    {
+      "input": "!status",
+      "output": "Maintenance: off",
+      "code": "Maintenance: $getGlobalVar[maintenance;off]"
+    },
+    "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
+  ],
+  "$deleteGlobalVar": [
+    "Removes the bot-wide value. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
+    {
+      "input": "!unflag",
+      "output": "Maintenance flag removed.",
+      "code": "$if[$deleteGlobalVar[maintenance];Maintenance flag removed.;There was no flag.]"
+    }
+  ],
+  "$setVar": [
+    "`custom` variables use an ID you choose instead of a Discord ID, for data that belongs to something else: an order number, a ticket, a pair of users such as `$authorID-$message[0]`. Unlike the other setters, the ID is required and comes before the value.",
+    {
+      "input": "!order A-17 pizza",
+      "output": "Order A-17: pizza",
+      "code": "$setVar[order;$message[0];$message[1]]Order $message[0]: $getVar[order;$message[0]]"
+    },
+    "Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+  ],
+  "$getVar": [
+    "The ID is required. The default comes third.",
+    {
+      "input": "!lookup B-2",
+      "output": "Order B-2: not found",
+      "code": "Order $message[0]: $getVar[order;$message[0];not found]"
+    },
+    "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
+  ],
+  "$deleteVar": [
+    "Removes one `custom` record. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
+    {
+      "input": "!cancel A-17",
+      "output": "Order A-17 cancelled.",
+      "code": "$if[$deleteVar[order;$message[0]];Order $message[0] cancelled.;No order $message[0].]"
+    }
+  ],
+  "$hasVar": [
+    "Use it to tell \"never set\" apart from \"set to the default\". A default declared in `variables` does not count, and an expired value counts as missing.",
+    {
+      "input": "!status",
+      "output": "You are married.",
+      "code": "$if[$hasVar[user;married];You are married.;You are single.]"
+    },
+    "The type comes first, then the name. `id` and `guildID` work like in the matching get function; they are required for `role` and `custom`, and ignored for `global`."
+  ],
+  "$incrementVar": [
+    "Adds to the stored number in one database operation, so two commands running at the same moment cannot overwrite each other. A missing variable starts from its declared default (if it is a number) or `0`.",
+    {
+      "input": "!daily",
+      "output": "You now have 100 coins",
+      "code": "You now have $incrementVar[user;coins;100] coins"
+    },
+    "Pass a negative `amount` to subtract. `id` and `guildID` come after the amount, so for another member write `$incrementVar[member;xp;5;$message[0]]`. The command fails if the stored value is not a number or the variable is declared with a non-number type. Emits `variableCreate` or `variableUpdate` like a normal set.",
+    {
+      "input": "!pay",
+      "output": "Paid 30, 170 left",
+      "code": "Paid 30, $incrementVar[user;coins;-30] left"
+    }
+  ],
+  "$expireVar": [
+    "Gives an existing variable a lifetime: once it runs out, the variable is gone as if deleted, and reads return the default. It only works on a variable that is already stored, so set the value first.",
+    {
+      "input": "!boost",
+      "output": "2x boost active for 1 hour",
+      "code": "$setUserVar[boost;2]$let[ok;$expireVar[user;boost;1h]]$getUserVar[boost]x boost active for $parseMS[$round[$getVarExpiry[user;boost];-3]]"
+    },
+    "The result is `true` when the expiry was set and `false` when the variable does not exist. `0` removes the expiry. Setting the variable again with a set function also removes its expiry. No `variableDelete` event is emitted when it expires."
+  ],
+  "$getVarExpiry": [
+    "Returns milliseconds, ready for `$parseMS`. It returns `0` both for a variable without expiry and for one that does not exist, so use `$hasVar` if you need to tell them apart.",
+    {
+      "input": "!boosttime",
+      "output": "Boost ends in 29 minutes 59 seconds",
+      "code": "Boost ends in $parseMS[$round[$getVarExpiry[user;boost];-3]]"
+    }
+  ],
+  "$bulkSetVar": [
+    "Writes one variable for many IDs at once, all in one transaction: either every entry is written or, on an error, none. Use it for imports or resets instead of a loop of set calls.",
+    {
+      "input": "!seed",
+      "output": "Wrote 2 records. <@301> has 50 coins",
+      "code": "$let[n;$bulkSetVar[user;coins;{\"301\":50,\"302\":75}]]Wrote $get[n] records. <@301> has $getUserVar[coins;301] coins"
+    },
+    "The JSON keys are the IDs and the values are stored with their JSON type. For `member` and `role`, `guildID` defaults to the current server. Each entry still emits its own `variableCreate` or `variableUpdate` event, after the transaction succeeds. `global` has no ID, so it is not a useful type here."
+  ],
+  "$userLeaderboard": [
+    "Ranks every user who has a numeric value for the variable. Users are global, so the list mixes everyone across servers; use `$memberLeaderboard` for a per-server ranking.",
+    {
+      "input": "!top",
+      "output": "1. <@303> - 450 coins\n2. <@301> - 450 coins\n3. <@300> - 120 coins\n4. <@302> - 80 coins",
+      "code": "$userLeaderboard[coins;desc;10;1;;;;$get[position]. <@$env[row;id]> - $env[row;value] coins]"
+    },
+    "Without `code`, each line is `position. label ~ value`, where the label is the username taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
+    "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1. Pair `page` with `$getUserLeaderboardLength[coins;10]` to know how many pages there are:",
+    {
+      "input": "!top 2",
+      "output": "3. <@300> - 120 coins\n4. <@302> - 80 coins",
+      "code": "$userLeaderboard[coins;desc;2;$default[$message[0];1];;;;$get[position]. <@$env[row;id]> - $env[row;value] coins]"
+    }
+  ],
+  "$getUserLeaderboardID": [
+    "Returns the user ID at one rank, which is handy for \"who is first\" or for building your own layout. A rank past the end of the list, or below 1, returns empty.",
+    {
+      "input": "!leader",
+      "output": "<@303> is in the lead!",
+      "code": "<@$getUserLeaderboardID[coins;desc;1]> is in the lead!"
+    },
+    "Leave `sort` empty for `desc`: `$getUserLeaderboardID[coins;;1]`."
+  ],
+  "$getUserLeaderboardValue": [
+    "Despite the name, this returns the user's rank, not the stored value; it is the same function as `$getUserLeaderboardPosition`. To show the value, use `$getUserVar`.",
+    {
+      "input": "!rank",
+      "output": "You are #3 with 120 coins",
+      "code": "You are #$getUserLeaderboardValue[coins] with $getUserVar[coins] coins"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getUserLeaderboardPosition": [
+    "Gives the rank of the author, or of `userID`, as it would appear in `$userLeaderboard` with the same `sort`.",
+    {
+      "input": "!rank 301",
+      "output": "<@301> is #2",
+      "code": "<@$message[0]> is #$getUserLeaderboardPosition[coins;;$message[0]]"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getUserLeaderboardLength": [
+    "Without `perPage` it is the number of ranked users; with it, the number of pages.",
+    {
+      "input": "!pages",
+      "output": "4 players, 2 pages",
+      "code": "$getUserLeaderboardLength[coins] players, $getUserLeaderboardLength[coins;3] pages"
+    },
+    "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
+  ],
+  "$memberLeaderboard": [
+    "Ranks the members of one server by a `member` variable. `guildID` defaults to the current server, which gives a per-server XP or economy ranking; values from other servers never mix in.",
+    {
+      "input": "!xptop",
+      "output": "1. <@302> - 1200 XP\n2. <@300> - 900 XP\n3. <@301> - 300 XP",
+      "code": "$memberLeaderboard[xp;;desc;10;1;;;;$get[position]. <@$env[row;id]> - $env[row;value] XP]"
+    },
+    "Without `code`, each line is `position. label ~ value`, where the label is the username taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
+    "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1. Members who left the server stay on the board until their variable is deleted."
+  ],
+  "$getMemberLeaderboardID": [
+    "Returns the user ID at one rank in a server. Note the argument order: `guildID` comes last, after `position`. A rank past the end returns empty.",
+    {
+      "input": "!mvp",
+      "output": "MVP: <@302>",
+      "code": "MVP: <@$getMemberLeaderboardID[xp;desc;1]>"
+    }
+  ],
+  "$getMemberLeaderboardValue": [
+    "Despite the name, this returns the member's rank, not the stored value; it is the same function as `$getMemberLeaderboardPosition`. To show the value, use `$getMemberVar`.",
+    {
+      "input": "!level",
+      "output": "Rank #2 with 900 XP",
+      "code": "Rank #$getMemberLeaderboardValue[xp] with $getMemberVar[xp] XP"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getMemberLeaderboardPosition": [
+    "Gives the rank of the author, or of `userID`, within the server's member leaderboard.",
+    {
+      "input": "!rank 301",
+      "output": "<@301> is #3 of 3",
+      "code": "<@$message[0]> is #$getMemberLeaderboardPosition[xp;;$message[0]] of $getMemberLeaderboardLength[xp]"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getMemberLeaderboardLength": [
+    "Counts the ranked members of a server (`guildID` defaults to the current one), or the pages when `perPage` is set.",
+    {
+      "input": "!pages",
+      "output": "3 members, 2 pages",
+      "code": "$getMemberLeaderboardLength[xp] members, $getMemberLeaderboardLength[xp;;2] pages"
+    },
+    "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
+  ],
+  "$channelLeaderboard": [
+    "Ranks the channels of a server by a `channel` variable, for example a message counter. `guildID` defaults to the current server.",
+    {
+      "input": "!active",
+      "output": "1. <#201> - 97 messages\n2. <#200> - 42 messages\n3. <#202> - 15 messages",
+      "code": "$channelLeaderboard[msgs;;desc;10;1;;;;$get[position]. <#$env[row;id]> - $env[row;value] messages]"
+    },
+    "Without `code`, each line is `position. label ~ value`, where the label is the channel name taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
+    "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1."
+  ],
+  "$getChannelLeaderboardID": [
+    "Returns the channel ID at one rank, in the current server.",
+    {
+      "input": "!busiest",
+      "output": "Busiest channel: <#201>",
+      "code": "Busiest channel: <#$getChannelLeaderboardID[msgs;desc;1]>"
+    },
+    "A rank past the end of the list, or below 1, returns empty."
+  ],
+  "$getChannelLeaderboardValue": [
+    "Despite the name, this returns the channel's rank, not the stored value; it is the same function as `$getChannelLeaderboardPosition`. To show the value, use `$getChannelVar`.",
+    {
+      "input": "!here",
+      "output": "This channel is #2 with 42 messages",
+      "code": "This channel is #$getChannelLeaderboardValue[msgs] with $getChannelVar[msgs] messages"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getChannelLeaderboardPosition": [
+    "Gives the rank of the current channel, or of `channelID`, within the current server.",
+    {
+      "input": "!rank 202",
+      "output": "<#202> is #3",
+      "code": "<#$message[0]> is #$getChannelLeaderboardPosition[msgs;;$message[0]]"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getChannelLeaderboardLength": [
+    "Counts the ranked channels of a server (`guildID` defaults to the current one), or the pages when `perPage` is set.",
+    {
+      "input": "!pages",
+      "output": "3 channels, 2 pages",
+      "code": "$getChannelLeaderboardLength[msgs] channels, $getChannelLeaderboardLength[msgs;;2] pages"
+    },
+    "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
+  ],
+  "$guildLeaderboard": [
+    "Ranks servers by a `guild` variable, for bots that compare servers (votes, points, activity). `$serverLeaderboard` is the same function.",
+    {
+      "input": "!servers",
+      "output": "1. 401 - 58 votes\n2. 400 - 31 votes\n3. 402 - 12 votes",
+      "code": "$guildLeaderboard[votes;desc;10;1;;;;$get[position]. $env[row;id] - $env[row;value] votes]"
+    },
+    "In a real bot, use `$env[row;label]` for the server name. Without `code`, each line is `position. label ~ value`, where the label is the server name taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
+    "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1."
+  ],
+  "$getGuildLeaderboardID": [
+    "Returns the server ID at one rank. A rank past the end, or below 1, returns empty.",
+    {
+      "input": "!topserver",
+      "output": "Top server: 401",
+      "code": "Top server: $getGuildLeaderboardID[votes;desc;1]"
+    }
+  ],
+  "$getGuildLeaderboardValue": [
+    "Despite the name, this returns the server's rank, not the stored value; it is the same function as `$getGuildLeaderboardPosition`. To show the value, use `$getGuildVar`.",
+    {
+      "input": "!serverrank",
+      "output": "This server is #2 with 31 votes",
+      "code": "This server is #$getGuildLeaderboardValue[votes] with $getGuildVar[votes] votes"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getGuildLeaderboardPosition": [
+    "Gives the rank of the current server, or of `guildID`.",
+    {
+      "input": "!serverrank 402",
+      "output": "Server 402 is #3",
+      "code": "Server $message[0] is #$getGuildLeaderboardPosition[votes;;$message[0]]"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getGuildLeaderboardLength": [
+    "Counts the ranked servers, or the pages when `perPage` is set.",
+    {
+      "input": "!pages",
+      "output": "3 servers, 2 pages",
+      "code": "$getGuildLeaderboardLength[votes] servers, $getGuildLeaderboardLength[votes;2] pages"
+    },
+    "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
+  ],
+  "$serverLeaderboard": [
+    "Another name for `$guildLeaderboard`, reading the same `guild` variables. Use `asc` to list the lowest values first:",
+    {
+      "input": "!lowest",
+      "output": "1. 402 - 12 votes\n2. 400 - 31 votes",
+      "code": "$serverLeaderboard[votes;asc;2;1;;;;$get[position]. $env[row;id] - $env[row;value] votes]"
+    },
+    "Without `code`, each line is `position. label ~ value`, where the label is the server name taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line."
+  ],
+  "$getServerLeaderboardID": [
+    "Another name for `$getGuildLeaderboardID`. A rank past the end returns empty.",
+    {
+      "input": "!second",
+      "output": "Second place: 400",
+      "code": "Second place: $getServerLeaderboardID[votes;desc;2]"
+    }
+  ],
+  "$getServerLeaderboardValue": [
+    "Another name for `$getGuildLeaderboardPosition`: despite the name, it returns the rank, not the stored value.",
+    {
+      "input": "!serverrank",
+      "output": "#2",
+      "code": "#$getServerLeaderboardValue[votes]"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getServerLeaderboardPosition": [
+    "Another name for `$getGuildLeaderboardPosition`. With `asc`, rank 1 is the lowest value:",
+    {
+      "input": "!fromthebottom",
+      "output": "#1 from the bottom",
+      "code": "#$getServerLeaderboardPosition[votes;asc;402] from the bottom"
+    },
+    "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
+  ],
+  "$getServerLeaderboardLength": [
+    "Another name for `$getGuildLeaderboardLength`.",
+    {
+      "input": "!pages",
+      "output": "Page 1/2",
+      "code": "Page 1/$getServerLeaderboardLength[votes;2]"
+    },
+    "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
+  ],
+  "$globalCooldown": [
+    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per bot (one timer for everyone, in every server), and the name is the key, so two commands using the same name share one cooldown.",
+    {
+      "input": "!event",
+      "output": "The event is on cooldown, 1 hour left.",
+      "code": "$globalCooldown[event;1h;The event is on cooldown, $parseMS[$round[$get[cooldown];-3]] left.]The event has started!"
+    },
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
+  ],
+  "$getGlobalCooldownTime": [
+    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$globalCooldown`, so the name must match.",
+    {
+      "input": "!nextevent",
+      "output": "Next event in 59 minutes 59 seconds",
+      "code": "Next event in $parseMS[$round[$getGlobalCooldownTime[event];-3]]"
+    }
+  ],
+  "$deleteGlobalCooldown": [
+    "Clearing lets the next run of `$globalCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
+    {
+      "input": "!resetevent",
+      "output": "Event cooldown reset.",
+      "code": "$if[$deleteGlobalCooldown[event];Event cooldown reset.;No cooldown to reset.]"
+    }
+  ],
+  "$userCooldown": [
+    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per user, across all servers (use `$memberCooldown` for one per server), and the name is the key, so two commands using the same name share one cooldown.",
+    {
+      "input": "!daily",
+      "output": "Come back in 1 day!",
+      "code": "$userCooldown[daily;1d;Come back in $parseMS[$round[$get[cooldown];-3]]!]You got $incrementVar[user;coins;100] coins!"
+    },
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail. `userID` lets a command put someone else on cooldown."
+  ],
+  "$getUserCooldownTime": [
+    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$userCooldown`, so the name must match.",
+    {
+      "input": "!dailytime",
+      "output": "Daily ready in 23 hours 59 minutes 59 seconds",
+      "code": "Daily ready in $parseMS[$round[$getUserCooldownTime[daily];-3]]"
+    }
+  ],
+  "$deleteUserCooldown": [
+    "Clearing lets the next run of `$userCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
+    {
+      "input": "!resetdaily 300",
+      "output": "Reset daily for <@300>.",
+      "code": "$if[$deleteUserCooldown[daily;$message[0]];Reset daily for <@$message[0]>.;<@$message[0]> has no daily cooldown.]"
+    }
+  ],
+  "$guildCooldown": [
+    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per server (everyone in the server shares it), and the name is the key, so two commands using the same name share one cooldown.",
+    {
+      "input": "!raid",
+      "output": "This server already raided today.",
+      "code": "$guildCooldown[raid;1d;This server already raided today.]Raid started!"
+    },
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail. In a DM there is no server, so pass `guildID` or the command fails."
+  ],
+  "$getGuildCooldownTime": [
+    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$guildCooldown`, so the name must match.",
+    {
+      "input": "!raidtime",
+      "output": "Next raid in 23 hours 59 minutes 59 seconds",
+      "code": "Next raid in $parseMS[$round[$getGuildCooldownTime[raid];-3]]"
+    }
+  ],
+  "$deleteGuildCooldown": [
+    "Clearing lets the next run of `$guildCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
+    {
+      "input": "!resetraid",
+      "output": "Raid cooldown reset.",
+      "code": "$if[$deleteGuildCooldown[raid];Raid cooldown reset.;No raid cooldown.]"
+    }
+  ],
+  "$channelCooldown": [
+    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per channel (everyone in the channel shares it), and the name is the key, so two commands using the same name share one cooldown.",
+    {
+      "input": "!meme",
+      "output": "Slow down, next meme in 30 seconds.",
+      "code": "$channelCooldown[meme;30s;Slow down, next meme in $parseMS[$round[$get[cooldown];-3]].]Here is a meme."
+    },
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
+  ],
+  "$getChannelCooldownTime": [
+    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$channelCooldown`, so the name must match.",
+    {
+      "input": "!memetime",
+      "output": "Memes ready in 29 seconds",
+      "code": "Memes ready in $parseMS[$round[$getChannelCooldownTime[meme];-3]]"
+    }
+  ],
+  "$deleteChannelCooldown": [
+    "Clearing lets the next run of `$channelCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
+    {
+      "input": "!resetmeme",
+      "output": "Meme cooldown cleared.",
+      "code": "$if[$deleteChannelCooldown[meme];Meme cooldown cleared.;No meme cooldown here.]"
+    }
+  ],
+  "$memberCooldown": [
+    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per member, so the same user has separate timers in different servers, and the name is the key, so two commands using the same name share one cooldown.",
+    {
+      "input": "!rob",
+      "output": "You can rob again in 2 hours.",
+      "code": "$memberCooldown[rob;2h;You can rob again in $parseMS[$round[$get[cooldown];-3]].]You robbed the bank!"
+    },
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
+  ],
+  "$getMemberCooldownTime": [
+    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$memberCooldown`, so the name must match.",
+    {
+      "input": "!robtime",
+      "output": "Rob ready in 1 hour 59 minutes 59 seconds",
+      "code": "Rob ready in $parseMS[$round[$getMemberCooldownTime[rob];-3]]"
+    }
+  ],
+  "$deleteMemberCooldown": [
+    "Clearing lets the next run of `$memberCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
+    {
+      "input": "!resetrob 300",
+      "output": "Rob cooldown of <@300> cleared.",
+      "code": "$if[$deleteMemberCooldown[rob;$message[0]];Rob cooldown of <@$message[0]> cleared.;<@$message[0]> has no rob cooldown.]"
+    }
+  ],
+  "$data": [
+    "Use it in a command whose type is `variableCreate`, `variableUpdate` or `variableDelete`. These events have no channel or author, so send with an explicit channel ID, and pass `$data[id]` to functions that would otherwise default to the author.",
+    {
+      "input": "!work",
+      "output": "New user variable coins for 300: 50",
+      "code": "$c[A variableCreate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[222222222222222222;New $data[type] variable $data[name] for $data[id]: $data[value]]"
+    },
+    "`guildId` is empty for `user`, `global` and `custom` variables. Outside these events the function reads the current event instead, so in a message command it returns the message data: keep it to variable events. `$wipeDB` and `$dbImport` emit no events."
+  ],
+  "$newData": [
+    "In `variableUpdate` it is the record after the change, and `$oldData` the record before; in the other two events it is the same as `$data`.",
+    {
+      "input": "!work",
+      "output": "coins: 50 -> 100",
+      "code": "$c[A variableUpdate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[222222222222222222;$newData[name]: $oldData[value] -> $newData[value]]"
+    },
+    "Writing the same value again still counts as an update, so compare the two values if you only care about real changes."
+  ],
+  "$oldData": [
+    "Only `variableUpdate` has an old record; in `variableCreate` and `variableDelete` it is empty (the deleted value is in `$data[value]`).",
+    {
+      "input": "!rename Kai",
+      "output": "Name changed from An to Kai",
+      "code": "$c[A variableUpdate command. !rename runs $setUserVar[name;$message]]\n$sendMessage[222222222222222222;Name changed from $oldData[value] to $newData[value]]"
+    }
+  ],
+  "$dbPing": [
+    "Times a tiny read against the database, so it shows the database's speed, not Discord's. On SQLite it is usually well below a millisecond; on PostgreSQL, MySQL or MongoDB it includes the network round trip.",
+    {
+      "input": "!dbping",
+      "output": "Database: 0.17 ms",
+      "code": "Database: $dbPing ms"
+    },
+    "Pass `true` to keep every decimal."
+  ],
+  "$dbLatency": [
+    "Another name for `$dbPing`.",
+    {
+      "input": "!ping",
+      "output": "Discord: 42 ms | Database: 0.03 ms",
+      "code": "Discord: $ping ms | Database: $dbLatency ms"
+    }
+  ],
+  "$getDB": [
+    "Returns every live variable as JSON, sorted by type, name, server and ID. Cooldowns and other keys are not included (`$dbExport` has them). It reads the whole table, so prefer `$searchDB` with filters on a large database.",
+    {
+      "input": "!dump",
+      "output": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0},{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
+      "code": "$getDB"
+    },
+    "`expires` is a timestamp in milliseconds, or `0` for no expiry."
+  ],
+  "$getDataBase": [
+    "Another name for `$getDB`. Combine it with the JSON functions to count or inspect records:",
+    {
+      "input": "!records",
+      "output": "2 records",
+      "code": "$jsonLoad[db;$getDataBase]$arrayLength[db] records"
+    }
+  ],
+  "$getRecords": [
+    "Another name for `$getDB`.",
+    {
+      "input": "!records",
+      "output": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
+      "code": "$getRecords"
+    }
+  ],
+  "$searchDB": [
+    "Returns the matching variables as a JSON array, in the same shape as `$getDB`. Leave a filter empty to skip it:",
+    {
+      "input": "!warnlist",
+      "output": "[{\"type\":\"member\",\"name\":\"warns\",\"id\":\"301\",\"guildId\":\"400\",\"value\":2,\"expires\":0}]",
+      "code": "$searchDB[warns;;member;;$guildID]"
+    },
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. `value` is compared as text, so `50` finds the number 50 but `50.0` does not. Expired records are never returned."
+  ],
+  "$searchRecords": [
+    "Another name for `$searchDB`. A `%` turns `name` or `value` into a pattern, here every `custom` record whose value starts with `pi`:",
+    {
+      "input": "!find",
+      "output": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0}]",
+      "code": "$searchRecords[;;custom;pi%]"
+    },
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. `value` is compared as text, so `50` finds the number 50 but `50.0` does not. Expired records are never returned."
+  ],
+  "$searchDataBase": [
+    "Another name for `$searchDB`. Values are matched as text:",
+    {
+      "input": "!rich",
+      "output": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
+      "code": "$searchDataBase[coins;;user;50]"
+    },
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. `value` is compared as text, so `50` finds the number 50 but `50.0` does not. Expired records are never returned."
+  ],
+  "$deleteRecords": [
+    "Deletes every variable matching the filters, which work like `$searchDB`, and returns how many were removed. Use it to reset one variable for a whole server:",
+    {
+      "input": "!resetwarns",
+      "output": "Deleted 2 warning records",
+      "code": "Deleted $deleteRecords[warns;;member;;$guildID] warning records"
+    },
+    "Be careful with empty filters: `$deleteRecords[]` deletes every variable in the database. Cooldowns are not variables, so they survive; `$wipeDB` removes those too. Each removed record emits `variableDelete`."
+  ],
+  "$deleteVars": [
+    "Another name for `$deleteRecords`. A `%` pattern clears a family of variables at once:",
+    {
+      "input": "!cleartemp",
+      "output": "Removed 2",
+      "code": "Removed $deleteVars[temp%]"
+    },
+    "With every filter empty it deletes all variables."
+  ],
+  "$deleteVariables": [
+    "Another name for `$deleteRecords`. Filtering by ID removes everything stored for one user (all servers' member variables included):",
+    {
+      "input": "!forget 301",
+      "output": "Removed 2 records of <@301>",
+      "code": "Removed $deleteVariables[;$message[0]] records of <@$message[0]>"
+    },
+    "With every filter empty it deletes all variables."
+  ],
+  "$wipeDB": [
+    "Deletes every variable and every key (cooldowns included) in one go. It emits no `variableDelete` events and cannot be undone, so keep it behind an owner check and take a `$dbExport` first.",
+    {
+      "input": "!wipe",
+      "output": "Database wiped. Coins: 0",
+      "code": "$onlyIf[$authorID==300;Owner only.]$wipeDB[]Database wiped. Coins: $getUserVar[coins;;0]"
+    }
+  ],
+  "$deleteDB": [
+    "Another name for `$wipeDB`: deletes all variables and cooldowns, without events.",
+    {
+      "input": "!reset",
+      "output": "Everything is gone: []",
+      "code": "$deleteDB[]Everything is gone: $getDB"
+    }
+  ],
+  "$clearDB": [
+    "Another name for `$wipeDB`: deletes all variables and cooldowns, without events.",
+    {
+      "input": "!clear",
+      "output": "Cleared. Daily cooldown left: 0",
+      "code": "$clearDB[]Cleared. Daily cooldown left: $getUserCooldownTime[daily]"
+    }
+  ],
+  "$dbTransaction": [
+    "Groups several writes so they succeed or fail together. A transfer is the classic case: if anything inside fails, the coins taken from one user are put back. Variable events wait until the transaction commits and are dropped on rollback.",
+    {
+      "input": "!give 301",
+      "output": "Sent 100 coins to <@301>. You have 400, they have 100.",
+      "code": "$dbTransaction[$let[a;$incrementVar[user;coins;-100]]$let[b;$incrementVar[user;coins;100;$message[0]]]]Sent 100 coins to <@$message[0]>. You have $getUserVar[coins], they have $getUserVar[coins;$message[0]]."
+    },
+    "An error inside rolls everything back and then fails the command; catch it with `$try` to answer the user:",
+    {
+      "input": "!give 301",
+      "output": "Transfer failed: Variable \"coins\" does not hold a number. You still have 500 coins.",
+      "code": "$try[\n  $dbTransaction[\n    $let[a;$incrementVar[user;coins;-100]]\n    $let[b;$incrementVar[user;coins;100;$message[0]]]\n  ]Sent!\n;Transfer failed: $get[err]. You still have $getUserVar[coins] coins.;err]"
+    },
+    "On SQLite the code must not wait: `$wait` or another asynchronous function inside fails with `Transaction code must be synchronous`, and writes after the wait are not part of the transaction."
+  ],
+  "$dbExport": [
+    "Returns a JSON backup with every live variable (`vars`) and every key such as cooldowns (`kv`), each with its expiry. Feed the text to `$dbImport` to restore it, on the same backend or another one.",
+    {
+      "input": "!backup",
+      "output": "{\"version\":1,\"vars\":[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}],\"kv\":[]}",
+      "code": "$dbExport"
+    },
+    "The whole database ends up in one value, so for large bots write it to a file (`$writeFile`, an unsafe function) rather than sending it to a channel."
+  ],
+  "$dbImport": [
+    "Loads a backup from `$dbExport` in one transaction: if any record is invalid, nothing is loaded. Existing records with the same key are overwritten, others are kept; pass `true` as `clear` to wipe the database first.",
+    {
+      "input": "!restore",
+      "output": "Restored 1 records, coins: 50",
+      "code": "$let[backup;$dbExport]$wipeDB[]Restored $dbImport[$get[backup]] records, coins: $getUserVar[coins]"
+    },
+    "The result counts variables and keys together. Text that is not JSON, or JSON that is not a version 1 backup, makes the command fail. No variable events are emitted, and declared `variables` types are not re-checked."
+  ]
+}

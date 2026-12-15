@@ -1,0 +1,278 @@
+{
+  "$argCount": [
+    "Without brackets, `$argCount` counts the words the user typed after the command name, so it is the usual way to check for missing arguments before reading `$message[n]`. With brackets, it counts the whitespace-separated words of any text, and runs of spaces count as one separator.",
+    {
+      "input": "!give @vani",
+      "output": "Usage: !give <user> <amount>",
+      "code": "$onlyIf[$argCount >= 2;Usage: !give <user> <amount>]Gave $message[1] coins to $message[0]."
+    },
+    {
+      "input": "!give @vani 50",
+      "output": "Gave 50 coins to @vani.",
+      "code": "$onlyIf[$argCount >= 2;Usage: !give <user> <amount>]Gave $message[1] coins to $message[0]."
+    },
+    {
+      "input": "!words the quick  brown fox",
+      "output": "Words: 4",
+      "code": "Words: $argCount[$message]"
+    }
+  ],
+  "$toUpperCase": [
+    "Every argument is joined back with `;` before converting, so text that contains a semicolon comes out whole instead of losing its second half.",
+    {
+      "input": "!shout we won the match",
+      "output": "WE WON THE MATCH!!!",
+      "code": "$toUpperCase[$message]!!!"
+    }
+  ],
+  "$toLowerCase": [
+    "Lowercasing both sides is the simplest way to compare user input without caring about case. Like `$toUpperCase`, arguments split by `;` are joined back with `;`.",
+    {
+      "input": "!answer PaRiS",
+      "output": "Correct!",
+      "code": "$if[$toLowerCase[$message]==paris;Correct!;Wrong, try again.]"
+    }
+  ],
+  "$toTitleCase": [
+    "Words are split on spaces only. Each word gets its first character uppercased and the rest lowercased, and runs of spaces collapse into one. Hyphens and other punctuation do not start a new word, so `jean-luc` becomes `Jean-luc`.",
+    {
+      "input": "!hello jOHN   smith",
+      "output": "Hello, John Smith!",
+      "code": "Hello, $toTitleCase[$message]!"
+    }
+  ],
+  "$toCamelCase": [
+    "The text is first broken into words: anything that is not a letter or digit separates words, and an existing camelCase boundary (`userName`) also counts as a split. All words are lowercased, then every word after the first is capitalized. `$toKebabCase` and `$toSnakeCase` use the same word splitting.",
+    {
+      "input": "!key Display name (EN)",
+      "output": "Key: displayNameEn",
+      "code": "Key: $toCamelCase[$message]"
+    }
+  ],
+  "$toKebabCase": [
+    "Punctuation and spaces are dropped and the lowercase words are joined with `-`, which makes it handy for slugs and IDs built from user input.",
+    {
+      "input": "!slug My Cool Event 2025!",
+      "output": "https://example.com/events/my-cool-event-2025",
+      "code": "https://example.com/events/$toKebabCase[$message]"
+    }
+  ],
+  "$toSnakeCase": [
+    "Splits on spaces and punctuation and also on case changes, including acronyms followed by a word (`HTTPServer` becomes `http_server`).",
+    {
+      "input": "!var userName HTTPServer",
+      "output": "user_name_http_server",
+      "code": "$toSnakeCase[$message]"
+    }
+  ],
+  "$trim": [
+    "Removes spaces, tabs and line breaks from both ends. Use `$trimStart` or `$trimEnd` to trim one side only, and `$trimLines` to clean every line of a multi-line text.",
+    {
+      "input": "!t",
+      "output": "[padded] [padded   ] [   padded]",
+      "code": "[$trim[   padded   ]] [$trimStart[   padded   ]] [$trimEnd[   padded   ]]"
+    }
+  ],
+  "$trimStart": [
+    "Only the leading whitespace is removed; whitespace at the end stays. See `$trim` for both ends.",
+    {
+      "input": "!t",
+      "output": "[padded   ]",
+      "code": "[$trimStart[   padded   ]]"
+    }
+  ],
+  "$trimEnd": [
+    "Only the trailing whitespace is removed; whitespace at the start stays. See `$trim` for both ends.",
+    {
+      "input": "!t",
+      "output": "[   padded]",
+      "code": "[$trimEnd[   padded   ]]"
+    }
+  ],
+  "$trimLines": [
+    "Each line is trimmed on both ends, and lines that end up empty are dropped. Useful for lists pasted by users or built with indented code.",
+    {
+      "input": "!t",
+      "output": "apples\npears",
+      "code": "$let[list;\n   apples   \n\n   pears\n\n]$trimLines[$get[list]]"
+    }
+  ],
+  "$reverseText": [
+    "Reverses by character, not by UTF-16 unit, so emojis made of a single code point stay intact. Combined emoji sequences (flags, skin tones) are still split apart.",
+    {
+      "input": "!palindrome Racecar",
+      "output": "Racecar is a palindrome!",
+      "code": "$if[$toLowerCase[$message]==$reverseText[$toLowerCase[$message]];$message is a palindrome!;$message is not a palindrome.]"
+    }
+  ],
+  "$charCount": [
+    "Without a search string it returns the text length in UTF-16 units (an emoji usually counts as 2). With one, it counts non-overlapping occurrences of that substring, case-sensitive.",
+    {
+      "input": "!count banana bread",
+      "output": "Characters: 12\nLetter a: 4",
+      "code": "Characters: $charCount[$message]\nLetter a: $charCount[$message;a]"
+    }
+  ],
+  "$charCodeAt": [
+    "Positions count from 0. A position past the end gives `NaN`. Use `$fromCharCode` to go the other way.",
+    {
+      "input": "!code A",
+      "output": "A → 65 [NaN]",
+      "code": "$message → $charCodeAt[$message;0] [$charCodeAt[$message;5]]"
+    }
+  ],
+  "$fromCharCode": [
+    "Each argument is one UTF-16 code, and the characters are joined in order. It is the reverse of `$charCodeAt`.",
+    {
+      "input": "!t",
+      "output": "Hi!",
+      "code": "$fromCharCode[72;105;33]"
+    }
+  ],
+  "$localeCompare": [
+    "Gives `-1`, `1` or `0`, so you can test the result with `<`, `>` or `==` in `$if`. It follows dictionary order rather than raw character codes, so `a` sorts before `B`.",
+    {
+      "input": "!cmp apple banana",
+      "output": "-1 1 0",
+      "code": "$localeCompare[$message[0];$message[1]] $localeCompare[b;a] $localeCompare[a;a]"
+    }
+  ],
+  "$replace": [
+    "Matching is case-sensitive and literal: `.`, `$` and other special characters have no meaning here, unlike `$replaceRegex`. Without an amount every match is replaced; with one, only that many from the start, and a negative amount means all.",
+    {
+      "input": "!t",
+      "output": "a+b+c a+b-c a$b",
+      "code": "$replace[a-b-c;-;+] $replace[a-b-c;-;+;1] $replace[a.b;.;$]"
+    },
+    "To make several different replacements at once, use `$advancedReplace`."
+  ],
+  "$replaceRegex": [
+    "The flags decide how many matches are replaced: with `g` all of them, without it only the first. In the replacement, `$&` inserts the whole match and `$1`, `$2` insert capture groups.",
+    {
+      "input": "!date 2025-12-16",
+      "output": "16/12/2025",
+      "code": "$replaceRegex[$message;([0-9]+)-([0-9]+)-([0-9]+);;$3/$2/$1]"
+    },
+    "Backslash is an escape character in code, so a regex `\\d` must be written as `\\\\d`. Character classes like `[0-9]` avoid the issue.",
+    {
+      "input": "!censor call 555-1234 now",
+      "output": "call ###-#### now",
+      "code": "$replaceRegex[$message;\\\\d;g;#]"
+    },
+    "Passing an amount replaces only that many matches from the start, and the replacement is then inserted literally, so `$&` is no longer expanded. An invalid pattern or flag raises an error.",
+    {
+      "input": "!t",
+      "output": "bba He[l][l]o He[$&]lo",
+      "code": "$replaceRegex[aaa;a;g;b;2] $replaceRegex[Hello;l;g;[$&]] $replaceRegex[Hello;l;g;[$&];1]"
+    }
+  ],
+  "$advancedReplace": [
+    "Pairs run one after another on the result of the previous pair, so a later pair can change text inserted by an earlier one. Each pair replaces every match, literally. A missing last replacement counts as empty, which deletes the search string.",
+    {
+      "input": "!welcome",
+      "output": "Welcome vani to Defeat!",
+      "code": "$advancedReplace[Welcome {user} to {server}!;{user};$username;{server};Defeat]"
+    }
+  ],
+  "$sliceText": [
+    "Works on words, not characters: the text is trimmed, split on spaces, sliced, and joined back with single spaces. Negative positions count from the end. To cut by characters, use `$cropText`.",
+    {
+      "input": "!t",
+      "output": "[two three] [three four]",
+      "code": "[$sliceText[  one two three four ;1;3]] [$sliceText[one two three four;-2]]"
+    }
+  ],
+  "$cropArgs": [
+    "Same word slicing as `$sliceText`, but the text is not trimmed first, so leading spaces produce empty words that shift positions. An `end` of `0` means up to the end.",
+    {
+      "input": "!t",
+      "output": "[two three] [two three four]",
+      "code": "[$cropArgs[one two three four;1;3]] [$cropArgs[one two three four;1;0]]"
+    }
+  ],
+  "$cropText": [
+    "Cuts by character positions. The ending is only added when `end` is given and the original text is longer than `end`, so short text is returned unchanged. An `end` of `0` or empty means to the end of the text.",
+    {
+      "input": "!preview This message is far too long to show in full",
+      "output": "This message is far ...",
+      "code": "$cropText[$message;0;20;...]"
+    },
+    {
+      "input": "!t",
+      "output": "[short] [cdef]",
+      "code": "[$cropText[short;0;20;...]] [$cropText[abcdef;2]]"
+    }
+  ],
+  "$checkContains": [
+    "Returns `true` as soon as any of the search strings appears anywhere in the text. The check is case-sensitive, so lowercase the text first when matching user input.",
+    {
+      "input": "!t join discord.gg/abc",
+      "output": "Links are not allowed!",
+      "code": "$if[$checkContains[$toLowerCase[$message];discord.gg;http];Links are not allowed!;ok]"
+    }
+  ],
+  "$startsWith": [
+    "Pass several prefixes to accept any of them. Case-sensitive.",
+    {
+      "input": "!site https://example.com",
+      "output": "Saved https://example.com",
+      "code": "$if[$startsWith[$message;http://;https://];Saved $message;That is not a link.]"
+    }
+  ],
+  "$endsWith": [
+    "Pass several suffixes to accept any of them. Case-sensitive, so lowercase the text first for things like file extensions.",
+    {
+      "input": "!upload cat.PNG",
+      "output": "Image accepted.",
+      "code": "$if[$endsWith[$toLowerCase[$message];.png;.jpg;.gif];Image accepted.;Only png, jpg or gif.]"
+    }
+  ],
+  "$repeat": [
+    "Good for bars and separators. The count is rounded down and a negative count gives empty text.",
+    {
+      "input": "!progress 7",
+      "output": "[■■■■■■■□□□] 70%",
+      "code": "[$repeat[■;$message]$repeat[□;$math[10-$message]]] $math[$message*10]%"
+    }
+  ],
+  "$padStart": [
+    "Pads to a total length in UTF-16 units. The fill is repeated and cut as needed; empty fill means a space. Text already at or over the length is returned unchanged, never cut.",
+    {
+      "input": "!ticket 42",
+      "output": "Ticket #00042",
+      "code": "Ticket #$padStart[$message;5;0]"
+    }
+  ],
+  "$padEnd": [
+    "Same rules as `$padStart`, but the fill goes at the end. Combined with inline code it lines up columns.",
+    {
+      "input": "!t",
+      "output": "`Name    |` `Coins...|`",
+      "code": "`$padEnd[Name;8]|` `$padEnd[Coins;8;.]|`"
+    }
+  ],
+  "$randomString": [
+    "Each character is picked independently from the pool, so repeats are possible. A negative length gives empty text. It uses `Math.random`, which is not suitable for secrets; use `$randomBytes` for tokens.",
+    {
+      "input": "!code",
+      "output": "Your verification code: 051381",
+      "code": "Your verification code: $randomString[6;0123456789]"
+    }
+  ],
+  "$randomText": [
+    "Each option has the same chance. To give one option more weight, list it more than once.",
+    {
+      "input": "!rps",
+      "output": "I pick Rock!",
+      "code": "I pick $randomText[Rock;Paper;Scissors]!"
+    }
+  ],
+  "$snowflake": [
+    "The timestamp part uses the Discord epoch, like real Discord IDs. A counter fills the low 12 bits, which keeps IDs made in the same millisecond unique for up to 4,096 calls. Worker and process bits are always 0.",
+    {
+      "input": "!t",
+      "output": "1582464409563824129",
+      "code": "$snowflake"
+    }
+  ]
+}

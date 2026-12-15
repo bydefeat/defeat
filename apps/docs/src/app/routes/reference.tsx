@@ -15,7 +15,7 @@ import { packageOf } from "~/lib/catalog";
 import { ArgInfo, Badge, Text } from "~/components/arg-info";
 import { ChatPreview } from "~/components/chat-preview";
 import { dsHighlighter } from "~/lib/highlighter";
-import { chunk, T, type Enum, type Event, type Fn, type FnGroup } from "~/lib/reference";
+import { chunk, T, type Enum, type Event, type Fn, type FnGroup, type GuideBlock } from "~/lib/reference";
 import type { Route } from "./+types/reference";
 
 const tabOf = (pathname: string) => pathname.split("/")[2] as Generated;
@@ -221,7 +221,6 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
           <Badge tone={fn.optionalBrackets ? "muted" : "red"}>{fn.optionalBrackets ? t.bracketsOptional : t.requiresBrackets}</Badge>
         )}
         {fn.tier === "unsafe" && <Badge tone="red">Unsafe</Badge>}
-        {fn.tier === "admin" && <Badge tone="amber">Admin</Badge>}
         <a href={`https://www.npmjs.com/package/${npm}`} target="_blank" rel="noopener" className="hover:opacity-80">
           <Badge>{npm}</Badge>
         </a>
@@ -234,9 +233,9 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
           <Text>{fn.description}</Text>
         </p>
       )}
-      {(fn.tier === "unsafe" || fn.tier === "admin") && (
+      {fn.tier === "unsafe" && (
         <Callout type="warn">
-          <strong>{fn.tier === "unsafe" ? "Unsafe" : "Admin"}:</strong> <Text>{t[fn.tier]}</Text>
+          <strong>Unsafe:</strong> <Text>{t.unsafe}</Text>
         </Callout>
       )}
       <Heading as="h2" id="usage">
@@ -276,15 +275,7 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
           <Heading as="h2" id="guide">
             {t.guide}
           </Heading>
-          {fn.guide.map((block, i) =>
-            typeof block === "string" ? (
-              <p key={i}>
-                <Text>{block}</Text>
-              </p>
-            ) : (
-              <ChatPreview key={i} example={block} labels={t} code={<Code lines>{block.code}</Code>} />
-            ),
-          )}
+          <Guide blocks={fn.guide} />
         </>
       ) : (
         fn.example && (
@@ -348,6 +339,18 @@ function FunctionsIndex({ pkg }: { pkg: string }) {
   );
 }
 
+function Guide({ blocks }: { blocks: GuideBlock[] }) {
+  return blocks.map((block, i) =>
+    typeof block === "string" ? (
+      <p key={i}>
+        <Text>{block}</Text>
+      </p>
+    ) : (
+      <ChatPreview key={i} example={block} labels={T} code={<Code lines>{block.code}</Code>} />
+    ),
+  );
+}
+
 function Events({ pkg, slug }: { pkg: string; slug?: string }) {
   const t = T;
   const events = use(chunk<Event[]>(chunkOf(pkg, "events"))) ?? [];
@@ -360,7 +363,7 @@ function Events({ pkg, slug }: { pkg: string; slug?: string }) {
         slug={slug}
         title={e.name}
         description={e.summary || `${t.event} ${e.name}.`}
-        toc={toc([["usage", t.usage]])}
+        toc={toc([["usage", t.usage] as [string, string], ...(e.guide?.length ? [["guide", t.guide] as [string, string]] : [])])}
       >
         {e.description && (
           <p>
@@ -398,6 +401,14 @@ function Events({ pkg, slug }: { pkg: string; slug?: string }) {
           <Text>{t.eventUsage}</Text>
         </p>
         <Code>{`client.addCommands({ type: "${e.name}", code: "$log[${e.name}]" })`}</Code>
+        {e.guide?.length ? (
+          <>
+            <Heading as="h2" id="guide">
+              {t.guide}
+            </Heading>
+            <Guide blocks={e.guide} />
+          </>
+        ) : null}
       </Page>
     );
   return (

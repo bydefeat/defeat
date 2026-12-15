@@ -1,0 +1,236 @@
+{
+  "$appendFile": [
+    "Adds text to the end of a file without touching what is already there, which makes it a good fit for logs and simple lists. Nothing is added between calls, so put a line break at the end of the text yourself.",
+    {
+      "input": "!note feed the cat",
+      "output": "Saved. Your notes:\nbuy milk\nfeed the cat",
+      "code": "$appendFile[notes.txt;$message\n]Saved. Your notes:\n$readFile[notes.txt]"
+    },
+    "The file is created if it is missing, but its folder is not: appending to `logs/today.txt` when `logs` does not exist stops the command with an error. Create the folder once with `$mkdir`. Like every function that writes to disk, it needs `allowUnsafe`."
+  ],
+  "$copyFile": [
+    "Copies a file, or a folder with everything inside it. Missing folders in the destination path are created, and an existing file at the destination is overwritten.",
+    {
+      "input": "!backup",
+      "output": "Backup saved: config.json",
+      "code": "$copyFile[config.json;backups/$authorID/config.json]Backup saved: $readDir[backups/$authorID;, ]"
+    },
+    "The source must exist, otherwise the command stops with an error. Use `$moveFile` when the original should go away afterwards."
+  ],
+  "$deleteFile": [
+    "Deletes a file, or a folder together with everything inside it, so double-check paths that contain user input. A path that does not exist stops the command with an error, so check it with `$fileExists` first.",
+    {
+      "input": "!clearnotes",
+      "output": "Your notes were deleted.",
+      "code": "$if[$fileExists[notes.txt];$deleteFile[notes.txt]Your notes were deleted.;You have no notes.]"
+    }
+  ],
+  "$fileAccessedAt": [
+    "Returns the last time the file was read, in milliseconds. The value can have a fractional part, so divide by 1000 and round down before putting it in a Discord timestamp. Many Linux systems only update the access time lazily (once a day or when the file is modified), so do not rely on it for exact tracking.",
+    {
+      "input": "!lastread",
+      "output": "config.json was last read <t:1797359018:R>",
+      "code": "config.json was last read <t:$floor[$divide[$fileAccessedAt[config.json];1000]]:R>"
+    },
+    "All the file stat functions (`$fileSize`, `$fileModifiedAt`, ...) stop the command with an error when the path does not exist, and they work without `allowUnsafe`."
+  ],
+  "$fileBlockCount": [
+    "Returns how many 512-byte blocks the file takes on disk, whatever block size the file system uses. Multiply by 512 to get the space really used, which is usually more than `$fileSize` for small files.",
+    {
+      "input": "!disk",
+      "output": "config.json: 14 bytes, 4096 bytes on disk",
+      "code": "config.json: $fileSize[config.json] bytes, $multi[$fileBlockCount[config.json];512] bytes on disk"
+    },
+    "On Windows the block count is always `0`. A missing path stops the command with an error."
+  ],
+  "$fileBlockSize": [
+    "Returns the preferred block size for reading and writing the file, in bytes. It describes the file system, not the file, so it is the same for every file on the same disk (commonly `4096`).",
+    {
+      "input": "!blocksize",
+      "output": "Block size: 4096 bytes",
+      "code": "Block size: $fileBlockSize[config.json] bytes"
+    }
+  ],
+  "$fileChangedAt": [
+    "Returns the last time anything about the file changed: its content, but also its permissions, owner or name. Use `$fileModifiedAt` if you only care about the content. The value can have a fractional part, so divide by 1000 and round down for a Discord timestamp.",
+    {
+      "input": "!changed",
+      "output": "config.json changed <t:1797359018:R>",
+      "code": "config.json changed <t:$floor[$divide[$fileChangedAt[config.json];1000]]:R>"
+    }
+  ],
+  "$fileCreatedAt": [
+    "Returns when the file was created, in milliseconds (possibly with a fractional part). Some Linux file systems do not record a creation time; there the value is `0` or the same as `$fileChangedAt`.",
+    {
+      "input": "!created",
+      "output": "Settings created <t:1797359018:D>",
+      "code": "Settings created <t:$floor[$divide[$fileCreatedAt[config.json];1000]]:D>"
+    }
+  ],
+  "$fileModifiedAt": [
+    "Returns the last time the file's content was written, in milliseconds. The value can have a fractional part, so divide by 1000 and round down before using it in a Discord timestamp.",
+    {
+      "input": "!lastsave",
+      "output": "Saved <t:1797359018:R>",
+      "code": "Saved <t:$floor[$divide[$fileModifiedAt[config.json];1000]]:R>"
+    },
+    "Combine it with `$now` to check how old a cached file is: `$sub[$now;$fileModifiedAt[cache.json]]` is its age in milliseconds."
+  ],
+  "$fileSize": [
+    "Returns the file's size in bytes. For a folder it returns the size of the folder entry itself, not of its contents. A missing path stops the command with an error, so check it with `$fileExists` first when the file may not exist.",
+    {
+      "input": "!size config.json",
+      "output": "config.json is 14 bytes.",
+      "code": "$if[$fileExists[$message];$message is $fileSize[$message] bytes.;$message does not exist.]"
+    }
+  ],
+  "$fileExists": [
+    "Returns `true` for anything at the path, file or folder, and `false` otherwise. It never throws and works without `allowUnsafe`, so it is the usual guard before `$readFile`, `$deleteFile` or the stat functions, which all stop the command on a missing path.",
+    {
+      "input": "!prefix",
+      "output": "Prefix: none set",
+      "code": "$if[$fileExists[settings/$guildID\\.json];Prefix: $jsonParse[$readFile[settings/$guildID\\.json]].prefix;Prefix: none set]"
+    },
+    "Use `$isFile` or `$isDirectory` when the kind matters."
+  ],
+  "$isDirectory": [
+    "Returns `true` only when the path is a folder. A missing path gives `false` instead of an error, so it doubles as an existence check before `$mkdir`, which fails on a folder that already exists.",
+    {
+      "input": "!setup",
+      "output": "Folder ready: true",
+      "code": "$if[$isDirectory[guilds]==false;$mkdir[guilds]]Folder ready: $isDirectory[guilds]"
+    }
+  ],
+  "$isFile": [
+    "Returns `true` only when the path is a regular file. Folders and missing paths give `false`.",
+    {
+      "input": "!check",
+      "output": "config.json: true, data: false",
+      "code": "config.json: $isFile[config.json], data: $isFile[data]"
+    },
+    "A symbolic link counts as what it points to. Use `$isSymbolicLink` to detect the link itself."
+  ],
+  "$isSymbolicLink": [
+    "Returns `true` when the path itself is a symbolic link, even if the link points to something that no longer exists. Regular files, folders and missing paths give `false`.",
+    {
+      "input": "!islink",
+      "output": "data: false",
+      "code": "data: $isSymbolicLink[data]"
+    },
+    "Links are created with `$symlink`. `$isFile` and `$isDirectory` follow the link and describe its target."
+  ],
+  "$mkdir": [
+    "Creates one folder. It is not recursive: the parent folder must already exist, and a folder that already exists stops the command with an error. Guard it with `$isDirectory` when it may already be there.",
+    {
+      "input": "!register",
+      "output": "Profile folder created.",
+      "code": "$if[$isDirectory[data/$authorID];You are already registered.;$mkdir[data/$authorID]Profile folder created.]"
+    },
+    "To create nested folders, call it once per level: `$mkdir[a]$mkdir[a/b]`."
+  ],
+  "$mktdir": [
+    "Creates a new folder whose name is the prefix plus 6 random characters, and returns its path. Each call gets a fresh name, so it is safe when several commands run at once. The folder is not removed automatically: delete it with `$deleteFile` when you are done.",
+    {
+      "input": "!upload",
+      "output": "Working in data/upload-oUkoaE",
+      "code": "$let[dir;$mktdir[data/upload-]]Working in $get[dir]"
+    },
+    "The prefix is used as is, so end it with `-` or `/` depending on whether you want a sibling (`data/upload-oUkoaE`) or a folder inside (`data/oUkoaE`). Its parent folder must exist."
+  ],
+  "$moveFile": [
+    "Moves a file or folder by copying it to the new place and then deleting the original. Missing folders in the destination path are created, and it works across drives.",
+    {
+      "input": "!archive",
+      "output": "Archived: false / {\"300\":12}",
+      "code": "$moveFile[data/scores.json;archive/2026/scores.json]Archived: $fileExists[data/scores.json] / $readFile[archive/2026/scores.json]"
+    },
+    "Because it copies first, moving a large folder takes time and temporarily uses twice the space. `$renameFile` is instant on the same drive, but does not create folders."
+  ],
+  "$pathExtensionName": [
+    "Returns the extension after the last dot, including the dot and in its original case. Only the last one counts, so `archive.tar.gz` gives `.gz`. Names with no dot, or that only start with one such as `.env`, give an empty result.",
+    {
+      "input": "!ext photo.final.PNG",
+      "output": "Extension: .PNG",
+      "code": "Extension: $pathExtensionName[$message]"
+    },
+    "It only reads the text; the file does not need to exist. Lowercase the result with `$toLowerCase` before comparing it."
+  ],
+  "$pathJoin": [
+    "Joins the parts with the system's path separator and cleans the result: repeated slashes are merged and `..` steps are applied. It only works on text, so the path does not need to exist.",
+    {
+      "input": "!path",
+      "output": "data/guilds/400.json",
+      "code": "$pathJoin[data;users;../guilds;$guildID\\.json]"
+    },
+    "A dot right after a function name reads a property, so `$guildID.json` would be empty: escape the dot as `$guildID\\.json`. On Windows the separator is `\\` instead of `/`. Joining does not stop `..` in user input from leaving your folder, so do not build paths straight from `$message`."
+  ],
+  "$pathResolve": [
+    "Turns the parts into an absolute path, starting from the bot's working directory. Parts are applied left to right like `cd`, so a part that is already absolute (starting with `/`) restarts the path from there. The path does not need to exist.",
+    {
+      "input": "!where",
+      "output": "/home/bot/data/400.json",
+      "code": "$pathResolve[data;$guildID\\.json] $c[the bot runs in /home/bot]"
+    },
+    "Use `$pathJoin` if you want a relative path."
+  ],
+  "$readDir": [
+    "Lists the names of everything directly inside a folder, files and subfolders alike, without their path. With a separator you get text; without one you get an array, which you can store with `$let` or pass to array functions.",
+    {
+      "input": "!files",
+      "output": "Files: scores.json, warns.json",
+      "code": "Files: $readDir[data;, ]"
+    },
+    "The order comes from the file system and is not guaranteed to be alphabetical on every system; sort the array if order matters. A missing folder, or a path that is a file, stops the command with an error."
+  ],
+  "$readFile": [
+    "Reads the whole file as text. Pair it with `$jsonParse` to read JSON data, then read properties with dot notation.",
+    {
+      "input": "!prefix",
+      "output": "Prefix: !",
+      "code": "Prefix: $jsonParse[$readFile[config.json]].prefix"
+    },
+    "A missing file stops the command with an error. Wrap the read in `$try` to fall back to a default instead:",
+    {
+      "input": "!prefix",
+      "output": "Prefix: none set",
+      "code": "Prefix: $try[$jsonParse[$readFile[settings/$guildID\\.json]].prefix;none set]"
+    },
+    "For binary files such as images, read them with the `base64` or `hex` encoding instead of `utf8`."
+  ],
+  "$renameFile": [
+    "Renames a file or folder, or moves it to another folder on the same drive. It is a single, instant operation, unlike `$moveFile`, which copies and then deletes.",
+    {
+      "input": "!rename",
+      "output": "Files: scores-2026.json, warns.json",
+      "code": "$renameFile[data/scores.json;data/scores-2026.json]Files: $readDir[data;, ]"
+    },
+    "The destination folder must already exist, and moving across drives fails; both stop the command with an error. An existing file at the destination is replaced."
+  ],
+  "$symlink": [
+    "Creates a symbolic link at the second path that points to the first. A relative target is resolved from the link's own folder, not from the bot's working directory, so a link in `data/` pointing to `config.json` in the main folder needs `../config.json`.",
+    {
+      "input": "!link",
+      "output": "Linked: true",
+      "code": "$symlink[../config.json;data/config.json]Linked: $isSymbolicLink[data/config.json]"
+    },
+    "The link path must not exist yet. On Windows, creating links needs administrator rights or Developer Mode, otherwise the command stops with an error."
+  ],
+  "$truncateFile": [
+    "Cuts a file down to the given number of bytes, or pads it with zero bytes if the number is bigger than the file. `0` empties the file while keeping it, which is handy for clearing a log.",
+    {
+      "input": "!clearlog",
+      "output": "notes.txt is now 0 bytes.",
+      "code": "$truncateFile[notes.txt;0]notes.txt is now $fileSize[notes.txt] bytes."
+    },
+    "The length counts bytes, not characters, so cutting text with accents or emojis can split a character in half. The file must exist."
+  ],
+  "$writeFile": [
+    "Replaces the whole content of a file, creating it if needed. Use `$appendFile` to add to the end instead.",
+    {
+      "input": "!setprefix ?",
+      "output": "Prefix set to ?",
+      "code": "$writeFile[config.json;{\"prefix\":\"$message\"}]Prefix set to $jsonParse[$readFile[config.json]].prefix"
+    },
+    "The folder must already exist, otherwise the command stops with an error. Write binary data by passing `base64` or `hex` as the encoding: `$writeFile[logo.png;$get[data];base64]` decodes the text before saving it."
+  ]
+}

@@ -26,7 +26,7 @@ export type Fn = {
 export type ChatExample = { input: string; output: string; code: string };
 export type GuideBlock = string | ChatExample;
 export type FnGroup = { module: string; title: string; fns: [name: string, summary: string][] };
-export type Event = { name: string; description?: string; summary: string; dispatch?: string; intents: string[] };
+export type Event = { name: string; description?: string; summary: string; dispatch?: string; intents: string[]; guide?: GuideBlock[] };
 export type Enum = { name: string; values: string[]; usedBy: string[] };
 
 const CHUNKS = import.meta.glob("../generated/ref/**/*.json", { import: "default" }) as Record<string, () => Promise<unknown>>;
@@ -68,6 +68,7 @@ export const T = {
   no: "No",
   oneOf: "One of",
   noArgs: "This function takes no arguments.",
+  argument: "argument",
   requiresBrackets: "Requires brackets",
   bracketsOptional: "Brackets optional",
   copy: "Copy",
@@ -84,8 +85,7 @@ export const T = {
     "Every function of the package, by module. Each has its own page with usage, arguments, output and an example. Press ⌘K to find one quickly.",
   count: (n: number) => `${n} functions`,
   unsafe:
-    "Touches the machine the bot runs on (files, processes, JavaScript). Only allowed when the client sets `allowUnsafe`, and always refused under `sandbox`.",
-  admin: "Acts on the whole bot (profile, status, global commands). Refused under `sandbox`.",
+    "Touches the machine the bot runs on (files, processes, JavaScript). Code using it does not compile unless the client sets `allowUnsafe: true` (`--unsafe` on the CLI).",
   event: "Event",
   dispatch: "Discord dispatch",
   intents: "Intents",
