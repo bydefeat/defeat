@@ -4,7 +4,8 @@ import { IntroProvider } from "@defeat/ui/components/site-intro";
 import { useLenis } from "@defeat/ui/hooks/use-lenis";
 import { IntentLink, lazySearch } from "@defeat/ui/components/fast-nav";
 
-import { FUMADOCS, LangProvider, strings, useLang } from "~/lib/i18n";
+import { FnHovercard } from "~/components/fn-hovercard";
+import { strings, useLang } from "~/lib/i18n";
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -18,16 +19,13 @@ export const links: Route.LinksFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <LangProvider>
-      <Document>{children}</Document>
-    </LangProvider>
+    <Document>{children}</Document>
   );
 }
 
 function Document({ children }: { children: React.ReactNode }) {
-  const lang = useLang();
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -40,7 +38,6 @@ function Document({ children }: { children: React.ReactNode }) {
           search={{ SearchDialog: DocsSearch }}
           components={{ Link: IntentLink }}
           theme={{ defaultTheme: "dark" }}
-          i18n={{ locale: lang, translations: FUMADOCS[lang] }}
         >
           <IntroProvider>{children}</IntroProvider>
         </RootProvider>
@@ -53,12 +50,16 @@ function Document({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   useLenis({ allowNestedScroll: true, anchors: { offset: 0 } });
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      <FnHovercard />
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const lang = useLang();
-  const t = strings(lang);
+  const t = STRINGS;
   const notFound = isRouteErrorResponse(error) && error.status === 404;
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-360 flex-col items-center justify-center gap-3 p-8 text-center">

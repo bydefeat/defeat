@@ -8,7 +8,7 @@ import { createElement, Fragment, useSyncExternalStore, type ReactNode } from "r
 import { Link } from "react-router";
 import { PageAside } from "~/components/aside";
 import { Footer } from "~/components/footer";
-import { Header, LanguageSwitch, PackageSelect, type Tab } from "~/components/header";
+import { Header, PackageSelect, type Tab } from "~/components/header";
 import { Sidebar } from "~/components/sidebar";
 import { SITES } from "~/config/site";
 import generated from "~/generated/nav.json";
@@ -42,7 +42,7 @@ type Nav = {
 const DATA = generated as Nav;
 export const NAV = DATA.nav;
 export function functionChunk(lang: Lang, pkg: string, slug: string) {
-  const entries = NAV[lang][pkg]?.functions ?? [];
+  const entries = NAV[pkg]?.functions ?? [];
   let group = entries[0]?.startsWith("---") ? -1 : 0;
   for (const entry of entries) {
     if (entry.startsWith("---")) group++;
@@ -53,18 +53,17 @@ export const COUNTS = DATA.counts;
 export const pageSlug = (name: string) => name.replace(/^\$/, "").toLowerCase();
 
 const TAB_ICONS: Record<string, string> = { guide: "BookOpen", functions: "Code", events: "Zap", enums: "ListChecks" };
-export const TAB_TITLES: Record<Lang, Record<string, string>> = {
-  vi: { guide: "Hướng dẫn", functions: "Hàm", events: "Event", enums: "Enum" },
+export const TAB_TITLES: Record<string, string> = {
   en: { guide: "Guide", functions: "Functions", events: "Events", enums: "Enums" },
 };
 const tabIcon = (tab: string) => (ICONS[TAB_ICONS[tab]] ? createElement(ICONS[TAB_ICONS[tab]]) : undefined);
-export const tabsOfPackage = (lang: Lang, pkg: string) => ["guide", ...GENERATED.filter((t) => NAV[lang][pkg]?.[t]?.length)];
+export const tabsOfPackage = (lang: Lang, pkg: string) => ["guide", ...GENERATED.filter((t) => NAV[pkg]?.[t]?.length)];
 
 export function generatedFolder(lang: Lang, pkg: string, tab: Generated): Folder {
   const base = `/${pkg}/${tab}`;
   const children: Folder["children"] = [];
   let group: Folder | undefined;
-  for (const entry of NAV[lang][pkg]?.[tab] ?? []) {
+  for (const entry of NAV[pkg]?.[tab] ?? []) {
     if (entry.startsWith("---")) {
       group = { type: "folder", name: entry.slice(3), defaultOpen: false, children: [] };
       children.push(group);
@@ -72,10 +71,10 @@ export function generatedFolder(lang: Lang, pkg: string, tab: Generated): Folder
   }
   return {
     type: "folder",
-    name: TAB_TITLES[lang][tab],
+    name: TAB_TITLES[tab],
     root: true,
     icon: tabIcon(tab),
-    index: { type: "page", name: lang === "vi" ? "Tổng quan" : "Overview", url: base },
+    index: { type: "page", name: "Overview", url: base },
     children,
   };
 }
@@ -109,9 +108,9 @@ function Eyebrow({ tab, folders, title }: { tab?: Folder; folders: Folder[]; tit
   );
 }
 
-function SurroundItem({ item, next, lang }: { item: { url: string; name: ReactNode }; next?: boolean; lang: Lang }) {
+function SurroundItem({ item, next }: { item: { url: string; name: ReactNode }; next?: boolean }) {
   const Icon = next ? ArrowRight : ArrowLeft;
-  const t = strings(lang);
+  const t = STRINGS;
   return (
     <Link
       prefetch="intent"
@@ -128,7 +127,7 @@ function SurroundItem({ item, next, lang }: { item: { url: string; name: ReactNo
   );
 }
 
-function Surround({ tab, url, lang }: { tab?: Folder; url: string; lang: Lang }) {
+function Surround({ tab, url }: { tab?: Folder; url: string }) {
   if (!tab) return null;
   const list = flatten([tab]);
   const i = list.findIndex((p) => p.url === url);
@@ -136,9 +135,9 @@ function Surround({ tab, url, lang }: { tab?: Folder; url: string; lang: Lang })
   const next = i >= 0 ? list[i + 1] : undefined;
   if (!prev && !next) return null;
   return (
-    <nav aria-label={`${strings(lang).prev} / ${strings(lang).next}`} className="@container mt-8 grid grid-cols-2 gap-3">
-      {prev && <SurroundItem item={prev} lang={lang} />}
-      {next && <SurroundItem item={next} next lang={lang} />}
+    <nav aria-label={`${STRINGS.prev} / ${STRINGS.next}`} className="@container mt-8 grid grid-cols-2 gap-3">
+      {prev && <SurroundItem item={prev} />}
+      {next && <SurroundItem item={next} next />}
     </nav>
   );
 }
@@ -155,7 +154,6 @@ export function DocShell({
   actions,
   children,
 }: {
-  lang: Lang;
   pkg: string;
   tab: string;
   folder?: Folder;
@@ -168,19 +166,19 @@ export function DocShell({
 }) {
   const mobile = useMobile();
   const pkg = packageOf(slug);
-  const tabs: Tab[] = tabsOfPackage(lang, slug).map((t) => ({
-    title: TAB_TITLES[lang][t],
+  const tabs: Tab[] = tabsOfPackage(slug).map((t) => ({
+    title: TAB_TITLES[t],
     url: `/${slug}/${t}`,
     icon: tabIcon(t),
     active: t === tab,
   }));
-  const sidebar = <Sidebar tab={folder} url={url} label={strings(lang).nav} />;
+  const sidebar = <Sidebar tab={folder} url={url} label={STRINGS.nav} />;
 
   if (mobile)
     return (
       <DocsLayout
         nav={{ title: <SiteLogo />, url: "/" }}
-        links={SITES[lang].map((s) => ({ text: s.text, url: s.url, external: true }))}
+        links={SITES.map((s) => ({ text: s.text, url: s.url, external: true }))}
         tree={{ name: pkg?.title ?? "", children: folder?.children ?? [] }}
       >
         <DocsPage toc={toc}>
@@ -188,8 +186,7 @@ export function DocShell({
           <DocsDescription>{description}</DocsDescription>
           <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
             {actions}
-            <PackageSelect pkg={pkg} lang={lang} />
-            <LanguageSwitch lang={lang} />
+            <PackageSelect pkg={pkg} />
           </div>
           <DocsBody>{children}</DocsBody>
         </DocsPage>
@@ -200,7 +197,7 @@ export function DocShell({
   const crumbs = folders.at(-1)?.index?.url === url ? folders.slice(0, -1) : folders;
   return (
     <div className="flex min-h-screen flex-col">
-      <Header tabs={tabs} pkg={pkg} lang={lang} sidebar={sidebar} />
+      <Header tabs={tabs} pkg={pkg} sidebar={sidebar} />
       <main className="relative min-h-[calc(100vh-var(--header-full))]">
         <div className={CONTAINER}>
           <div className="flex flex-col lg:grid lg:grid-cols-10 lg:gap-10">
@@ -216,14 +213,14 @@ export function DocShell({
               </div>
               <div className="mt-8 space-y-12 pb-24">
                 <DocsBody className="max-w-none">{children}</DocsBody>
-                <Surround tab={folder} url={url} lang={lang} />
+                <Surround tab={folder} url={url} />
               </div>
             </div>
-            <PageAside toc={toc} label={strings(lang).onThisPage} />
+            <PageAside toc={toc} label={STRINGS.onThisPage} />
           </div>
         </div>
       </main>
-      <Footer lang={lang} />
+      <Footer />
     </div>
   );
 }

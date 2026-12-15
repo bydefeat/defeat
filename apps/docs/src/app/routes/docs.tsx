@@ -15,7 +15,7 @@ import { useMDXComponents } from "~/components/mdx";
 import { COUNTS, DocShell, NAV, TAB_TITLES, tabsOfPackage } from "~/components/shell";
 import { site } from "~/config/site";
 import { catalog, packageOf, type Package } from "~/lib/catalog";
-import { LANGS, storedLang, strings, useLang, type Lang } from "~/lib/i18n";
+import { strings, useLang, type Lang } from "~/lib/i18n";
 import { settled } from "~/lib/reference";
 import { docs, source } from "~/lib/source";
 import { contains, folderUrl } from "~/lib/tree";
@@ -40,9 +40,9 @@ export async function loader({ params }: Route.LoaderArgs) {
   const slugs = (params["*"] ?? "").split("/").filter(Boolean);
   if (slugs.length === 0) return { home: true as const };
   if (slugs.length === 1 && packageOf(slugs[0])) throw redirect(`/${slugs[0]}/guide`);
-  const [vi, en] = await Promise.all(LANGS.map((l) => guide(l, slugs)));
-  if (!vi && !en) throw new Response("Not found", { status: 404 });
-  return { home: false as const, pkg: slugs[0], tab: slugs[1], vi: vi?.page, en: en?.page, viTree: vi?.tree, enTree: en?.tree };
+  const found = await guide("en", slugs);
+  if (!found) throw new Response("Not found", { status: 404 });
+  return { home: false as const, pkg: slugs[0], tab: slugs[1], page: found.page, tree: found.tree };
 }
 
 const loaded = new Map();
@@ -51,33 +51,32 @@ const loadPage = (path: string) => settled(loaded, path, () => docs.getPage(path
 export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
   const data = await serverLoader();
   if (!data.home) {
-    const page = data[storedLang()] ?? data.en ?? data.vi;
-    if (page) await loadPage(page.path);
+    await loadPage(data.page.path);
   }
   return data;
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  const t = strings("en");
+  const t = STRINGS;
   if (!loaderData || loaderData.home) return [{ title: `${site.name}: ${t.title}` }, { name: "description", content: t.description }];
-  const page = loaderData.en ?? loaderData.vi;
+  const { page } = loaderData;
   return [
-    { title: `${page?.title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` },
-    { name: "description", content: page?.description },
+    { title: `${page.title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` },
+    { name: "description", content: page.description },
   ];
 }
 
 type GuidePage = NonNullable<Awaited<ReturnType<typeof guide>>>["page"];
 
-function Guide({ lang, pkg, tab, data, tree }: { lang: Lang; pkg: string; tab: string; data: GuidePage; tree?: Root }) {
+function Guide({ pkg, tab, data, tree }: { pkg: string; tab: string; data: GuidePage; tree?: Root }) {
   const page = docs.getPage(data.path);
   if (!page) throw new Error(`unknown page: ${data.path}`);
   const { toc } = use(loadPage(data.path));
   const Mdx = page.body;
-  const markdownUrl = `/llms.mdx${lang === "vi" ? "" : `/${lang}`}${data.url}.md`;
+  const markdownUrl = `/llms.mdx${data.url}.md`;
   return (
     <DocShell
-      lang={lang}
+     
       pkg={pkg}
       tab={tab}
       folder={tree?.children.find((n): n is Folder => n.type === "folder")}
@@ -97,9 +96,9 @@ function Guide({ lang, pkg, tab, data, tree }: { lang: Lang; pkg: string; tab: s
   );
 }
 
-function Hero({ lang, total }: { lang: Lang; total: number }) {
+function Hero({ total }: { total: number }) {
   const { setOpenSearch } = useSearchContext();
-  const t = strings(lang);
+  const t = STRINGS;
   return (
     <section className="relative isolate overflow-hidden border-b">
       <HeroFibers />
@@ -211,11 +210,11 @@ function InfraCover({ stack, accent, glow }: { stack: { label: string; icon?: st
   );
 }
 
-function PackageCard({ pkg, lang }: { pkg: Package; lang: Lang }) {
-  const count = COUNTS[lang][pkg.slug] ?? 0;
-  const t = strings(lang);
-  const tabs = tabsOfPackage(lang, pkg.slug);
-  const functions = NAV[lang][pkg.slug]?.functions?.filter((e) => !e.startsWith("---")).length ?? 0;
+function PackageCard({ pkg }: { pkg: Package }) {
+  const count = COUNTS[pkg.slug] ?? 0;
+  const t = STRINGS;
+  const tabs = tabsOfPackage(pkg.slug);
+  const functions = NAV[pkg.slug]?.functions?.filter((e) => !e.startsWith("---")).length ?? 0;
   return (
     <li className="group relative flex flex-col rounded-2xl bg-fd-muted/60 p-1.5 dark:bg-fd-foreground/[0.035]">
       <InfraCover stack={[{ label: pkg.title, icon: pkg.icon }]} accent={pkg.icon} />
@@ -228,9 +227,9 @@ function PackageCard({ pkg, lang }: { pkg: Package; lang: Lang }) {
           {pkg.title}
         </Link>
         <p className="mt-1 text-xs text-fd-muted-foreground tabular-nums">
-          {[pkg.tagline[lang], functions ? t.functions(functions) : undefined, t.pages(count)].filter(Boolean).join(" · ")}
+          {[pkg.tagline, functions ? t.functions(functions) : undefined, t.pages(count)].filter(Boolean).join(" · ")}
         </p>
-        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-fd-muted-foreground">{pkg.description[lang]}</p>
+        <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-fd-muted-foreground">{pkg.description}</p>
         <div className="mt-auto flex items-center justify-between gap-3 pt-5">
           <div className="relative z-10 flex flex-wrap gap-1.5">
             {tabs.map((tab) => (
@@ -240,7 +239,7 @@ function PackageCard({ pkg, lang }: { pkg: Package; lang: Lang }) {
                 to={`/${pkg.slug}/${tab}`}
                 className="inline-flex h-6 items-center rounded-full bg-fd-background px-2.5 text-xs font-medium text-fd-muted-foreground shadow-[0_0_0_1px_var(--color-fd-border)] transition-colors hover:text-fd-foreground focus-visible:ring-2 focus-visible:ring-fd-ring focus-visible:outline-none"
               >
-                {TAB_TITLES[lang][tab]}
+                {TAB_TITLES[tab]}
               </Link>
             ))}
           </div>
@@ -251,8 +250,8 @@ function PackageCard({ pkg, lang }: { pkg: Package; lang: Lang }) {
   );
 }
 
-function Catalog({ lang }: { lang: Lang }) {
-  const t = strings(lang);
+function Catalog() {
+  const t = STRINGS;
   return (
     <section id="packages" className="scroll-mt-24 py-16 md:py-24">
       <div className="mb-8 max-w-2xl">
@@ -262,7 +261,7 @@ function Catalog({ lang }: { lang: Lang }) {
       </div>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {catalog.map((p) => (
-          <PackageCard key={p.slug} pkg={p} lang={lang} />
+          <PackageCard key={p.slug} pkg={p} />
         ))}
       </ul>
     </section>
@@ -271,34 +270,30 @@ function Catalog({ lang }: { lang: Lang }) {
 
 export default function Page({ loaderData }: Route.ComponentProps) {
   const data = useFumadocsLoader(loaderData);
-  const lang = useLang();
 
   if (data.home)
     return (
       <div className="flex min-h-screen flex-col">
-        <Header tabs={[]} lang={lang} />
-        <Hero lang={lang} total={Object.values(COUNTS[lang]).reduce((a, b) => a + b, 0)} />
+        <Header tabs={[]} />
+        <Hero total={Object.values(COUNTS).reduce((a, b) => a + b, 0)} />
         <main className="relative">
           <div className={HOME_CONTAINER}>
-            <Catalog lang={lang} />
+            <Catalog />
           </div>
         </main>
-        <Footer lang={lang} />
+        <Footer />
       </div>
     );
 
-  const shown = data[lang] ? lang : data.en ? "en" : "vi";
-  const page = data[shown];
-  if (!page) return null;
   return (
     <Suspense>
       <Guide
-        key={`${shown}:${page.path}`}
-        lang={lang}
+        key={data.page.path}
+       
         pkg={data.pkg}
         tab={data.tab}
-        data={page}
-        tree={(shown === "vi" ? data.viTree : data.enTree) as Root | undefined}
+        data={data.page}
+        tree={data.tree as Root | undefined}
       />
     </Suspense>
   );

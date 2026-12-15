@@ -3,8 +3,8 @@ import nav from "~/generated/nav.json";
 import { source } from "~/lib/source";
 
 export function loader() {
-  const urls = new Set(["/", ...source.getPages("vi").map((p) => p.url)]);
-  for (const [pkg, tabs] of Object.entries(nav.nav.vi))
+  const urls = new Set(["/", ...source.getPages().map((p) => p.url)]);
+  for (const [pkg, tabs] of Object.entries(nav.nav))
     for (const [tab, names] of Object.entries(tabs as Record<string, string[]>)) {
       urls.add(`/${pkg}/${tab}`);
       for (const n of names) if (!n.startsWith("---")) urls.add(`/${pkg}/${tab}/${n.replace(/^\$/, "").toLowerCase()}`);

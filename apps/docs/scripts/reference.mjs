@@ -4,10 +4,9 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
-const LANGS = ["vi", "en"];
 
-function descriptions(lang, pkg) {
-  const dir = join(root, lang === "vi" ? "reference/descriptions" : "reference/descriptions-en", pkg);
+function descriptions(pkg) {
+  const dir = join(root, "reference/descriptions-en", pkg);
   const out = {};
   let files = [];
   try {
@@ -26,58 +25,58 @@ const firstSentence = (text) => (text ? (text.match(/^.*?[.!?](\s|$)/)?.[0] ?? t
 const slug = (name) => name.replace(/^\$/, "").toLowerCase();
 
 const MODULES = {
-  array: ["Mảng", "Arrays"],
-  string: ["Văn bản", "Strings"],
-  control: ["Điều khiển", "Control flow"],
-  time: ["Thời gian", "Time"],
-  file: ["Tệp", "Files"],
-  math: ["Toán học", "Math"],
-  crypto: ["Mã hoá", "Crypto"],
-  number: ["Số", "Numbers"],
-  json: ["JSON", "JSON"],
-  system: ["Hệ thống", "System"],
-  http: ["HTTP", "HTTP"],
-  vars: ["Biến cục bộ", "Local variables"],
-  buffer: ["Buffer", "Buffers"],
-  formatting: ["Định dạng", "Formatting"],
-  condition: ["Điều kiện", "Conditions"],
-  websocket: ["WebSocket", "WebSocket"],
-  logging: ["Ghi log", "Logging"],
-  guild: ["Máy chủ (guild)", "Guilds"],
-  channel: ["Kênh", "Channels"],
-  component: ["Component", "Components"],
-  message: ["Tin nhắn", "Messages"],
-  member: ["Thành viên", "Members"],
-  interaction: ["Interaction", "Interactions"],
-  bot: ["Bot", "Bot"],
-  state: ["Trạng thái chạy", "Run state"],
-  role: ["Role", "Roles"],
-  user: ["Người dùng", "Users"],
-  emoji: ["Emoji", "Emojis"],
-  automod: ["AutoMod", "AutoMod"],
-  sticker: ["Sticker", "Stickers"],
-  extra: ["Khác", "Extra"],
-  mention: ["Mention", "Mentions"],
-  entitlement: ["Entitlement", "Entitlements"],
-  unsafe: ["Unsafe", "Unsafe"],
-  cooldown: ["Cooldown", "Cooldowns"],
-  soundboard: ["Soundboard", "Soundboard"],
-  embed: ["Embed", "Embeds"],
-  lookup: ["Tra cứu", "Lookup"],
-  voice: ["Voice", "Voice"],
-  webhook: ["Webhook", "Webhooks"],
-  poll: ["Poll", "Polls"],
-  variable: ["Biến lưu trữ", "Stored variables"],
-  collector: ["Collector", "Collectors"],
-  limiter: ["Giới hạn", "Limiters"],
-  event: ["Event", "Events"],
-  command: ["Lệnh", "Commands"],
-  invite: ["Lời mời", "Invites"],
-  reaction: ["Reaction", "Reactions"],
-  audit: ["Audit log", "Audit log"],
-  quota: ["Quota", "Quota"],
+  array: "Arrays",
+  string: "Strings",
+  control: "Control flow",
+  time: "Time",
+  file: "Files",
+  math: "Math",
+  crypto: "Crypto",
+  number: "Numbers",
+  json: "JSON",
+  system: "System",
+  http: "HTTP",
+  vars: "Local variables",
+  buffer: "Buffers",
+  formatting: "Formatting",
+  condition: "Conditions",
+  websocket: "WebSocket",
+  logging: "Logging",
+  guild: "Guilds",
+  channel: "Channels",
+  component: "Components",
+  message: "Messages",
+  member: "Members",
+  interaction: "Interactions",
+  bot: "Bot",
+  state: "Run state",
+  role: "Roles",
+  user: "Users",
+  emoji: "Emojis",
+  automod: "AutoMod",
+  sticker: "Stickers",
+  extra: "Extra",
+  mention: "Mentions",
+  entitlement: "Entitlements",
+  unsafe: "Unsafe",
+  cooldown: "Cooldowns",
+  soundboard: "Soundboard",
+  embed: "Embeds",
+  lookup: "Lookup",
+  voice: "Voice",
+  webhook: "Webhooks",
+  poll: "Polls",
+  variable: "Stored variables",
+  collector: "Collectors",
+  limiter: "Limiters",
+  event: "Events",
+  command: "Commands",
+  invite: "Invites",
+  reaction: "Reactions",
+  audit: "Audit log",
+  quota: "Quota",
 };
-const moduleTitle = (lang, m) => MODULES[m]?.[lang === "vi" ? 0 : 1] ?? m;
+const moduleTitle = (m) => MODULES[m] ?? m;
 
 const PACKAGES = [
   {
@@ -148,25 +147,25 @@ const INTENTS = [
 ];
 const intentNames = (bits) => INTENTS.filter((n, i) => n && bits & (2 ** i));
 
-const NAV = { vi: {}, en: {} };
+const NAV = {};
 const OUT = join(root, "src/generated/ref");
 rmSync(OUT, { recursive: true, force: true });
 
-function generate(lang, pkg) {
-  const nav = (NAV[lang][pkg.slug] = {});
-  const dir = join(root, "content", lang, pkg.slug);
+function generate(pkg) {
+  const nav = (NAV[pkg.slug] = {});
+  const dir = join(root, "content", pkg.slug);
   for (const tab of ["functions", "events", "enums"]) rmSync(join(dir, tab), { recursive: true, force: true });
   write(join(dir, "meta.json"), json({ title: pkg.title, pages: ["guide"] }));
   if (!pkg.data) return;
 
-  const out = join(OUT, lang, pkg.slug);
+  const out = join(OUT, pkg.slug);
   const data = read(join(root, `reference/data/${pkg.data}.json`));
-  const docs = descriptions(lang, pkg.data);
+  const docs = descriptions(pkg.data);
   const enums = enumByValues(data.enums);
 
   const groups = Object.entries(Object.groupBy(data.functions, (f) => f.module ?? ""))
     .map(([module, fns]) => ({ module, fns: fns.toSorted((a, b) => a.name.localeCompare(b.name)) }))
-    .toSorted((a, b) => moduleTitle(lang, a.module).localeCompare(moduleTitle(lang, b.module), lang));
+    .toSorted((a, b) => moduleTitle(a.module).localeCompare(moduleTitle(b.module)));
   for (const [i, g] of groups.entries()) {
     const chunk = {};
     for (const f of g.fns) {
@@ -174,7 +173,7 @@ function generate(lang, pkg) {
       chunk[slug(f.name)] = {
         name: f.name,
         module: g.module,
-        moduleTitle: g.module ? moduleTitle(lang, g.module) : undefined,
+        moduleTitle: g.module ? moduleTitle(g.module) : undefined,
         tier: f.tier,
         source: github(pkg, pkg.source(f)),
         description: d?.description,
@@ -192,6 +191,8 @@ function generate(lang, pkg) {
         })),
         returns: d?.returns,
         example: d?.example,
+        output: d?.output,
+        guide: d?.guide,
       };
     }
     write(join(out, "functions", `${i}.json`), JSON.stringify(chunk));
@@ -201,15 +202,15 @@ function generate(lang, pkg) {
     JSON.stringify(
       groups.map((g) => ({
         module: g.module,
-        title: g.module ? moduleTitle(lang, g.module) : "",
+        title: g.module ? moduleTitle(g.module) : "",
         fns: g.fns.map((f) => [f.name, firstSentence(docs[f.name]?.description)]),
       })),
     ),
   );
-  nav.functions = groups.flatMap((g) => [...(g.module ? [`---${moduleTitle(lang, g.module)}`] : []), ...g.fns.map((f) => f.name)]);
+  nav.functions = groups.flatMap((g) => [...(g.module ? [`---${moduleTitle(g.module)}`] : []), ...g.fns.map((f) => f.name)]);
 
   if (data.events?.length) {
-    const eventDocs = descriptions(lang, `${pkg.data}-events`);
+    const eventDocs = descriptions(`${pkg.data}-events`);
     const events = data.events.toSorted((a, b) => a.name.localeCompare(b.name));
     write(
       join(out, "events.json"),
@@ -242,7 +243,7 @@ function generate(lang, pkg) {
   }
 }
 
-const COUNTS = { vi: {}, en: {} };
+const COUNTS = {};
 const countMdx = (dir) => {
   try {
     return readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith(".mdx")).length;
@@ -251,15 +252,11 @@ const countMdx = (dir) => {
   }
 };
 
-for (const lang of LANGS) {
-  for (const pkg of PACKAGES) {
-    generate(lang, pkg);
-    const nav = NAV[lang][pkg.slug];
-    const tabs = Object.values(nav);
-    COUNTS[lang][pkg.slug] =
-      countMdx(join(root, "content", lang, pkg.slug)) + tabs.length + tabs.flat().filter((n) => !n.startsWith("---")).length;
-  }
-  write(join(root, "content", lang, "meta.json"), json({ pages: PACKAGES.map((p) => p.slug) }));
+for (const pkg of PACKAGES) {
+  generate(pkg);
+  const tabs = Object.values(NAV[pkg.slug]);
+  COUNTS[pkg.slug] = countMdx(join(root, "content", pkg.slug)) + tabs.length + tabs.flat().filter((n) => !n.startsWith("---")).length;
 }
+write(join(root, "content", "meta.json"), json({ pages: PACKAGES.map((p) => p.slug) }));
 write(join(root, "src/generated/nav.json"), JSON.stringify({ nav: NAV, counts: COUNTS }));
 console.log("reference written");

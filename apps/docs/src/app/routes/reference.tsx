@@ -11,24 +11,25 @@ import { data, Link } from "react-router";
 import { DocShell, generatedFolder, isGenerated, functionChunk, NAV, pageSlug, TAB_TITLES, type Generated } from "~/components/shell";
 import { site } from "~/config/site";
 import { packageOf } from "~/lib/catalog";
-import { storedLang, useLang, type Lang } from "~/lib/i18n";
+import { useLang, type Lang } from "~/lib/i18n";
+import { ChatPreview } from "~/components/chat-preview";
 import { dsHighlighter } from "~/lib/highlighter";
 import { chunk, T, type Enum, type Event, type Fn, type FnGroup } from "~/lib/reference";
 import type { Route } from "./+types/reference";
 
 const tabOf = (pathname: string) => pathname.split("/")[2] as Generated;
 const nameOf = (pkg: string, tab: Generated, slug?: string) =>
-  slug ? NAV.vi[pkg]?.[tab]?.find((n) => !n.startsWith("---") && pageSlug(n) === slug) : undefined;
+  slug ? NAV[pkg]?.[tab]?.find((n) => !n.startsWith("---") && pageSlug(n) === slug) : undefined;
 
 const chunkOf = (lang: Lang, pkg: string, tab: Generated, slug?: string) =>
-  tab === "functions" ? `${lang}/${pkg}/functions/${slug ? functionChunk(lang, pkg, slug) : "index"}` : `${lang}/${pkg}/${tab}`;
+  tab === "functions" ? `${lang}/${pkg}/functions/${slug ? functionChunk(pkg, slug) : "index"}` : `${lang}/${pkg}/${tab}`;
 
 export async function clientLoader({ params, request }: Route.ClientLoaderArgs) {
   const tab = tabOf(new URL(request.url).pathname);
   const pkg = params.pkg;
-  const known = isGenerated(tab) && NAV.vi[pkg]?.[tab]?.length;
+  const known = isGenerated(tab) && NAV[pkg]?.[tab]?.length;
   if (!known || (params.name && !nameOf(pkg, tab, params.name))) throw data(null, { status: 404 });
-  await chunk(chunkOf(storedLang(), pkg, tab, params.name));
+  await chunk(chunkOf(pkg, tab, params.name));
   return { pkg, tab, slug: params.name };
 }
 
@@ -38,7 +39,7 @@ export function HydrateFallback() {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [];
-  const title = nameOf(loaderData.pkg, loaderData.tab, loaderData.slug) ?? TAB_TITLES.en[loaderData.tab];
+  const title = nameOf(loaderData.pkg, loaderData.tab, loaderData.slug) ?? TAB_TITLES[loaderData.tab];
   return [{ title: `${title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` }];
 }
 
@@ -51,8 +52,16 @@ function Text({ children }: { children?: string }) {
 
 const THEMES = { themes: { light: "github-light", dark: "github-dark" } };
 
-function Code({ children }: { children: string }) {
-  return <DynamicCodeBlock highlighter={dsHighlighter} lang="defeatscript" code={children} options={THEMES} />;
+function Code({ children, lines }: { children: string; lines?: boolean }) {
+  return (
+    <DynamicCodeBlock
+      highlighter={dsHighlighter}
+      lang="defeatscript"
+      code={children}
+      options={THEMES}
+      codeblock={lines ? { "data-line-numbers": true } : undefined}
+    />
+  );
 }
 
 const toc = (items: [id: string, title: ReactNode][]): TOCItemType[] => items.map(([id, title]) => ({ url: `#${id}`, title, depth: 2 }));
@@ -63,13 +72,13 @@ function Page({
   tab,
   slug,
   ...props
-}: { lang: Lang; pkg: string; tab: Generated; slug?: string } & Omit<
+}: { pkg: string; tab: Generated; slug?: string } & Omit<
   React.ComponentProps<typeof DocShell>,
   "lang" | "pkg" | "tab" | "folder" | "url"
 >) {
   const base = `/${pkg}/${tab}`;
   return (
-    <DocShell lang={lang} pkg={pkg} tab={tab} folder={generatedFolder(lang, pkg, tab)} url={slug ? `${base}/${slug}` : base} {...props} />
+    <DocShell pkg={pkg} tab={tab} folder={generatedFolder(pkg, tab)} url={slug ? `${base}/${slug}` : base} {...props} />
   );
 }
 
@@ -104,7 +113,7 @@ function CopyButton({ text, label, done }: { text: string; label: string; done: 
   );
 }
 
-function Usage({ fn, t }: { fn: Fn; t: (typeof T)[Lang] }) {
+function Usage({ fn, t }: { fn: Fn; t: typeof T }) {
   return (
     <div className="not-prose relative isolate my-6 overflow-hidden rounded-2xl border bg-fd-background">
       <HeroFibers />
@@ -134,7 +143,7 @@ function Usage({ fn, t }: { fn: Fn; t: (typeof T)[Lang] }) {
   );
 }
 
-function ArgsTable({ fn, pkg, t }: { fn: Fn; pkg: string; t: (typeof T)[Lang] }) {
+function ArgsTable({ fn, pkg, t }: { fn: Fn; pkg: string; t: typeof T }) {
   return (
     <div className="not-prose my-6 overflow-x-auto rounded-xl border">
       <table className="w-full min-w-xl text-sm">
@@ -187,14 +196,14 @@ function ArgsTable({ fn, pkg, t }: { fn: Fn; pkg: string; t: (typeof T)[Lang] })
   );
 }
 
-function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: string }) {
-  const t = T[lang];
-  const fn = use(chunk<Record<string, Fn>>(chunkOf(lang, pkg, "functions", slug)))?.[slug];
+function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
+  const t = T;
+  const fn = use(chunk<Record<string, Fn>>(chunkOf(pkg, "functions", slug)))?.[slug];
   if (!fn) return null;
   const npm = packageOf(pkg)?.npm;
   return (
     <Page
-      lang={lang}
+     
       pkg={pkg}
       tab="functions"
       slug={slug}
@@ -203,8 +212,8 @@ function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: stri
       toc={toc([
         ["usage", t.usage],
         ...(fn.args.length ? [["args", t.args] as [string, string]] : []),
-        ...(fn.returns ? [["returns", t.returns] as [string, string]] : []),
-        ...(fn.example ? [["example", t.example] as [string, string]] : []),
+        ...(fn.returns || fn.output ? [["returns", t.returns] as [string, string]] : []),
+        ...(fn.guide?.length ? [["guide", t.guide] as [string, string]] : fn.example ? [["example", t.example] as [string, string]] : []),
       ])}
     >
       <div className="not-prose -mt-2 mb-8 flex flex-wrap items-center gap-2">
@@ -252,17 +261,37 @@ function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: stri
           <ArgsTable fn={fn} pkg={pkg} t={t} />
         </>
       )}
-      {fn.returns && (
+      {(fn.returns || fn.output) && (
         <>
-          <Heading as="h2" id="returns">
+          <Heading as="h2" id="returns" className="mb-2">
             {t.returns}
           </Heading>
-          <p>
-            <Text>{fn.returns}</Text>
-          </p>
+          {fn.output && (
+            <code className="rounded-md border bg-fd-muted px-1.5 py-0.5 text-xs font-semibold">{t.kinds[fn.output] ?? fn.output}</code>
+          )}
+          {fn.returns && (
+            <p>
+              <Text>{fn.returns}</Text>
+            </p>
+          )}
         </>
       )}
-      {fn.example && (
+      {fn.guide?.length ? (
+        <>
+          <Heading as="h2" id="guide">
+            {t.guide}
+          </Heading>
+          {fn.guide.map((block, i) =>
+            typeof block === "string" ? (
+              <p key={i}>
+                <Text>{block}</Text>
+              </p>
+            ) : (
+              <ChatPreview key={i} example={block} labels={t} code={<Code lines>{block.code}</Code>} />
+            ),
+          )}
+        </>
+      ) : fn.example && (
         <>
           <Heading as="h2" id="example">
             {t.example}
@@ -274,13 +303,13 @@ function FunctionPage({ lang, pkg, slug }: { lang: Lang; pkg: string; slug: stri
   );
 }
 
-function FunctionsIndex({ lang, pkg }: { lang: Lang; pkg: string }) {
-  const t = T[lang];
-  const groups = use(chunk<FnGroup[]>(chunkOf(lang, pkg, "functions"))) ?? [];
+function FunctionsIndex({ pkg }: { pkg: string }) {
+  const t = T;
+  const groups = use(chunk<FnGroup[]>(chunkOf(pkg, "functions"))) ?? [];
   const total = groups.reduce((n, g) => n + g.fns.length, 0);
   return (
     <Page
-      lang={lang}
+     
       pkg={pkg}
       tab="functions"
       title={t.functions}
@@ -323,14 +352,14 @@ function FunctionsIndex({ lang, pkg }: { lang: Lang; pkg: string }) {
   );
 }
 
-function Events({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string }) {
-  const t = T[lang];
-  const events = use(chunk<Event[]>(chunkOf(lang, pkg, "events"))) ?? [];
+function Events({ pkg, slug }: { pkg: string; slug?: string }) {
+  const t = T;
+  const events = use(chunk<Event[]>(chunkOf(pkg, "events"))) ?? [];
   const e = slug ? events.find((x) => x.name.toLowerCase() === slug) : undefined;
   if (e)
     return (
       <Page
-        lang={lang}
+       
         pkg={pkg}
         tab="events"
         slug={slug}
@@ -378,7 +407,7 @@ function Events({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string })
     );
   return (
     <Page
-      lang={lang}
+     
       pkg={pkg}
       tab="events"
       title={t.events}
@@ -416,14 +445,14 @@ function Events({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string })
   );
 }
 
-function Enums({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string }) {
-  const t = T[lang];
-  const enums = use(chunk<Enum[]>(chunkOf(lang, pkg, "enums"))) ?? [];
+function Enums({ pkg, slug }: { pkg: string; slug?: string }) {
+  const t = T;
+  const enums = use(chunk<Enum[]>(chunkOf(pkg, "enums"))) ?? [];
   const e = slug ? enums.find((x) => x.name.toLowerCase() === slug) : undefined;
   if (e)
     return (
       <Page
-        lang={lang}
+       
         pkg={pkg}
         tab="enums"
         slug={slug}
@@ -461,7 +490,7 @@ function Enums({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string }) 
       </Page>
     );
   return (
-    <Page lang={lang} pkg={pkg} tab="enums" title={t.enums} description={`${enums.length} enum ${packageOf(pkg)?.title}.`} toc={[]}>
+    <Page pkg={pkg} tab="enums" title={t.enums} description={`${enums.length} enum ${packageOf(pkg)?.title}.`} toc={[]}>
       <p>{t.enumsIntro}</p>
       <table>
         <thead>
@@ -491,18 +520,17 @@ function Enums({ lang, pkg, slug }: { lang: Lang; pkg: string; slug?: string }) 
 }
 
 export default function Reference({ loaderData: { pkg, tab, slug } }: Route.ComponentProps) {
-  const lang = useLang();
   const body =
     tab === "functions" ? (
       slug ? (
-        <FunctionPage lang={lang} pkg={pkg} slug={slug} />
+        <FunctionPage pkg={pkg} slug={slug} />
       ) : (
-        <FunctionsIndex lang={lang} pkg={pkg} />
+        <FunctionsIndex pkg={pkg} />
       )
     ) : tab === "events" ? (
-      <Events lang={lang} pkg={pkg} slug={slug} />
+      <Events pkg={pkg} slug={slug} />
     ) : (
-      <Enums lang={lang} pkg={pkg} slug={slug} />
+      <Enums pkg={pkg} slug={slug} />
     );
   return <Suspense fallback={null}>{body}</Suspense>;
 }

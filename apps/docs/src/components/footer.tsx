@@ -15,9 +15,9 @@ const EN_LABELS = {
   sitemap: "sitemap.xml: site map",
 };
 
-export function Footer({ lang }: { lang: Lang }) {
-  const t = strings(lang);
-  const pages = generated.counts[lang] as Record<string, number>;
+export function Footer() {
+  const t = STRINGS;
+  const pages = generated.counts as Record<string, number>;
   return (
     <DocFooter
       shell="mx-auto w-full max-w-350 px-4 md:px-6"

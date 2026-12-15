@@ -329,7 +329,16 @@
       { "name": "splits", "description": "Pairs of `separator;position` (position counts from 0)." }
     ],
     "returns": "The text left after the last split, or empty if a position does not exist.",
-    "example": "$advancedTextSplit[a-b|c-d;|;1;-;0] → c"
+    "example": "$advancedTextSplit[a-b|c-d;|;1;-;0] → c",
+    "output": "string",
+    "guide": [
+      "`$textSplit` stores every part in the split buffer, and you read them back one by one with `$splitText`. `$advancedTextSplit` does the split and the pick in a single call and stores nothing.",
+      {"input":"!profile name:An|level:12","output":"Name: An\nLevel: 12","code":"$let[profile;$message] $c[Input: name:An|level:12]\n\nName: $advancedTextSplit[$get[profile];|;0;:;1]\nLevel: $advancedTextSplit[$get[profile];|;1;:;1]"},
+      "After the text, arguments come in pairs: a separator, then the position of the part to keep, counting from 0. Above, splitting by `|` and keeping position `0` gives `name:An`, and splitting that by `:` and keeping position `1` gives `An`.",
+      "Add as many pairs as you need. Message links are a good fit:",
+      {"input":"!jump https://discord.com/channels/111111111111111111/222222222222222222/333333333333333333","output":"Channel: 222222222222222222\nMessage: 333333333333333333","code":"$let[link;$message] $c[Input: a message link]\n\nChannel: $advancedTextSplit[$get[link];channels/;1;/;1]\nMessage: $advancedTextSplit[$get[link];channels/;1;/;2]"},
+      "A position that does not exist, or a separator that is not found, gives an empty result. To split on a literal semicolon, escape it as `;` so it is not read as an argument separator."
+    ]
   },
   "$textSplit": {
     "description": "Splits text on a separator and stores the parts in the shared split buffer, read back with `$splitText`, `$getSplitTextLength` and `$splitTextJoin`.",

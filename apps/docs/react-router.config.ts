@@ -11,12 +11,12 @@ export default {
   prerender: {
     concurrency: availableParallelism(),
     async paths({ getStaticPaths }) {
-      const paths = new Set([...getStaticPaths(), "/api/search/vi", "/api/search/en"]);
+      const paths = new Set([...getStaticPaths(), "/api/search/en"]);
       for await (const entry of glob("*/**/*.mdx", { cwd: "content" })) {
-        const [lang, ...rest] = entry.replaceAll("\\", "/").split("/");
+        const [, ...rest] = entry.replaceAll("\\", "/").split("/");
         const url = getUrl(getSlugs(rest.join("/"))).replace(/\/$/, "") || "/";
         paths.add(url);
-        paths.add(`/llms.mdx${lang === "vi" ? "" : `/${lang}`}${url}.md`);
+        paths.add(`/llms.mdx${url}.md`);
       }
       return [...paths];
     },

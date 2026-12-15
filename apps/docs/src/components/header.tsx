@@ -10,13 +10,13 @@ import { GithubIcon } from "@defeat/ui/components/icons";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@defeat/ui/components/sheet";
 import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { Check, ChevronDown, Language, Magnifier, MenuBars, Moon, Sun } from "defeat-icons-react";
+import { Check, ChevronDown, Magnifier, MenuBars, Moon, Sun } from "defeat-icons-react";
 import { useTheme } from "next-themes";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { contact, SITES } from "~/config/site";
 import { catalog, type Package } from "~/lib/catalog";
-import { LANG_NAMES, LANGS, setLang, strings, type Lang } from "~/lib/i18n";
+import { strings, type Lang } from "~/lib/i18n";
 import { techTone } from "~/lib/tone";
 
 export type Tab = { title: ReactNode; url: string; icon?: ReactNode; active: boolean };
@@ -29,9 +29,9 @@ export function InfraIcon({ src, className = "size-5" }: { src?: string; classNa
   return <img src={src} alt="" width={20} height={20} className={`shrink-0 object-contain ${techTone(src)} ${className}`} />;
 }
 
-export function PackageSelect({ pkg, lang }: { pkg?: Package; lang: Lang }) {
+export function PackageSelect({ pkg }: { pkg?: Package }) {
   const navigate = useNavigate();
-  const t = strings(lang);
+  const t = STRINGS;
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
@@ -55,7 +55,7 @@ export function PackageSelect({ pkg, lang }: { pkg?: Package; lang: Lang }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{p.title}</span>
-              <span className="block truncate text-xs text-fd-muted-foreground">{[p.tagline[lang], p.npm].join(" · ")}</span>
+              <span className="block truncate text-xs text-fd-muted-foreground">{[p.tagline, p.npm].join(" · ")}</span>
             </span>
             {p.slug === pkg?.slug && <Check className="size-4 shrink-0" />}
           </DropdownMenuItem>
@@ -65,33 +65,13 @@ export function PackageSelect({ pkg, lang }: { pkg?: Package; lang: Lang }) {
   );
 }
 
-export function LanguageSwitch({ lang }: { lang: Lang }) {
-  return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={strings(lang).language} className={ICON_BTN}>
-          <Language className="size-5" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={10} className="w-44 rounded-xl p-1.5">
-        {LANGS.map((l) => (
-          <DropdownMenuItem key={l} lang={l} onSelect={() => setLang(l)} className="justify-between rounded-lg px-2.5 py-2">
-            {LANG_NAMES[l]}
-            {l === lang && <Check className="size-4" />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function ThemeToggle({ lang }: { lang: Lang }) {
+function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
   return (
     <Button
       variant="ghost"
       size="icon"
-      aria-label={strings(lang).theme}
+      aria-label={STRINGS.theme}
       className={ICON_BTN}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
@@ -118,8 +98,8 @@ function TabLink({ tab, onClick }: { tab: Tab; onClick?: () => void }) {
   );
 }
 
-export function Header({ tabs, pkg, lang, sidebar }: { tabs: Tab[]; pkg?: Package; lang: Lang; sidebar?: ReactNode }) {
-  const t = strings(lang);
+export function Header({ tabs, pkg, sidebar }: { tabs: Tab[]; pkg?: Package; sidebar?: ReactNode }) {
+  const t = STRINGS;
   const { setOpenSearch } = useSearchContext();
   const [open, setOpen] = useState(false);
   return (
@@ -134,12 +114,12 @@ export function Header({ tabs, pkg, lang, sidebar }: { tabs: Tab[]; pkg?: Packag
           >
             <SiteLogo />
           </Link>
-          <PackageSelect pkg={pkg} lang={lang} />
+          <PackageSelect pkg={pkg} />
         </div>
 
         <nav aria-label={t.sites} className="hidden lg:flex">
           <ul className="flex items-center gap-1.5">
-            {SITES[lang].map((s) => (
+            {SITES.map((s) => (
               <li key={s.text}>
                 <a
                   href={s.url}
@@ -156,8 +136,7 @@ export function Header({ tabs, pkg, lang, sidebar }: { tabs: Tab[]; pkg?: Packag
           <Button variant="ghost" size="icon" aria-label={t.search} className={ICON_BTN} onClick={() => setOpenSearch(true)}>
             <Magnifier className="size-5" />
           </Button>
-          <LanguageSwitch lang={lang} />
-          <ThemeToggle lang={lang} />
+          <ThemeToggle />
           <Button asChild variant="ghost" size="icon" className={ICON_BTN}>
             <a href={contact.github} target="_blank" rel="noopener" aria-label="GitHub">
               <GithubIcon className="size-5" />
@@ -180,7 +159,7 @@ export function Header({ tabs, pkg, lang, sidebar }: { tabs: Tab[]; pkg?: Packag
                 {sidebar}
               </div>
               <ul className="border-t px-4 py-4">
-                {SITES[lang].map((s) => (
+                {SITES.map((s) => (
                   <li key={s.text}>
                     <a href={s.url} className="block py-1.5 text-sm text-fd-muted-foreground">
                       {s.text}
