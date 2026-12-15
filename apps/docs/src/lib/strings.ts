@@ -6,7 +6,7 @@ export const STRINGS = {
   heroTitle: ["Write Discord bots", "with DefeatScript"],
   heroText:
     "A low-code language checked before your bot starts, over 1100 functions, a database, image generation and editor support. Every function, event and enum has its own page.",
-  searchHint: "Search a function or a guide, e.g. $sendMessage, embed, slash…",
+  searchHint: "Search a function or a guide, e.g. $sendMessage, sandbox, slash…",
   goTo: "Go to:",
   catalogEyebrow: "Ecosystem",
   catalogTitle: "Pick the package you use",

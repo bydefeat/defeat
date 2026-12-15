@@ -15,11 +15,11 @@
         "description": "Without a route: the path (such as `/channels/123/messages`), then the body. With a route: the route's parameters in order, then the body. The body is JSON or text."
       }
     ],
-    "returns": "Discord's response (JSON), or empty if the request fails.",
+    "returns": "Discord's response (JSON), or empty on failure (see `$lastError`).",
     "example": "$api[;GET;/guilds/$guildID/channels]"
   },
   "$coroutine": {
-    "description": "Runs a piece of code in the background without waiting for it to finish. The code shares the step budget of the current run; errors inside it are silently ignored. `unsafe`-level function: only usable when `allowUnsafe` is enabled.",
+    "description": "Runs a piece of code in the background without waiting for it to finish. The code shares the step budget of the current run; errors are reported to `onError`. `unsafe`-level function: only usable when `allowUnsafe` is enabled.",
     "args": [
       {
         "name": "code",
@@ -38,7 +38,7 @@
     "returns": "The result: strings are returned as is, other values are printed with `util.inspect`."
   },
   "$eval": {
-    "description": "Compiles and runs DefeatScript code from a string, as if it were written at the call site. The code is always compiled without `unsafe` functions (since it usually comes from users). `unsafe`-level function: only usable when `allowUnsafe` is enabled.",
+    "description": "Compiles and runs DefeatScript code from a string, as if it were written at the call site. The code is always compiled without `unsafe` functions (since it usually comes from users), and still follows the sandbox. `unsafe`-level function: only usable when `allowUnsafe` is enabled.",
     "args": [
       {
         "name": "code",
@@ -125,7 +125,7 @@
     ]
   },
   "$loadMessageContext": {
-    "description": "Loads a message as the context of the current run: event-reading functions (such as `$authorID`, `$guildID`, `$channelID`) read from this data for the code that follows. Message-reading functions such as `$messageData` and `$authorIsBot` also read this message (`$message` still reads the command's arguments).",
+    "description": "Loads a message as the context of the current run: event-reading functions (such as `$authorID`, `$guildID`, `$channelID`) read from this data for the code that follows. Message-reading functions such as `$message` also read this message.",
     "args": [
       {
         "name": "channelID",

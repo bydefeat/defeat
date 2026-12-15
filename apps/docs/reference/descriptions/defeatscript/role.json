@@ -107,7 +107,7 @@
         "description": "New permission list, replacing all old permissions. Leave empty to keep the permissions unchanged."
       }
     ],
-    "returns": "`true` on success, `false` if Discord rejects the request.",
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`).",
     "example": "$editRole[$guildID;123456789012345678;VIP Member;#e91e63]"
   },
   "$editRoleColors": {
@@ -134,7 +134,7 @@
         "description": "Third color (optional), used for the holographic style."
       }
     ],
-    "returns": "`true` on success, `false` if Discord rejects the request."
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
   },
   "$editRoleIcon": {
     "description": "Changes or removes a role's image icon. The server needs boost level 2.",
@@ -152,7 +152,7 @@
         "description": "New image. An http(s) image URL or data URI. Local file paths require `allowUnsafe`. Leave empty to remove the icon."
       }
     ],
-    "returns": "`true` on success, `false` if Discord rejects the request."
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
   },
   "$editRoleName": {
     "description": "Renames a role.",
@@ -170,7 +170,7 @@
         "description": "New name."
       }
     ],
-    "returns": "`true` on success, `false` if Discord rejects the request.",
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`).",
     "example": "$editRoleName[$guildID;123456789012345678;Moderator]"
   },
   "$editRolePerms": {
@@ -189,7 +189,7 @@
         "description": "Discord permission names, such as `SendMessages`, `ManageMessages`, one permission per argument."
       }
     ],
-    "returns": "`true` on success, `false` if Discord rejects the request."
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
   },
   "$editRoleUnicodeEmoji": {
     "description": "Sets a Unicode emoji as the role's icon, instead of an image. The server needs boost level 2.",
@@ -207,7 +207,7 @@
         "description": "A Unicode emoji such as `⭐`. Leave empty to remove it."
       }
     ],
-    "returns": "`true` on success, `false` if Discord rejects the request."
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
   },
   "$editRolePosition": {
     "description": "Changes a role's position in the role list. The bot can only move roles below its own highest role.",
@@ -225,7 +225,7 @@
         "description": "New position (`1` is right above @everyone)."
       }
     ],
-    "returns": "`true` on success, `false` if Discord rejects the request."
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`)."
   },
   "$fetchRoles": {
     "description": "Refetches the server's role list from Discord and updates the cache.",
@@ -314,7 +314,7 @@
         "description": "Color to read: `Primary` (default), `Secondary`, or `Tertiary` (multi-color roles)."
       }
     ],
-    "returns": "A color code such as `#5865f2`, or empty if the role has no color or the extra color is missing."
+    "returns": "A color code such as `#5865f2`. A role with no color returns `#000000`; a missing extra color returns empty."
   },
   "$roleIntColor": {
     "description": "Returns the role's color as an integer.",
@@ -369,7 +369,7 @@
       },
       {
         "name": "extension",
-        "description": "Image format such as `png`, `webp`. Defaults to `gif` for animated icons, `png` otherwise."
+        "description": "Image format such as `png`, `webp`. Defaults to `png`."
       }
     ],
     "returns": "The image URL, or empty if the role has no image icon."
@@ -433,7 +433,7 @@
     "returns": "The rank number."
   },
   "$roleTags": {
-    "description": "Lists the yes/no tags Discord attaches to the role: `premiumSubscriberRole`, `availableForPurchase`, `guildConnections`. Tags that carry an ID (bot, integration, subscription listing) are not listed.",
+    "description": "Lists the tags Discord attaches to the role, such as `botId`, `integrationId`, `premiumSubscriberRole`.",
     "args": [
       {
         "name": "guildID",
@@ -445,7 +445,7 @@
       },
       {
         "name": "separator",
-        "description": "Not used: the result is always a JSON array."
+        "description": "Separator string. Leave empty to return a JSON array."
       }
     ],
     "returns": "The tag names, empty for regular roles."
@@ -529,7 +529,21 @@
     "returns": "`true` or `false`."
   },
   "$roleManageable": {
-    "description": "Returns the role's `managed` flag: whether the role is owned by a bot or integration. Despite the name, it does not check the bot's permissions; use `$roleEditable` for that.",
+    "description": "Checks whether the bot can manage this role. Identical to `$roleEditable`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "roleID",
+        "description": "Role ID. Leave empty to use the event's role (for example in `roleCreate`, `roleUpdate`)."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$roleManaged": {
+    "description": "Checks whether the role is managed by a bot or integration. Managed roles cannot be assigned manually.",
     "args": [
       {
         "name": "guildID",

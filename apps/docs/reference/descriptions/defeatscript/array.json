@@ -14,7 +14,7 @@
     "description": "Creates a new array in variable `name` with `length` empty (`null`) elements. An existing variable with the same name is overwritten.",
     "args": [
       { "name": "name", "description": "Name of the array variable." },
-      { "name": "length", "description": "Initial number of empty elements. Defaults to 0 (empty array)." }
+      { "name": "length", "description": "Initial number of empty elements, up to 1,000,000. Defaults to 0 (empty array)." }
     ],
     "example": "$arrayCreate[queue]\n$arrayPush[queue;track 1;track 2]"
   },
@@ -85,7 +85,7 @@
   "$arrayRandomIndex": {
     "description": "Returns a random valid position in the array.",
     "args": [{ "name": "name", "description": "Name of the array variable." }],
-    "returns": "A number from 0 to length minus 1 (`0` for an empty array), or empty if the variable is not an array."
+    "returns": "A number from 0 to length minus 1, or empty if the variable is not an array."
   },
   "$arrayRandomValue": {
     "description": "Gets a random element of the array.",
@@ -94,7 +94,7 @@
     "example": "$arrayLoad[answers;,;Yes,No,Maybe]\n🎱 $arrayRandomValue[answers]"
   },
   "$arrayPush": {
-    "description": "Appends one or more text elements to the end of the array.",
+    "description": "Appends one or more text elements to the end of the array. The array cannot exceed 1,000,000 elements.",
     "args": [
       { "name": "name", "description": "Name of the array variable (must be an existing array)." },
       { "name": "values", "description": "The values to append, kept as text." }
@@ -156,7 +156,7 @@
     "args": [{ "name": "name", "description": "Name of the array variable." }]
   },
   "$arrayConcat": {
-    "description": "Merges several arrays into one.",
+    "description": "Merges several arrays into one. The total number of elements cannot exceed 1,000,000.",
     "args": [
       {
         "name": "output",
@@ -176,7 +176,7 @@
       { "name": "name", "description": "Name of the array variable." },
       { "name": "output", "description": "Name of the variable that receives the slice. Leave empty to return the result." },
       { "name": "start", "description": "Start position, counting from 0; negative values count from the end." },
-      { "name": "end", "description": "End position (exclusive). Defaults to the end of the array; `0` also means the end." }
+      { "name": "end", "description": "End position (exclusive). Defaults to the end of the array." }
     ],
     "returns": "The sub-array when `output` is not set.",
     "example": "$arraySlice[top;;0;3]"
@@ -263,7 +263,7 @@
       { "name": "accumulator", "description": "Name of the variable holding the accumulated value." },
       { "name": "element", "description": "Name of the variable holding the current element." },
       { "name": "code", "description": "Code that computes the new accumulated value." },
-      { "name": "initial", "description": "Initial accumulated value, which must be a number. Defaults to empty (`null`)." }
+      { "name": "initial", "description": "Initial accumulated value. Defaults to empty (`null`)." }
     ],
     "returns": "The final accumulated value.",
     "example": "$arrayReduce[prices;total;p;$sum[$get[total];$get[p]];0]"
@@ -345,7 +345,7 @@
         "output": "Channel: 222222222222222222\nMessage: 333333333333333333",
         "code": "$let[link;$message] $c[Input: a message link]\n\nChannel: $advancedTextSplit[$get[link];channels/;1;/;1]\nMessage: $advancedTextSplit[$get[link];channels/;1;/;2]"
       },
-      "A position that does not exist gives an empty result. A separator that is not found leaves the text whole, so position `0` still returns it and any other position gives empty. To split on a literal semicolon, escape it as `\\;` so it is not read as an argument separator."
+      "A position that does not exist, or a separator that is not found, gives an empty result. To split on a literal semicolon, escape it as `;` so it is not read as an argument separator."
     ]
   },
   "$textSplit": {

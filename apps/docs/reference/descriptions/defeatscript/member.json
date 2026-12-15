@@ -19,8 +19,8 @@
         "description": "How many seconds of the user's recent messages to delete (Discord allows up to 604800, which is 7 days). Defaults to deleting nothing."
       }
     ],
-    "returns": "`true` if the ban succeeded, `false` if Discord rejects the request.",
-    "example": "$if[$ban[$guildID;$mentioned[0];Spam;86400] == false;Could not ban <@$mentioned[0]>;Banned <@$mentioned[0]>]"
+    "returns": "`true` if the ban succeeded, `false` if Discord rejects the request (see the reason with `$lastError`).",
+    "example": "$if[$ban[$guildID;$mentioned[0];Spam;86400] == false;Could not ban: $lastError;Banned <@$mentioned[0]>]"
   },
   "$unban": {
     "description": "Unbans a user in the server.",
@@ -157,7 +157,7 @@
     "example": "$memberSetNickname[$guildID;$authorID;$message]"
   },
   "$memberAddRoles": {
-    "description": "Adds one or more roles to a member. The member's current roles are fetched and the new full list is saved in one request.",
+    "description": "Adds one or more roles to a member. Each role is added separately, so two commands running at the same time do not overwrite each other's roles.",
     "args": [
       {
         "name": "guildID",
@@ -172,11 +172,11 @@
         "description": "IDs of the roles to add, one role per argument."
       }
     ],
-    "returns": "`true` on success, `false` if the member cannot be fetched or Discord rejects the request.",
+    "returns": "`true` if every role was added, `false` if at least one role failed.",
     "example": "$memberAddRoles[$guildID;$authorID;123456789012345678;234567890123456789]"
   },
   "$memberRemoveRoles": {
-    "description": "Removes one or more roles from a member. The member's current roles are fetched and the remaining list is saved in one request.",
+    "description": "Removes one or more roles from a member, one role at a time.",
     "args": [
       {
         "name": "guildID",
@@ -191,7 +191,7 @@
         "description": "IDs of the roles to remove, one role per argument."
       }
     ],
-    "returns": "`true` on success, `false` if the member cannot be fetched or Discord rejects the request.",
+    "returns": "`true` if every role was removed, `false` if at least one role failed.",
     "example": "$memberRemoveRoles[$guildID;$authorID;123456789012345678]"
   },
   "$memberSetRoles": {
@@ -314,7 +314,7 @@
     "example": "$pruneMembers[$guildID;30;true] members would be kicked"
   },
   "$fetchMembers": {
-    "description": "Fetches members from Discord: one member if an ID is given, otherwise the first 1000 members of the server. Fetching the member list requires the Guild Members intent.",
+    "description": "Fetches members from Discord into the cache: one member if an ID is given, or all of the server's members. Fetching all members requires the Guild Members intent.",
     "args": [
       {
         "name": "guildID",
@@ -355,7 +355,7 @@
     "returns": "The bot's role ID, or empty if there is none."
   },
   "$randomMemberID": {
-    "description": "Returns the ID of a random member in the server. Picks from the first 1000 members and needs the Guild Members intent.",
+    "description": "Returns the ID of a random member in the server. Reads the full member list, so large servers need the Guild Members intent.",
     "args": [
       {
         "name": "guildID",
@@ -366,7 +366,7 @@
     "example": "Lucky winner: <@$randomMemberID>"
   },
   "$memberJoinPosition": {
-    "description": "Returns the member's join position in the server, by join time. Only the first 1000 members are read.",
+    "description": "Returns the member's join position in the server, by join time. Reads the full member list.",
     "args": [
       {
         "name": "guildID",

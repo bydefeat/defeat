@@ -221,6 +221,7 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
           <Badge tone={fn.optionalBrackets ? "muted" : "red"}>{fn.optionalBrackets ? t.bracketsOptional : t.requiresBrackets}</Badge>
         )}
         {fn.tier === "unsafe" && <Badge tone="red">Unsafe</Badge>}
+        {fn.tier === "admin" && <Badge tone="amber">Admin</Badge>}
         <a href={`https://www.npmjs.com/package/${npm}`} target="_blank" rel="noopener" className="hover:opacity-80">
           <Badge>{npm}</Badge>
         </a>
@@ -233,9 +234,9 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
           <Text>{fn.description}</Text>
         </p>
       )}
-      {fn.tier === "unsafe" && (
+      {(fn.tier === "unsafe" || fn.tier === "admin") && (
         <Callout type="warn">
-          <strong>Unsafe:</strong> <Text>{t.unsafe}</Text>
+          <strong>{fn.tier === "unsafe" ? "Unsafe" : "Admin"}:</strong> <Text>{t[fn.tier]}</Text>
         </Callout>
       )}
       <Heading as="h2" id="usage">

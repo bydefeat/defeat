@@ -85,7 +85,8 @@ export const T = {
     "Every function of the package, by module. Each has its own page with usage, arguments, output and an example. Press ⌘K to find one quickly.",
   count: (n: number) => `${n} functions`,
   unsafe:
-    "Touches the machine the bot runs on (files, processes, JavaScript). Code using it does not compile unless the client sets `allowUnsafe: true` (`--unsafe` on the CLI).",
+    "Touches the machine the bot runs on (files, processes, JavaScript). Only allowed when the client sets `allowUnsafe`, and always refused under `sandbox`.",
+  admin: "Acts on the whole bot (profile, status, global commands). Refused under `sandbox`.",
   event: "Event",
   dispatch: "Discord dispatch",
   intents: "Intents",

@@ -1,0 +1,103 @@
+{
+  "$createComponentCollector": {
+    "description": "Runs code each time a user clicks a button or picks from a select menu on a message, for a period of time, without a separate `interactionCreate` command. Clicks the code does not reply to (or where the code errors) are acknowledged automatically, so \"This interaction failed\" never appears. Each client (in a sandbox, each server) runs at most 100 collectors and paginators at once.",
+    "args": [
+      {
+        "name": "messageID",
+        "description": "ID of the message with the components."
+      },
+      {
+        "name": "filter",
+        "description": "Condition checked for each event, in that event's context (`$customID`, `$authorID`, `$message`...). Leave empty to accept every event."
+      },
+      {
+        "name": "code",
+        "description": "Code to run for each click, like a separate command: its result is the reply to the click. The code sees the variables from where the collector was created."
+      },
+      {
+        "name": "time",
+        "description": "How long to run, such as `30s`, `5m` (at most about 24.8 days)."
+      },
+      {
+        "name": "max",
+        "description": "Maximum number of events to collect; the collector stops once it reaches this number (optional)."
+      },
+      {
+        "name": "end",
+        "description": "Code to run once when the collector stops (optional). Use `$collectedCount` and `$collectorEndReason` in this code."
+      }
+    ],
+    "returns": "The collector ID, for use with `$stopCollector`.",
+    "example": "$addActionRow$addButton[vote;Vote;Primary]Voting is open for 1 minute\n$let[id;$createComponentCollector[$messageID;$customID == vote;$interactionReply[Vote recorded!]$ephemeral;1m;;Total: $collectedCount votes]]"
+  },
+  "$createMessageCollector": {
+    "description": "Runs code for each new message in a channel, for a period of time. The bot's own messages are never collected, and messages are handled one at a time in order. Each client (in a sandbox, each server) runs at most 100 collectors and paginators at once.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID of the channel to watch."
+      },
+      {
+        "name": "filter",
+        "description": "Condition checked for each event, in that event's context (`$customID`, `$authorID`, `$message`...). Leave empty to accept every event."
+      },
+      {
+        "name": "code",
+        "description": "Code to run for each message, like a separate command: its result is sent to the channel."
+      },
+      {
+        "name": "time",
+        "description": "How long to run, such as `30s`, `5m` (at most about 24.8 days)."
+      },
+      {
+        "name": "max",
+        "description": "Maximum number of events to collect; the collector stops once it reaches this number (optional)."
+      },
+      {
+        "name": "end",
+        "description": "Code to run once when the collector stops (optional). Use `$collectedCount` and `$collectorEndReason` in this code."
+      }
+    ],
+    "returns": "The collector ID, for use with `$stopCollector`.",
+    "example": "Guess a number from 1 to 10 within 30 seconds!\n$let[n;$randomNumber[1;11]]$createMessageCollector[$channelID;$message == $get[n];<@$authorID> guessed it!;30s;1;$if[$collectorEndReason == time;Time's up! The number was $get[n];]]"
+  },
+  "$stopCollector": {
+    "description": "Stops a collector or paginator immediately; its end code still runs with the reason `stopped`.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Collector ID, as returned by `$createComponentCollector` or `$createMessageCollector`."
+      }
+    ],
+    "returns": "`true` if stopped, `false` if there is no such collector."
+  },
+  "$collectorID": {
+    "description": "Returns the ID of the collector running the code. Only has a value in a collector's code or end code.",
+    "args": [],
+    "returns": "The collector ID, or empty."
+  },
+  "$collectedCount": {
+    "description": "Returns the number of events the collector has collected. Only has a value in a collector's code or end code.",
+    "args": [],
+    "returns": "The number of events, `0` outside a collector."
+  },
+  "$collectorEndReason": {
+    "description": "Returns why the collector stopped, for use in the end code. Only has a value in a collector's code or end code.",
+    "args": [],
+    "returns": "`time` (time ran out), `limit` (reached `max`), or `stopped` (stopped by `$stopCollector`)."
+  },
+  "$paginate": {
+    "description": "Sends a multi-page message with ⏮ ◀ `1/n` ▶ ⏭ buttons to flip pages for a period of time. Only the user who ran the command can flip pages; when time runs out the buttons are grayed out. Each client (in a sandbox, each server) runs at most 100 collectors and paginators at once.",
+    "args": [
+      {
+        "name": "time",
+        "description": "How long the buttons stay active, such as `5m`."
+      },
+      {
+        "name": "pages",
+        "description": "The pages, one per argument. Each page is code, so it can set its own embed, fields, and components."
+      }
+    ],
+    "example": "$paginate[5m;\n  $title[Rules 1/2]$description[Respect everyone];\n  $title[Rules 2/2]$description[No spam]\n]"
+  }
+}

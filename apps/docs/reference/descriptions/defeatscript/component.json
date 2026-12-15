@@ -5,11 +5,11 @@
     "example": "$addActionRow\n$addButton[yes;Agree;Success]\n$addButton[no;Decline;Danger]\nDo you agree?"
   },
   "$addActionRowTo": {
-    "description": "Runs a piece of component-building code (`$addActionRow`, `$addButton`, ...) and writes the result to a sent message.",
+    "description": "Runs a piece of component-building code (`$addActionRow`, `$addButton`, ...) and writes the result to a sent message. The components are checked against Discord's limits before sending.",
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -24,8 +24,8 @@
         "description": "Keep the existing components and append after them. Defaults to `false`: replaces all old components."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it.",
-    "example": "$addActionRowTo[$channelID;$get[id];$addActionRow$addButton[more;See more;Primary];true]"
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`).",
+    "example": "$addActionRowTo[;$get[id];$addActionRow$addButton[more;See more;Primary];true]"
   },
   "$addButton": {
     "description": "Adds a button to the current row (after `$addActionRow`), or as the accessory of `$addSection`. If there is no row, the button is ignored.",
@@ -54,11 +54,11 @@
     "example": "$addActionRow\n$addButton[ping;Ping;Primary;🏓]\n$addButton[https://docs.defeat.vn;Docs;Link]"
   },
   "$addButtonTo": {
-    "description": "Adds a button to the last row of a sent message. No new row is created: if the last component is not an action row, nothing is added; a full row makes Discord reject the edit.",
+    "description": "Adds a button to a sent message. The button goes into the last row if it has room (fewer than 5 buttons, no menu), otherwise a new row is created.",
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -85,7 +85,7 @@
         "description": "Disable the button (cannot be clicked). Defaults to `false`."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$addStringSelectMenu": {
     "description": "Adds a string select menu to the current row, or to `$addLabel` in a modal. Add choices with `$addOption`.",
@@ -122,7 +122,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -149,7 +149,7 @@
         "description": "Maximum number of selections. Leave empty for Discord's default of 1."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$editStringSelectMenu": {
     "description": "Edits a string select menu in the message being composed. Parameters left empty are kept as they are.",
@@ -185,7 +185,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -216,7 +216,7 @@
         "description": "New maximum number of selections."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$addUserSelectMenu": {
     "description": "Adds a user select menu to the current row, or to `$addLabel` in a modal. Discord fills in the list of choices automatically.",
@@ -253,7 +253,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -284,7 +284,7 @@
         "description": "IDs of the users selected by default. Optional."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$editUserSelectMenu": {
     "description": "Edits a user select menu in the message being composed. Parameters left empty are kept as they are.",
@@ -324,7 +324,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -359,7 +359,7 @@
         "description": "IDs of the users selected by default. Leave empty to keep the current defaults."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$addRoleSelectMenu": {
     "description": "Adds a role select menu to the current row, or to `$addLabel` in a modal. Discord fills in the list of choices automatically.",
@@ -395,7 +395,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -426,7 +426,7 @@
         "description": "IDs of the roles selected by default. Optional."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$editRoleSelectMenu": {
     "description": "Edits a role select menu in the message being composed. Parameters left empty are kept as they are.",
@@ -466,7 +466,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -501,7 +501,7 @@
         "description": "IDs of the roles selected by default. Leave empty to keep the current defaults."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$addChannelSelectMenu": {
     "description": "Adds a channel select menu to the current row, or to `$addLabel` in a modal. Discord fills in the list of choices automatically.",
@@ -537,7 +537,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -568,7 +568,7 @@
         "description": "IDs of the channels selected by default. Optional."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$editChannelSelectMenu": {
     "description": "Edits a channel select menu in the message being composed. Parameters left empty are kept as they are.",
@@ -608,7 +608,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -643,7 +643,7 @@
         "description": "IDs of the channels selected by default. Leave empty to keep the current defaults."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$addMentionableSelectMenu": {
     "description": "Adds a user and role select menu to the current row, or to `$addLabel` in a modal. Discord fills in the list of choices automatically.",
@@ -679,7 +679,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -710,7 +710,7 @@
         "description": "IDs of the users or roles selected by default. Optional."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$editMentionableSelectMenu": {
     "description": "Edits a user and role select menu in the message being composed. Parameters left empty are kept as they are.",
@@ -750,7 +750,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -785,7 +785,7 @@
         "description": "IDs of the users or roles selected by default. Leave empty to keep the current defaults."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$addChannelType": {
     "description": "Adds channel types allowed in the channel select menu just added (it must be the last component of the current row or label).",
@@ -1067,7 +1067,7 @@
         "description": "Code that builds the section content."
       }
     ],
-    "example": "$addSection[$addTextDisplay[**$username**]$addThumbnail[$userAvatar]]"
+    "example": "$addSection[$addTextDisplay[**$username**]$addThumbnail[$authorAvatar]]"
   },
   "$addSeparator": {
     "description": "Adds a separator (Components V2).",
@@ -1161,7 +1161,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -1172,10 +1172,10 @@
         "description": "Row position, starting at 0."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$deleteComponent": {
-    "description": "Removes the component with this custom ID from the top-level rows of the message being composed (rows inside containers are not searched). Rows left empty after removal are removed too.",
+    "description": "Removes the component with this custom ID from the message being composed, wherever it is (including inside containers). Rows left empty after removal are removed too.",
     "args": [
       {
         "name": "customID",
@@ -1188,7 +1188,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -1199,7 +1199,7 @@
         "description": "Custom ID of the component."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$disableButtons": {
     "description": "Disables (grays out) the buttons in the message being composed, or only the buttons in one row.",
@@ -1215,7 +1215,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -1226,7 +1226,7 @@
         "description": "Row position (starting at 0). Leave empty to apply to every row."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$disableComponents": {
     "description": "Disables (grays out) every button and select menu in the message being composed.",
@@ -1237,15 +1237,15 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
         "description": "ID of the message to edit."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it.",
-    "example": "$disableComponentsOf[$channelID;$messageID]"
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`).",
+    "example": "$disableComponentsOf[;$messageID]"
   },
   "$enableButtons": {
     "description": "Re-enables the buttons in the message being composed, or only the buttons in one row.",
@@ -1261,7 +1261,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -1272,7 +1272,7 @@
         "description": "Row position (starting at 0). Leave empty to apply to every row."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$enableComponents": {
     "description": "Re-enables every button and select menu in the message being composed.",
@@ -1283,14 +1283,14 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
         "description": "ID of the message to edit."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it."
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`)."
   },
   "$editButton": {
     "description": "Edits a button in the message being composed, by custom ID.",
@@ -1326,7 +1326,7 @@
     "args": [
       {
         "name": "channelID",
-        "description": "ID of the channel holding the message. Required: an empty value makes the request fail."
+        "description": "ID of the channel holding the message. Leave empty to use the current channel."
       },
       {
         "name": "messageID",
@@ -1357,8 +1357,8 @@
         "description": "Disable or enable the button. Leave empty to keep it."
       }
     ],
-    "returns": "`true` if the message was edited, `false` if Discord rejects it.",
-    "example": "$editButtonOf[$channelID;$messageID;vote;vote;Voted;Secondary;;true]"
+    "returns": "`true` if the message was edited, `false` if Discord rejects it (see `$lastError`).",
+    "example": "$editButtonOf[;$messageID;vote;vote;Voted;Secondary;;true]"
   },
   "$editOption": {
     "description": "Edits the first choice with this label in the string select menus of the message being composed. Parameters left empty are kept as they are.",

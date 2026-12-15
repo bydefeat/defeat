@@ -1,9 +1,9 @@
 {
   "$ws": {
-    "description": "Opens a WebSocket connection and returns its ID right away; the connection opens in the background. The socket stays open after the command ends, until it is closed.",
-    "args": [{ "name": "url", "description": "A `ws://` or `wss://` address." }],
+    "description": "Opens a WebSocket connection and returns its ID. Internal addresses are blocked unless `allowPrivateNetwork` is enabled; `ws://` is only allowed with an IP address, while domain names must use `wss://`. Each client can have at most 50 sockets open at once.",
+    "args": [{ "name": "url", "description": "A `wss://` address (or `ws://` to an IP)." }],
     "returns": "The socket ID, used with `$wsOn`, `$wsSend`, `$wsClose`, `$wsState`.",
-    "example": "$let[sock;$ws[wss://echo.example.com]]\n$wsOn[$get[sock];message;$log[Received: $get[data]];data]\n$wsOn[$get[sock];open;$wsSend[$get[sock];hello];]"
+    "example": "$let[sock;$ws[wss://echo.example.com]]\n$wsOn[$get[sock];message;$log[Received: $get[data]];data]\n$wsOn[$get[sock];open;$wsSend[$get[sock];hello]]"
   },
   "$wsClose": {
     "description": "Closes a WebSocket connection.",
@@ -13,14 +13,14 @@
     ]
   },
   "$wsOn": {
-    "description": "Runs code every time the socket emits an event. The code runs in the background, in the same variable scope as the command that registered it; its output is discarded, so use functions like `$sendMessage` to reply.",
+    "description": "Runs code every time the socket emits an event. The code runs in the background, with the variables of the scope at registration time. Each socket accepts at most 50 listeners.",
     "args": [
       { "name": "id", "description": "Socket ID returned by `$ws`." },
       { "name": "event", "description": "`open`, `message`, `close` or `error`." },
       { "name": "code", "description": "Code run when the event fires." },
       {
         "name": "names",
-        "description": "Names of the variables that receive the event data: for `message`, the content (JSON is parsed into an object); for `close`, the code and then the reason; for `error`, the error message. At least one argument is required: for `open`, end with an empty one (`$wsOn[id;open;code;]`)."
+        "description": "Names of the variables that receive the event data: for `message`, the content (JSON is parsed into an object); for `close`, the code and then the reason; for `error`, the error message."
       }
     ]
   },
