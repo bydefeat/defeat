@@ -51,16 +51,16 @@ const loadPage = (path: string) => settled(loaded, path, () => docs.getPage(path
 export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
   const data = await serverLoader();
   if (!data.home) {
-    const page = data[storedLang()] ?? data.vi ?? data.en;
+    const page = data[storedLang()] ?? data.en ?? data.vi;
     if (page) await loadPage(page.path);
   }
   return data;
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  const t = strings("vi");
+  const t = strings("en");
   if (!loaderData || loaderData.home) return [{ title: `${site.name}: ${t.title}` }, { name: "description", content: t.description }];
-  const page = loaderData.vi ?? loaderData.en;
+  const page = loaderData.en ?? loaderData.vi;
   return [
     { title: `${page?.title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` },
     { name: "description", content: page?.description },
@@ -287,7 +287,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
       </div>
     );
 
-  const shown = data[lang] ? lang : data.vi ? "vi" : "en";
+  const shown = data[lang] ? lang : data.en ? "en" : "vi";
   const page = data[shown];
   if (!page) return null;
   return (

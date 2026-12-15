@@ -1,6 +1,6 @@
 import type { TOCItemType } from "fumadocs-core/toc";
 import { Callout } from "fumadocs-ui/components/callout";
-import { CodeBlock, Pre } from "fumadocs-ui/components/codeblock";
+import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock.core";
 import { Heading } from "fumadocs-ui/components/heading";
 import { Fragment, Suspense, use, type ReactNode } from "react";
 import { data, Link } from "react-router";
@@ -8,6 +8,7 @@ import { DocShell, generatedFolder, isGenerated, functionChunk, NAV, pageSlug, T
 import { site } from "~/config/site";
 import { packageOf } from "~/lib/catalog";
 import { storedLang, useLang, type Lang } from "~/lib/i18n";
+import { dsHighlighter } from "~/lib/highlighter";
 import { chunk, T, type Enum, type Event, type Fn, type FnGroup } from "~/lib/reference";
 import type { Route } from "./+types/reference";
 
@@ -33,7 +34,7 @@ export function HydrateFallback() {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [];
-  const title = nameOf(loaderData.pkg, loaderData.tab, loaderData.slug) ?? TAB_TITLES.vi[loaderData.tab];
+  const title = nameOf(loaderData.pkg, loaderData.tab, loaderData.slug) ?? TAB_TITLES.en[loaderData.tab];
   return [{ title: `${title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` }];
 }
 
@@ -44,14 +45,10 @@ function Text({ children }: { children?: string }) {
     .map((part, i) => (i % 2 ? <code key={i}>{part.slice(1, -1)}</code> : <Fragment key={i}>{part}</Fragment>));
 }
 
+const THEMES = { themes: { light: "github-light", dark: "github-dark" } };
+
 function Code({ children }: { children: string }) {
-  return (
-    <CodeBlock>
-      <Pre>
-        <code>{children}</code>
-      </Pre>
-    </CodeBlock>
-  );
+  return <DynamicCodeBlock highlighter={dsHighlighter} lang="defeatscript" code={children} options={THEMES} />;
 }
 
 const toc = (items: [id: string, title: ReactNode][]): TOCItemType[] => items.map(([id, title]) => ({ url: `#${id}`, title, depth: 2 }));

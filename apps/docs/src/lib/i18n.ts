@@ -3,7 +3,7 @@ import { createContext, createElement, startTransition, use, useEffect, useState
 
 export const i18n = defineI18n({
   languages: ["vi", "en"],
-  defaultLanguage: "vi",
+  defaultLanguage: "en",
   hideLocale: "always",
   parser: "dir",
 });
@@ -13,13 +13,13 @@ export const LANGS: Lang[] = ["vi", "en"];
 export const LANG_NAMES: Record<Lang, string> = { vi: "Tiếng Việt", en: "English" };
 
 const KEY = "lang";
-export const storedLang = (): Lang => (localStorage.getItem(KEY) === "en" ? "en" : "vi");
+export const storedLang = (): Lang => (localStorage.getItem(KEY) === "vi" ? "vi" : "en");
 
-const LangContext = createContext<Lang>("vi");
+const LangContext = createContext<Lang>("en");
 let update: ((lang: Lang) => void) | undefined;
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, set] = useState<Lang>("vi");
+  const [lang, set] = useState<Lang>("en");
   useEffect(() => {
     update = (l) => startTransition(() => set(l));
     update(storedLang());
