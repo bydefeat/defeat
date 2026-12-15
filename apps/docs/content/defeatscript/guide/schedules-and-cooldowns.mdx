@@ -40,7 +40,7 @@ The `id` and `duration` arguments are evaluated as usual, so `remind-$authorID` 
 | [`$cancelSchedule`](/defeatscript/functions/cancelschedule)`[id]`     | Cancel a schedule.                                         |
 | [`$scheduleTimeLeft`](/defeatscript/functions/scheduletimeleft)`[id]` | Milliseconds remaining, `-1` if there is no such schedule. |
 
-In the [sandbox](/defeatscript/guide/sandbox), schedule `id`s belong to each server (other servers cannot see or cancel them), each server has at most 100 pending schedules, and the code runs as the server that set it. A schedule's code is at most 100,000 characters.
+Schedule `id`s are global to the bot: any command in any server can replace or cancel a schedule if it knows the `id`, so include the user or server ID in it as above.
 
 ## Cooldowns
 
@@ -56,7 +56,7 @@ If a cooldown is active, the command stops and sends the message. The remaining 
 | Function                                                                                        | Scope                                                         |
 | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
 | [`$userCooldown`](/defeatscript/functions/usercooldown)`[userID;duration;message?]`             | Per user, across all servers.                                 |
-| [`$memberCooldown`](/defeatscript/functions/membercooldown)`[userID;guildID;duration;message?]` | Per user in each server.                                      |
+| [`$memberCooldown`](/defeatscript/functions/membercooldown)`[guildID;userID;duration;message?]` | Per user in each server.                                      |
 | [`$guildCooldown`](/defeatscript/functions/guildcooldown)`[guildID;duration;message?]`          | The whole server.                                             |
 | [`$channelCooldown`](/defeatscript/functions/channelcooldown)`[channelID;duration;message?]`    | The whole channel.                                            |
 | [`$cooldown`](/defeatscript/functions/cooldown)`[id;duration;message?]`                         | Your own key, shared between commands that use the same `id`. |
@@ -91,7 +91,7 @@ $deleteCooldown[daily-$mentioned[0]]
 ### How it works
 
 - Cooldowns are stored in the client's store with an expiry (TTL). With a durable store, cooldowns survive restarts.
-- The check and the write are locked together: two simultaneous calls can never both see the cooldown as free.
+- The check and the write are two separate store calls. With a synchronous store (`memoryStore`, `sqliteStore`) nothing can run in between; with an async store (Redis, a remote database), two messages arriving at the same moment can both pass.
 - Durations are written as for `$wait`: `30s`, `5m`, `1h30m`, `1d`.
 
 ## Showing the remaining time

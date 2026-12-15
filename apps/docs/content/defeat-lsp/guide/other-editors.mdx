@@ -28,7 +28,7 @@ Try it:
 node /path/to/DefeatLSP/dist/server.mjs
 ```
 
-The command waits for LSP messages on stdin and prints nothing. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to exit. No `--stdio` flag is needed.
+The command waits for LSP messages on stdin and prints nothing. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to exit. No `--stdio` flag is needed (command-line arguments are ignored).
 
 ## Languages and files
 
@@ -37,26 +37,20 @@ Configure the server for:
 - `.ds` files (set the filetype to `defeatscript`).
 - TypeScript and JavaScript files, to check `code:` strings. The server runs alongside your TypeScript language server.
 
-The server accepts the `languageId`s `defeatscript`, `typescript`, `javascript`, `typescriptreact`, `javascriptreact`.
+How the server reads a document depends on its `languageId`:
+
+- A `languageId` starting with `typescript` or `javascript` (including `typescriptreact`, `javascriptreact`): only the `code:` strings are checked.
+- Any other `languageId`, such as `defeatscript`: the **whole file** is checked as DefeatScript. Attach the server only to `.ds` files and TS/JS files.
 
 ## Configuration
 
-Settings are sent through `initializationOptions`:
+The only setting is `allowUnsafe`, sent in `initializationOptions`:
 
 ```json
-{
-  "allowUnsafe": false,
-  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"],
-  "features": { "workspaceDiagnostics": true }
-}
+{ "allowUnsafe": true }
 ```
 
-Change them at runtime with `workspace/didChangeConfiguration` and `settings.defeatscript`. The meaning of each entry is in [Settings](/defeat-lsp/guide/settings).
-
-<Callout type="warn" title="trusted defaults to true">
-  Outside VS Code, `initializationOptions.trusted` defaults to `true`: the server loads every extension you list, which means running their
-  code. Only list packages and files you trust. Set `"trusted": false` when opening an unfamiliar project.
-</Callout>
+It is read once, at `initialize`. To change it, restart the server. See [Settings](/defeat-lsp/guide/settings).
 
 The configurations below are **examples**, written from each editor's documentation. Replace `/path/to/DefeatLSP` with the real path, and adjust for your editor version.
 
@@ -71,9 +65,7 @@ vim.lsp.config("defeatscript", {
   cmd = { "node", "/path/to/DefeatLSP/dist/server.mjs" },
   filetypes = { "defeatscript", "typescript", "javascript", "typescriptreact", "javascriptreact" },
   root_markers = { "package.json", ".git" },
-  init_options = {
-    extensions = { "@bydefeat/defeat.db", "@bydefeat/defeat.canvas" },
-  },
+  init_options = { allowUnsafe = false },
 })
 
 vim.lsp.enable("defeatscript")
@@ -89,14 +81,14 @@ if not configs.defeatscript then
       cmd = { "node", "/path/to/DefeatLSP/dist/server.mjs" },
       filetypes = { "defeatscript", "typescript", "javascript" },
       root_dir = require("lspconfig.util").root_pattern("package.json", ".git"),
-      init_options = { extensions = { "@bydefeat/defeat.db" } },
+      init_options = { allowUnsafe = false },
     },
   }
 end
 require("lspconfig").defeatscript.setup({})
 ```
 
-Neovim has no highlighting grammar for `.ds`. Enable semantic tokens (on by default since Neovim 0.9) to get colors from the server.
+Neovim has no highlighting grammar for `.ds`, and the server does not provide semantic tokens, so `.ds` files are not colored.
 
 ## Helix
 
@@ -108,7 +100,7 @@ command = "node"
 args = ["/path/to/DefeatLSP/dist/server.mjs"]
 
 [language-server.defeatscript.config]
-extensions = ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"]
+allowUnsafe = false
 
 [[language]]
 name = "defeatscript"
@@ -140,7 +132,7 @@ Install the [LSP](https://packagecontrol.io/packages/LSP) package, then in **Pre
       "command": ["node", "/path/to/DefeatLSP/dist/server.mjs"],
       "selector": "source.js | source.ts | source.jsx | source.tsx",
       "initializationOptions": {
-        "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"]
+        "allowUnsafe": false
       }
     }
   }
@@ -155,11 +147,6 @@ Zed only runs language servers through a Zed extension; configuration in `settin
 
 ## Features by editor
 
-The server provides every LSP feature in [Features](/defeat-lsp/guide/features). The following belong to the VS Code extension and are not available out of the box in other editors:
+The server provides every feature in [Features](/defeat-lsp/guide/features): diagnostics, completion, hover, signature help and go to definition. It uses full document sync and answers any other request with a `MethodNotFound` error.
 
-- The Functions sidebar, function documentation pages and the favorites list.
-- The command that toggles `$c[ ]` comments in `code:` strings.
-- Highlighting grammars for `.ds` and for `code:` strings (injection grammar).
-- Discord Rich Presence.
-
-The function list is still available through the server's custom `defeatscript/functions` request. Reloading extensions is `workspace/executeCommand` with `defeatscript.reloadExtensions`.
+Only the highlighting grammars belong to the VS Code extension. They are TextMate grammars in the repository's `vscode/syntaxes/` folder (`defeatscript.tmLanguage.json` and the `code:` injection grammar), which editors that read TextMate grammars, such as Sublime Text, can reuse.

@@ -12,7 +12,7 @@ If your bot uses the canvas extension from the old syntax, most function names s
 3. **Angles are in degrees**, not radians.
 4. **Format from the file name.** `$attachCanvas[card.webp]` exports WebP, with no separate format parameter.
 5. **A GIF is a canvas.** There is no encoder object anymore: draw, `$addFrame`, attach.
-6. **Clear errors.** Wrong colors, fonts or options are errors, instead of silently drawing black or using the default font.
+6. **Clear errors.** Wrong colors, `$font` values or `key=value` options are errors, instead of silently drawing black or using the default font.
 
 Before and after, with a gradient:
 
@@ -39,7 +39,7 @@ The "old" snippet only illustrates the previous style; the exact function names 
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Create, delete, size, resize, trim canvas                    | `$createCanvas` `$deleteCanvas` `$canvasSize` `$resizeCanvas` `$trimCanvas`                        | Current canvas, no name in every function. Background on creation. Resizing can scale the image. Canvases can be kept across runs.                                    |
 | Attach, buffer, data URL, save to file                       | `$attachCanvas` `$canvasBase64` `$canvasDataUrl` `$saveCanvas`                                     | Format from the file name, uses the current canvas, AVIF support, synchronous encoding, writing files requires `allowUnsafe`.                                         |
-| drawRect, drawText, drawImage, drawImageArea, putPixels      | Same names                                                                                         | Gradients scale to the shape, `cover`/`contain`, `circle` rounding, borders with their own width, no style leaking into later functions.                              |
+| drawRect, drawText, drawImage, drawImageArea, putPixels      | Same names                                                                                         | Gradients scale to the shape, `cover`/`contain`, `circle` rounding, strokes with their own width, fill and stroke styles do not leak into later functions.            |
 | Paths, lines, curves                                         | Same names, plus `$drawPath` (SVG), `$drawPolygon`, `$drawLine`, `$drawCircle`, `$drawEllipse`     | Angles in degrees, SVG paths as strings.                                                                                                                              |
 | Gradients (create gradient, add color stop)                  | `linear-gradient(...)`, `radial-gradient(...)`, `conic-gradient(...)` anywhere a style is accepted | One string instead of four functions and a named gradient.                                                                                                            |
 | Patterns                                                     | `pattern(source, repeat)`                                                                          | Any image source, including another canvas.                                                                                                                           |
@@ -62,8 +62,8 @@ The "old" snippet only illustrates the previous style; the exact function names 
 ## Migration steps
 
 1. Install `@bydefeat/defeat.canvas` and add `defeatCanvas()` to `extensions`. See [Installation](/defeat-canvas/guide/installation).
-2. Open the project with the [VS Code extension](/defeat-lsp/guide/vscode) and add `@bydefeat/defeat.canvas` to `defeatscript.extensions` (see [Extensions in DefeatLSP](/defeat-lsp/guide/extensions)) to see every misnamed function or wrong argument count right in the editor.
-3. Drop the canvas name parameter at the start of drawing functions. Keep `$useCanvas` when you really work with several canvases.
-4. Replace named gradients with CSS strings. Convert angles from radians to degrees.
-5. Replace GIF encoder blocks with `$addFrame` and `$attachGif`.
-6. Replace hand-assembled cards with `$rankCard`, `$welcomeCard`, `$profileCard` where they fit.
+2. Drop the canvas name parameter at the start of drawing functions. Keep `$useCanvas` when you really work with several canvases.
+3. Replace named gradients with CSS strings. Convert angles from radians to degrees.
+4. Replace GIF encoder blocks with `$addFrame` and `$attachGif`.
+5. Replace hand-assembled cards with `$rankCard`, `$welcomeCard`, `$profileCard` where they fit.
+6. Start the bot: commands are compiled when they are added, and the first unknown function or wrong argument count stops startup with an error naming the command. The [DefeatLSP](/defeat-lsp/guide) editor checks do not know DefeatCanvas functions yet and report each of them as an unknown function.

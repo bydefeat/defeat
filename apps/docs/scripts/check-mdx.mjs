@@ -7,7 +7,7 @@ const walk = (p) => (statSync(p).isDirectory() ? readdirSync(p).forEach((f) => w
 process.argv.slice(2).forEach(walk);
 let bad = 0;
 for (const f of files) {
-  const src = readFileSync(f, "utf8");
+  const src = readFileSync(f, "utf8").replaceAll("\r\n", "\n");
   const m = src.match(/^---\n([\s\S]*?)\n---\n/);
   if (!m) {
     console.log(`${f}: missing frontmatter`);

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
 
-function descriptions(pkg, folder = "descriptions-en") {
+function descriptions(pkg, folder = "descriptions") {
   const dir = join(root, "reference", folder, pkg);
   const out = {};
   let files = [];

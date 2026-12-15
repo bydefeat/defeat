@@ -1,0 +1,43 @@
+{
+  "$setAuditLogReason": [
+    "Sets a default audit log reason once, instead of passing it to every action. A reason given directly to a function still wins over it. It applies from the point where it is called until the end of the run.",
+    {
+      "input": "!rebrand Defeat HQ",
+      "output": "Renamed: true\nOld invites revoked: true true",
+      "code": "$setAuditLogReason[Requested by $username]Renamed: $setGuildName[;$message]\nOld invites revoked: $deleteInvite[old1] $deleteInvite[old2;Leaked]"
+    },
+    "Above, the rename and the first invite get `Requested by vani` in the audit log, and the second invite keeps its own reason `Leaked`. Only server, invite, webhook, AutoMod, scheduled event and soundboard functions pick up the default reason. Member, role, channel, message and emoji functions (`$ban`, `$kick`, `$deleteRoles`, ...) ignore it, so pass their reason directly."
+  ],
+  "$fetchAuditLog": [
+    "Reads one property of a recent audit log entry of the given action type. Entries are newest first, so index `0` (the default) is the most recent; the bot needs `ViewAuditLog`. Leave the server ID empty to use the current server.",
+    {
+      "input": "!lastban",
+      "output": "<@300> banned <@555>\nReason: Spamming invites",
+      "code": "<@$fetchAuditLog[;MemberBanAdd;executorID]> banned <@$fetchAuditLog[;MemberBanAdd;targetID]>\nReason: $default[$fetchAuditLog[;MemberBanAdd;reason];none given]"
+    },
+    "Every call sends its own request to Discord, so reading three properties fetches the log three times. When there is no entry at that index, or Discord rejects the request, the result is empty.",
+    "Besides the IDs and the `reason`, `timestamp` gives the entry time in milliseconds, `action` the action name, `actionType` a rough category (`Create`, `Update`, `Delete` or `All`), `targetType` what was acted on (`User`, `Channel`, `Role`, ...), and `changes` and `extra` the raw change list and options as JSON.",
+    {
+      "input": "!t",
+      "output": "MemberBanAdd: Delete on a User",
+      "code": "$fetchAuditLog[;MemberBanAdd;action]: $fetchAuditLog[;MemberBanAdd;actionType] on a $fetchAuditLog[;MemberBanAdd;targetType]"
+    }
+  ],
+  "$fetchUserAuditLog": [
+    "Same as `$fetchAuditLog`, but only entries performed by one user are considered. That user is the moderator who did the action, not the one it was done to. Leave the user ID empty to not filter at all.",
+    {
+      "input": "!mykicks",
+      "output": "You kicked 3 members recently. Last one: <@555>",
+      "code": "You kicked $fetchAuditLogCount[;MemberKick;$authorID] members recently. Last one: <@$fetchUserAuditLog[;$authorID;MemberKick;targetID]>"
+    }
+  ],
+  "$fetchAuditLogCount": [
+    "Counts the entries of one action type in a single page of the audit log, optionally only those done by one user. Discord returns at most 50 entries per request, so the count tops out at 50 and only covers recent activity.",
+    {
+      "input": "!mykicks",
+      "output": "You kicked 3 members recently. Last one: <@555>",
+      "code": "You kicked $fetchAuditLogCount[;MemberKick;$authorID] members recently. Last one: <@$fetchUserAuditLog[;$authorID;MemberKick;targetID]>"
+    },
+    "The result is `0` when there are no matching entries and empty when Discord rejects the request (for example, without `ViewAuditLog`), so you can tell the two apart."
+  ]
+}

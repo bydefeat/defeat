@@ -1,0 +1,75 @@
+{
+  "$setGlobalVar": [
+    "A global variable has one value for the whole bot. It lives in the client's `store`: the default `memoryStore()` loses everything on restart, so pass `sqliteStore()` or use DefeatDB to keep data. Setting a variable prints nothing.",
+    {
+      "input": "!motd Server event at 8pm",
+      "output": "Message of the day: Server event at 8pm",
+      "code": "$setGlobalVar[motd;$message]\nMessage of the day: $getGlobalVar[motd]"
+    }
+  ],
+  "$getGlobalVar": [
+    "Reads a global variable. The second argument is returned when it was never set, which saves an `$if` when you count things.",
+    {
+      "input": "!uses",
+      "output": "This command has been used 1 times",
+      "code": "$setGlobalVar[uses;$math[$getGlobalVar[uses;0] + 1]]\nThis command has been used $getGlobalVar[uses] times"
+    }
+  ],
+  "$deleteGlobalVar": [
+    "Removes a global variable from the store and returns `true`, or `false` if it did not exist. Afterwards `$getGlobalVar` returns its default again.",
+    {
+      "input": "!clear-motd",
+      "output": "Deleted: true, MOTD: none",
+      "code": "$setGlobalVar[motd;hello]\nDeleted: $deleteGlobalVar[motd], MOTD: $getGlobalVar[motd;none]"
+    }
+  ],
+  "$setUserVar": [
+    "A user variable belongs to one user and is the same in every server. Leave the user ID empty to use the event's user (the message author, the user who clicked...).",
+    {
+      "input": "!work",
+      "output": "You earned 10 coins. Balance: 10",
+      "code": "$setUserVar[coins;$math[$getUserVar[coins;;0] + 10]]\nYou earned 10 coins. Balance: $getUserVar[coins]"
+    },
+    "Like the other variable functions in this module, it writes to the client's `store`, which is in memory unless you configure another store."
+  ],
+  "$getUserVar": [
+    "Reads a user variable. The arguments are name, user ID, default: to give a default for the author, leave the middle one empty, as in `$getUserVar[coins;;0]`.",
+    {
+      "input": "!balance",
+      "output": "vani has 0 coins",
+      "code": "$username has $getUserVar[coins;;0] coins"
+    }
+  ],
+  "$deleteUserVar": [
+    "Removes one user's variable, for example to reset their progress. Returns `true` if it existed, otherwise `false`.",
+    {
+      "input": "!reset",
+      "output": "Deleted: true, coins now: 0",
+      "code": "$setUserVar[coins;500]\nDeleted: $deleteUserVar[coins], coins now: $getUserVar[coins;;0]"
+    }
+  ],
+  "$setGuildVar": [
+    "A server variable belongs to one server. Leave the server ID empty to use the current server. In a direct message there is no server, so all DMs share one slot (the owner is stored as `dm`).",
+    {
+      "input": "!setwelcome Welcome to the server!",
+      "output": "Welcome message set to: Welcome to the server!",
+      "code": "$setGuildVar[welcome;$message]\nWelcome message set to: $getGuildVar[welcome]"
+    }
+  ],
+  "$getGuildVar": [
+    "Reads a server variable. The arguments are name, server ID, default: leave the middle one empty for the current server, as in `$getGuildVar[prefix;;!]`.",
+    {
+      "input": "!prefix",
+      "output": "Current prefix: !",
+      "code": "Current prefix: $getGuildVar[prefix;;!]"
+    }
+  ],
+  "$deleteGuildVar": [
+    "Removes a server variable for the current server (or the given server ID). Returns `true` if it existed, otherwise `false`.",
+    {
+      "input": "!resetprefix",
+      "output": "Prefix reset to !",
+      "code": "$setGuildVar[prefix;?]\n$c[$deleteGuildVar prints true or false, so keep it inside $if or text]$if[$deleteGuildVar[prefix];Prefix reset to $getGuildVar[prefix;;!]]"
+    }
+  ]
+}

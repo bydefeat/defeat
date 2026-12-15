@@ -21,7 +21,7 @@ $drawText[Hello;300;100;white;bold 48px sans-serif]
 $drawText[Outlined text;300;160;#5865f2;32px sans-serif;;stroke;2]
 ```
 
-- `font` uses CSS syntax: `bold 24px Inter`, `italic 600 18px "Noto Sans"`. Leave it empty to use the current font.
+- `font` uses CSS syntax: `bold 24px Inter`, `italic 600 18px "Noto Sans"`. Leave it empty to use the current font. A `font` given here also stays as the current font for later functions, like `$font`.
 - `maxWidth` squeezes the text horizontally to fit that width.
 - A gradient in `style` spans exactly the width of the line of text.
 
@@ -59,18 +59,18 @@ $textBox[text;x;y;width;options...?]
 
 | Option       | Default                     | Meaning                                                               |
 | ------------ | --------------------------- | --------------------------------------------------------------------- |
-| `size`       | Size of the current `$font` | Font size (px), at most 2048.                                         |
+| `size`       | Size of the current `$font` | Font size (px).                                                       |
 | `font`       | Current font family         | Font family, or a fallback list `Inter, Noto Sans, sans-serif`.       |
 | `weight`     |                             | Font weight, for example `bold`, `600`.                               |
 | `color`      | Current fill style          | Color or gradient for the whole block.                                |
 | `align`      | `left`                      | `left`, `center`, `right`.                                            |
 | `valign`     | `top`                       | `top`, `middle`, `bottom`; requires `height`.                         |
-| `height`     |                             | Height of the area. Text beyond it has lines cut off.                 |
+| `height`     |                             | Height of the area. Lines that do not fit are cut, with an ellipsis.  |
 | `lineHeight` | `1.2`                       | Line height, relative to the font size.                               |
 | `maxLines`   |                             | Maximum number of lines. The last line gets an ellipsis if truncated. |
-| `ellipsis`   | `…`                         | String used in place of the ellipsis, at most 32 characters.          |
-| `fit`        |                             | `true` to shrink the text to fit `height` and `maxLines`.             |
-| `minSize`    | `8` when `fit=true`         | Smallest size when shrinking.                                         |
+| `ellipsis`   | `…`                         | String used in place of the ellipsis.                                 |
+| `fit`        |                             | `true` to shrink the text until it fits `height` and `maxLines` and no word is wider than `width`. |
+| `minSize`    | `8` when `fit=true`         | Smallest size when shrinking. Setting `minSize` alone also turns shrinking on. |
 
 ```text
 $createCanvas[q;800;400;#2b2d31]
@@ -78,7 +78,7 @@ $textBox[$message;40;40;720;height=320;size=48;fit=true;minSize=16;valign=middle
 $attachCanvas[quote.png]
 ```
 
-Text is limited to 20,000 characters (a shared limit for `$textBox`, `$drawText` and `$measureText`). An invalid font, weight or size is an error.
+A word wider than `width` is broken across lines. A `size`, `height`, `lineHeight`, `maxLines` or `minSize` that is not a number is an error.
 
 ### Markup
 
@@ -90,8 +90,8 @@ Text is limited to 20,000 characters (a shared limit for `$textBox`, `$drawText`
 | `<red>red</>`, `<rgb(0 200 0)>green</>` | color names, color functions     |
 | `\*`, `\<`, `\\`                        | literal `*`, `<`, `\` characters |
 
-- Color tags accept color names, `#hex` or functions like `rgb(...)`. A tag with only a number, like `<100>`, is kept as text.
-- Usernames, levels and ranks in cards are drawn **verbatim**, without markup. Someone named `**hack**` sees exactly that.
+- Color tags accept anything that is a valid color: names, `#hex`, functions like `rgb(...)`, and Discord color numbers, so `<100>` is a color tag too. A tag that is not a color, like `<hello>`, is kept as text.
+- Card names are put into markup too: a username containing `*` or `<red>` changes the style on the card.
 
 ```text
 $textBox[**$username** reached <#57f287>**Lv. $getUserVar[level]**</> *(top $getUserLeaderboardPosition[xp])*;40;40;720;size=36;color=white]
@@ -106,7 +106,7 @@ $textBox[**$username** reached <#57f287>**Lv. $getUserVar[level]**</> *(top $get
 
 - **Custom Discord emoji** (`<:name:id>`, `<a:name:id>`) are drawn as images fetched from Discord's CDN.
 - **Unicode emoji** (😀, 🇻🇳, 👍🏽) are drawn as color Twemoji images (from jsDelivr by default, change it with the `emoji` option).
-- Each text box loads images for up to 64 distinct emoji. Extra emoji, and emoji whose image failed to load in the last minute, are drawn with the font.
+- If an emoji image cannot be loaded, the Unicode emoji is drawn with the font and a custom emoji is left out.
 - Set `emoji: false` in the extension options to always draw emoji with the font.
 
 ## Custom fonts
@@ -126,11 +126,5 @@ $textBox[Custom font;20;40;560;font=Inter Bot;size=48;color=black]
 Rules:
 
 - Fonts are shared by the **whole process** and stay until the bot stops. Registering once (for example in the `clientReady` event) is enough.
-- `family` must be a **new name**. Generic families and common system fonts (`sans-serif`, `serif`, `Arial`, ...) are rejected, and the family name inside the font file must also be new. Use your own name, for example `Inter Bot`.
-- Only whoever registered a font family can register that family again (under `sandbox`: the same server).
-- At most 64 fonts per engine (`maxFonts`).
-
-### Under sandbox mode
-
-- `$fontFamilies` and `$fontExists` only see system fonts, the bot's fonts and the server's own fonts, not fonts registered by other servers.
-- Using another server's font family is an error everywhere: `$font`, `$drawText`, `$measureText`, `$textBox`, the cards' `font` option, Lottie fonts and text layers, and text in SVG images (`font-family`, `font`, `<style>`).
+- A URL download follows the `fetchTimeout` and `maxImageBytes` limits. A file path follows the same `assets` rules as images.
+- If the data is not a font the engine can read, the error is `Could not register font "family"`.

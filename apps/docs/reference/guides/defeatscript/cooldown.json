@@ -1,0 +1,149 @@
+{
+  "$cooldown": [
+    "`$cooldown` uses a key you choose, so the same key can be shared by several commands. Put the user ID (or anything else) into the key yourself. On the first run it starts the timer and the command continues; while the timer runs, the command stops. Any text the command produced before is dropped.",
+    {
+      "input": "!daily",
+      "output": "You received 100 coins!",
+      "code": "$cooldown[daily-$authorID;1d;Come back in $round[$math[$get[cooldown] / 3600000]] hours]\nYou received 100 coins!"
+    },
+    {
+      "input": "!daily",
+      "output": "Come back in 24 hours",
+      "code": "$cooldown[daily-$authorID;1d;Come back in $round[$math[$get[cooldown] / 3600000]] hours]\nYou received 100 coins!"
+    },
+    "Inside the third argument, `$get[cooldown]` holds the remaining milliseconds. Leave the third argument empty to stop silently. Use `$getCooldownTime` to read the time left and `$deleteCooldown` to reset it."
+  ],
+  "$getCooldownTime": [
+    "Reads how many milliseconds are left on a `$cooldown` key without starting or changing it. A key that was never set, or has expired, gives `0`.",
+    {
+      "input": "!daily-left",
+      "output": "Ready to claim!",
+      "code": "$if[$getCooldownTime[daily-$authorID] == 0;Ready to claim!;Wait $parseMS[$getCooldownTime[daily-$authorID]]]"
+    }
+  ],
+  "$deleteCooldown": [
+    "Clears a `$cooldown` key so the next run goes through right away. Deleting a key that is not on cooldown does nothing. It prints nothing.",
+    {
+      "input": "!reset-daily",
+      "output": "Cooldown cleared, left: 0",
+      "code": "$cooldown[daily-$authorID;1d]\n$deleteCooldown[daily-$authorID]\nCooldown cleared, left: $getCooldownTime[daily-$authorID]"
+    }
+  ],
+  "$userCooldown": [
+    "The cooldown key combines the current command's name with the user ID, so each command has its own timer per user and you do not have to name a key. Outside a command (in an event), the name `event` is used instead.",
+    {
+      "input": "!work",
+      "output": "You earned 10 coins",
+      "code": "$userCooldown[$authorID;30m;Rest for $round[$math[$get[cooldown] / 60000]] more minutes]\nYou earned 10 coins"
+    },
+    {
+      "input": "!work",
+      "output": "Rest for 30 more minutes",
+      "code": "$userCooldown[$authorID;30m;Rest for $round[$math[$get[cooldown] / 60000]] more minutes]\nYou earned 10 coins"
+    },
+    "While on cooldown, the third argument's result replaces everything the command printed before, and the command stops. Leave it empty to stop silently."
+  ],
+  "$getUserCooldownTime": [
+    "Returns the milliseconds left on the `$userCooldown` of the command it is used in. Because the key includes the command name, call it from the same command (or a command with the same name); from another command it reads a different key and returns `0`.",
+    {
+      "input": "!work",
+      "output": "Done. Next work in 30 minutes",
+      "code": "$userCooldown[$authorID;30m]\nDone. Next work in $round[$math[$getUserCooldownTime[$authorID] / 60000]] minutes"
+    }
+  ],
+  "$deleteUserCooldown": [
+    "Clears the user's cooldown for the current command, for example to refund a cooldown when the command could not do its job.",
+    {
+      "input": "!work",
+      "output": "Nothing to do, cooldown refunded (0 ms left)",
+      "code": "$userCooldown[$authorID;30m]\n$deleteUserCooldown[$authorID]\nNothing to do, cooldown refunded ($getUserCooldownTime[$authorID] ms left)"
+    }
+  ],
+  "$guildCooldown": [
+    "One timer per server for the current command: once anyone uses it, nobody in that server can use it again until the time runs out. Other servers are not affected.",
+    {
+      "input": "!announce",
+      "output": "Announcement sent",
+      "code": "$guildCooldown[$guildID;1h;This server can announce again in $round[$math[$get[cooldown] / 60000]] minutes]\nAnnouncement sent"
+    },
+    {
+      "input": "!announce",
+      "output": "This server can announce again in 60 minutes",
+      "code": "$guildCooldown[$guildID;1h;This server can announce again in $round[$math[$get[cooldown] / 60000]] minutes]\nAnnouncement sent"
+    }
+  ],
+  "$getGuildCooldownTime": [
+    "Returns the milliseconds left on this command's `$guildCooldown` for a server, or `0` when it is free. Must be used in the same command as the cooldown.",
+    {
+      "input": "!announce",
+      "output": "Sent. Cooldown: 60 minutes",
+      "code": "$guildCooldown[$guildID;1h]\nSent. Cooldown: $round[$math[$getGuildCooldownTime[$guildID] / 60000]] minutes"
+    }
+  ],
+  "$deleteGuildCooldown": [
+    "Clears this command's cooldown for a server so it can be used again right away.",
+    {
+      "input": "!announce",
+      "output": "Cancelled, 0 ms left",
+      "code": "$guildCooldown[$guildID;1h]\n$deleteGuildCooldown[$guildID]\nCancelled, $getGuildCooldownTime[$guildID] ms left"
+    }
+  ],
+  "$channelCooldown": [
+    "One timer per channel for the current command, which is good for slowing down spammy commands without blocking other channels.",
+    {
+      "input": "!meme",
+      "output": "Here is a meme",
+      "code": "$channelCooldown[$channelID;1m;Slow down, this channel just got a meme]\nHere is a meme"
+    },
+    {
+      "input": "!meme",
+      "output": "Slow down, this channel just got a meme",
+      "code": "$channelCooldown[$channelID;1m;Slow down, this channel just got a meme]\nHere is a meme"
+    }
+  ],
+  "$getChannelCooldownTime": [
+    "Returns the milliseconds left on this command's `$channelCooldown` for a channel, or `0` when it is free.",
+    {
+      "input": "!meme",
+      "output": "Here is a meme (next in 60s)",
+      "code": "$channelCooldown[$channelID;1m]\nHere is a meme (next in $round[$math[$getChannelCooldownTime[$channelID] / 1000]]s)"
+    }
+  ],
+  "$deleteChannelCooldown": [
+    "Clears this command's cooldown for a channel.",
+    {
+      "input": "!meme",
+      "output": "Cooldown reset: 0",
+      "code": "$channelCooldown[$channelID;1m]\n$deleteChannelCooldown[$channelID]\nCooldown reset: $getChannelCooldownTime[$channelID]"
+    }
+  ],
+  "$memberCooldown": [
+    "One timer per user per server for the current command: the same user can still use it in another server. It takes two IDs, the server first and the user second.",
+    {
+      "input": "!checkin",
+      "output": "Check-in successful!",
+      "code": "$memberCooldown[$guildID;$authorID;1d;You already checked in here today]\nCheck-in successful!"
+    },
+    {
+      "input": "!checkin",
+      "output": "You already checked in here today",
+      "code": "$memberCooldown[$guildID;$authorID;1d;You already checked in here today]\nCheck-in successful!"
+    }
+  ],
+  "$getMemberCooldownTime": [
+    "Returns the milliseconds left on this command's `$memberCooldown` for a user in a server, or `0` when it is free.",
+    {
+      "input": "!checkin",
+      "output": "Checked in. Next check-in in 24 hours",
+      "code": "$memberCooldown[$guildID;$authorID;1d]\nChecked in. Next check-in in $round[$math[$getMemberCooldownTime[$guildID;$authorID] / 3600000]] hours"
+    }
+  ],
+  "$deleteMemberCooldown": [
+    "Clears this command's cooldown for one user in one server.",
+    {
+      "input": "!checkin",
+      "output": "Reset: 0",
+      "code": "$memberCooldown[$guildID;$authorID;1d]\n$deleteMemberCooldown[$guildID;$authorID]\nReset: $getMemberCooldownTime[$guildID;$authorID]"
+    }
+  ]
+}

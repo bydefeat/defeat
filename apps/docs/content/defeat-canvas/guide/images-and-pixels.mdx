@@ -17,6 +17,8 @@ $drawImage[source;x;y;w?;h?;radius?;fill|cover|contain?]
 | `contain` | The whole image fits in the box, keeps the aspect ratio, may leave empty space.                         |
 | `fill`    | Stretches to the box, ignoring the aspect ratio. Default when `w` or `h` is missing.                    |
 
+- With only `w` or only `h`, the other side follows the image's aspect ratio.
+
 - Without `w` and `h`, the image is drawn at its natural size.
 - `radius` rounds corners like `$drawRect` (`20` or `20 20 0 0`), or `circle` to clip to a circle.
 
@@ -56,7 +58,7 @@ $progressBar[580;40;30;220;70;100;#ed4245;none;;vertical]
 
 - `max` defaults to `100`. Out-of-range values are clamped to 0 through `max`.
 - The color defaults to `#5865f2` and the background to `#2b2d31`. Pass `none` as the background to draw no background.
-- `radius` defaults to fully rounded ends (half the height).
+- `radius` defaults to fully rounded ends (half the shorter side).
 
 ## The image cache
 
@@ -76,14 +78,14 @@ $createCanvas[c;$imageSize[bg;width];$imageSize[bg;height];bg]
 
 - The cache is LRU, limited by size (`cacheBytes`, default 256 MB) and time (`cacheTTL`, default 10 minutes).
 - When several commands wait on the same image, it is fetched only once.
-- Under `sandbox`, `$deleteImage` and `$clearImageCache` only remove what that server loaded. Images that other servers (or the bot) also loaded stay in the cache for them, and `$deleteImage` returns `false` for images that server has not loaded.
+- Decoded GIFs have their own cache with the same `cacheBytes` and `cacheTTL` limits. `$deleteImage` and `$clearImageCache` clear both.
 
 ### Safety checks when loading images
 
-- Only PNG, JPEG, GIF, WebP, AVIF and SVG are read. Raster images are only decoded when their dimensions can be read from the header, so BMP, ICO and other unusual formats are rejected.
-- Header dimensions are checked **before decoding** (`maxImagePixels`, default 4096×4096), and the decoded size must match. "Decompression bomb" images are blocked.
-- Each fetch has a time limit (`fetchTimeout`) and a size limit (`maxImageBytes`, shared with the client's `maxBytes` limit).
-- Internal network addresses (localhost, LAN, cloud metadata) are rejected unless the client enables `allowPrivateNetwork`, and every redirect is checked again.
+- Only PNG, JPEG, GIF, WebP, AVIF and SVG are read, recognized from the file's first bytes. BMP, ICO and other formats are rejected with `... is not a supported image (png, jpeg, gif, webp, avif, svg)`.
+- For PNG, JPEG, GIF and WebP, the dimensions in the header are checked **before decoding** (`maxImagePixels`, default 4096×4096), which blocks "decompression bomb" images. AVIF and SVG have no size in the header and are checked right after decoding.
+- Each fetch has a time limit (`fetchTimeout`) and a size limit (`maxImageBytes`), and the response must have an `image/*` or `application/octet-stream` content type.
+- Any `http(s)` address is fetched and redirects are followed. DefeatCanvas does not block localhost or private network addresses.
 
 Details in [Options and limits](/defeat-canvas/guide/options-and-limits).
 
@@ -92,8 +94,8 @@ Details in [Options and limits](/defeat-canvas/guide/options-and-limits).
 | Function                                           | What it does                                                                                |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `$getPixel[x;y;format?]`                           | The color of one pixel. Hex by default (`#rrggbb`, with alpha if transparent).              |
-| `$getPixels[x;y;w;h;hex\|rgba?]`                   | An array of colors for a region. `rgba` gives 4 numbers per pixel. At most 1,000,000 items. |
-| `$setPixels[x;y;w;h;colours]` (alias `$putPixels`) | Writes `w×h` colors, separated by commas.                                                   |
+| `$getPixels[x;y;w;h;hex\|rgba?]`                   | An array of colors for a region (hex with alpha, `#rrggbbaa`). `rgba` gives 4 numbers per pixel. |
+| `$setPixels[x;y;w;h;colours]` (alias `$putPixels`) | Writes `w×h` colors, separated by commas. A different count is an error.                    |
 
 ```text
 $createCanvas[p;2;2]
@@ -101,7 +103,7 @@ $setPixels[0;0;2;2;red, lime, blue, rgba(0,0,0,0.5)]
 Top-left color: $getPixel[0;0]
 ```
 
-The region read must use positive integers and be no larger than the canvas.
+>>>
 
 ## Colors
 

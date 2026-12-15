@@ -1,0 +1,72 @@
+{
+  "$onlyForUsers": [
+    "Put it at the top of a command to lock it to a fixed list of users, such as the bot owners. The first argument is what to send when someone else runs it; the IDs follow, one per argument.",
+    {
+      "input": "!eval",
+      "output": "Only the bot owners can use this",
+      "code": "$onlyForUsers[Only the bot owners can use this;123456789012345678;234567890123456789]\nRunning..."
+    },
+    "When the check fails, the message replaces anything the command printed before, and nothing after it runs. If the event has no user, the check fails."
+  ],
+  "$onlyForGuilds": [
+    "Restricts a command to the listed servers, for example a private feature for your support server. In DMs, or any event without a server, it always fails.",
+    {
+      "input": "!beta",
+      "output": "Beta features are on in this server",
+      "code": "$onlyForGuilds[This command only works in the support server;400]\nBeta features are on in this server"
+    },
+    {
+      "input": "!beta",
+      "output": "This command only works in the support server",
+      "code": "$onlyForGuilds[This command only works in the support server;111111111111111111]\nBeta features are on in this server"
+    }
+  ],
+  "$onlyForChannels": [
+    "Restricts a command to the listed channels, such as a bot-commands channel. The current channel is the one the event happened in.",
+    {
+      "input": "!rank",
+      "output": "Please use this in <#555555555555555555>",
+      "code": "$onlyForChannels[Please use this in <#555555555555555555>;555555555555555555]\nYour rank: 1"
+    }
+  ],
+  "$onlyForCategories": [
+    "Checks the parent category of the current channel, so a command can be allowed in every channel of a category at once. The channel is fetched (or read from cache) to find its category; a channel with no category always fails, and so does a DM.",
+    {
+      "input": "!ticket-close",
+      "output": "Closing ticket...",
+      "code": "$onlyForCategories[Use this inside a ticket channel;500]\nClosing ticket..."
+    }
+  ],
+  "$onlyForRoles": [
+    "Passes when the user has at least one of the listed roles. The member's roles come from the event when Discord includes them, otherwise the member is fetched. In DMs it always fails.",
+    {
+      "input": "!warn",
+      "output": "This command is for Staff only",
+      "code": "$onlyForRoles[This command is for Staff only;1180000000000000001;1180000000000000002]\nWarning issued"
+    },
+    "To require all of several roles instead, use `$onlyIf` with `$hasRoles`."
+  ],
+  "$onlyIf": [
+    "The general-purpose guard: when the condition is false, the second argument is sent and the command stops. Chain several `$onlyIf` lines to validate input step by step.",
+    {
+      "input": "!say",
+      "output": "Usage: !say <text>",
+      "code": "$onlyIf[$argCount > 0;Usage: !say <text>]\n$message"
+    },
+    {
+      "input": "!say hello there",
+      "output": "hello there",
+      "code": "$onlyIf[$argCount > 0;Usage: !say <text>]\n$message"
+    },
+    "The second argument is only run when the check fails, so it can contain other functions, such as an embed. Leave it empty to stop silently: then nothing is sent at all, not even text the command printed before the check."
+  ],
+  "$callFunction": [
+    "Calls a function whose name is only known at run time, for example from user input or a variable. Every argument is passed as text and converted the way the function expects: numbers, `true`/`false` and enum values. A code argument receives the text as its result, and a condition argument is true unless the text is empty or `false`.",
+    {
+      "input": "!fn toUpperCase hello",
+      "output": "HELLO",
+      "code": "$callFunction[$message[0];$message[1]]"
+    },
+    "An unknown name throws an error, and `unsafe` functions stay blocked unless `allowUnsafe` is on, so this cannot be used to get around the bot's settings."
+  ]
+}

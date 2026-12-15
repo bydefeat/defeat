@@ -20,7 +20,7 @@ Hello $username, today is $month/$day/$year.
 | `$jsonParse[...].user.name` | Read a property of the result.                                                   |
 | `$!fn[...]`                 | Run the call but output nothing.                                                 |
 | `$#fn[...]`                 | If the call fails, stop the command silently instead of reporting an error.      |
-| `\;` `\]` `\[` `\$` `\\`    | Escapes. The character after `\` is plain text.                                  |
+| `\;` `\]` `\[` `\$` `\.`    | Escapes. The character after `\` is plain text.                                  |
 | `$c[...]`                   | A comment: not run, outputs nothing.                                             |
 
 ## Calling functions
@@ -89,11 +89,12 @@ $event.user.username                             → name of the user who just j
 $user[$authorID].avatarURL                       → avatar link
 ```
 
-A missing property gives an empty result. When the result is text, a number or a boolean, the `.name` part stays as text:
+A missing property gives an empty result, and so does `.name` after a result that is not an object (text, a number, a boolean). A `.` followed by a letter or `_` right after a call is always read as property access, so escape it when you mean text:
 
 ```
-$let[file;report]$get[file].txt     → report.txt
-https://$get[domain].com            → https://example.com
+$let[file;report]$get[file].txt      → (empty)
+$let[file;report]$get[file]\.txt     → report.txt
+https://$get[domain]\.com            → https://example.com
 ```
 
 ## $! and $#
@@ -116,21 +117,24 @@ If the user sends invalid JSON, the command stops without replying. To reply wit
 
 ## Escaping
 
-These five characters have special meaning and are escaped with `\`:
+A `\` makes the next character plain text, whatever it is. The ones you need most:
 
-| Write | Read as                          |
-| ----- | -------------------------------- |
-| `\;`  | `;` (does not split arguments)   |
-| `\]`  | `]` (does not close the bracket) |
-| `\[`  | `[`                              |
-| `\$`  | `$` (does not call a function)   |
-| `\\`  | `\`                              |
+| Write | Read as                                 |
+| ----- | --------------------------------------- |
+| `\;`  | `;` (does not split arguments)          |
+| `\]`  | `]` (does not close the bracket)        |
+| `\[`  | `[`                                     |
+| `\$`  | `$` (does not call a function)          |
+| `\.`  | `.` (not read as property access)       |
+| `\\`  | `\`                                     |
+
+A lone `\` before any other character is dropped: `a\b` gives `ab`.
 
 ```
 $title[Price: 10\$ \; 20% off]    → title "Price: 10$ ; 20% off"
 ```
 
-A `$` not followed by a letter (for example `10$` or `$ 5`) is plain text and needs no escape. `;` and `]` outside any call are plain text too.
+A `$` not followed by a letter or `_` (for example `10$` or `$ 5`) is plain text and needs no escape. `;` and `]` outside any call are plain text too.
 
 To get a piece of code verbatim without running it, use [`$escapeCode`](/defeatscript/functions/escapecode):
 
@@ -168,14 +172,16 @@ A function result can be text, a number, a boolean, empty (`null`), an array or 
 - Empty becomes an empty string.
 - Arrays and objects become JSON.
 
-In variables, values keep their type, so `$let[list;$array[1;2;3]]` stores a real array that array functions can read. Integers too large for JavaScript (such as Discord IDs in JSON) keep their exact digits, as strings.
+In variables, values keep their type, so `$let[list;$array[1;2;3]]` stores a real array that array functions can read.
+
+Integers too large for JavaScript (such as Discord IDs) written directly in a condition are compared as text, so every digit counts. `$jsonParse` uses standard JSON parsing, which rounds such numbers: keep IDs as strings in JSON.
 
 [`$typeof`](/defeatscript/functions/typeof) tells you what type a value looks like: `number`, `boolean`, `bigint`, `object`, `string`.
 
-## Syntax limits
+## Run limits
 
-- Calls nest at most 200 levels deep in source code.
-- A condition has at most 1000 operators.
-- A call result and joined text cannot exceed 10 million characters; arrays cannot exceed 1 million elements.
+- Every function call is one step. A run stops with `Step limit of 100000 exceeded` after 100,000 steps.
+- Local functions can call each other at most 100 levels deep.
+- The client's `timeout` option caps how long a command may run.
 
-The full list is in [Security](/defeatscript/guide/security#limits).
+Details in [Security](/defeatscript/guide/security#limits).

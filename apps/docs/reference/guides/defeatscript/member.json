@@ -1,0 +1,465 @@
+{
+  "$ban": [
+    "Bans by user ID, so it also works for users who already left the server (or never joined). It returns `false` instead of throwing when Discord refuses, for example when the bot lacks `BanMembers` or the target's highest role is above the bot's; check it before announcing the ban.",
+    {
+      "input": "!ban 1150000000000000001 Spam links",
+      "output": "Banned <@1150000000000000001>",
+      "code": "$let[id;$message[0]]\n$if[$ban[$guildID;$get[id];$message[1;-1];86400];Banned <@$get[id]>;Could not ban that user]"
+    },
+    "The last argument deletes that many seconds of the user's recent messages (`86400` is one day, `604800` is the maximum). Leave it empty to keep their messages. The reason shows up in the audit log."
+  ],
+  "$unban": [
+    "Lifts a ban by user ID. Returns `false` when the user is not banned or the bot lacks `BanMembers`.",
+    {
+      "input": "!unban 1150000000000000001",
+      "output": "Could not unban: not banned",
+      "code": "$if[$unban[$guildID;$message[0];Appeal accepted];Unbanned <@$message[0]>;Could not unban: not banned]"
+    }
+  ],
+  "$isBanned": [
+    "Looks the user up in the server's ban list. Any failed request counts as not banned, so a missing `BanMembers` permission also gives `false`.",
+    {
+      "input": "!checkban 1150000000000000001",
+      "output": "Banned: true",
+      "code": "Banned: $isBanned[$guildID;$message[0]]"
+    }
+  ],
+  "$kick": [
+    "Removes a member from the server; unlike a ban they can rejoin with an invite. Returns `false` when the user is not in the server or the bot cannot kick them; check `$isKickable` first if you want a clearer message.",
+    {
+      "input": "!kick 1150000000000000001",
+      "output": "Kicked <@1150000000000000001>",
+      "code": "$if[$kick[$guildID;$message[0];Kicked by $username];Kicked <@$message[0]>;I cannot kick that member]"
+    }
+  ],
+  "$timeout": [
+    "Sets the member's timeout to end after the given duration (Discord allows up to 28 days). Leaving the duration empty removes an active timeout. The bot needs `ModerateMembers`, and members with `Administrator` cannot be timed out; `$isModeratable` checks both.",
+    {
+      "input": "!mute 1150000000000000001 10m",
+      "output": "<@1150000000000000001> is muted for 10m",
+      "code": "$if[$timeout[$guildID;$message[0];$message[1];Muted by $username];<@$message[0]> is muted for $message[1];Could not mute that member]"
+    },
+    {
+      "input": "!unmute 1150000000000000001",
+      "output": "Timeout removed",
+      "code": "$if[$timeout[$guildID;$message[0]];Timeout removed;Could not unmute]"
+    }
+  ],
+  "$voiceKick": [
+    "Disconnects the member from voice. It needs the `MoveMembers` permission, and it returns `false` if Discord rejects the request.",
+    {
+      "input": "!dc 1150000000000000001",
+      "output": "Disconnected",
+      "code": "$if[$voiceKick[$guildID;$message[0]];Disconnected;Could not disconnect]"
+    }
+  ],
+  "$voiceMove": [
+    "Moves a member who is already in voice to another voice channel. Leaving the channel empty disconnects them, the same as `$voiceKick`. Discord rejects the move if the member is not in a voice channel.",
+    {
+      "input": "!afk",
+      "output": "Moved you to <#701>",
+      "code": "$if[$voiceMove[$guildID;$authorID;701];Moved you to <#701>;You are not in a voice channel]"
+    }
+  ],
+  "$memberSetNickname": [
+    "Changes a member's server nickname. Leave the nickname empty to reset it to their normal name. When the user ID is the bot's own, it changes the bot's nickname (which needs `ChangeNickname` instead of `ManageNicknames`).",
+    {
+      "input": "!nick Captain",
+      "output": "Your nickname is now Captain",
+      "code": "$if[$memberSetNickname[$guildID;$authorID;$message];Your nickname is now $message;I cannot change your nickname]"
+    },
+    "Discord does not let bots rename the server owner, so this returns `false` for them."
+  ],
+  "$memberAddRoles": [
+    "Fetches the member, adds the given roles to their current list, and saves the whole list in one request. Roles they already have are not duplicated. Returns `false` when the member cannot be fetched or Discord rejects the change (for example, a role above the bot's highest role).",
+    {
+      "input": "!verify",
+      "output": "Welcome, you now have the Member role",
+      "code": "$if[$memberAddRoles[$guildID;$authorID;1180000000000000003];Welcome, you now have the Member role;Something went wrong]"
+    },
+    "Because the full list is written at once, two commands changing the same member's roles at the same moment can overwrite each other."
+  ],
+  "$memberRemoveRoles": [
+    "Fetches the member, removes the given roles from their list, and saves the rest in one request. Roles the member does not have are ignored. Returns `false` when the member cannot be fetched or Discord rejects the change.",
+    {
+      "input": "!unverify 1150000000000000001",
+      "output": "Removed the Member role",
+      "code": "$if[$memberRemoveRoles[$guildID;$message[0];1180000000000000003];Removed the Member role;Could not remove the role]"
+    }
+  ],
+  "$memberSetRoles": [
+    "Replaces the member's roles with exactly the list you pass. Calling it with no roles removes every role. Managed roles (bot roles, the booster role) cannot be removed by Discord's rules, so including or leaving them out can make the request fail.",
+    {
+      "input": "!reset-roles 1150000000000000001",
+      "output": "Roles reset",
+      "code": "$if[$memberSetRoles[$guildID;$message[0]];Roles reset;Could not reset roles]"
+    }
+  ],
+  "$hasRoles": [
+    "Returns `true` only if the member has every role listed. The roles are compared by ID, and the check fetches the member, so it fails with an error when the user is not in the server.",
+    {
+      "input": "!staffcheck",
+      "output": "Staff: true",
+      "code": "Staff: $hasRoles[$guildID;$authorID;1180000000000000002;1180000000000000003]"
+    },
+    "Use `$hasAnyRole` when one of the roles is enough."
+  ],
+  "$hasAnyRole": [
+    "Returns `true` if the member has at least one of the listed roles. A good fit for commands several staff roles may use.",
+    {
+      "input": "!modtools",
+      "output": "Mod tools unlocked",
+      "code": "$onlyIf[$hasAnyRole[$guildID;$authorID;1180000000000000001;1180000000000000002];Staff only]\nMod tools unlocked"
+    }
+  ],
+  "$hasPerms": [
+    "Computes the member's server-wide permissions from their roles (channel overwrites are not taken into account) and checks that every listed permission is there. The server owner and members with `Administrator` always pass. Permission names use Discord's names, such as `BanMembers` or `ManageMessages`.",
+    {
+      "input": "!purge",
+      "output": "Can manage messages: true",
+      "code": "Can manage messages: $hasPerms[$guildID;$authorID;ManageMessages]"
+    },
+    {
+      "input": "!purge",
+      "output": "You need Manage Server",
+      "code": "$onlyIf[$hasPerms[$guildID;$authorID;ManageGuild];You need Manage Server]\nPurging..."
+    }
+  ],
+  "$hasAnyPerms": [
+    "Like `$hasPerms`, but one of the listed permissions is enough.",
+    {
+      "input": "!modlog",
+      "output": "true",
+      "code": "$hasAnyPerms[$guildID;$authorID;ManageGuild;KickMembers]"
+    }
+  ],
+  "$pruneMembers": [
+    "Removes members who have not been seen for the given number of days (default `7`). By default only members with no roles are pruned; list role IDs to include members who have those roles too. With `true` as the third argument nothing is kicked and you get the count, which is a safe first step.",
+    {
+      "input": "!prune-preview 30",
+      "output": "12 members would be pruned",
+      "code": "$pruneMembers[$guildID;$message[0];true] members would be pruned"
+    },
+    "The bot needs `KickMembers` and `ManageGuild`. When Discord refuses, the result is empty."
+  ],
+  "$fetchMembers": [
+    "Requests one member (with a user ID) or the member list (without one) from Discord. It prints nothing. Without a user ID it reads the first 1000 members through the API, which needs the Server Members privileged intent to be enabled for your bot.",
+    {
+      "input": "!sync",
+      "output": "Done",
+      "code": "$fetchMembers[$guildID]Done"
+    }
+  ],
+  "$memberExists": [
+    "Returns `true` when the ID is a member of the server right now. Anything that is not a 16 to 23 digit ID returns `false` without a request, so it is safe to call on raw user input.",
+    {
+      "input": "!inserver 1150000000000000001",
+      "output": "true",
+      "code": "$memberExists[$guildID;$message[0]]"
+    },
+    {
+      "input": "!inserver hello",
+      "output": "false",
+      "code": "$memberExists[$guildID;$message[0]]"
+    }
+  ],
+  "$memberBotRoleID": [
+    "Finds the managed role Discord created for a bot when it was added, by matching the role's bot tag. Leave the user ID empty to look up the event's user, or pass `$botID` for your own bot. Returns empty for normal users or bots without such a role.",
+    {
+      "input": "!botrole",
+      "output": "My role is <@&1180000000000000005>",
+      "code": "My role is <@&$memberBotRoleID[$guildID;1]>"
+    }
+  ],
+  "$randomMemberID": [
+    "Picks one member at random from the first 1000 members returned by Discord. Bots are included, so filter them out yourself if needed. Works without brackets for the current server.",
+    {
+      "input": "!giveaway",
+      "output": "And the winner is... <@1150000000000000001>",
+      "code": "And the winner is... <@$randomMemberID>"
+    }
+  ],
+  "$memberJoinPosition": [
+    "Sorts the first 1000 members by join time and returns where the member falls, starting at `1` for the earliest. Returns `0` if the member is not in that list.",
+    {
+      "input": "!joinpos",
+      "output": "You were member #2 to join",
+      "code": "You were member #$memberJoinPosition to join"
+    }
+  ],
+  "$memberAvatar": [
+    "Returns the server-specific avatar when the member set one, otherwise their account avatar, otherwise Discord's default avatar, so the result is never empty. Animated avatars default to `gif`.",
+    {
+      "input": "!avatar",
+      "output": "https://cdn.discordapp.com/avatars/682590203624357891/5f2b8c1d9e0a7b3c4d6e8f0a1b2c3d4e.png?size=512",
+      "code": "$memberAvatar[$guildID;$authorID;512]"
+    }
+  ],
+  "$memberBanner": [
+    "Returns the server banner first, then the account banner. Member objects usually do not carry the account banner, so the user is fetched when needed. Empty when the member has no banner.",
+    {
+      "input": "!banner",
+      "output": "https://cdn.discordapp.com/banners/682590203624357891/a_0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a59.gif?size=1024",
+      "code": "$memberBanner[$guildID;$authorID;1024]"
+    }
+  ],
+  "$memberActivity": [
+    "Reads the activities in the member's presence, one value per activity, joined by the separator. Custom statuses count as activities too (named `Custom Status`); use `$memberCustomStatus` for their text. Presence data only exists when the bot has the Guild Presences intent and the member is online.",
+    {
+      "input": "!activity",
+      "output": "Custom Status, Minecraft, Spotify",
+      "code": "$memberActivity[$guildID;$authorID]"
+    },
+    {
+      "input": "!nowplaying",
+      "output": "Activity types: Custom | Playing | Listening",
+      "code": "Activity types: $memberActivity[$guildID;$authorID;type; | ]"
+    }
+  ],
+  "$memberCustomStatus": [
+    "Reads the custom status line the member set in Discord. Empty when they have none or the bot has no presence for them.",
+    {
+      "input": "!status",
+      "output": "📝 Writing docs",
+      "code": "$memberCustomStatus[$guildID;$authorID;emoji] $memberCustomStatus[$guildID;$authorID]"
+    }
+  ],
+  "$memberPerms": [
+    "Lists the server-wide permissions the member gets from their roles. Channel overwrites are not included. Owners and administrators get every permission, which makes the list very long, so pass `true` as the last argument to get the raw bitfield instead.",
+    {
+      "input": "!perms",
+      "output": "KickMembers, BanMembers, ViewChannel, ManageMessages, ModerateMembers",
+      "code": "$memberPerms[$guildID;$authorID]"
+    }
+  ],
+  "$memberFlags": [
+    "Lists Discord's member flags for this server, such as `DidRejoin` or `CompletedOnboarding`. Empty for most members.",
+    {
+      "input": "!flags",
+      "output": "DidRejoin",
+      "code": "$memberFlags[$guildID;$authorID]"
+    }
+  ],
+  "$memberRoles": [
+    "Returns the role IDs exactly as Discord stores them on the member, without `@everyone` and in no particular order. Combine with a separator to build mentions.",
+    {
+      "input": "!roles",
+      "output": "<@&1180000000000000002> <@&1180000000000000003>",
+      "code": "<@&$memberRoles[$guildID;$authorID;> <@&]>"
+    }
+  ],
+  "$platform": [
+    "Returns the devices the member is currently connected from, according to their presence. Empty when they are offline or the bot does not receive presences.",
+    {
+      "input": "!platform",
+      "output": "Online on: desktop, mobile",
+      "code": "Online on: $platform"
+    }
+  ],
+  "$memberRawData": [
+    "Returns the full member object Discord sent, including `user`, `roles`, `joined_at` and `nick`. Read fields with dot access, or store it with `$let` and walk it with `$env`.",
+    {
+      "input": "!raw",
+      "output": "Joined at 2024-03-01T12:00:00.000Z, pending: false",
+      "code": "$let[m;$memberRawData[$guildID;$authorID]]\nJoined at $env[m;joined_at], pending: $env[m;pending]"
+    }
+  ],
+  "$memberHighestRoleID": [
+    "Sorts the member's roles by the server's role order and returns the top one. A member with no roles gets the server ID, which is the ID of `@everyone`.",
+    {
+      "input": "!toprole",
+      "output": "Your top role: <@&1180000000000000002>",
+      "code": "Your top role: <@&$memberHighestRoleID>"
+    }
+  ],
+  "$memberLowestRoleID": [
+    "Returns the member's lowest role, skipping `@everyone`. A member with no roles gets the server ID (`@everyone`).",
+    {
+      "input": "!lowrole",
+      "output": "<@&1180000000000000003>",
+      "code": "<@&$memberLowestRoleID>"
+    }
+  ],
+  "$isVerified": [
+    "Returns `false` while the member still has to pass the server's membership screening (rules screen), and `true` once they have, or when the server has no screening.",
+    {
+      "input": "!verified 1150000000000000001",
+      "output": "Verified: false",
+      "code": "Verified: $isVerified[$guildID;$message[0]]"
+    }
+  ],
+  "$isDeaf": [
+    "`true` when the member is deafened in any way: by a moderator or by themselves. Voice data comes from the voice states the bot has cached (Guild Voice States intent), and a member who is not in voice gives `false`. Use `$isGuildDeaf` or `$isSelfDeaf` to tell the two apart.",
+    {
+      "input": "!deaf",
+      "output": "Deafened: false",
+      "code": "Deafened: $isDeaf"
+    }
+  ],
+  "$isMuted": [
+    "`true` when the member is muted in any way: by a moderator or by themselves. A member who is not in voice gives `false`.",
+    {
+      "input": "!muted",
+      "output": "Muted: true",
+      "code": "Muted: $isMuted"
+    }
+  ],
+  "$isGuildDeaf": [
+    "`true` only when a moderator server-deafened the member. A member who is not in voice gives `false`.",
+    {
+      "input": "!sdeaf",
+      "output": "true",
+      "code": "$isGuildDeaf"
+    }
+  ],
+  "$isGuildMuted": [
+    "`true` only when a moderator server-muted the member, not when they muted themselves.",
+    {
+      "input": "!smute",
+      "output": "Server muted: false",
+      "code": "Server muted: $isGuildMuted"
+    }
+  ],
+  "$isSelfDeaf": [
+    "`true` when the member deafened themselves. A member who is not in voice gives `false`.",
+    {
+      "input": "!selfdeaf",
+      "output": "false",
+      "code": "$isSelfDeaf"
+    }
+  ],
+  "$isSelfMuted": [
+    "`true` when the member muted their own microphone. A member who is not in voice gives `false`.",
+    {
+      "input": "!selfmute",
+      "output": "Your mic is muted",
+      "code": "$if[$isSelfMuted;Your mic is muted;Your mic is on]"
+    }
+  ],
+  "$voiceID": [
+    "Returns the voice channel the member is connected to, from the voice states the bot has cached. Empty when they are not in voice, so check it before joining or moving.",
+    {
+      "input": "!where",
+      "output": "You are in <#700>",
+      "code": "$onlyIf[$voiceID;Join a voice channel first]\nYou are in <#$voiceID>"
+    }
+  ],
+  "$isBannable": [
+    "Checks the same rules Discord applies before you call `$ban`: the target is not the owner or the bot, the bot's highest role is above the target's highest role, and the bot has `BanMembers` (or `Administrator`).",
+    {
+      "input": "!canban 1150000000000000001",
+      "output": "true",
+      "code": "$isBannable[$guildID;$message[0]]"
+    }
+  ],
+  "$isKickable": [
+    "Like `$isBannable`, but checks `KickMembers`. The owner and the bot itself are never kickable.",
+    {
+      "input": "!kick 682590203624357891",
+      "output": "I cannot kick that member",
+      "code": "$onlyIf[$isKickable[$guildID;$message[0]];I cannot kick that member]\n$kick[$guildID;$message[0]]Kicked"
+    }
+  ],
+  "$isManageable": [
+    "Checks role hierarchy only: the target is not the owner or the bot, and the bot's highest role is above theirs. Use it before changing a member's nickname or roles; it does not check permissions.",
+    {
+      "input": "!manageable 1150000000000000001",
+      "output": "true",
+      "code": "$isManageable[$guildID;$message[0]]"
+    }
+  ],
+  "$isModeratable": [
+    "Checks whether `$timeout` can work on the member: they must be manageable, not have `Administrator`, and the bot needs `ModerateMembers`.",
+    {
+      "input": "!canmute 1150000000000000001",
+      "output": "false",
+      "code": "$isModeratable[$guildID;$message[0]]"
+    },
+    "Here the bot's role grants `KickMembers`, `BanMembers` and `ManageRoles` but not `ModerateMembers`, so the answer is `false`."
+  ],
+  "$isBoosting": [
+    "`true` while the member boosts the server. Pair it with `$memberBoostingSince` for perks based on how long they have boosted.",
+    {
+      "input": "!perks",
+      "output": "Thanks for boosting!",
+      "code": "$if[$isBoosting;Thanks for boosting!;Boost the server to unlock perks]"
+    }
+  ],
+  "$isTimedOut": [
+    "`true` while the member's timeout is still running. An expired timeout counts as `false`, even though Discord may still keep the old end time on the member.",
+    {
+      "input": "!timedout 1150000000000000001",
+      "output": "false",
+      "code": "$isTimedOut[$guildID;$message[0]]"
+    }
+  ],
+  "$memberAvatarDecoration": [
+    "Returns the image URL of the avatar decoration (the frame around the avatar). The server-specific decoration wins over the account one. Empty when there is none.",
+    {
+      "input": "!decoration",
+      "output": "No decoration",
+      "code": "$if[$memberAvatarDecoration;$memberAvatarDecoration;No decoration]"
+    }
+  ],
+  "$memberBoostingSince": [
+    "A millisecond timestamp of when the member started boosting, or `0` when they are not boosting. Divide by 1000 for Discord timestamps.",
+    {
+      "input": "!boost",
+      "output": "Boosting since <t:1736928000:D>",
+      "code": "Boosting since <t:$round[$math[$memberBoostingSince / 1000]]:D>"
+    }
+  ],
+  "$memberDisplayColor": [
+    "The color of the member's highest role that has a color, as a hex code you can use in an embed. Returns `#000000` when none of their roles has a color.",
+    {
+      "input": "!color",
+      "output": "Your color is #3498db",
+      "code": "Your color is $memberDisplayColor"
+    }
+  ],
+  "$memberDisplayName": [
+    "The name Discord shows for the member in this server: nickname first, then their global display name, then their username.",
+    {
+      "input": "!hi",
+      "output": "Hello Vani!",
+      "code": "Hello $memberDisplayName!"
+    },
+    {
+      "input": "!whois 1150000000000000001",
+      "output": "free nitro",
+      "code": "$memberDisplayName[$guildID;$message[0]]"
+    }
+  ],
+  "$memberJoinedAt": [
+    "When the member joined this server, as a millisecond timestamp. Divide by 1000 for Discord's `<t:...>` timestamps. Empty if Discord did not send a join date.",
+    {
+      "input": "!joined",
+      "output": "You joined <t:1709294400:D>",
+      "code": "You joined <t:$round[$math[$memberJoinedAt / 1000]]:D>"
+    }
+  ],
+  "$memberTimeoutDuration": [
+    "Despite the name, it returns the moment the timeout ends as a millisecond timestamp, not a length of time. `0` when the member is not timed out (or the timeout already expired). Subtract `$dateStamp` to get the time left.",
+    {
+      "input": "!timeoutend 1150000000000000001",
+      "output": "Not timed out",
+      "code": "$let[end;$memberTimeoutDuration[$guildID;$message[0]]]\n$if[$get[end] == 0;Not timed out;Timeout ends <t:$round[$math[$get[end] / 1000]]:R>]"
+    }
+  ],
+  "$nickname": [
+    "The member's server nickname only. Empty when they have none; use `$memberDisplayName` when you want a name that is never empty.",
+    {
+      "input": "!nick? 1150000000000000001",
+      "output": "Nickname: free nitro",
+      "code": "Nickname: $nickname[$guildID;$message[0]]"
+    }
+  ],
+  "$status": [
+    "Reads the member's status from the presences the bot has cached: `online`, `idle`, `dnd` or `offline`. Empty when there is no presence for the member, which is also what you get without the Guild Presences intent.",
+    {
+      "input": "!status",
+      "output": "Status: dnd",
+      "code": "Status: $status"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: "A low-code language for Discord bots: checked before it runs, 1100+ functions, its own gateway, sandbox mode."
+description: "A low-code language for Discord bots: checked before it runs, 1100+ functions, its own gateway and REST client."
 kind: product
 ---
 
@@ -16,13 +16,8 @@ The snippet above sends an embed with a title, a greeting, a color and a field s
 
 - **Compiled and checked up front.** Every command is parsed and type-checked when the bot starts. Unknown functions, wrong argument counts and invalid enum values are reported with line and column before the bot goes online. The `defeat check` command runs the same check in CI.
 - **1100+ functions** for messages, embeds, components, slash commands, members, roles, channels, threads, polls, voice, webhooks, automod, audit logs, HTTP, JSON, arrays, math, time… and 86 gateway events.
-- **No discord.js.** DefeatScript has its own gateway (sharding, resume, auto-reconnect), its own REST client and its own cache. The only dependency is `discord-api-types`. The REST client:
-  - follows Discord's rate limit buckets, so routes in the same bucket wait for each other instead of getting a 429;
-  - keeps the whole bot under the global limit of 50 requests per second (except interaction callbacks);
-  - counts rejected requests (401, 403, 429) and pauses before the 10,000-in-10-minutes threshold at which Discord bans the bot's IP for an hour;
-  - aborts hung requests and retries requests that are safe to repeat.
-- **Safe by default.** Step count, nesting depth and run time are all limited. Functions that touch the host are refused unless you enable them. Private network addresses are blocked. A regex running longer than 250 ms is stopped instead of hanging the process.
-- **Sandbox mode.** Confines each script to the server it runs in, for bots that run code written by the servers themselves.
+- **No discord.js.** DefeatScript has its own gateway (sharding, resume, auto-reconnect), its own REST client and its own cache. The only dependency is `discord-api-types`. The REST client sends requests to the same route one at a time, waits when Discord's rate limit headers say a route is used up, and waits out and retries a 429 up to 3 times.
+- **Guard rails.** Each run is limited to 100,000 steps and local functions to 100 levels of recursion; set `timeout` to limit run time. Functions that touch the host (files, processes, `$eval`…) are refused unless you enable `allowUnsafe`.
 - **Runs on Bun, Node 22.13+ and Deno 2.**
 
 ## The smallest bot
@@ -59,7 +54,7 @@ Whatever the `code` produces is sent as the reply: text, embeds, components, att
   />
   <Card title="Components" href="/defeatscript/guide/components" description="Buttons, select menus, modals, Components V2." />
   <Card title="Client options" href="/defeatscript/guide/client-options" description="Every DefeatClient option." />
-  <Card title="Security" href="/defeatscript/guide/security" description="Function tiers, limits, network, regex, sandbox." />
+  <Card title="Security" href="/defeatscript/guide/security" description="Function tiers, limits and what scripts can reach." />
   <Card title="Function reference" href="/defeatscript/functions#control" description="All functions, events and enums." />
 </Cards>
 
@@ -83,4 +78,4 @@ Whatever the `code` produces is sent as the reply: text, embeds, components, att
   />
 </Cards>
 
-DefeatScript is released under LGPL-3.0-or-later. The source is at [github.com/bydefeat/DefeatScript](https://github.com/bydefeat/DefeatScript).
+DefeatScript is released under the LGPL-2.1. The source is at [github.com/bydefeat/DefeatScript](https://github.com/bydefeat/DefeatScript).

@@ -14,7 +14,7 @@ Stored variables (`$setUserVar`…), cooldowns and schedules (`$schedule`) live 
 
 ## memoryStore
 
-Keeps everything in memory. Fast, but **everything is lost when the bot stops**: variables, cooldowns, schedules. Expired keys are swept periodically.
+Keeps everything in memory. Fast, but **everything is lost when the bot stops**: variables, cooldowns, schedules. Expired keys are never returned, and are cleaned out every 1000 writes.
 
 ## sqliteStore
 
@@ -25,19 +25,13 @@ const store = await sqliteStore("data/bot.sqlite");
 new DefeatClient({ token, store });
 ```
 
-- Uses `bun:sqlite` on Bun and `node:sqlite` on Node and Deno. Nothing else to install.
-- Runs in WAL mode: reads are not blocked while writing.
-- Waits up to 5 seconds for a lock while another process is writing (`busyTimeout`).
-- Sweeps expired keys every 10 minutes (`sweepInterval`, `0` to disable).
-- Values are stored as JSON and keep their type. `NaN` and `Infinity` are kept as text instead of becoming `null`.
+- Uses `bun:sqlite` on Bun and `node:sqlite` on Node. Nothing else to install.
+- Expired keys are never returned, and are deleted when the store opens.
+- Values are stored as JSON and keep their type. `NaN` and `Infinity` become `null`, as in `JSON.stringify`.
 
 ```ts
-const store = await sqliteStore("data/bot.sqlite", "defeat_kv", {
-  busyTimeout: 10_000,
-  sweepInterval: 60_000,
-});
+const store = await sqliteStore("data/bot.sqlite", "defeat_kv");
 
-store.sweep(); // delete expired keys now, returns how many were deleted
 store.close(); // close the database when the bot shuts down
 ```
 
@@ -45,7 +39,7 @@ The second argument is the table name (default `defeat_kv`; letters, digits and 
 
 ## DefeatDB
 
-[DefeatDB](/defeat-db/guide) is the official database extension. It provides a store and adds functions for typed variables, atomic `$incrementVar`, TTL, transactions and leaderboards:
+[DefeatDB](/defeat-db/guide) is the official database extension. It provides a store (SQLite, PostgreSQL, MySQL or MongoDB) and adds functions for typed variables, `$incrementVar`, TTL, transactions and leaderboards:
 
 ```ts
 import { defeatDB } from "@bydefeat/defeat.db";
@@ -108,20 +102,18 @@ new DefeatClient({ token, store: redisStore });
 
 ## Store keys
 
-| Data            | Key                                                                      |
-| --------------- | ------------------------------------------------------------------------ |
-| User variable   | `var:user:<userID>:<name>`                                               |
-| Server variable | `var:guild:<guildID>:<name>` (in DMs: `var:guild:dm-<channelID>:<name>`) |
-| Global variable | `var:global:global:<name>`                                               |
-| Cooldown        | starts with `cd:`                                                        |
-| Schedule        | `schedule:<id>`                                                          |
-
-In the [sandbox](/defeatscript/guide/sandbox), each server sees its own share of the store: keys get a per-server prefix (`tenant:...`) that scripts cannot see.
+| Data            | Key                                                                                  |
+| --------------- | ------------------------------------------------------------------------------------ |
+| User variable   | `var:user:<userID>:<name>`                                                           |
+| Server variable | `var:guild:<guildID>:<name>` (in DMs: `var:guild:dm:<name>`)                         |
+| Global variable | `var:global:global:<name>`                                                           |
+| Cooldown        | `cd:<id>` for `$cooldown`, `cd:<command>_<type>_<IDs>` for the others (`type` is `user`, `guild`, `channel` or `member`) |
+| Schedule        | `schedule:<id>`                                                                      |
 
 Reading directly from JavaScript:
 
 ```ts
-const coins = await client.baseStore.get("var:user:123456789012345678:coins");
+const coins = await client.store.get("var:user:123456789012345678:coins");
 ```
 
-`client.baseStore` is the store you configured. `client.store` is the store scripts see (in the sandbox, the current server's share).
+`client.store` is the store you configured (or the extension's store, or the default `memoryStore()`).

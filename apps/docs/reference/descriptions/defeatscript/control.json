@@ -77,7 +77,7 @@
     "description": "Repeats code several times and joins the output of each run. By default the counter variable counts down from `times` to 1; `$break` and `$continue` are supported.",
     "args": [
       { "name": "times", "description": "Number of iterations. `-1` loops until `$break` (still capped at 100,000 steps)." },
-      { "name": "code", "description": "Code run on each iteration, in its own variable scope." },
+      { "name": "code", "description": "Code run on each iteration. Variables created inside are gone after the loop; variables that already existed are updated." },
       {
         "name": "variable",
         "description": "Name of the variable holding the current iteration number. Leave empty to create no variable."
@@ -127,7 +127,7 @@
     "returns": "The extra data, or empty."
   },
   "$disableConsoleErrors": {
-    "description": "Turns off error reporting to the console and `onError` for this run. Errors still stop the command; they are just not printed.",
+    "description": "Turns off error reporting to the console and `onError` for this run, and `error` commands do not run for it. Errors still stop the command; they are just not printed.",
     "args": []
   },
   "$enableConsoleErrors": {
@@ -150,7 +150,7 @@
     "example": "$try[$jsonParse[nope];Error: $get[err];err] → Error: Invalid JSON"
   },
   "$async": {
-    "description": "Runs code in the background; the command continues immediately without waiting. Background code shares the run's step limit, and each client holds at most 1,000 `$async` blocks at a time.",
+    "description": "Runs code in the background; the command continues immediately without waiting. Background code shares the run's step limit, and its errors are ignored.",
     "args": [{ "name": "code", "description": "Code run in the background. Its output is not printed." }],
     "example": "$async[$wait[10s]$sendMessage[$channelID;10 seconds have passed]]\nTimer started..."
   },
@@ -191,7 +191,7 @@
     "description": "Draws a progress bar from characters, based on the ratio of `current` to `max`. You can set separate characters for the two ends of the bar.",
     "args": [
       { "name": "current", "description": "The current value." },
-      { "name": "max", "description": "The maximum value. If 0 or negative, the bar is full when `current` is greater than 0." },
+      { "name": "max", "description": "The maximum value. Must be greater than 0; with `0` the result is empty." },
       { "name": "length", "description": "Number of cells in the bar. Defaults to 10." },
       { "name": "fill", "description": "Character for a filled cell. Defaults to `█`." },
       { "name": "empty", "description": "Character for an empty cell. Defaults to `▒`." },

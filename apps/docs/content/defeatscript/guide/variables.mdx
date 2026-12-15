@@ -53,11 +53,12 @@ $env[user;$get[field]]
 ### Scopes
 
 - Variables set at the top level are visible everywhere in the command.
-- Each iteration of `$loop`, `$while` and the array iteration functions has its own scope: **new** variables created inside the loop are gone when the iteration ends. Variables that already existed outside are updated.
+- Each iteration of `$loop` and `$while` has its own scope: **new** variables created inside the loop are gone when the iteration ends. Variables that already existed outside are updated.
+- The array iteration functions (`$arrayForEach`, `$arrayMap`…) do **not** create a scope: the element variable and anything set inside are still there afterwards.
 - `$if` branches do **not** create a new scope: a variable set in a branch is still there after the `$if`.
 - [`$scope`](/defeatscript/functions/scope) runs code on a copy and changes nothing outside.
-- Parameters of a [local function](/defeatscript/guide/custom-functions) belong to that call and do not overwrite variables of the same name where the function was defined.
-- Code in `$async`, `$setTimeout`, `$setInterval` and collectors sees the variables at the point where it was created.
+- A [local function](/defeatscript/guide/custom-functions) parameter with the same name as an existing variable **overwrites** that variable. Give parameters names you don't use elsewhere.
+- Code in `$async`, `$setTimeout` and `$setInterval` runs later and reads the command's variables as they are at that moment, not as they were when it was set.
 
 ```
 $let[total;0]
@@ -100,10 +101,10 @@ Some modifying functions (such as `$arraySort` and `$arrayReverse`) also return 
 ```
 $let[data;$jsonParse[$message]]
 $jsonGet[$get[data];user.name]
-$jsonStringify[$get[data]]
+$jsonStringify[data]
 ```
 
-JSON functions include [`$jsonParse`](/defeatscript/functions/jsonparse), [`$jsonStringify`](/defeatscript/functions/jsonstringify), [`$jsonGet`](/defeatscript/functions/jsonget), [`$jsonSet`](/defeatscript/functions/jsonset), [`$jsonHas`](/defeatscript/functions/jsonhas), [`$jsonKeys`](/defeatscript/functions/jsonkeys)… Integers that are too large (such as Discord IDs) keep their exact digits as strings instead of being rounded. See the [JSON function reference](/defeatscript/functions#json).
+JSON functions include [`$jsonParse`](/defeatscript/functions/jsonparse), [`$jsonStringify`](/defeatscript/functions/jsonstringify), [`$jsonGet`](/defeatscript/functions/jsonget), [`$jsonSet`](/defeatscript/functions/jsonset), [`$jsonHas`](/defeatscript/functions/jsonhas), [`$jsonKeys`](/defeatscript/functions/jsonkeys)… Like the array functions, `$jsonStringify`, `$jsonHas` and `$jsonKeys` take the **name** of the variable, while `$jsonGet` takes the value. `$jsonParse` uses standard JSON parsing, so integers too large for JavaScript (such as Discord IDs written as numbers) are rounded: keep IDs as strings. See the [JSON function reference](/defeatscript/functions#json).
 
 ## Stored variables
 
@@ -118,7 +119,7 @@ Stored variables need no declaration. There are three scopes:
 - An empty ID means the user who ran the command, or the server the command runs in.
 - The default value is returned when the variable does not exist yet. With no default, the result is empty.
 - User variables are **global per user**: the same value in every server. To keep them separate per server, put the server ID in the variable name, for example `$setUserVar[xp_$guildID;...]`.
-- In direct messages (DMs), server variables belong to the DM channel itself.
+- In direct messages (DMs), server variables with an empty ID all go to one shared `dm` slot, the same for every DM.
 
 ### Example: a coin system
 
@@ -170,6 +171,6 @@ New prefix: \`$message[0]\``,
 Stored variables live in the client's `store` under keys like `var:user:<id>:<name>`, `var:guild:<id>:<name>`, `var:global:global:<name>`. The default store is `memoryStore()`, which loses everything when the bot stops. Switch to `sqliteStore()` or DefeatDB for durable storage. See [Storage](/defeatscript/guide/storage).
 
 <Callout type="info" title="DefeatDB">
-  [DefeatDB](/defeat-db/guide) adds more variable functions: declared types and defaults, atomic `$incrementVar`, TTL, leaderboards. Use it
+  [DefeatDB](/defeat-db/guide) adds more variable functions: declared types and defaults, `$incrementVar`, TTL, leaderboards. Use it
   when the bot has an economy, levels or leaderboards.
 </Callout>

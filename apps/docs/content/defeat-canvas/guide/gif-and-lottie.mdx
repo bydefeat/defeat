@@ -30,24 +30,24 @@ $loop[12;
 $attachGif[spin.gif]
 ```
 
-- The GIF takes the size of the **first frame**. After `$resizeCanvas` or `$trimCanvas`, call `$clearFrames` before adding frames at the new size, otherwise `$addFrame` throws.
+- The GIF takes the size of the **first frame**. After `$resizeCanvas` or `$trimCanvas`, call `$clearFrames` before adding frames at the new size, otherwise `$addFrame` fails with `Frames must all have the canvas size`.
 - With no frames yet, exporting a GIF produces a single-frame image from the current canvas.
-- The maximum number of frames is `maxFrames` (default 300), further limited to fit `cacheBytes`. Each frame also counts toward the run's memory budget (`maxRunBytes`).
-- The palette (NeuQuant) is handled by the encoder; you do not manage it.
+- The maximum number of frames is `maxFrames` (default 300), further limited so all frames fit in `cacheBytes`. Past it, `$addFrame` fails with `This GIF can have at most N frames`.
+- The palette is handled by the encoder; you do not manage it.
 
 ## Reading existing GIFs
 
 | Function                                                   | What it does                                                                                    |
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `$gifInfo[source;width\|height\|frames\|loops\|duration?]` | GIF information, or an object with every field when omitted. `duration` is the total time (ms). |
-| `$gifFrameDelay[source;index]`                             | The display time of one frame (ms).                                                             |
+| `$gifFrameDelay[source;index]`                             | The display time of one frame (ms), or nothing if there is no such frame.                       |
 | `frame:N:source`                                           | An image source that is frame `N` (from 0) of the GIF, fully composited.                        |
 
 GIFs are decoded with the built-in decoder, with random access to every fully composited frame (you do not handle overlapping frame parts yourself).
 
 ### Example: a round animated avatar
 
-`$userAvatar` returns a GIF URL for animated avatars. The following example clips each frame to a circle and reassembles them:
+`$userAvatar` returns a GIF URL for animated avatars. The following example clips each frame to a circle and reassembles them. It only works for animated avatars: for a static one, `$gifInfo` fails with `... is not a GIF`.
 
 ```text
 $let[url;$userAvatar]
@@ -60,7 +60,7 @@ $attachGif[avatar.gif]
 
 | Function                                                        | What it does                                                                      |
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `$drawLottie[source;frame;x?;y?;w?;h?]` (alias `$lottieRender`) | Draws frame number `frame` of a Lottie (JSON) animation.                          |
+| `$drawLottie[source;frame;x?;y?;w?;h?]` (alias `$lottieRender`) | Draws frame number `frame` of a Lottie (JSON) animation, at its own size by default. |
 | `$lottieInfo[source;property]`                                  | `duration`, `fps`, `frames`, `width`, `height`, `version`, `inPoint`, `outPoint`. |
 
 Combine with `$addFrame` to turn a Lottie into a GIF:
@@ -72,9 +72,4 @@ $loop[30;$clearCanvas$drawLottie[$get[src];$math[($get[i] - 1) * 2]]$addFrame[40
 $attachGif[confetti.gif]
 ```
 
-<Callout type="warn" title="Images inside Lottie">
-  Images inside a Lottie file must be embedded as base64 `data:image/...` and must also pass the `maxImageBytes` and `maxImagePixels`
-  limits. A Lottie that references images by file, URL or another kind of data URI is rejected.
-</Callout>
-
-Fonts and text layers in Lottie follow the same font rules as everything else, including under `sandbox`. See [Text and fonts](/defeat-canvas/guide/text-and-fonts).
+`source` is read like an image source (URL, data URI, or a file in `assets`) and is subject to `maxImageBytes`. Lottie files are not cached: every `$drawLottie` and `$lottieInfo` call reads or downloads the file again, so keep Lottie files in `assets` rather than behind a URL.

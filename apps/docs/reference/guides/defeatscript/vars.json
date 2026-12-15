@@ -1,0 +1,89 @@
+{
+  "$let": [
+    "`$let` keeps a value for the rest of the current run only. It is gone when the command ends, so use `$setUserVar`, `$setGuildVar` or `$setGlobalVar` for anything that must survive. Calling `$let` again with the same name overwrites the value; `$let` itself prints nothing. Inside a block such as a `$loop` body, `$let` updates a variable that already exists outside it, but a new name stays local to that block.",
+    {
+      "input": "!greet Alice",
+      "output": "Hello Alice, welcome!",
+      "code": "$let[name;$message]\nHello $get[name], welcome!"
+    },
+    "The value keeps its type, so a number stays a number and an object from a JSON function stays an object you can walk with `$env`."
+  ],
+  "$get": [
+    "Reads a value stored with `$let` (or by functions that write into temporary variables). A name that was never set gives an empty result, not an error; use `$has` when you need to tell an empty value from a missing one.",
+    {
+      "input": "!total 4",
+      "output": "4 x 25 = 100",
+      "code": "$let[qty;$message]\n$let[price;25]\n$get[qty] x $get[price] = $math[$get[qty] * $get[price]]"
+    }
+  ],
+  "$has": [
+    "Returns `true` if a temporary variable with that name exists in the current run, even if its value is empty. Handy for setting a value only once.",
+    {
+      "input": "!check",
+      "output": "before: false, after: true",
+      "code": "before: $has[mode], $let[mode;]after: $has[mode]"
+    }
+  ],
+  "$delete": [
+    "Removes a temporary variable. Afterwards `$has` returns `false` and `$get` is empty. Returns `false` when there was nothing to delete.",
+    {
+      "input": "!reset",
+      "output": "true false",
+      "code": "$let[tmp;1]\n$delete[tmp] $has[tmp]"
+    }
+  ],
+  "$letSum": [
+    "Adds a number to a temporary variable in place, so you do not need `$let[x;$math[$get[x] + n]]`. A variable that does not exist yet counts as `0`, and a non-numeric value becomes `NaN`.",
+    {
+      "input": "!add 5 10 20",
+      "output": "Total: 35",
+      "code": "$let[i;0]\n$let[total;0]\n$loop[$argCount;$letSum[total;$message[$get[i]]]$letSum[i;1]]\nTotal: $get[total]"
+    },
+    "Set the variable with `$let` before a `$loop`: a variable first created inside the loop body only lives in that iteration, so the running total would be lost. See also `$letSub`, `$letMulti` and `$letDivide`."
+  ],
+  "$letSub": [
+    "Subtracts a number from a temporary variable in place. A missing variable counts as `0`, so the result goes negative.",
+    {
+      "input": "!hp 30",
+      "output": "HP left: 70",
+      "code": "$let[hp;100]\n$letSub[hp;$message]\nHP left: $get[hp]"
+    }
+  ],
+  "$letMulti": [
+    "Multiplies a temporary variable by a number in place. A missing variable counts as `0`, so multiplying it always gives `0`: set a starting value with `$let` first.",
+    {
+      "input": "!bet 50",
+      "output": "You won 150 coins",
+      "code": "$let[win;$message]\n$letMulti[win;3]\nYou won $get[win] coins"
+    }
+  ],
+  "$letDivide": [
+    "Divides a temporary variable by a number in place. The result is not rounded, and dividing by `0` gives `Infinity` (or `NaN` for `0 / 0`). A missing variable counts as `0`.",
+    {
+      "input": "!split 100 4",
+      "output": "Each person pays 25",
+      "code": "$let[bill;$message[0]]\n$letDivide[bill;$message[1]]\nEach person pays $get[bill]"
+    }
+  ],
+  "$env": [
+    "The first argument is the variable name, and every further argument is one key to walk into. If any key along the way is missing, or the value is not an object, the result is empty instead of an error. With only a name it works like `$get`.",
+    {
+      "input": "!profile",
+      "output": "Age: 20, city: Hanoi",
+      "code": "$jsonLoad[user;{\"profile\":{\"age\":20,\"city\":\"Hanoi\"}}]\nAge: $env[user;profile;age], city: $env[user;profile;city]"
+    }
+  ],
+  "$typeof": [
+    "`$typeof` looks at the text it receives, so it guesses from the format rather than reading a stored type: `42` is a `number`, `true` a `boolean`, `10n` a `bigint`, anything that parses as JSON (including `null` and `[1,2]`) an `object`, the literal text `undefined` gives `undefined`, and everything else is a `string`. Empty text is a `string`.",
+    {
+      "input": "!type 3.14",
+      "output": "3.14 is a number",
+      "code": "$message is a $typeof[$message]"
+    },
+    {
+      "input": "!type hello",
+      "output": "hello is a string",
+      "code": "$message is a $typeof[$message]"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 title: Client options
-description: "Every DefeatClient option: token, prefixes, commands, functions, extensions, store, security, sandbox, time limits, shards, intents, error handling and rate limits; plus the client's methods."
+description: "Every DefeatClient option: token, prefixes, commands, functions, extensions, store, security, time limits, shards, intents and error handling; plus the client's methods."
 ---
 
 `DefeatClient` takes an options object. Only `token` is required.
@@ -25,28 +25,24 @@ await client.login();
 | Option                  | Default                       | Meaning                                                                                                                     |
 | ----------------------- | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `token`                 | required                      | The bot token.                                                                                                              |
-| `prefixes`              | none                          | Prefixes for prefix commands. The longest matching prefix wins. Entries can be scripts, for example `$getGuildVar[prefix]`. |
+| `prefixes`              | none                          | Prefixes for prefix commands, tried in order; the first match wins. Entries can be scripts, for example `$getGuildVar[prefix]`. |
 | `prefixCaseInsensitive` | `false`                       | Match prefixes case-insensitively.                                                                                          |
 | `commands`              | none                          | An array of commands, or a path to a command folder. See [Project structure](/defeatscript/guide/project-structure).        |
 | `applicationCommands`   | none                          | The slash command folder. See [Slash commands](/defeatscript/guide/slash-commands).                                         |
 | `functions`             | none                          | Custom functions or modules. See [Custom functions](/defeatscript/guide/custom-functions).                                  |
 | `extensions`            | none                          | Extensions such as DefeatDB and DefeatCanvas. See [Extensions](/defeatscript/guide/extensions).                             |
-| `store`                 | `memoryStore()`               | Where variables, cooldowns and schedules are stored. See [Storage](/defeatscript/guide/storage).                            |
+| `store`                 | `memoryStore()`               | Where variables, cooldowns and schedules are stored. Without it, the first extension with a `store` is used. See [Storage](/defeatscript/guide/storage). |
 | `allowUnsafe`           | `false`                       | Allow `unsafe` functions: files, processes, `$exec`, `$eval`…                                                               |
-| `allowPrivateNetwork`   | `false`                       | Let scripts reach localhost, the LAN and link-local addresses through `$httpRequest`, `$ws`, and image and audio URLs.      |
-| `sandbox`               | `false`                       | Confine each script to the server it runs in. See [Sandbox](/defeatscript/guide/sandbox).                                   |
-| `tenantLimits`          | see Sandbox                   | Per-server (and per-DM) quotas when `sandbox` is on.                                                                        |
-| `timeout`               | none (60,000 in the sandbox)  | Maximum milliseconds for one script run. Timers and `$async` get the same limit per run. `0` disables it.                   |
-| `restrictions`          | none                          | `{ userIDs?, guildIDs? }`: only these users or servers can use the bot.                                                     |
-| `allowBots`             | `false`                       | Let messages from other bots run commands.                                                                                  |
+| `timeout`               | none                          | Maximum milliseconds for one command run. `$async` code shares it, and timers that fire after it are cancelled. `0` disables it. |
+| `restrictions`          | none                          | `{ userIDs?, guildIDs? }`: only messages from these users or servers run message commands.                                  |
+| `allowBots`             | `false`                       | Let messages from other bots run message commands. A command's own `allowBots` overrides it.                                |
 | `respondOnEdit`         | none                          | Milliseconds after sending during which editing a message reruns commands.                                                  |
 | `trackInvites`          | `false`                       | Track invite uses for the invite functions (`$inviterID`…).                                                                 |
-| `shards`                | from Discord                  | The number of shards. Defaults to the number Discord recommends.                                                            |
+| `shards`                | `"auto"`                      | The number of shards. `"auto"` (or leaving it out) uses the number Discord recommends.                                     |
 | `intents`               | computed from commands        | Gateway intents. Defaults to the intents the commands need.                                                                 |
-| `onError`               | prints to the console         | Receives errors from commands, events and background code.                                                                  |
-| `onRateLimit`           | none                          | Called every time Discord returns a 429: route, bucket, wait time, scope.                                                   |
+| `onError`               | prints to the console         | Receives errors from commands, events and the gateway.                                                                      |
 | `api`                   | `https://discord.com/api/v10` | Base URL of the REST API, for example when using a proxy.                                                                   |
-| `reconnectDelay`        | `1000`                        | Base milliseconds to wait before the gateway reconnects (increasing with each attempt).                                     |
+| `reconnectDelay`        | `1000`                        | Milliseconds to wait before the gateway reconnects after the connection closes.                                             |
 
 ## Common configurations
 
@@ -59,7 +55,7 @@ new DefeatClient({
 });
 ```
 
-Every message and interaction from other servers is ignored. With `userIDs`, only those users can use the bot (for example a personal bot).
+Messages from other servers do not run message commands. With `userIDs`, only messages from those users do (for example a personal bot). Interactions and other events are not filtered, so add `$onlyForGuilds`/`$onlyForUsers` to slash and event commands that need it.
 
 ### Limiting run time
 
@@ -67,33 +63,22 @@ Every message and interaction from other servers is ignored. With `userIDs`, onl
 new DefeatClient({ token, timeout: 30_000 });
 ```
 
-Any run over 30 seconds stops with the error `Run aborted: over its time limit of 30000 ms`. Time is checked at every step, so even a loop that never waits stops on time.
-
-### Watching rate limits
-
-```ts
-new DefeatClient({
-  token,
-  onRateLimit: (info) => console.warn("429", info),
-});
-```
-
-The REST client already waits and retries on its own; `onRateLimit` is only for logging or metrics.
+Any run over 30 seconds stops with the error `Run aborted`. Time is checked at every step, so even a loop that never waits stops on time.
 
 ## Methods and properties
 
 | Member                     | Meaning                                                                                                         |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `login()`                  | Connect to the gateway. Resolves when every shard is ready and slash commands are registered.                   |
-| `destroy()`                | Disconnect and stop every script, timer, collector, socket and voice connection. `login()` can be called again. |
+| `destroy()`                | Disconnect every shard, stop `$schedule` timers and pending `$deleteIn` deletions.                              |
 | `addCommands(...commands)` | Add and compile commands.                                                                                       |
 | `emit(type, data)`         | Run the commands with that `type`, for custom events.                                                           |
 | `user`                     | The bot account after login.                                                                                    |
 | `ping`                     | The average gateway ping (ms).                                                                                  |
 | `shardCount`               | The number of shards.                                                                                           |
 | `rest`                     | The REST client: `client.rest.request(method, path, body?)`.                                                    |
-| `cache`                    | The cache of guilds, channels, users, roles…                                                                    |
-| `store`                    | The store scripts are using (in the sandbox, the current server's share).                                       |
+| `cache`                    | The cache of guilds (with their roles, emojis…), channels and users.                                            |
+| `store`                    | The store scripts are using.                                                                                    |
 | `registry`                 | The list of registered functions.                                                                               |
 | `commands`                 | The compiled commands.                                                                                          |
 | `listeners`                | A set of `(event, data, shard) => void` functions that receive every gateway dispatch. Useful for extensions.   |

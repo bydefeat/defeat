@@ -21,7 +21,7 @@ $fn[add;$return[$sum[$get[a];$get[b]]];a;b]
 
 - Parameters become local variables, read with `$get`.
 - The function's result is the text it produces, or the value of [`$return`](/defeatscript/functions/return). `$return` keeps the type (a number stays a number).
-- A function sees the variables where it was defined. Parameters belong to the call only and do not overwrite outer variables of the same name.
+- A function sees the variables where it was defined. Parameters are set like `$let`: if a variable with the same name already exists there, the call overwrites it. Give parameters names that do not clash with your variables.
 - Functions can recurse, up to 100 levels.
 
 ```
@@ -87,7 +87,7 @@ In TypeScript, the types of `run`'s parameters are inferred from `args`: `text` 
 | `description`       | Description, shown in `defeat docs` and in the editor (DefeatLSP).                          |
 | `args`              | The list of arguments, each created with `arg.*`.                                           |
 | `run(ctx, ...args)` | The implementation. Returns a value, `undefined` (outputs nothing), or a Promise of either. |
-| `tier`              | `"safe"` (default), `"unsafe"` or `"admin"`. See below.                                     |
+| `tier`              | `"safe"` (default) or `"unsafe"`. See below.                                                |
 | `brackets`          | Set to `false` to allow calling without brackets even with required arguments.              |
 | `ignoreArgs`        | Set to `true` to receive the call's raw source instead of parsed arguments.                 |
 
@@ -166,7 +166,7 @@ const level = defineFunction({
 });
 ```
 
-`client.rest.request(method, path, body?)` calls the Discord REST API through the same rate limit manager as the bot, and respects the sandbox when it is enabled.
+`client.rest.request(method, path, body?)` calls the Discord REST API through the same rate limit handling as the bot.
 
 ### Reporting errors
 
@@ -190,8 +190,7 @@ Scripts can catch the error with `$try`, like any other function. See [Errors](/
 `tier` tells DefeatScript how dangerous a function is:
 
 - `"safe"`: usable anywhere.
-- `"unsafe"`: touches the host (files, processes, private network…). Refused at compile time unless the client enables `allowUnsafe`, and always refused in the sandbox.
-- `"admin"`: affects the whole bot (bot profile, presence, global commands…). Refused at compile time in the sandbox.
+- `"unsafe"`: touches the host (files, processes, private network…). Refused at compile time unless the client enables `allowUnsafe`, and refused by `$callFunction` too.
 
 Set the right tier for your functions, especially when the bot runs code written by others. See [Security](/defeatscript/guide/security).
 
@@ -211,4 +210,4 @@ Function names must be unique. A function in `functions` that clashes with a bui
 
 ## Functions in the editor
 
-[DefeatLSP](/defeat-lsp/guide) can read custom functions: add the file path to the `defeatscript.extensions` setting (for example `"./src/functions.js"`) so the editor checks, completes and describes them like built-in functions.
+[DefeatLSP](/defeat-lsp/guide) only knows the built-in functions, so it reports custom and extension functions as `Unknown function`. `defeat check` behaves the same way; see [CLI](/defeatscript/guide/cli#checking-extension-functions-too) for a check that includes them.

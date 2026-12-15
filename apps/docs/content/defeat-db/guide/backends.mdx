@@ -53,7 +53,7 @@ defeatDB({ url: "postgres://user:pass@localhost:5432/bot" });
 
 - Scheme `postgres://` or `postgresql://`.
 - On Bun it uses the built-in `Bun.SQL`. On Node and Deno you need to install `postgres` (version 3 or later).
-- The `vars` and `kv` tables and the `vars_rank` index are created on first use. The user in the URL needs permission to create tables.
+- The `vars` and `kv` tables and the `vars_rank` index are created when DefeatDB connects. The user in the URL needs permission to create tables.
 - Names and IDs use the `"C"` collation, so comparisons are case-sensitive and byte-exact.
 
 ## MySQL
@@ -64,6 +64,7 @@ defeatDB({ url: "mysql://user:pass@localhost:3306/bot" });
 
 - On Bun it uses the built-in `Bun.SQL`. On Node and Deno you need to install `mysql2` (version 3 or later).
 - Tables use `utf8mb4` with the `utf8mb4_bin` collation.
+- `$incrementVar` runs as an upsert followed by a read inside one transaction, since MySQL has no `RETURNING`.
 
 <Callout type="warn" title="MySQL-specific limits">
   Variable names and IDs are limited to 255 characters, and keys in the `kv` table to 512 characters. The `utf8mb4_bin` collation ignores
@@ -103,11 +104,11 @@ await db.db.set("user", "coins", userId, 500);
 
 ## Several processes sharing a database
 
-Every write is a single atomic upsert, and `$incrementVar` is a single statement, so several processes (shards, clusters) incrementing the same variable still get the right result.
+Every write is a single atomic upsert, and `$incrementVar` is one atomic operation, so several processes (shards, clusters) incrementing the same variable still get the right result.
 
-Two things are only protected **within one process**:
+Two things are **not** atomic:
 
-- **Cooldowns**: the cooldown "check then set" step is queued per key inside the process. Two processes running at the same moment against the same database can both see "no cooldown yet".
+- **Cooldowns**: a cooldown reads the key, then writes it. On SQLite both steps run synchronously, so commands in one process cannot slip between them. On PostgreSQL, MySQL and MongoDB the two steps are separate queries, so two commands arriving at the same moment (in one process or several) can both see "no cooldown yet".
 - **Read-then-write inside a transaction**: transactions use the database's default isolation level. To add or subtract, use `$incrementVar` rather than reading a value and writing it back.
 
 ## Writing your own backend
@@ -130,17 +131,18 @@ Required methods:
 
 | Group           | Methods                                                                                                              |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Variables       | `row(key, now)`, `put(row)`, `remove(key, now)`, `increment(key, initial, amount, now)`, `expire(key, expires, now)` |
+| Variables       | `row(key, now)`, `put(row)`, `remove(key)`, `increment(key, initial, amount, now)`, `expire(key, expires, now)`      |
 | Ranking         | `leaderboard(scope, desc, limit, offset, now)`, `rank(scope, id, value, desc, now)`, `count(scope, now)`             |
 | Find and delete | `find(filter, now)`, `deleteWhere(filter, now)`, `wipe()`                                                            |
 | Key-value       | `kvGet(key, now)`, `kvPut(row)`, `kvDelete(key)`, `kvList(prefix, now)`                                              |
-| Other           | `sweep(now)`, `transaction(fn, outcome?)`, `close()`                                                                 |
+| Other           | `sweep(now)`, `transaction(fn)`, `close()`                                                                           |
 
 - `key` is `[type, name, guild, id]`, `scope` is `[type, name, guild]`.
 - Each method may return a value directly or return a Promise.
-- A row whose `expires` is not `0` and is less than or equal to `now` counts as nonexistent: it cannot be read, ranked or deleted.
-- `remove` only deletes live rows. `increment` returns `undefined` when the current value is not a number.
-- `transaction` can be nested inside a running transaction. When `fn` throws and its writes were not rolled back, set `outcome.rolledBack = false` so their events are still emitted.
+- A row whose `expires` is not `0` and is less than or equal to `now` counts as nonexistent: reads, `expire`, rankings and `find` skip it.
+- `increment` treats an expired row as missing (it starts from `initial` with no expiry), keeps the expiry of a live row, and returns `undefined` when the current value is not a number.
+- `transaction(fn)` runs `fn`, commits, and returns its result; when `fn` throws it rolls back and rethrows. It can be called again inside a running transaction.
+- `leaderboard`, `rank` and `count` only consider numeric values.
 
 The package also exports `SqliteBackend`, `SqlBackend` and `MongoBackend`. Read their source in `src/backends.ts` in the [DefeatDB repository](https://github.com/bydefeat/DefeatDB) before writing a new backend.
 

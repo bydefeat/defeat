@@ -1,6 +1,6 @@
 ---
 title: Without Discord
-description: "Run the DefeatScript language on its own through @bydefeat/defeatscript/core: compile, run, Registry, stdlib, limits, network, data and code checking."
+description: "Run the DefeatScript language on its own through @bydefeat/defeatscript/core: compile, run, Registry, stdlib, limits, cancellation, data and code checking."
 ---
 
 The DefeatScript language does not depend on Discord. The `@bydefeat/defeatscript/core` subpackage contains the compiler, the runtime and the standard library (strings, numbers, arrays, JSON, time, HTTP…), with no gateway or REST. Use it for templates, automation rules, chatbots for other platforms, or trying out code.
@@ -27,21 +27,18 @@ A `Program` is compiled once and can run any number of times. Compile ahead and 
 | Option        | Meaning                                                                                            |
 | ------------- | -------------------------------------------------------------------------------------------------- |
 | `allowUnsafe` | Allow `unsafe` tier functions (files, system…). Default `false`: code using them does not compile. |
-| `sandbox`     | Refuse `admin` tier functions.                                                                     |
 
 ## run options
 
-| Option      | Default               | Meaning                                                                                          |
-| ----------- | --------------------- | ------------------------------------------------------------------------------------------------ |
-| `data`      | `{}`                  | Data for custom functions, read through `ctx.data`.                                              |
-| `scope`     | new                   | Variables available at run time.                                                                 |
-| `maxSteps`  | `100000`              | Maximum steps.                                                                                   |
-| `maxDepth`  | `100`                 | Maximum local function depth.                                                                    |
-| `timeout`   | none                  | Maximum milliseconds.                                                                            |
-| `signal`    | none                  | An `AbortSignal` to cancel the run and everything it started.                                    |
-| `net`       | public addresses only | Network policy: `{ allowPrivate, maxBytes, timeout }`.                                           |
-| `resources` | shared process-wide   | Where timers and sockets are registered, so they can all be stopped with `resources.clearAll()`. |
-| `onError`   | none                  | Receives errors from background code (`$async`, timers, websockets).                             |
+| Option     | Default  | Meaning                                                                                                  |
+| ---------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| `data`     | `{}`     | Data for custom functions, read through `ctx.data`.                                                      |
+| `scope`    | new      | Variables available at run time.                                                                         |
+| `maxSteps` | `100000` | Maximum steps (one per function call).                                                                   |
+| `maxDepth` | `100`    | Maximum local function depth.                                                                            |
+| `signal`   | none     | An `AbortSignal`. The run stops at its next step, `$wait` and `$httpRequest` are cancelled, and timers it started are dropped. |
+
+There is no `timeout` option: pass `AbortSignal.timeout(ms)` as `signal`. Errors in background code (`$async`, timers) are swallowed.
 
 ## Passing variables in
 
@@ -84,11 +81,8 @@ See [Custom functions](/defeatscript/guide/custom-functions) for details on `def
 ## Limits and cancellation
 
 ```ts
-const controller = new AbortController();
-setTimeout(() => controller.abort(), 5000);
-
 try {
-  await run(program, { maxSteps: 10_000, timeout: 2000, signal: controller.signal });
+  await run(program, { maxSteps: 10_000, signal: AbortSignal.timeout(2000) });
 } catch (e) {
   // DefeatError: Step limit of 10000 exceeded / Run aborted...
 }
@@ -110,16 +104,14 @@ for (const e of errors) console.log(e.message); // Unknown function $sun, did yo
 
 ## Network
 
-Network functions (`$httpRequest`, `$ws`…) follow the `net` policy. By default private addresses are blocked, responses are at most 25 MiB, and each request takes at most 30 seconds:
+Network functions (`$httpRequest`, `$ws`…) use the runtime's own `fetch` and `WebSocket` with no address filtering. If the code comes from users, build the `Registry` without the `http` and `websocket` modules. See [Security](/defeatscript/guide/security#network).
 
 ```ts
-await run(program, { net: { allowPrivate: true, maxBytes: 5 * 1024 * 1024 } });
+const registry = new Registry(...stdlib.filter((m) => m.name !== "http" && m.name !== "websocket"));
 ```
-
-See [Security](/defeatscript/guide/security#network).
 
 ## Other exports
 
-`parse`, `parseExpr` (syntax trees), `stringify`, `truthy`, `looseEquals` (how the language converts values to text, judges truthiness and compares), `parseDuration` (reads `1h30m`), `regexLimits`, `callLimits`, `Resources.limits` (tunable limits), `VERSION`.
+`parse`, `parseExpr` (syntax trees), `stringify`, `truthy`, `looseEquals` (how the language converts values to text, judges truthiness and compares), `parseDuration` (reads `1h30m`), `Ctx`, `Signal`, `Scope`, `DefeatError`, `locate`.
 
 The main `@bydefeat/defeatscript` package re-exports everything from `core`, plus the Discord parts and stores.

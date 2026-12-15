@@ -8,7 +8,7 @@ DefeatDB is an npm package. Install it next to `@bydefeat/defeatscript`, then ad
 ## Requirements
 
 - Bun, Node.js **22.13** or later, or Deno 2.
-- `@bydefeat/defeatscript` 1.x. This is a **peer dependency**: DefeatDB does not install it for you, so it must be installed in your project.
+- `@bydefeat/defeatscript`, installed in your project. The client and DefeatDB must use the same copy of it.
 
 ## Install the package
 
@@ -84,7 +84,8 @@ await client.login();
 Once DefeatDB is added:
 
 - DefeatDB becomes the client's `store` (unless you pass your own `store`). Everything in core that uses the store, such as `$cooldown` or `$schedule`, is persisted too.
-- DefeatDB's variable and cooldown functions **replace** the core functions of the same name (`$setUserVar`, `$getGuildVar`, ...) and use the same storage keys. Existing code keeps working without changes.
+- DefeatDB's functions **replace** the core functions of the same name. The user, guild and global variable functions (`$setUserVar`, `$getGuildVar`, ...) take the same arguments as in core, so that code keeps working.
+- The per-scope cooldown functions are different: core's `$userCooldown[user;duration;code?]` becomes DefeatDB's `$userCooldown[name;duration;code?;user?]` (same for `$guildCooldown`, `$channelCooldown`, `$memberCooldown`). Update those calls when you add DefeatDB. See [Cooldowns](/defeat-db/guide/cooldowns).
 
 With no options (`defeatDB()`), data is stored in a `defeatdb.sqlite` file in the current working directory.
 

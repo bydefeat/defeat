@@ -22,8 +22,8 @@ description: "Short answers to common questions about DefeatCanvas: installation
 <Faq>
   <FaqItem q="An image from a URL does not load?">
     Check the format (only PNG, JPEG, GIF, WebP, AVIF, SVG), the file size (10 MB max by default), the dimensions (4096×4096 max by
-    default), the download time (10 seconds), and the address (internal addresses are blocked unless `allowPrivateNetwork` is enabled). The
-    error message states the reason. See [Options and limits](/defeat-canvas/guide/options-and-limits).
+    default), the download time (10 seconds), and the content type the server sends (`image/*` or `application/octet-stream`). The error
+    message states the reason. See [Options and limits](/defeat-canvas/guide/options-and-limits).
   </FaqItem>
   <FaqItem q="A data URI gets cut off?">
     The `;` in `data:image/png;base64,...` is read as an argument separator. Write `\;` when putting a data URI directly in code, or keep it
@@ -34,8 +34,8 @@ description: "Short answers to common questions about DefeatCanvas: installation
     (`?v=2`).
   </FaqItem>
   <FaqItem q="BMP or ICO images are rejected?">
-    This is by design: an image is only decoded if its dimensions can be read from the header, to block decompression bombs. Convert the
-    image to PNG or WebP.
+    Only PNG, JPEG, GIF, WebP, AVIF and SVG are recognized, and the error is `... is not a supported image`. Convert the image to PNG or
+    WebP.
   </FaqItem>
 </Faq>
 
@@ -52,17 +52,17 @@ description: "Short answers to common questions about DefeatCanvas: installation
     The default size comes from the current `$font`, and the default font of a new canvas is `10px sans-serif`. Pass `size=`, or call `$font` first.
   </FaqItem>
   <FaqItem q="Users inject markup into names or messages?">
-    Cards draw names verbatim. Text you pass to `$textBox` yourself is parsed as markup. Put `\` before `*`, `<`, `\` to draw them literally, or use `$drawText`.
+    Cards and `$textBox` both parse markup, including in names. In text you build yourself, put `\` before `*`, `<`, `\` to draw them literally, or use `$drawText`, which has no markup.
   </FaqItem>
-  <FaqItem q="$registerFont says the font family name is rejected?">
-    Generic names like `sans-serif`, `Arial` and fonts already installed on the machine cannot be re-registered. Use a new name, for example `Inter Bot`.
+  <FaqItem q="$registerFont says Could not register font?">
+    The file is not a font the engine can read. Use a `.ttf` or `.otf` file, and check that the URL returns the font itself, not an HTML page.
   </FaqItem>
 </Faq>
 
 ## GIF and performance
 
 <Faq>
-  <FaqItem q="$addFrame says Frames must all have the same size?">
+  <FaqItem q="$addFrame says Frames must all have the canvas size?">
     The canvas was resized after the first frame. Call `$clearFrames`, then add the frames again at the new size.
   </FaqItem>
   <FaqItem q="The GIF exceeds the frame limit?">

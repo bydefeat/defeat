@@ -1,0 +1,249 @@
+{
+  "$now": [
+    "The basis for cooldowns, reminders and \"time since\" checks: store it, then subtract it from a later `$now`. Divide by 1000 for Discord timestamp tags, or use `$discordTimestamp`.",
+    {
+      "input": "!now",
+      "output": "Timestamp: 1797359693752\nShown to you as: <t:1797359694:F>",
+      "code": "Timestamp: $now\nShown to you as: <t:$round[$math[$now/1000]]:F>"
+    }
+  ],
+  "$getTimestamp": [
+    "Exactly the same value as `$now`; it exists for code written with that name.",
+    {
+      "input": "!stamp",
+      "output": "1797359693804",
+      "code": "$getTimestamp"
+    }
+  ],
+  "$executionTime": [
+    "Measured from the start of the current run with a high-resolution timer, so it includes time spent waiting for Discord requests and `$wait`. Call it at the end of the code to time the whole command.",
+    {
+      "input": "!bench",
+      "output": "Done in 51.207 ms",
+      "code": "$wait[50ms]\nDone in $executionTime ms"
+    }
+  ],
+  "$wait": [
+    "Pauses only the current run; other commands keep working. The command's reply is sent when the whole code finishes, so text written before `$wait` does not appear early. Send it first with `$sendMessage` when you want a message before the pause.",
+    {
+      "input": "!countdown",
+      "output": "Counting to 3...\nTime's up!",
+      "code": "$sendMessage[$channelID;Counting to 3...]$wait[3s]Time's up!"
+    },
+    "The duration uses the same syntax as `$duration`, and an invalid one stops the command with an error. Waits longer than about 24.8 days are refused. When the run is aborted (for example by the client's `timeout`), the wait ends with an error."
+  ],
+  "$duration": [
+    "Accepts a plain number of milliseconds, or numbers followed by units, in any combination: `1h30m`, `2d 12h`, `1.5s`. Units are case-sensitive: `m` is minutes and `M` is months of 30 days. Anything that is not a valid duration stops the command with an error; `$parseString` returns `0` instead.",
+    {
+      "input": "!remind 1h30m",
+      "output": "I will remind you in 1h 30m (5400000 ms).",
+      "code": "$let[ms;$duration[$message]]I will remind you in $formatDuration[$get[ms]] ($get[ms] ms)."
+    }
+  ],
+  "$formatDuration": [
+    "Writes milliseconds in the short form that `$duration` reads back: weeks, days, hours, minutes, seconds, then milliseconds when there is a remainder. Units that are zero are skipped, and `0` gives `0ms`. Months and years are not used; for long text with those, see `$parseMS`.",
+    {
+      "input": "!format",
+      "output": "1d 1h 1m 1s 500ms | 1h 30m | 450ms",
+      "code": "$formatDuration[90061500] | $formatDuration[5400000] | $formatDuration[450]"
+    }
+  ],
+  "$parseString": [
+    "The forgiving version of `$duration`: an invalid duration gives `0` instead of an error, so you can test user input with a simple comparison.",
+    {
+      "input": "!snooze soon",
+      "output": "Give a duration such as 10m or 1h30m.",
+      "code": "$let[ms;$parseString[$message]]$onlyIf[$get[ms]>0;Give a duration such as 10m or 1h30m.]Snoozed for $formatDuration[$get[ms]]."
+    },
+    {
+      "input": "!snooze 2h 15m",
+      "output": "Snoozed for 2h 15m.",
+      "code": "$let[ms;$parseString[$message]]$onlyIf[$get[ms]>0;Give a duration such as 10m or 1h30m.]Snoozed for $formatDuration[$get[ms]]."
+    }
+  ],
+  "$parseMS": [
+    "Writes a duration in English words from years (360 days) and months (30 days) down to milliseconds, with plurals handled and zero units skipped. The limit keeps only the largest units, without rounding the rest.",
+    {
+      "input": "!uptime",
+      "output": "1 day 1 hour 1 minute 1 second\n1 day 1 hour\n1 day, 1 hour, 1 minute and 1 second",
+      "code": "$parseMS[90061000]\n$parseMS[90061000;2]\n$parseMS[90061000;;, ;true]"
+    },
+    "Below one millisecond, including `0`, the result is empty."
+  ],
+  "$parseDigital": [
+    "Formats milliseconds as a clock: every part is padded to two digits and hours are not wrapped at 24, so 100 hours gives `100:00:00`. Leftover milliseconds are dropped. Only use it with zero or positive values; a negative number gives a broken result such as `-2:-30:00`.",
+    {
+      "input": "!track",
+      "output": "Song: 00:03:25 / 01:30:00",
+      "code": "Song: $parseDigital[205000] / $parseDigital[5400000]"
+    }
+  ],
+  "$unparseDigital": [
+    "The reverse of `$parseDigital`. Accepts `M:SS`, `MM:SS` or `H:MM:SS` with any number of hour digits; minutes and seconds must be below 60. Anything else gives `0`, so you can treat `0` as invalid input.",
+    {
+      "input": "!seek 3:25",
+      "output": "Seeking to 205000 ms.",
+      "code": "$let[ms;$unparseDigital[$message]]$onlyIf[$get[ms]>0;Use a time like 3:25 or 1:02:30.]Seeking to $get[ms] ms."
+    }
+  ],
+  "$parseDate": [
+    "Formats a millisecond timestamp in US English. `LocaleDate`, `LocaleTime` and `Locale` follow the time zone and calendar set with `$setTimezone` and `$setCalendar`. `ISO` and `UTC` are always in UTC, and `Date` and `Time` use the bot machine's time zone.",
+    {
+      "input": "!date",
+      "output": "2027-01-01T00:00:00.000Z\nFri, 01 Jan 2027 00:00:00 GMT\n1/1/2027, 7:00:00 AM",
+      "code": "$parseDate[1798761600000;ISO]\n$parseDate[1798761600000;UTC]\n$setTimezone[Asia/Ho_Chi_Minh]$parseDate[1798761600000;Locale]"
+    },
+    "For dates that every reader sees in their own time zone, `$discordTimestamp` is usually the better choice."
+  ],
+  "$unparseDate": [
+    "Parses the text with JavaScript's date parser. ISO dates such as `2027-01-01T00:00:00Z` are read reliably; other formats (`Jan 1 2027 10:00`) work too, but text without a time zone is read in the bot machine's time zone. A plain number is returned as is. Text that cannot be parsed stops the command with an error.",
+    {
+      "input": "!countdown 2027-01-01T00:00:00Z",
+      "output": "New Year is <t:1798761600:R> (1798761600000).",
+      "code": "$let[t;$unparseDate[$message]]New Year is $discordTimestamp[$get[t];RelativeTime] ($get[t])."
+    }
+  ],
+  "$discordTimestamp": [
+    "Builds a `<t:seconds:style>` tag that Discord renders in each reader's own time zone and language. Give it milliseconds (it divides by 1000 for you). `RelativeTime` shows \"in 2 hours\" or \"3 days ago\" and updates live.",
+    {
+      "input": "!event",
+      "output": "Starts <t:1798761600:f> (<t:1798761600:R>)",
+      "code": "Starts $discordTimestamp[1798761600000;LongDateShortTime] ($discordTimestamp[1798761600000;RelativeTime])"
+    },
+    "Some style names are aliases for the same Discord style: `MediumTime` and `LongTime` both give `T`, `LongDateShortTime` and `ShortDateTime` give `f`, `FullDateShortTime` and `LongDateTime` give `F`."
+  ],
+  "$day": [
+    "Returns the day of the month in the configured time zone. Without `$setTimezone`, the bot machine's own time zone is used, which on hosting is often UTC. `TwoDigit` pads it to two digits.",
+    {
+      "input": "!date",
+      "output": "Today is 2026-12-15",
+      "code": "$setTimezone[UTC]Today is $year-$month[TwoDigit]-$day[TwoDigit]"
+    }
+  ],
+  "$month": [
+    "Returns the current month as a number (`Numeric`, `TwoDigit`) or as an English name (`Long`, `Short`, `Narrow`). Note that `Numeric` gives the number as text, so it compares fine but is not zero-padded.",
+    {
+      "input": "!month",
+      "output": "December (Dec, month 12)",
+      "code": "$setTimezone[UTC]$month[Long] ($month[Short], month $month)"
+    },
+    "After `$setCalendar`, the month follows that calendar."
+  ],
+  "$year": [
+    "Returns the current year. Without `$setTimezone`, the bot machine's own time zone is used, which on hosting is often UTC. With `$setCalendar`, it is the year of that calendar, for example the Buddhist era.",
+    {
+      "input": "!year",
+      "output": "Gregorian: 2026\nBuddhist: 2569",
+      "code": "$setTimezone[UTC]Gregorian: $year\n$setCalendar[Buddhist]Buddhist: $year"
+    }
+  ],
+  "$hour": [
+    "Returns the hour on a 24-hour clock (0 to 23). Without `$setTimezone`, the bot machine's own time zone is used, which on hosting is often UTC.",
+    {
+      "input": "!time",
+      "output": "In Vietnam it is 01:34.",
+      "code": "$setTimezone[Asia/Ho_Chi_Minh]In Vietnam it is $hour[TwoDigit]:$minute[TwoDigit]."
+    },
+    "Use it for time-of-day greetings or opening hours, for example `$if[$hour<12;Good morning;Good afternoon]`."
+  ],
+  "$minute": [
+    "Returns the current minute. Use `TwoDigit` when building a clock, so 9:05 is not written 9:5.",
+    {
+      "input": "!clock",
+      "output": "18:34 UTC",
+      "code": "$setTimezone[UTC]$hour:$minute[TwoDigit] UTC"
+    }
+  ],
+  "$second": [
+    "Returns the current second (0 to 59) in the configured time zone.",
+    {
+      "input": "!clock",
+      "output": "18:34:57",
+      "code": "$setTimezone[UTC]$hour[TwoDigit]:$minute[TwoDigit]:$second[TwoDigit]"
+    }
+  ],
+  "$weekday": [
+    "As a number, Sunday is `0` and Saturday is `6`. With `Long`, `Short` or `Narrow`, you get the English name instead.",
+    {
+      "input": "!today",
+      "output": "Today is Tuesday (day 2 of the week).",
+      "code": "$setTimezone[UTC]Today is $weekday[Long] (day $weekday of the week)."
+    },
+    "Use the number for logic, such as weekend checks: `$if[$weekday==0;...]`."
+  ],
+  "$week": [
+    "Counts weeks within the month by day number, not by calendar week: days 1 to 7 are week `0`, days 8 to 14 week `1`, and so on, regardless of the weekday the month starts on.",
+    {
+      "input": "!week",
+      "output": "Day 15 of the month is in week 2.",
+      "code": "$setTimezone[UTC]Day $day of the month is in week $week."
+    }
+  ],
+  "$calendarDay": [
+    "The day number within the year: January 1 is `1`, December 31 is `365` (or `366` in a leap year).",
+    {
+      "input": "!progress",
+      "output": "Day 349 of 2026.",
+      "code": "$setTimezone[UTC]Day $calendarDay of $year."
+    }
+  ],
+  "$calendarWeek": [
+    "By default, weeks start on Sunday and week 1 is the one that contains January 1. After `$setCalendar[Iso8601]`, it uses ISO 8601 week numbers instead: weeks start on Monday and week 1 is the one with the year's first Thursday.",
+    {
+      "input": "!week",
+      "output": "Week 51\nISO week 51",
+      "code": "$setTimezone[UTC]Week $calendarWeek\n$setCalendar[Iso8601]ISO week $calendarWeek"
+    }
+  ],
+  "$setTimezone": [
+    "Applies to the time functions that run after it in the same run: `$day`, `$month`, `$year`, `$hour`, `$minute`, `$second`, `$weekday`, `$week`, `$calendarDay`, `$calendarWeek`, and the locale styles of `$parseDate`. It does not change timestamps: `$now` is the same everywhere. An unknown zone name stops the command with an error.",
+    {
+      "input": "!time",
+      "output": "Vietnam: 1:34\nNew York: 13:34",
+      "code": "$setTimezone[Asia/Ho_Chi_Minh]Vietnam: $hour:$minute[TwoDigit]\n$setTimezone[America/New_York]New York: $hour:$minute[TwoDigit]"
+    },
+    "Use IANA names such as `Europe/Paris`; abbreviations like `EST` are unreliable."
+  ],
+  "$setCalendar": [
+    "Changes the calendar used by `$day`, `$month`, `$year` and the locale styles of `$parseDate` for the rest of the run, and with `Iso8601` switches `$calendarWeek` to ISO weeks. The names are case-sensitive and checked when the code is compiled.",
+    {
+      "input": "!calendar",
+      "output": "Japanese year: 8\nBuddhist year: 2569",
+      "code": "$setTimezone[UTC]$setCalendar[Japanese]Japanese year: $year\n$setCalendar[Buddhist]Buddhist year: $year"
+    }
+  ],
+  "$setTimeout": [
+    "Runs the code once after the delay, without holding up the command: the reply goes out right away and the timer fires later. The code sees the variables as they were when the timer was set. Errors inside it are ignored, and timers do not survive a restart; use `$schedule` for that.",
+    {
+      "input": "!egg",
+      "output": "Timer started: 3 minutes.",
+      "code": "$setTimeout[$sendMessage[$channelID;<@$authorID> your egg is ready!];3m;egg-$authorID]\nTimer started: 3 minutes."
+    },
+    "Give it a name to cancel it with `$clearTimeout`. Setting a new timer with a name that is already in use cancels the old one first, which is a simple way to keep one timer per user."
+  ],
+  "$setInterval": [
+    "Runs the code over and over with the given gap (at least 10 ms) until it is cleared. Each round starts on time even if the previous one has not finished, so keep the code short or the interval long. Like `$setTimeout`, errors are ignored and intervals stop when the bot restarts.",
+    {
+      "input": "!ticker",
+      "output": "Started.\nTick 1\nTick 2\nTick 3",
+      "code": "$let[n;0]\n$setInterval[$let[n;$sum[$get[n];1]]$sendMessage[$channelID;Tick $get[n]]$if[$get[n]==3;$clearInterval[ticker]];1s;ticker]\nStarted."
+    },
+    "Variables set inside the interval are kept between rounds, as with `n` above. Without a name there is no way to stop it short of restarting the bot."
+  ],
+  "$clearTimeout": [
+    "Cancels a named `$setTimeout` that has not fired yet. Returns `true` when a timer was cancelled, `false` when there was none with that name (already fired, already cancelled, or never set). Timers are shared by the whole bot, so any command can cancel one by name.",
+    {
+      "input": "!cancel",
+      "output": "Cancelled: true, again: false",
+      "code": "$setTimeout[$sendMessage[$channelID;Reminder!];10m;remind-$authorID]\nCancelled: $clearTimeout[remind-$authorID], again: $clearTimeout[remind-$authorID]"
+    }
+  ],
+  "$clearInterval": [
+    "Stops a named `$setInterval`. Returns `true` when one was running under that name, otherwise `false`. It can be called from inside the interval's own code to stop after a condition, as in the `$setInterval` example.",
+    {
+      "input": "!stopwater",
+      "output": "Stopped: true",
+      "code": "$setInterval[$sendMessage[$channelID;Drink some water];1h;water]\nStopped: $clearInterval[water]"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 title: Transactions
-description: "Group several writes into one unit with $dbTransaction: rollback on error, nested transactions, deadlockTimeout and how MongoDB behaves."
+description: "Group several writes into one unit with $dbTransaction: rollback on error, nested transactions and how MongoDB behaves."
 ---
 
 `$dbTransaction[code]` runs `code` so that every write inside it is **saved together** or **discarded together**. If a function in `code` fails, every change `code` made is rolled back, and the error is reported as usual.
@@ -36,7 +36,7 @@ An event handler that throws is reported to the client's `onError`, and the othe
 On SQLite, the transaction holds the connection while `code` runs, so `code` must finish immediately without waiting:
 
 - Do not use `$wait` or call functions that wait on the network (sending messages, HTTP calls, ...) inside `$dbTransaction`.
-- If `code` is asynchronous, the transaction is rolled back, and later writes from `code` are rejected.
+- If `code` waits on anything, the transaction is rolled back and `$dbTransaction` throws `Transaction code must be synchronous`.
 
 Do the waiting (sending messages, calling APIs) **outside** the transaction, before or after it.
 
@@ -58,43 +58,17 @@ $!dbTransaction[
 ]
 ```
 
-On PostgreSQL, MySQL and SQLite, nested transactions use **savepoints**:
+On PostgreSQL, MySQL and SQLite, nested transactions use **savepoints**: a failing child transaction only rolls back **its own writes**, and only its events are dropped. The parent transaction can still commit.
 
-- A failing child transaction only rolls back **its own writes**, and only its events are dropped. The parent transaction can still commit.
-- Child transactions started at the same time run **one after another**, without interleaving.
-- While a child transaction runs, writes from the parent's own code wait for it to finish. This way, a child's rollback never takes the parent's writes with it.
-- A child transaction started while the parent is still open belongs to the parent, even if the code does not wait for it (`$async`). The parent only commits once the child has finished.
-
-## deadlockTimeout
-
-Two parts of the same transaction can wait on each other forever. For example: a child transaction waits for work the parent code started, while that work waits for its turn on the connection (another child transaction, or `$incrementVar` on MySQL). Left alone, they never finish.
-
-DefeatDB detects this: when the connection does nothing for `deadlockTimeout` milliseconds (default **10 seconds**), the waiting part throws an error instead of hanging.
-
-`deadlockTimeout` is a property of the SQL backend (PostgreSQL and MySQL). Change it from JavaScript:
-
-```ts
-import { defeatDB, type SqlBackend } from "@bydefeat/defeat.db";
-
-const db = defeatDB({ url: process.env.DATABASE_URL });
-(db.db.backend as SqlBackend).deadlockTimeout = 30_000; // 30 seconds
-```
-
-Hitting this error means the code is waiting on itself. Let the child transaction finish before starting the work it depends on, rather than raising the timeout.
-
-## Code that outlives the transaction
-
-Code started by a transaction that keeps running after the transaction ends (`$async`, `$setTimeout`, ...):
-
-- Writes **outside** the transaction once the transaction has committed.
-- Is **rejected** if that transaction (or its parent) rolled back, with the error `This write belongs to a transaction that was rolled back, so it was not made`.
-
-A write arriving exactly while `COMMIT` is running waits for it: it is written if COMMIT succeeds and rejected if COMMIT fails.
+<Callout type="warn" title="Keep transaction code sequential">
+  Do not start work inside a transaction that keeps running after it (`$async`, `$setTimeout`, ...). That work is not covered by the
+  transaction's commit or rollback.
+</Callout>
 
 ## MongoDB
 
 - MongoDB transactions **require a replica set** (or a cluster through `mongos`). DefeatDB checks this on connect.
-- On a standalone server, `code` still runs but **does not roll back**: whatever was written before the error is kept, and its events are still emitted.
+- On a standalone server, `code` still runs but **does not roll back**: whatever was written before the error is kept, but its events are dropped as if it had rolled back.
 - MongoDB has no savepoints. A nested transaction is part of the outer one, and its writes **are kept** even if it fails.
 
 If your bot needs real rollback, run MongoDB as a replica set, or use PostgreSQL, MySQL or SQLite.

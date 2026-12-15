@@ -32,12 +32,9 @@ Some functions (such as `$attachCanvas`, `$canvasSize`, `$deleteCanvas`) also ta
 ### Lifetime
 
 - A canvas lives for **one run** of a command. When the command ends, the canvas is released.
-- Code the command starts without waiting for (`$async`, timers, collectors, socket events) still draws on the same canvases.
-- `$keepCanvas[name?]` keeps a canvas in memory for later runs. Next time, `$useCanvas[name]` gets it back. The number of kept canvases and their total size are limited (`keep`, `keepBytes`), and the oldest canvas is dropped first.
+- `$keepCanvas[name?]` keeps a canvas in memory for later runs. Next time, `$useCanvas[name]` gets it back. At most `keep` canvases (default 32) are kept, and the oldest canvas is dropped first.
 - `$deleteCanvas[name?]` deletes a canvas, including a kept one.
 - `$canvasExists[name]` checks whether a canvas exists (in the current run or kept).
-
-Under `sandbox` mode, each server (or each DM) has its own kept canvases: other servers cannot see, draw on or delete them.
 
 ## Styles: colors, gradients, patterns
 
@@ -46,9 +43,9 @@ Anywhere a style is accepted, you can pass:
 | Kind                 | Examples                                                                            |
 | -------------------- | ----------------------------------------------------------------------------------- |
 | CSS color name       | `red`, `white`, `rebeccapurple`, `transparent`                                      |
-| Hex                  | `#f00`, `#ff0000`, `#ff000080` (with alpha)                                         |
+| Hex                  | `#f00`, `#ff0000`, `#ff000080` (with alpha), `ff0000` or `0xff0000` without `#`     |
 | CSS color function   | `rgb(255 0 0)`, `rgba(0,0,0,0.5)`, `hsl(210 80% 50%)`                               |
-| Discord color number | `5793266` (an integer as returned by `$roleColor`)                                  |
+| Discord color number | `5793266` (an integer up to `16777215`)                                             |
 | Linear gradient      | `linear-gradient(to right, red, blue)`, `linear-gradient(135deg, #5865f2, #eb459e)` |
 | Radial gradient      | `radial-gradient(circle, white, black)`                                             |
 | Conic gradient       | `conic-gradient(from 45deg, red, yellow, red)`                                      |
@@ -87,7 +84,6 @@ Anywhere an image is accepted (`$drawImage`, card backgrounds, `pattern(...)`, `
 | A file in `assets` | `backgrounds/space.png`                                 |
 
 - Readable formats: PNG, JPEG, GIF, WebP, AVIF and SVG.
-- SVGs with `<use>` elements or entity declarations are rejected, because they can make an SVG take several seconds to render.
 - Images are loaded once and cached. Details in [Images and pixels](/defeat-canvas/guide/images-and-pixels).
 
 <Callout type="warn" title="The ; in data URIs">
@@ -98,7 +94,7 @@ Anywhere an image is accepted (`$drawImage`, card backgrounds, `pattern(...)`, `
 ## Angles and opacity
 
 - **Angles** are in **degrees**: `$rotate[45]`, `$arc[100;100;50;0;180]`, `linear-gradient(135deg, ...)`.
-- **Opacity** accepts `0.5` or `50` for 50%. Values from 1 to 2 are treated as fully opaque.
+- **Opacity** accepts `0.5` or `50` for 50%. `1` is fully opaque; any value above 1 is read as a percentage, so `1.5` means 1.5%.
 
 ## Named options
 
@@ -112,5 +108,5 @@ $textBox[Hello;20;20;400;align=center;color=white;size=32]
 The two lines above are equivalent. An unknown key is an error, listing the valid keys:
 
 ```text
-$textBox: unknown option "colour", expected one of height, font, size, weight, color, align, valign, lineHeight, maxLines, ellipsis, minSize, fit
+$textBox: unknown option "colour", expected one of height, font, size, weight, color, align, valign, lineHeight, maxLines, minSize, fit, ellipsis
 ```

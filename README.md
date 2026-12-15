@@ -64,7 +64,7 @@ packages/
 Docs (docs.defeat.vn) là tài liệu song ngữ của DefeatScript và các gói đi kèm, bố cục như io: chọn gói trên header, hàng tab Hướng dẫn / Hàm / Event / Enum, thanh bên theo tab. Tiếng Việt ở `/`, tiếng Anh ở `/en`.
 
 - Hướng dẫn viết tay: `apps/docs/content/<vi|en>/<gói>/guide/` (`defeatscript`, `defeat-db`, `defeat-canvas`, `defeat-lsp`). Hai ngôn ngữ cùng tên file; liên kết trong bài viết không kèm `/en`, site tự thêm.
-- Trang tra cứu (mỗi hàm, event, enum một trang) được sinh lúc `dev` và `build` từ `apps/docs/reference/` và không commit: sửa mô tả trong `reference/descriptions/` (tiếng Việt) và `reference/descriptions-en/` (tiếng Anh). Cách cập nhật khi gói ra bản mới: `apps/docs/reference/README.md`.
+- Trang tra cứu (mỗi hàm, event, enum một trang) được sinh lúc `dev` và `build` từ `apps/docs/reference/` và không commit: mô tả nằm trong `reference/descriptions/`, guide (chat preview) trong `reference/guides/`, kiểu output trong `reference/outputs.json`. Cách cập nhật khi gói ra bản mới: `apps/docs/reference/README.md`.
 - Kiểm tra cú pháp MDX nhanh: `node apps/docs/scripts/check-mdx.mjs apps/docs/content`.
 
 ## Viết trang cho help (Fumadocs)

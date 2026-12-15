@@ -1,6 +1,6 @@
 ---
 title: Upgrading and migrating
-description: "Behavior changes to know about when upgrading DefeatScript, the version history, and how to convert scripts from other $func frameworks with defeat migrate."
+description: "Upgrading the DefeatScript package and converting scripts from other $func frameworks with defeat migrate."
 ---
 
 ## Upgrading the package
@@ -11,49 +11,7 @@ bun add @bydefeat/defeatscript@latest
 npm install @bydefeat/defeatscript@latest
 ```
 
-After upgrading, run [`defeat check`](/defeatscript/guide/cli#defeat-check) to make sure every command still compiles, and `defeat --version` to see the version.
-
-## Behavior changes to know about
-
-These changes may affect a running bot:
-
-**Cooldowns.** Cooldowns from `$userCooldown`, `$guildCooldown`, `$channelCooldown` and `$memberCooldown` are now stored under keys that no other command or ID list can collide with. Cooldowns active at upgrade time will restart once.
-
-**Server variables in DMs.** Server variables used in direct messages now belong to that DM channel itself, instead of being shared across all DMs.
-
-**$defer.** After `$defer`, the "thinking…" line is no longer deleted when the script ends without responding. Code in `$async`, timers and `$schedule` can still respond to it.
-
-**Sandbox and DMs.** In the sandbox, DM channels only allow sending messages, and the cache only shows scripts their own server.
-
-**Sandbox: each DM is a tenant.** Storage keys for scripts in DMs moved from the `tenant:dm:` prefix to `tenant:dm-<channel id>:`, and so did DefeatDB data. Data saved in DMs before the upgrade is no longer visible there.
-
-**Number comparison.** `1.50 == $get[x]` is now true when `x` holds the text `1.50`: a number and text spelling the same decimal number (`1.50`, `007`, `1e3`) are equal. `0x10` and `0b10000` are not equal to 16. `$arrayUnique` removes exactly what `$arrayIncludes` considers equal.
-
-**A dot after a value.** `$get[file].txt` keeps `.txt` when the value is text. Previously it was read as a property and lost.
-
-**Large integers in JSON.** Numbers too large for JavaScript (snowflakes) keep their exact digits as strings, including in `$httpRequest` results.
-
-**Local functions and timers.** Local function parameters no longer overwrite variables of the same name where the function was defined. `$setTimeout`/`$setInterval` code sees the variables where it was set (including `$loop` variables).
-
-**Websockets.** `$ws` refuses plain `ws://` to domain names unless `allowPrivateNetwork` is on. Use `wss://`.
-
-**$pathResolve** is now `unsafe`, because it reveals the bot's working directory.
-
-**$httpRequest** refuses a GET or HEAD with a body; previously it silently returned empty.
-
-**Modals after responding.** A modal built after `$defer` or after responding is no longer sent (Discord refuses it), while the response is still sent. `$showModal` then records the error in `$lastError`.
-
-**SQLite store** keeps `NaN` and `Infinity` as text instead of `null`.
-
-## Version history
-
-| Version | Changes                                                                                                                                                                                                             |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0.2   | License changed to GNU LGPL 3.0 or later (was LGPL 2.1). `LICENSE` holds the LGPL 3.0 and `COPYING` the GPL 3.0 it builds on.                                                                                       |
-| 1.0.1   | The `defeat` command is installed with the package again (npm dropped it from 1.0.0 because of how its path was written).                                                                                           |
-| 1.0.0   | First stable release: a compiled, checked-up-front language, 1100+ functions, 86 events, its own gateway and REST, collectors and pagination, schedules, stores, sandbox, CLI, runs on Bun, Node 22.13+ and Deno 2. |
-
-See the full `CHANGELOG.md` in the [source repository](https://github.com/bydefeat/DefeatScript).
+After upgrading, run [`defeat check`](/defeatscript/guide/cli#defeat-check) to make sure every command still compiles. In a script, [`$version`](/defeatscript/functions/version) returns the installed version.
 
 ## Migrating from other $func frameworks
 
