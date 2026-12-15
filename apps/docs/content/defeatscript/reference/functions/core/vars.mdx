@@ -1,0 +1,188 @@
+---
+title: "Biến"
+description: "Biến cục bộ của một lần chạy. 10 hàm, module vars."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                        | Mô tả                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$delete`](#delete)       | Xoá một biến tạm.                                                                                                                     |
+| [`$env`](#env)             | Đọc một biến tạm rồi đi sâu vào các thuộc tính của nó theo thứ tự, hữu ích với biến chứa đối tượng JSON.                              |
+| [`$get`](#get)             | Đọc giá trị của một biến tạm đã gán bằng `$let` (hoặc do hàm khác tạo, như mảng, kết quả `$httpRequest`).                             |
+| [`$has`](#has)             | Kiểm tra một biến tạm đã tồn tại chưa.                                                                                                |
+| [`$let`](#let)             | Gán giá trị cho một biến tạm, chỉ tồn tại trong lần chạy hiện tại.                                                                    |
+| [`$letDivide`](#letdivide) | Chia biến tạm cho một số và lưu lại.                                                                                                  |
+| [`$letMulti`](#letmulti)   | Nhân biến tạm với một số và lưu lại.                                                                                                  |
+| [`$letSub`](#letsub)       | Trừ một số khỏi biến tạm và lưu lại.                                                                                                  |
+| [`$letSum`](#letsum)       | Cộng một số vào biến tạm và lưu lại.                                                                                                  |
+| [`$typeof`](#typeof)       | Đoán kiểu của một giá trị dạng văn bản: `boolean`, `number`, `bigint` (như `10n`), `object` (JSON hợp lệ), `undefined` hoặc `string`. |
+
+## $delete
+
+Xoá một biến tạm.
+
+```
+$delete[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả     |
+| --- | ------- | ------- | -------- | --------- |
+| 1   | `name`  | văn bản | Có       | Tên biến. |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $env
+
+Đọc một biến tạm rồi đi sâu vào các thuộc tính của nó theo thứ tự, hữu ích với biến chứa đối tượng JSON.
+
+```
+$env[...path]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                       |
+| --- | ------- | ----------------- | -------- | ------------------------------------------- |
+| 1   | `path`  | văn bản (lặp lại) | Có       | Tên biến, rồi các khoá: `biến;khoá1;khoá2`. |
+
+**Trả về:** Giá trị tìm được, hoặc rỗng nếu không có.
+
+**Ví dụ:**
+
+```
+$jsonLoad[user;{"profile":{"age":20}}]
+$env[user;profile;age] → 20
+```
+
+## $get
+
+Đọc giá trị của một biến tạm đã gán bằng `$let` (hoặc do hàm khác tạo, như mảng, kết quả `$httpRequest`).
+
+```
+$get[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả     |
+| --- | ------- | ------- | -------- | --------- |
+| 1   | `name`  | văn bản | Có       | Tên biến. |
+
+**Trả về:** Giá trị của biến, hoặc rỗng nếu chưa có.
+
+**Ví dụ:**
+
+```
+$let[n;5]$get[n] → 5
+```
+
+## $has
+
+Kiểm tra một biến tạm đã tồn tại chưa.
+
+```
+$has[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả     |
+| --- | ------- | ------- | -------- | --------- |
+| 1   | `name`  | văn bản | Có       | Tên biến. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $let
+
+Gán giá trị cho một biến tạm, chỉ tồn tại trong lần chạy hiện tại. Muốn lưu lâu dài hãy dùng `$setUserVar`, `$setGuildVar` hoặc `$setGlobalVar`.
+
+```
+$let[name;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả            |
+| --- | ------- | ------- | -------- | ---------------- |
+| 1   | `name`  | văn bản | Có       | Tên biến.        |
+| 2   | `value` | bất kỳ  | Có       | Giá trị cần gán. |
+
+**Ví dụ:**
+
+```
+$let[name;Alice]Chào $get[name]
+```
+
+## $letDivide
+
+Chia biến tạm cho một số và lưu lại. Biến chưa có được coi là 0.
+
+```
+$letDivide[name;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả     |
+| --- | ------- | ------- | -------- | --------- |
+| 1   | `name`  | văn bản | Có       | Tên biến. |
+| 2   | `value` | số      | Có       | Số chia.  |
+
+## $letMulti
+
+Nhân biến tạm với một số và lưu lại. Biến chưa có được coi là 0.
+
+```
+$letMulti[name;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả        |
+| --- | ------- | ------- | -------- | ------------ |
+| 1   | `name`  | văn bản | Có       | Tên biến.    |
+| 2   | `value` | số      | Có       | Số cần nhân. |
+
+## $letSub
+
+Trừ một số khỏi biến tạm và lưu lại. Biến chưa có được coi là 0.
+
+```
+$letSub[name;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả       |
+| --- | ------- | ------- | -------- | ----------- |
+| 1   | `name`  | văn bản | Có       | Tên biến.   |
+| 2   | `value` | số      | Có       | Số cần trừ. |
+
+## $letSum
+
+Cộng một số vào biến tạm và lưu lại. Biến chưa có được coi là 0.
+
+```
+$letSum[name;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả        |
+| --- | ------- | ------- | -------- | ------------ |
+| 1   | `name`  | văn bản | Có       | Tên biến.    |
+| 2   | `value` | số      | Có       | Số cần cộng. |
+
+**Ví dụ:**
+
+```
+$let[count;0]
+$loop[5;$letSum[count;2]]
+$get[count] → 10
+```
+
+## $typeof
+
+Đoán kiểu của một giá trị dạng văn bản: `boolean`, `number`, `bigint` (như `10n`), `object` (JSON hợp lệ), `undefined` hoặc `string`.
+
+```
+$typeof[value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                 |
+| --- | ------- | ------- | -------- | --------------------- |
+| 1   | `value` | văn bản | Có       | Giá trị cần xem kiểu. |
+
+**Trả về:** Tên kiểu.
+
+**Ví dụ:**
+
+```
+$typeof[42] → number
+$typeof[hello] → string
+```

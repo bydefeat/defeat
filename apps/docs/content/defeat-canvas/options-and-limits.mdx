@@ -1,0 +1,101 @@
+---
+title: Tuỳ chọn và giới hạn
+description: "Mọi tuỳ chọn của defeatCanvas(), các giới hạn bộ nhớ và kích thước, chính sách tải ảnh và cách DefeatCanvas chạy an toàn dưới sandbox."
+---
+
+## Tuỳ chọn của defeatCanvas()
+
+```ts
+defeatCanvas({
+  assets: "./assets",
+  maxSize: 2048,
+  cacheBytes: 128 * 1024 * 1024,
+  emoji: false,
+});
+```
+
+| Tuỳ chọn         | Mặc định                     | Ý nghĩa                                                                                                                                                                                        |
+| ---------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxSize`        | `4096`                       | Chiều rộng, chiều cao lớn nhất của một canvas.                                                                                                                                                 |
+| `maxFrames`      | `300`                        | Số khung tối đa của một GIF khi mã hoá hoặc giải mã. Số khung còn bị giới hạn để vừa `cacheBytes`.                                                                                             |
+| `maxImageBytes`  | 10 MB                        | Dung lượng lớn nhất của một lần tải, một data URI hoặc một tệp đọc từ đĩa.                                                                                                                     |
+| `maxImagePixels` | 4096×4096                    | Ảnh lớn hơn bị từ chối ngay từ header, trước khi giải mã. Ảnh không có kích thước trong header, hoặc giải mã ra kích thước khác header (lớn hơn, với AVIF), cũng bị từ chối.                   |
+| `fetchTimeout`   | `10000`                      | Thời gian tối đa cho một lần tải (ms).                                                                                                                                                         |
+| `cacheBytes`     | 256 MB                       | Dung lượng cache ảnh, dùng chung cho ảnh và GIF đã giải mã. Mỗi mục tính theo số byte RGBA đã giải mã hoặc kích thước gốc, lấy số lớn hơn.                                                     |
+| `cacheTTL`       | 10 phút                      | Thời gian một ảnh trong cache được dùng lại.                                                                                                                                                   |
+| `keep`           | `32`                         | Số canvas giữ qua các lần chạy bằng `$keepCanvas`. Cũ nhất bị bỏ trước.                                                                                                                        |
+| `keepBytes`      | 256 MB                       | Tổng dung lượng (điểm ảnh và khung GIF) của các canvas được giữ. Canvas được giữ mà lớn thêm vẫn phải vừa.                                                                                     |
+| `maxRunBytes`    | 512 MB                       | Tổng dung lượng canvas và khung GIF một lần chạy được giữ, gồm cả code nó khởi động (`$async`, timer, collector) và canvas giữ mà nó dùng. Tạo, đổi kích thước hay thêm khung vượt mức là lỗi. |
+| `maxFonts`       | `64`                         | Số font tối đa đăng ký bằng `$registerFont` (font ở lại suốt tiến trình).                                                                                                                      |
+| `assets`         |                              | Thư mục được phép đọc ảnh và font trong máy. Không có thì đọc tệp cần `allowUnsafe`.                                                                                                           |
+| `emoji`          | Twemoji trên jsDelivr        | Mẫu URL có `{code}` cho emoji Unicode trong `$textBox`. `false` vẽ emoji bằng font.                                                                                                            |
+| `cdn`            | `https://cdn.discordapp.com` | Nơi lấy avatar và emoji tuỳ chỉnh.                                                                                                                                                             |
+
+Kích thước tính bằng byte, thời gian bằng mili giây. Ví dụ `cacheTTL: 30 * 60_000` là 30 phút.
+
+### Tự host emoji và avatar
+
+```ts
+defeatCanvas({
+  emoji: "https://assets.example.com/twemoji/{code}.png",
+  cdn: "https://discord-cdn-mirror.internal",
+});
+```
+
+URL dưới đường `cdn` bạn cấu hình, và URL emoji do mẫu `emoji` tạo ra, được **tin cậy**: một bản sao tự host trên địa chỉ mạng nội bộ vẫn hoạt động.
+
+## Chính sách tải ảnh
+
+DefeatCanvas tải ảnh theo chính sách mạng của DefeatScript:
+
+- Địa chỉ riêng và nội bộ (localhost, mạng LAN, metadata của cloud) bị từ chối, trừ khi client bật `allowPrivateNetwork`.
+- Mỗi lần chuyển hướng (redirect) được kiểm tra lại.
+- `maxBytes` của client cũng giới hạn dung lượng tải.
+- Ảnh được cache bởi một client cho phép địa chỉ nội bộ **không bao giờ** được phục vụ cho một client không cho phép.
+
+Kiểm tra định dạng và "bom giải nén":
+
+- Chỉ đọc PNG, JPEG, GIF, WebP, AVIF, SVG.
+- Ảnh raster chỉ được giải mã khi đọc được kích thước từ header. Với AVIF, kích thước là giá trị lớn nhất trong các hộp `ispe` và kích thước track. BMP, ICO và định dạng khác mà Skia đọc được vẫn bị từ chối.
+- Kích thước sau giải mã phải khớp header.
+- SVG có phần tử `<use>` hoặc khai báo entity bị từ chối.
+
+## Tệp trên máy
+
+- Có `assets`: đường dẫn tính từ thư mục đó, không thoát ra ngoài được.
+- Không có `assets`: đọc tệp cần `allowUnsafe: true` trên client.
+- `$saveCanvas` ghi tệp, thuộc cấp `unsafe`, chỉ biên dịch được khi bật `allowUnsafe`.
+
+## Giới hạn khác
+
+| Giới hạn                                                   | Giá trị            |
+| ---------------------------------------------------------- | ------------------ |
+| Độ dài văn bản của `$textBox`, `$drawText`, `$measureText` | 20 000 ký tự       |
+| Cỡ chữ `$textBox`                                          | Tối đa 2048        |
+| `ellipsis`                                                 | Tối đa 32 ký tự    |
+| Emoji có ảnh trong một text box                            | 64 emoji khác nhau |
+| Phần tử trả về của `$getPixels`                            | 1 000 000          |
+
+## Dưới chế độ sandbox
+
+DefeatCanvas an toàn khi bot chạy script của các server (`sandbox: true` trên client):
+
+| Tài nguyên                      | Phạm vi                                                                                                    |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Canvas được giữ (`$keepCanvas`) | Riêng từng server (và từng DM). Server khác không thấy, không vẽ, không xoá được.                          |
+| Cache ảnh                       | Dùng chung để tiết kiệm bộ nhớ, nhưng `$deleteImage`, `$clearImageCache` chỉ bỏ những gì server đó đã tải. |
+| Font                            | Riêng từng server: chỉ thấy và dùng font của hệ thống, của bot và của chính server.                        |
+| Bộ nhớ                          | Mỗi lần chạy bị giới hạn bởi `maxRunBytes`, canvas giữ bởi `keep` và `keepBytes`.                          |
+| Tệp trên máy                    | `$saveCanvas` bị từ chối (hàm unsafe bị chặn khi biên dịch dưới sandbox).                                  |
+
+## API JavaScript
+
+`defeatCanvas()` trả extension có thuộc tính `engine` (`load`, `textBox`, `encode`, cache `images`...). Gói cũng export:
+
+| Export                                 | Dùng để                                        |
+| -------------------------------------- | ---------------------------------------------- |
+| `parseColor`, `formatColor`, `isColor` | Đọc và đổi định dạng màu.                      |
+| `layout`, `parseRich`, `escapeRich`    | Dàn chữ, đọc markup, thoát markup.             |
+| `decodeGif`                            | Giải mã GIF thành các khung.                   |
+| `probeSize`                            | Đọc kích thước ảnh từ header mà không giải mã. |
+| `definitions`                          | Danh sách hàm cho language server.             |

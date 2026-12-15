@@ -1,0 +1,247 @@
+---
+title: "JSON"
+description: "Đọc, sửa và tạo JSON. 13 hàm, module json."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                    | Mô tả                                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`$isJSON`](#isjson)                   | Kiểm tra văn bản có phải JSON hợp lệ không.                                                |
+| [`$jsonAssign`](#jsonassign)           | Gộp các đối tượng JSON vào đối tượng trong biến; khoá trùng lấy giá trị của đối tượng sau. |
+| [`$jsonDelete`](#jsondelete)           | Xoá khoá tại một đường dẫn trong biến JSON.                                                |
+| [`$jsonEntries`](#jsonentries)         | Chuyển đối tượng trong biến thành mảng các cặp `[khoá, giá trị]`.                          |
+| [`$jsonFromEntries`](#jsonfromentries) | Tạo đối tượng từ một biến chứa mảng các cặp `[khoá, giá trị]`, ngược với `$jsonEntries`.   |
+| [`$jsonGet`](#jsonget)                 | Lấy giá trị tại một đường dẫn trong một đối tượng hoặc mảng JSON.                          |
+| [`$jsonHas`](#jsonhas)                 | Kiểm tra đối tượng trong biến có khoá cấp đầu tiên cho trước không.                        |
+| [`$jsonKeys`](#jsonkeys)               | Lấy danh sách các khoá cấp đầu tiên của đối tượng trong biến.                              |
+| [`$jsonLoad`](#jsonload)               | Lưu một giá trị JSON vào biến để dùng với `$jsonSet`, `$jsonKeys`...                       |
+| [`$jsonParse`](#jsonparse)             | Đọc văn bản JSON thành giá trị JSON.                                                       |
+| [`$jsonSet`](#jsonset)                 | Đặt giá trị tại một đường dẫn trong biến JSON.                                             |
+| [`$jsonStringify`](#jsonstringify)     | Chuyển giá trị trong một biến thành văn bản JSON.                                          |
+| [`$jsonValues`](#jsonvalues)           | Lấy các giá trị cấp đầu tiên của đối tượng trong biến, nối thành văn bản.                  |
+
+## $isJSON
+
+Kiểm tra văn bản có phải JSON hợp lệ không.
+
+```
+$isJSON[text]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                 |
+| --- | ------- | ------- | -------- | --------------------- |
+| 1   | `text`  | văn bản | Có       | Văn bản cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $jsonAssign
+
+Gộp các đối tượng JSON vào đối tượng trong biến; khoá trùng lấy giá trị của đối tượng sau.
+
+```
+$jsonAssign[name;output?;...objects]
+```
+
+| #   | Tham số   | Kiểu             | Bắt buộc | Mô tả                                               |
+| --- | --------- | ---------------- | -------- | --------------------------------------------------- |
+| 1   | `name`    | văn bản          | Có       | Tên biến chứa đối tượng gốc. Biến này không bị sửa. |
+| 2   | `output`  | văn bản          | Không    | Tên biến nhận kết quả. Bỏ trống để trả về kết quả.  |
+| 3   | `objects` | bất kỳ (lặp lại) | Có       | Các đối tượng JSON cần gộp vào.                     |
+
+**Trả về:** Đối tượng đã gộp khi không có `output`.
+
+**Ví dụ:**
+
+```
+$jsonAssign[settings;settings;{"lang":"vi"}]
+```
+
+## $jsonDelete
+
+Xoá khoá tại một đường dẫn trong biến JSON. Chỉ truyền tên biến thì xoá cả biến.
+
+```
+$jsonDelete[...path]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                       |
+| --- | ------- | ----------------- | -------- | ------------------------------------------- |
+| 1   | `path`  | văn bản (lặp lại) | Có       | Tên biến rồi các khoá dẫn tới khoá cần xoá. |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu không tìm thấy.
+
+## $jsonEntries
+
+Chuyển đối tượng trong biến thành mảng các cặp `[khoá, giá trị]`.
+
+```
+$jsonEntries[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                    |
+| --- | ------- | ------- | -------- | ------------------------ |
+| 1   | `name`  | văn bản | Có       | Tên biến chứa đối tượng. |
+
+**Trả về:** Mảng các cặp.
+
+## $jsonFromEntries
+
+Tạo đối tượng từ một biến chứa mảng các cặp `[khoá, giá trị]`, ngược với `$jsonEntries`.
+
+```
+$jsonFromEntries[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                       |
+| --- | ------- | ------- | -------- | --------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên biến chứa mảng các cặp. |
+
+**Trả về:** Đối tượng mới, hoặc rỗng nếu biến không đúng dạng.
+
+## $jsonGet
+
+Lấy giá trị tại một đường dẫn trong một đối tượng hoặc mảng JSON. Các khoá trong đường dẫn cách nhau bằng dấu chấm.
+
+```
+$jsonGet[json;path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | ------- | ------- | -------- | -------------------------------------------- |
+| 1   | `json`  | bất kỳ  | Có       | Đối tượng, mảng hoặc văn bản JSON.           |
+| 2   | `path`  | văn bản | Có       | Đường dẫn như `user.name` hoặc `items.0.id`. |
+
+**Trả về:** Giá trị tìm được, hoặc rỗng nếu không có.
+
+**Ví dụ:**
+
+```
+$jsonGet[$get[profile];stats.level]
+```
+
+## $jsonHas
+
+Kiểm tra đối tượng trong biến có khoá cấp đầu tiên cho trước không.
+
+```
+$jsonHas[name;key]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                    |
+| --- | ------- | ------- | -------- | ------------------------ |
+| 1   | `name`  | văn bản | Có       | Tên biến chứa đối tượng. |
+| 2   | `key`   | văn bản | Có       | Khoá cần kiểm tra.       |
+
+**Trả về:** `true`, `false`, hoặc rỗng nếu biến không phải đối tượng.
+
+## $jsonKeys
+
+Lấy danh sách các khoá cấp đầu tiên của đối tượng trong biến.
+
+```
+$jsonKeys[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                    |
+| --- | ------- | ------- | -------- | ------------------------ |
+| 1   | `name`  | văn bản | Có       | Tên biến chứa đối tượng. |
+
+**Trả về:** Mảng các khoá.
+
+## $jsonLoad
+
+Lưu một giá trị JSON vào biến để dùng với `$jsonSet`, `$jsonKeys`... Văn bản JSON hợp lệ được đọc thành đối tượng, còn lại giữ nguyên.
+
+```
+$jsonLoad[name;json]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                      |
+| --- | ------- | ------- | -------- | -------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên biến.                  |
+| 2   | `json`  | bất kỳ  | Có       | Văn bản JSON hoặc giá trị. |
+
+**Ví dụ:**
+
+```
+$jsonLoad[user;{"name":"An","coins":10}]
+```
+
+## $jsonParse
+
+Đọc văn bản JSON thành giá trị JSON. Số nguyên quá lớn (như ID Discord) được giữ đúng từng chữ số dưới dạng văn bản. Báo lỗi `Invalid JSON` nếu văn bản sai.
+
+```
+$jsonParse[text]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả         |
+| --- | ------- | ------- | -------- | ------------- |
+| 1   | `text`  | văn bản | Có       | Văn bản JSON. |
+
+**Trả về:** Giá trị JSON; có thể đọc thuộc tính ngay như `$jsonParse[...].user.name`.
+
+**Ví dụ:**
+
+```
+$jsonParse[{"user":{"name":"An"}}].user.name → An
+```
+
+## $jsonSet
+
+Đặt giá trị tại một đường dẫn trong biến JSON. Tham số đầu là tên biến, các tham số giữa là các khoá, tham số cuối là giá trị (đọc như JSON nếu được). Đối tượng cha của khoá cuối phải có sẵn; chỉ truyền tên biến và giá trị thì gán cả biến.
+
+```
+$jsonSet[...path]
+```
+
+| #   | Tham số | Kiểu             | Bắt buộc | Mô tả                                                        |
+| --- | ------- | ---------------- | -------- | ------------------------------------------------------------ |
+| 1   | `path`  | bất kỳ (lặp lại) | Có       | Tên biến, các khoá, rồi giá trị: `biến;khoá1;khoá2;giá trị`. |
+
+**Trả về:** `true` nếu đặt được, `false` nếu phần cha không tồn tại hoặc không phải đối tượng hay mảng.
+
+**Ví dụ:**
+
+```
+$jsonLoad[user;{"stats":{}}]
+$!jsonSet[user;stats;level;5]
+$jsonStringify[user] → {"stats":{"level":5}}
+```
+
+## $jsonStringify
+
+Chuyển giá trị trong một biến thành văn bản JSON.
+
+```
+$jsonStringify[name;indent?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                      |
+| --- | -------- | ------- | -------- | ---------------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.                                                  |
+| 2   | `indent` | số      | Không    | Số khoảng trắng thụt lề cho dễ đọc. Mặc định 0 (một dòng). |
+
+**Trả về:** Văn bản JSON.
+
+**Ví dụ:**
+
+```
+$codeBlock[$jsonStringify[user;2];json]
+```
+
+## $jsonValues
+
+Lấy các giá trị cấp đầu tiên của đối tượng trong biến, nối thành văn bản.
+
+```
+$jsonValues[name;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                      |
+| --- | ----------- | ------- | -------- | ------------------------------------------ |
+| 1   | `name`      | văn bản | Có       | Tên biến chứa đối tượng.                   |
+| 2   | `separator` | văn bản | Không    | Chuỗi đặt giữa hai giá trị. Mặc định `, `. |
+
+**Trả về:** Các giá trị đã nối.

@@ -1,0 +1,94 @@
+---
+title: Sandbox
+description: "Chế độ sandbox cho bot chạy mã do các server tự viết: mỗi script chỉ thấy và tác động lên server của nó, cùng hạn mức tenantLimits và $sandboxUsage."
+---
+
+Một số bot cho mỗi server tự viết lệnh của mình (bot "tự xây", bot nền tảng). Khi đó mã do người lạ viết chạy chung một tiến trình, một token. Bật `sandbox: true` để mỗi server hoạt động **như thể bot chỉ ở trong server đó**.
+
+```ts
+new DefeatClient({
+  token,
+  sandbox: true,
+  store: await sqliteStore("bot.sqlite"),
+  tenantLimits: { requests: 200, storeKeys: 5000 },
+});
+```
+
+Mỗi server (và mỗi kênh DM) là một **tenant**. Script luôn chạy với tư cách tenant của event đã kích hoạt nó.
+
+## Sandbox giới hạn những gì
+
+**Request tới Discord.** Mọi request REST và lệnh gateway phải nhắm vào server của script. Điều này gồm cả câu trả lời của lệnh, `$deleteIn`, và mã của lịch hẹn (chạy với tư cách server đã đặt nó).
+
+**Kênh trong nội dung request.** Kênh được nhắc tới trong body cũng phải thuộc server đó: `message_reference` khi reply hay chuyển tiếp, `channel_id` khi chuyển voice hay tạo Stage, `webhook_channel_id` khi follow kênh.
+
+**Tin nhắn riêng.** Kênh DM chỉ cho gửi tin mới, hiện "đang gõ" và xem thông tin kênh. Script của server khác không đọc được lịch sử DM của người dùng với bot, không sửa hay xoá tin nhắn của bot trong đó.
+
+**Cache.** Script chỉ thấy server của mình: `$guildCount`, `$guildNames`, `$botCount`, tra cứu kênh, người dùng, emoji… đều chỉ trong server đó.
+
+**Event.** `$awaitMessage`, `$awaitComponent`, `$awaitModalSubmit`, collector và `$paginate` chỉ thấy event của server (hoặc DM) của script.
+
+**Tham số server.** Hàm nhận ID server khác bị từ chối.
+
+**Tài nguyên.** Hẹn giờ, websocket được tách theo server (server này không xoá được hẹn giờ cùng tên của server khác). Lời mời được kiểm tra thuộc server trước khi xoá.
+
+**Dữ liệu.** Biến lưu trữ được tách theo server, dữ liệu DefeatDB cũng vậy. Mỗi kênh DM là một tenant riêng.
+
+**Hàm.** Hàm `admin` (hồ sơ bot, trạng thái, lệnh toàn cục, `$botDestroy`…) và mọi hàm `unsafe` bị từ chối **lúc biên dịch**, kể cả khi `allowUnsafe` bật.
+
+**Thời gian.** Một lần chạy tối đa 60 giây, trừ khi bạn đặt `timeout` khác.
+
+## Hạn mức mỗi server
+
+Mỗi server (và mỗi DM) có hạn mức riêng, để một server bận rộn hay cố ý phá không chiếm năng lực chung của bot:
+
+| Hạn mức           | Mặc định                                                      | Khi vượt                                                                                            |
+| ----------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `requests`        | 300 request Discord mỗi phút                                  | Request thất bại như bị Discord từ chối (`$lastError` cho biết lý do)                               |
+| `runs`            | 25 lần chạy script cùng lúc                                   | Lần chạy bị từ chối và báo tới `onError`                                                            |
+| `storeKeys`       | 10 000 khoá trong store                                       | Thao tác ghi thất bại                                                                               |
+| `storeBytes`      | 10 MB khoá và giá trị                                         | Thao tác ghi thất bại                                                                               |
+| `schedules`       | 100 lịch hẹn đang chờ (`$schedule`)                           | `$schedule` thất bại                                                                                |
+| `invalidRequests` | 1000 request bị Discord từ chối (401, 403, 429) trong 10 phút | Request của server đó thất bại tới hết 10 phút, để một server không đẩy cả bot tới gần lệnh chặn IP |
+
+Đổi bằng `tenantLimits`. `Infinity` tắt một hạn mức:
+
+```ts
+new DefeatClient({
+  token,
+  sandbox: true,
+  tenantLimits: { requests: 600, runs: 50, schedules: Infinity },
+});
+```
+
+Hạn mức store áp dụng cho `store` của client. DefeatDB giữ dữ liệu của nó trong cùng các hạn mức, đếm riêng.
+
+Ngoài ra mỗi server có tối đa 1000 hẹn giờ, 50 websocket, 100 collector và paginator cùng lúc (xem [Bảo mật](/defeatscript/security#giới-hạn)).
+
+## Cho server xem mức sử dụng
+
+[`$sandboxUsage`](/defeatscript/reference/functions/discord/quota#sandboxusage) và [`$sandboxLimit`](/defeatscript/reference/functions/discord/quota#sandboxlimit) cho script biết server đang dùng bao nhiêu:
+
+```
+$title[Mức sử dụng của server]
+$addField[Request/phút;$sandboxUsage[requests]/$sandboxLimit[requests];true]
+$addField[Đang chạy;$sandboxUsage[runs]/$sandboxLimit[runs];true]
+$addField[Khoá đã lưu;$sandboxUsage[storeKeys]/$sandboxLimit[storeKeys];true]
+$addField[Dung lượng;$round[$divide[$sandboxUsage[storeBytes];1024]] KB;true]
+$addField[Lịch hẹn;$sandboxUsage[schedules]/$sandboxLimit[schedules];true]
+```
+
+Tham số là một trong `requests`, `runs`, `storeKeys`, `storeBytes`, `schedules`, `invalidRequests`. Ngoài sandbox hai hàm trả về rỗng. `$sandboxLimit` cũng rỗng khi hạn mức là `Infinity`.
+
+## Lưu trữ trong sandbox
+
+Script dùng `client.store`, là một góc nhìn của store gốc chỉ chứa khoá của tenant hiện tại. Khoá thật trong store gốc có tiền tố `tenant:<guildID>:` (DM: `tenant:dm-<channelID>:`). Mã JavaScript của bạn đọc trực tiếp qua `client.baseStore`.
+
+Lịch hẹn được lưu trong store gốc với ID có tiền tố tenant, nên server khác không xem hay huỷ được.
+
+## Gợi ý triển khai
+
+- Lưu mã của từng server (ví dụ trong DefeatDB) và nạp bằng `client.addCommands`. Lệnh lỗi biên dịch ném exception, hãy bắt và báo lại cho server đó.
+- Lệnh của server A vẫn được kích hoạt bởi event của server B nếu cùng `type`. Hãy đặt `$onlyForGuilds[;id]` ở đầu mã của mỗi server, hoặc lọc khi định tuyến.
+- Đặt `timeout` hợp lý và giữ `tenantLimits` mặc định trừ khi bạn hiểu rõ tải của bot.
+- Theo dõi `onError` để thấy server nào thường xuyên chạm hạn mức.

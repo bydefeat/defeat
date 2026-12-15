@@ -1,0 +1,200 @@
+{
+  "$cooldown": {
+    "description": "Đặt thời gian hồi (cooldown) với một khóa do bạn tự đặt tên. Nếu khóa còn đang hồi, lệnh dừng lại. Khác các hàm cooldown theo phạm vi, khóa này dùng chung giữa mọi lệnh. Thời gian hồi lưu trong `store` của client.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Tên khóa, như `daily-$authorID`."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian hồi, như `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng."
+      }
+    ],
+    "example": "$cooldown[daily-$authorID;1d;Bạn đã nhận quà hôm nay rồi]Bạn nhận được 100 xu!"
+  },
+  "$getCooldownTime": {
+    "description": "Lấy thời gian hồi còn lại của một khóa đặt bằng `$cooldown`.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Tên khóa."
+      }
+    ],
+    "returns": "Số mili giây còn lại, `0` nếu đã hết hồi.",
+    "example": "Còn $parseMS[$getCooldownTime[daily-$authorID]]"
+  },
+  "$deleteCooldown": {
+    "description": "Xóa thời gian hồi của một khóa đặt bằng `$cooldown`.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Tên khóa."
+      }
+    ]
+  },
+  "$userCooldown": {
+    "description": "Đặt thời gian hồi (cooldown) theo người dùng cho lệnh hiện tại. Nếu còn đang hồi, lệnh dừng lại. Khóa gắn với tên lệnh hiện tại, nên mỗi lệnh có thời gian hồi riêng; hai lần chạy cùng lúc không thể cùng vượt qua.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID người dùng, thường là `$authorID`."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian hồi, như `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng."
+      }
+    ],
+    "example": "$userCooldown[$authorID;30s;Chờ $parseMS[$get[cooldown]] nữa nhé!]Bạn nhận được 10 xu"
+  },
+  "$getUserCooldownTime": {
+    "description": "Lấy thời gian hồi còn lại theo người dùng của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID người dùng, thường là `$authorID`."
+      }
+    ],
+    "returns": "Số mili giây còn lại, `0` nếu đã hết hồi."
+  },
+  "$deleteUserCooldown": {
+    "description": "Xóa thời gian hồi theo người dùng của lệnh hiện tại, để có thể dùng lại ngay.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID người dùng, thường là `$authorID`."
+      }
+    ]
+  },
+  "$guildCooldown": {
+    "description": "Đặt thời gian hồi (cooldown) theo server cho lệnh hiện tại. Nếu còn đang hồi, lệnh dừng lại. Khóa gắn với tên lệnh hiện tại, nên mỗi lệnh có thời gian hồi riêng; hai lần chạy cùng lúc không thể cùng vượt qua.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server, thường là `$guildID`."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian hồi, như `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng."
+      }
+    ],
+    "example": "$guildCooldown[$guildID;1h]Đã gửi thông báo cho cả server"
+  },
+  "$getGuildCooldownTime": {
+    "description": "Lấy thời gian hồi còn lại theo server của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server, thường là `$guildID`."
+      }
+    ],
+    "returns": "Số mili giây còn lại, `0` nếu đã hết hồi."
+  },
+  "$deleteGuildCooldown": {
+    "description": "Xóa thời gian hồi theo server của lệnh hiện tại, để có thể dùng lại ngay.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server, thường là `$guildID`."
+      }
+    ]
+  },
+  "$channelCooldown": {
+    "description": "Đặt thời gian hồi (cooldown) theo kênh cho lệnh hiện tại. Nếu còn đang hồi, lệnh dừng lại. Khóa gắn với tên lệnh hiện tại, nên mỗi lệnh có thời gian hồi riêng; hai lần chạy cùng lúc không thể cùng vượt qua.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh, thường là `$channelID`."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian hồi, như `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng."
+      }
+    ],
+    "example": "$channelCooldown[$channelID;1m;Kênh này vừa dùng lệnh rồi]"
+  },
+  "$getChannelCooldownTime": {
+    "description": "Lấy thời gian hồi còn lại theo kênh của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh, thường là `$channelID`."
+      }
+    ],
+    "returns": "Số mili giây còn lại, `0` nếu đã hết hồi."
+  },
+  "$deleteChannelCooldown": {
+    "description": "Xóa thời gian hồi theo kênh của lệnh hiện tại, để có thể dùng lại ngay.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh, thường là `$channelID`."
+      }
+    ]
+  },
+  "$memberCooldown": {
+    "description": "Đặt thời gian hồi (cooldown) theo thành viên (một người trong một server) cho lệnh hiện tại. Nếu còn đang hồi, lệnh dừng lại. Khóa gắn với tên lệnh hiện tại, nên mỗi lệnh có thời gian hồi riêng; hai lần chạy cùng lúc không thể cùng vượt qua.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server, thường là `$guildID`."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng, thường là `$authorID`."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian hồi, như `10s`, `5m`, `1h`, `1d`."
+      },
+      {
+        "name": "code",
+        "description": "Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng."
+      }
+    ],
+    "example": "$memberCooldown[$guildID;$authorID;1d;Bạn đã điểm danh hôm nay rồi]Điểm danh thành công!"
+  },
+  "$getMemberCooldownTime": {
+    "description": "Lấy thời gian hồi còn lại theo thành viên (một người trong một server) của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server, thường là `$guildID`."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng, thường là `$authorID`."
+      }
+    ],
+    "returns": "Số mili giây còn lại, `0` nếu đã hết hồi."
+  },
+  "$deleteMemberCooldown": {
+    "description": "Xóa thời gian hồi theo thành viên (một người trong một server) của lệnh hiện tại, để có thể dùng lại ngay.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server, thường là `$guildID`."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng, thường là `$authorID`."
+      }
+    ]
+  }
+}

@@ -1,0 +1,123 @@
+---
+title: Extension
+description: "Dùng extension chính thức DefeatDB và DefeatCanvas, và tự viết extension với defineExtension: hàm, event, store và setup."
+---
+
+Extension gói hàm, event, store và mã khởi tạo thành một gói dùng lại được. Bạn thêm extension vào tuỳ chọn `extensions`:
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+import { defeatCanvas } from "@bydefeat/defeat.canvas";
+
+new DefeatClient({
+  token,
+  prefixes: ["!"],
+  extensions: [defeatDB({ path: "bot.sqlite" }), defeatCanvas()],
+});
+```
+
+## Extension chính thức
+
+<Cards>
+  <Card
+    title="DefeatDB"
+    href="/defeat-db"
+    description="Biến, cooldown, lịch hẹn trong SQLite, PostgreSQL, MySQL hoặc MongoDB. Bảng xếp hạng, TTL, transaction."
+  />
+  <Card title="DefeatCanvas" href="/defeat-canvas" description="Vẽ ảnh, thẻ rank, thẻ chào mừng, GIF ngay trong script." />
+</Cards>
+
+[DefeatLSP](/defeat-lsp) kiểm tra và gợi ý hàm của cả hai extension này. Thêm chúng vào cài đặt `defeatscript.extensions` của editor.
+
+Trong script, [`$hasExtension`](/defeatscript/reference/functions/discord/bot#hasextension)`[tên]` cho biết một extension có được nạp không, ví dụ `$hasExtension[@bydefeat/defeat.db]`.
+
+## Extension gồm những gì
+
+```ts
+interface Extension {
+  name: string;
+  functions?: (FunctionDef | Module)[];
+  events?: string[];
+  store?: Store;
+  setup?: (client: DefeatClient) => void | Promise<void>;
+}
+```
+
+| Trường          | Ý nghĩa                                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`          | Tên extension, thường là tên gói npm.                                                                                                                  |
+| `functions`     | Hàm và module, viết bằng `defineFunction`/`defineModule`. Khác với tuỳ chọn `functions`, hàm của extension **được phép thay thế** hàm có sẵn cùng tên. |
+| `events`        | Tên event mới. Lệnh dùng được chúng làm `type`.                                                                                                        |
+| `store`         | Store đề xuất. Client dùng store của extension đầu tiên có store nếu bạn không đặt `store`.                                                            |
+| `setup(client)` | Chạy lúc `login()`, trước khi kết nối gateway và nạp lệnh từ thư mục.                                                                                  |
+
+## Viết extension
+
+Ví dụ một extension đếm tin nhắn của mỗi người và phát event khi họ lên cấp:
+
+```ts
+// extensions/activity.ts
+import { arg, type DefeatClient, defineExtension, defineFunction, discord } from "@bydefeat/defeatscript";
+
+const counts = new Map<string, number>();
+
+const messageCount = defineFunction({
+  name: "$messageCount",
+  description: "Số tin nhắn người dùng đã gửi từ khi bot chạy",
+  args: [arg.string().optional()],
+  run: (ctx, user) => {
+    const { message } = discord(ctx);
+    return counts.get(user || message?.author.id || "") ?? 0;
+  },
+});
+
+export const activity = (options: { every?: number } = {}) =>
+  defineExtension({
+    name: "activity",
+    functions: [messageCount],
+    events: ["activityMilestone"],
+    setup(client: DefeatClient) {
+      const every = options.every ?? 100;
+      client.listeners.add((event, data) => {
+        if (event !== "MESSAGE_CREATE") return;
+        const m = data as { author: { id: string; bot?: boolean }; channel_id: string; guild_id?: string };
+        if (m.author.bot) return;
+        const n = (counts.get(m.author.id) ?? 0) + 1;
+        counts.set(m.author.id, n);
+        if (n % every === 0)
+          client.emit("activityMilestone", {
+            channel: m.channel_id,
+            event: { user_id: m.author.id, count: n, channel_id: m.channel_id, guild_id: m.guild_id },
+          });
+      });
+    },
+  });
+```
+
+Dùng:
+
+```ts
+new DefeatClient({
+  token,
+  prefixes: ["!"],
+  extensions: [activity({ every: 50 })],
+  commands: [
+    { name: "stats", code: "Bạn đã gửi $messageCount tin nhắn." },
+    { type: "activityMilestone", code: "🎉 <@$authorID> vừa đạt $event.count tin nhắn!" },
+  ],
+});
+```
+
+### Những điều cần biết
+
+- `client.listeners` nhận **mọi** dispatch của gateway: `(tên dispatch, dữ liệu, shard)`. Một listener lỗi không làm hỏng các listener khác, lỗi được báo tới `onError`.
+- `client.emit(type, { event, message?, old?, channel? })` chạy các lệnh có `type` đó. `$event` trả về `event`, và `$authorID`, `$guildID`, `$channelID` đọc `user_id`, `guild_id`, `channel_id` trong `event`.
+- Câu trả lời của lệnh event được gửi vào kênh `channel` truyền cho `emit`. Không có `channel` thì lệnh cần `$useChannel`.
+- Đặt `tier` đúng cho hàm đụng tới máy chủ (`unsafe`) hoặc tác động lên cả bot (`admin`). Xem [Bảo mật](/defeatscript/security#tier-của-hàm).
+- `client.report(error)` báo lỗi tới `onError` và các lệnh `error`.
+- Trong [sandbox](/defeatscript/sandbox), dùng `client.store` (không phải `client.baseStore`) trong hàm để dữ liệu được tách theo server.
+
+## Phát hành extension
+
+Xuất một hàm tạo extension (như `defeatDB()`), ghi rõ peer dependency `@bydefeat/defeatscript`. Để DefeatLSP đọc được hàm của bạn, gói chỉ cần export extension, module hoặc mảng hàm. Xem [DefeatLSP](/defeat-lsp).

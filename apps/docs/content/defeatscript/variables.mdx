@@ -1,0 +1,175 @@
+---
+title: Biến
+description: "Biến cục bộ với $let và $get, phạm vi biến, mảng và JSON; biến lưu trữ theo người dùng, server và toàn cục với $setUserVar, $setGuildVar, $setGlobalVar."
+---
+
+DefeatScript có hai loại biến:
+
+- **Biến cục bộ** (`$let`/`$get`): chỉ sống trong một lần chạy lệnh. Nhanh, không ghi đĩa.
+- **Biến lưu trữ** (`$setUserVar`, `$setGuildVar`, `$setGlobalVar`): ghi vào store của client, còn sau khi lệnh kết thúc. Với store bền (SQLite, DefeatDB), còn cả sau khi bot khởi động lại.
+
+## Biến cục bộ
+
+```
+$let[ten;An]
+$let[tuoi;20]
+$get[ten] năm nay $get[tuoi] tuổi.
+```
+
+| Hàm                                                                                                                                                                                                                                                                          | Tác dụng                                                             |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [`$let`](/defeatscript/reference/functions/core/vars#let)`[tên;giá trị]`                                                                                                                                                                                                     | Đặt biến.                                                            |
+| [`$get`](/defeatscript/reference/functions/core/vars#get)`[tên]`                                                                                                                                                                                                             | Đọc biến. Biến chưa đặt cho kết quả rỗng.                            |
+| [`$has`](/defeatscript/reference/functions/core/vars#has)`[tên]`                                                                                                                                                                                                             | `true` nếu biến đã được đặt.                                         |
+| [`$delete`](/defeatscript/reference/functions/core/vars#delete)`[tên]`                                                                                                                                                                                                       | Xoá biến.                                                            |
+| [`$letSum`](/defeatscript/reference/functions/core/vars#letsum), [`$letSub`](/defeatscript/reference/functions/core/vars#letsub), [`$letMulti`](/defeatscript/reference/functions/core/vars#letmulti), [`$letDivide`](/defeatscript/reference/functions/core/vars#letdivide) | Cộng, trừ, nhân, chia biến với một số. Biến chưa có được coi là `0`. |
+
+```
+$let[dem;0]
+$letSum[dem;5]
+$letMulti[dem;3]
+$get[dem]
+```
+
+→ `15`
+
+### Giá trị giữ nguyên kiểu
+
+Biến lưu đúng giá trị mà hàm trả về: số, chữ, boolean, mảng hoặc object. Không bị đổi thành chữ.
+
+```
+$let[user;$jsonParse[{"ten":"An","diem":[8,9,10]}]]
+$get[user].ten có $get[user].diem
+```
+
+Đọc thuộc tính bằng `.tên` sau `$get`, hoặc bằng [`$env`](/defeatscript/reference/functions/core/vars#env) khi tên thuộc tính đến từ một biến hay có ký tự đặc biệt:
+
+```
+$get[user].ten               → An
+$env[user;diem]              → [8,9,10]
+$env[user;$get[truong]]
+```
+
+### Phạm vi
+
+- Biến đặt ở cấp ngoài cùng thấy được ở mọi nơi trong lệnh.
+- Mỗi vòng của `$loop`, `$while` và các hàm duyệt mảng có phạm vi riêng: biến **mới** tạo trong vòng lặp mất khi hết vòng. Biến đã có từ ngoài thì được cập nhật.
+- Nhánh của `$if` **không** tạo phạm vi mới: biến đặt trong nhánh vẫn còn sau `$if`.
+- [`$scope`](/defeatscript/reference/functions/core/control#scope) chạy mã trên bản sao, không thay đổi gì bên ngoài.
+- Tham số của [hàm cục bộ](/defeatscript/custom-functions) thuộc về lần gọi đó, không ghi đè biến cùng tên nơi hàm được định nghĩa.
+- Mã của `$async`, `$setTimeout`, `$setInterval` và collector thấy biến tại nơi chúng được tạo.
+
+```
+$let[tong;0]
+$loop[3;$let[tam;$get[i]]$letSum[tong;$get[i]];i]
+tong=$get[tong] tam=$get[tam]
+```
+
+→ `tong=6 tam=` (biến `tam` chỉ sống trong vòng lặp)
+
+## Mảng
+
+Hàm mảng làm việc trên **tên** của biến chứa mảng:
+
+```
+$arrayLoad[ds;,;táo,cam,chuối]
+Có $arrayLength[ds] loại: $arrayJoin[ds;, ]
+Loại cuối: $arrayAt[ds;-1]
+```
+
+```
+$arrayLoad[so;,;3,1,2]
+$!arraySort[so]
+$arrayMap[so;x;$multi[$get[x];10];ketQua]
+$arrayJoin[ketQua; - ]
+```
+
+→ `10 - 20 - 30`
+
+| Việc  | Hàm                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tạo   | [`$arrayCreate`](/defeatscript/reference/functions/core/array#arraycreate), [`$arrayLoad`](/defeatscript/reference/functions/core/array#arrayload), [`$array`](/defeatscript/reference/functions/core/array#array), [`$textSplit`](/defeatscript/reference/functions/core/array#textsplit)                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Đọc   | [`$arrayAt`](/defeatscript/reference/functions/core/array#arrayat), [`$arrayLength`](/defeatscript/reference/functions/core/array#arraylength), [`$arrayJoin`](/defeatscript/reference/functions/core/array#arrayjoin), [`$arrayIncludes`](/defeatscript/reference/functions/core/array#arrayincludes), [`$arrayIndexOf`](/defeatscript/reference/functions/core/array#arrayindexof), [`$arrayRandomValue`](/defeatscript/reference/functions/core/array#arrayrandomvalue)                                                                                                                                                                                                                       |
+| Sửa   | [`$arrayPush`](/defeatscript/reference/functions/core/array#arraypush), [`$arrayPop`](/defeatscript/reference/functions/core/array#arraypop), [`$arrayShift`](/defeatscript/reference/functions/core/array#arrayshift), [`$arrayUnshift`](/defeatscript/reference/functions/core/array#arrayunshift), [`$arraySplice`](/defeatscript/reference/functions/core/array#arraysplice), [`$arraySort`](/defeatscript/reference/functions/core/array#arraysort), [`$arrayReverse`](/defeatscript/reference/functions/core/array#arrayreverse), [`$arrayShuffle`](/defeatscript/reference/functions/core/array#arrayshuffle), [`$arrayUnique`](/defeatscript/reference/functions/core/array#arrayunique) |
+| Duyệt | [`$arrayForEach`](/defeatscript/reference/functions/core/array#arrayforeach), [`$arrayMap`](/defeatscript/reference/functions/core/array#arraymap), [`$arrayFilter`](/defeatscript/reference/functions/core/array#arrayfilter), [`$arrayReduce`](/defeatscript/reference/functions/core/array#arrayreduce), [`$arrayFind`](/defeatscript/reference/functions/core/array#arrayfind), [`$arraySome`](/defeatscript/reference/functions/core/array#arraysome), [`$arrayEvery`](/defeatscript/reference/functions/core/array#arrayevery)                                                                                                                                                             |
+
+Một số hàm sửa mảng (như `$arraySort`, `$arrayReverse`) còn trả về mảng sau khi sửa. Dùng `$!` khi không muốn mảng hiện trong câu trả lời. Danh sách đầy đủ ở [Tra cứu hàm mảng](/defeatscript/reference/functions/core/array).
+
+## JSON
+
+```
+$let[data;$jsonParse[$message]]
+$jsonGet[$get[data];user.name]
+$jsonStringify[$get[data]]
+```
+
+Hàm JSON có [`$jsonParse`](/defeatscript/reference/functions/core/json#jsonparse), [`$jsonStringify`](/defeatscript/reference/functions/core/json#jsonstringify), [`$jsonGet`](/defeatscript/reference/functions/core/json#jsonget), [`$jsonSet`](/defeatscript/reference/functions/core/json#jsonset), [`$jsonHas`](/defeatscript/reference/functions/core/json#jsonhas), [`$jsonKeys`](/defeatscript/reference/functions/core/json#jsonkeys)… Số nguyên quá lớn (như ID Discord) được giữ nguyên chữ số dạng chuỗi, không bị làm tròn. Xem [Tra cứu hàm JSON](/defeatscript/reference/functions/core/json).
+
+## Biến lưu trữ
+
+Biến lưu trữ không cần khai báo trước. Có ba phạm vi:
+
+| Phạm vi    | Ghi                                                                                                      | Đọc                                                                                                        | Xoá                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Người dùng | [`$setUserVar`](/defeatscript/reference/functions/discord/variable#setuservar)`[tên;giá trị;userID?]`    | [`$getUserVar`](/defeatscript/reference/functions/discord/variable#getuservar)`[tên;userID?;mặc định?]`    | [`$deleteUserVar`](/defeatscript/reference/functions/discord/variable#deleteuservar)`[tên;userID?]`    |
+| Server     | [`$setGuildVar`](/defeatscript/reference/functions/discord/variable#setguildvar)`[tên;giá trị;guildID?]` | [`$getGuildVar`](/defeatscript/reference/functions/discord/variable#getguildvar)`[tên;guildID?;mặc định?]` | [`$deleteGuildVar`](/defeatscript/reference/functions/discord/variable#deleteguildvar)`[tên;guildID?]` |
+| Toàn cục   | [`$setGlobalVar`](/defeatscript/reference/functions/discord/variable#setglobalvar)`[tên;giá trị]`        | [`$getGlobalVar`](/defeatscript/reference/functions/discord/variable#getglobalvar)`[tên;mặc định?]`        | [`$deleteGlobalVar`](/defeatscript/reference/functions/discord/variable#deleteglobalvar)`[tên]`        |
+
+- Bỏ trống ID thì dùng người gọi lệnh, hoặc server đang chạy lệnh.
+- Giá trị mặc định được trả về khi biến chưa có. Không có mặc định thì kết quả rỗng.
+- Biến người dùng là **toàn cục theo người**: cùng một giá trị ở mọi server. Muốn tách theo từng server, ghép ID server vào tên biến, ví dụ `$setUserVar[xp_$guildID;...]`.
+- Trong tin nhắn riêng (DM), biến server thuộc về chính kênh DM đó.
+
+### Ví dụ: hệ thống coin
+
+```ts
+const commands = [
+  {
+    name: "balance",
+    aliases: ["bal"],
+    code: `$let[ai;$default[$mentioned[0];$authorID]]
+$title[Ví của $username[$get[ai]]]
+$description[💰 $separateNumber[$getUserVar[coins;$get[ai];0]] coin]
+$color[#FEE75C]`,
+  },
+  {
+    name: "pay",
+    code: `$onlyIf[$argCount >= 2;Cách dùng: !pay @người <số coin>]
+$let[nhan;$mentioned[0]]
+$let[so;$message[1]]
+$onlyIf[$get[nhan] != "" && $get[nhan] != $authorID;Hãy nhắc tới người nhận khác bạn.]
+$onlyIf[$isInteger[$get[so]] && $get[so] > 0;Số coin phải là số nguyên dương.]
+$onlyIf[$getUserVar[coins;;0] >= $get[so];Bạn không đủ coin.]
+$setUserVar[coins;$sub[$getUserVar[coins;;0];$get[so]]]
+$setUserVar[coins;$sum[$getUserVar[coins;$get[nhan];0];$get[so]];$get[nhan]]
+Đã chuyển $get[so] coin cho <@$get[nhan]>.`,
+  },
+];
+```
+
+### Ví dụ: prefix riêng cho mỗi server
+
+```ts
+new DefeatClient({
+  token,
+  prefixes: ["!", "$getGuildVar[prefix]"],
+  commands: [
+    {
+      name: "setprefix",
+      code: `$onlyIf[$hasPerms[$guildID;$authorID;ManageGuild];Bạn cần quyền Manage Server.]
+$onlyIf[$argCount == 1;Cách dùng: !setprefix <prefix>]
+$setGuildVar[prefix;$message[0]]
+Prefix mới: \`$message[0]\``,
+    },
+  ],
+});
+```
+
+## Biến lưu ở đâu
+
+Biến lưu trữ nằm trong `store` của client với khoá dạng `var:user:<id>:<tên>`, `var:guild:<id>:<tên>`, `var:global:global:<tên>`. Store mặc định là `memoryStore()`, mất hết khi tắt bot. Đổi sang `sqliteStore()` hoặc DefeatDB để lưu bền. Xem [Lưu trữ](/defeatscript/storage).
+
+<Callout type="info" title="DefeatDB">
+  [DefeatDB](/defeat-db) có thêm hàm cho biến: khai báo kiểu và mặc định, `$incrementVar` nguyên tử, TTL, bảng xếp hạng. Nên dùng khi bot có
+  kinh tế, cấp độ hay bảng xếp hạng.
+</Callout>

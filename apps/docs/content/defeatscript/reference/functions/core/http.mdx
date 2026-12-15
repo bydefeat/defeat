@@ -1,0 +1,196 @@
+---
+title: "HTTP"
+description: "Gọi API bên ngoài, có kiểm tra địa chỉ mạng. 11 hàm, module http."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                          | Mô tả                                                                                         |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`$httpAddForm`](#httpaddform)               | Chuẩn bị một thân yêu cầu dạng `multipart/form-data` cho `$httpRequest` tiếp theo.            |
+| [`$httpAddHeader`](#httpaddheader)           | Đặt một header cho `$httpRequest` tiếp theo.                                                  |
+| [`$httpAppendFile`](#httpappendfile)         | Tải một tệp từ URL http(s) rồi thêm vào form đã tạo bằng `$httpAddForm`.                      |
+| [`$httpAppendValue`](#httpappendvalue)       | Thêm một trường văn bản vào form đã tạo bằng `$httpAddForm`.                                  |
+| [`$httpGetHeader`](#httpgetheader)           | Đọc một header trong phản hồi của `$httpRequest` gần nhất.                                    |
+| [`$httpPing`](#httpping)                     | Trả về thời gian (mili giây) mà `$httpRequest` gần nhất mất để nhận phản hồi.                 |
+| [`$httpRemoveHeader`](#httpremoveheader)     | Bỏ một header đã đặt bằng `$httpAddHeader` trước khi gửi yêu cầu.                             |
+| [`$httpRequest`](#httprequest)               | Gửi một yêu cầu HTTP kèm các header, thân và form đã chuẩn bị, rồi lưu phản hồi vào một biến. |
+| [`$httpResult`](#httpresult)                 | Đọc phản hồi của `$httpRequest` lưu trong biến `result`, đi sâu vào từng khoá theo thứ tự.    |
+| [`$httpSetBody`](#httpsetbody)               | Đặt thân (body) cho `$httpRequest` tiếp theo.                                                 |
+| [`$httpSetContentType`](#httpsetcontenttype) | Ép cách đọc phản hồi của `$httpRequest` tiếp theo, bất kể header `Content-Type` của máy chủ.  |
+
+## $httpAddForm
+
+Chuẩn bị một thân yêu cầu dạng `multipart/form-data` cho `$httpRequest` tiếp theo. Sau đó thêm trường bằng `$httpAppendValue` và `$httpAppendFile`.
+
+```
+$httpAddForm
+```
+
+**Ví dụ:**
+
+```
+$httpAddForm
+$httpAppendValue[name;$username]
+$httpAppendFile[avatar;$userAvatar[$authorID]]
+$httpRequest[https://api.example.com/upload;POST]
+```
+
+## $httpAddHeader
+
+Đặt một header cho `$httpRequest` tiếp theo. Gọi lại với cùng tên sẽ ghi đè giá trị cũ.
+
+```
+$httpAddHeader[name;...value]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                                           |
+| --- | ------- | ----------------- | -------- | --------------------------------------------------------------- |
+| 1   | `name`  | văn bản           | Có       | Tên header, ví dụ `Authorization`.                              |
+| 2   | `value` | văn bản (lặp lại) | Có       | Giá trị header. Nếu có nhiều phần, chúng được nối lại bằng `;`. |
+
+**Ví dụ:**
+
+```
+$httpAddHeader[Authorization;Bearer $getGlobalVar[apiKey]]
+```
+
+## $httpAppendFile
+
+Tải một tệp từ URL http(s) rồi thêm vào form đã tạo bằng `$httpAddForm`. Không làm gì nếu chưa gọi `$httpAddForm`.
+
+```
+$httpAppendFile[key;url]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `key`   | văn bản | Có       | Tên trường trong form.                                           |
+| 2   | `url`   | văn bản | Có       | URL http hoặc https của tệp. Tên tệp lấy từ phần cuối đường dẫn. |
+
+## $httpAppendValue
+
+Thêm một trường văn bản vào form đã tạo bằng `$httpAddForm`. Không làm gì nếu chưa gọi `$httpAddForm`.
+
+```
+$httpAppendValue[key;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả               |
+| --- | ------- | ------- | -------- | ------------------- |
+| 1   | `key`   | văn bản | Có       | Tên trường.         |
+| 2   | `value` | văn bản | Có       | Giá trị của trường. |
+
+## $httpGetHeader
+
+Đọc một header trong phản hồi của `$httpRequest` gần nhất.
+
+```
+$httpGetHeader[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                   |
+| --- | ------- | ------- | -------- | --------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên header, không phân biệt hoa thường. |
+
+**Trả về:** Giá trị header, hoặc rỗng nếu không có.
+
+## $httpPing
+
+Trả về thời gian (mili giây) mà `$httpRequest` gần nhất mất để nhận phản hồi.
+
+```
+$httpPing
+```
+
+**Trả về:** Số mili giây, làm tròn; `0` nếu chưa có yêu cầu nào.
+
+## $httpRemoveHeader
+
+Bỏ một header đã đặt bằng `$httpAddHeader` trước khi gửi yêu cầu.
+
+```
+$httpRemoveHeader[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả              |
+| --- | ------- | ------- | -------- | ------------------ |
+| 1   | `name`  | văn bản | Có       | Tên header cần bỏ. |
+
+## $httpRequest
+
+Gửi một yêu cầu HTTP kèm các header, thân và form đã chuẩn bị, rồi lưu phản hồi vào một biến. JSON được đọc thành đối tượng, ảnh thành Base64, còn lại là văn bản; sau khi gửi, các thiết lập header và thân bị xoá.
+
+```
+$httpRequest[url;method;variable?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                            |
+| --- | ---------- | ------- | -------- | ------------------------------------------------------------------------------------------------ |
+| 1   | `url`      | văn bản | Có       | Địa chỉ cần gọi. Địa chỉ nội bộ (localhost, mạng LAN) bị chặn trừ khi bật `allowPrivateNetwork`. |
+| 2   | `method`   | văn bản | Có       | Phương thức HTTP: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`... `GET` và `HEAD` không được có thân. |
+| 3   | `variable` | văn bản | Không    | Tên biến nhận phản hồi. Mặc định `result` (đọc bằng `$httpResult`).                              |
+
+**Trả về:** Mã trạng thái HTTP (ví dụ `200`), hoặc rỗng nếu máy chủ không phản hồi. Thân phản hồi tối đa 25 MiB.
+
+**Ví dụ:**
+
+```
+$httpRequest[https://api.github.com/repos/bydefeat/DefeatScript;GET]
+Sao: $httpResult[stargazers_count]
+```
+
+## $httpResult
+
+Đọc phản hồi của `$httpRequest` lưu trong biến `result`, đi sâu vào từng khoá theo thứ tự.
+
+```
+$httpResult
+$httpResult[...keys]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                                                 |
+| --- | ------- | ----------------- | -------- | --------------------------------------------------------------------- |
+| 1   | `keys`  | văn bản (lặp lại) | Có       | Đường đi các khoá, mỗi khoá một tham số. Bỏ trống để lấy cả phản hồi. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị tại đường đi đó, hoặc rỗng nếu không có.
+
+**Ví dụ:**
+
+```
+$httpResult[data;0;name]
+```
+
+## $httpSetBody
+
+Đặt thân (body) cho `$httpRequest` tiếp theo. Nhớ đặt header `Content-Type` phù hợp nếu API yêu cầu.
+
+```
+$httpSetBody[body]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                  |
+| --- | ------- | ------- | -------- | -------------------------------------- |
+| 1   | `body`  | văn bản | Có       | Nội dung thân, thường là văn bản JSON. |
+
+**Ví dụ:**
+
+```
+$httpAddHeader[Content-Type;application/json]
+$httpSetBody[{"content":"hi"}]
+$httpRequest[https://api.example.com/items;POST]
+```
+
+## $httpSetContentType
+
+Ép cách đọc phản hồi của `$httpRequest` tiếp theo, bất kể header `Content-Type` của máy chủ.
+
+```
+$httpSetContentType[type]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                                        |
+| --- | ------- | ---- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `type`  | enum | Có       | `Json` để đọc thành đối tượng JSON, `Text` để giữ nguyên văn bản. Một trong: `Json`, `Text`. |

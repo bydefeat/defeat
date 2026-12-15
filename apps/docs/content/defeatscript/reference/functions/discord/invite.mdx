@@ -1,0 +1,112 @@
+---
+title: "Lời mời"
+description: "Lời mời vào máy chủ. 5 hàm, module invite."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                              | Mô tả                                                                 |
+| -------------------------------- | --------------------------------------------------------------------- |
+| [`$deleteInvite`](#deleteinvite) | Xóa (thu hồi) một lời mời.                                            |
+| [`$getInvite`](#getinvite)       | Đọc thông tin một lời mời từ mã của nó.                               |
+| [`$inviteExists`](#inviteexists) | Kiểm tra một mã lời mời có còn hiệu lực hay không.                    |
+| [`$inviterCode`](#invitercode)   | Cho biết thành viên đã vào server bằng mã lời mời nào.                |
+| [`$inviterID`](#inviterid)       | Cho biết ai là người tạo lời mời mà thành viên đã dùng để vào server. |
+
+## $deleteInvite
+
+Xóa (thu hồi) một lời mời. Bot cần quyền `ManageChannels` hoặc `ManageGuild`. Trong sandbox, chỉ xóa được lời mời của chính server.
+
+```
+$deleteInvite[code;reason?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                               |
+| --- | -------- | ------- | -------- | ----------------------------------- |
+| 1   | `code`   | văn bản | Có       | Mã lời mời (như `abc123`).          |
+| 2   | `reason` | văn bản | Không    | Lý do ghi vào audit log (tùy chọn). |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $getInvite
+
+Đọc thông tin một lời mời từ mã của nó.
+
+```
+$getInvite[code;property?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                    |
+| --- | ---------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `code`     | văn bản | Có       | Mã lời mời (như `abc123`).                                                                                                                                                                                                                                                                                                                                                               |
+| 2   | `property` | enum    | Không    | Thuộc tính cần đọc, như `guildID`, `channelID`, `authorID`, `uses`, `maxUses`, `memberCount`, `expiresTimestamp`, `url`. Bỏ trống để lấy toàn bộ dữ liệu JSON. Một trong: `authorID`, `channelID`, `guildID`, `uses`, `maxUses`, `maxAge`, `timestamp`, `code`, `url`, `type`, `expiresTimestamp`, `temporary`, `deletable`, `memberCount`, `presenceCount`, `targetType`, `targetUser`. |
+
+**Trả về:** Giá trị của thuộc tính, đối tượng lời mời dạng JSON, hoặc rỗng nếu lời mời không tồn tại.
+
+**Ví dụ:**
+
+```
+Server $getInvite[abc123;guildID] có $getInvite[abc123;memberCount] thành viên
+```
+
+## $inviteExists
+
+Kiểm tra một mã lời mời có còn hiệu lực hay không.
+
+```
+$inviteExists[code]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                      |
+| --- | ------- | ------- | -------- | -------------------------- |
+| 1   | `code`  | văn bản | Có       | Mã lời mời (như `abc123`). |
+
+**Trả về:** `true` hoặc `false`.
+
+## $inviterCode
+
+Cho biết thành viên đã vào server bằng mã lời mời nào. Cần bật tùy chọn `trackInvites` của client: bot ghi lại số lượt dùng của từng lời mời và so sánh khi có thành viên mới vào, nên kết quả chính xác nhất trong lệnh sự kiện `guildMemberAdd`. Bot cần quyền `ManageGuild`.
+
+```
+$inviterCode
+$inviterCode[guildID?;userID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                       |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại.                |
+| 2   | `userID`  | văn bản | Không    | ID thành viên mới. Để trống để dùng người dùng của sự kiện. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mã lời mời, hoặc rỗng nếu không xác định được.
+
+**Ví dụ:**
+
+```
+<@$authorID> vào bằng lời mời $inviterCode
+```
+
+## $inviterID
+
+Cho biết ai là người tạo lời mời mà thành viên đã dùng để vào server. Cần bật tùy chọn `trackInvites` của client: bot ghi lại số lượt dùng của từng lời mời và so sánh khi có thành viên mới vào, nên kết quả chính xác nhất trong lệnh sự kiện `guildMemberAdd`. Bot cần quyền `ManageGuild`.
+
+```
+$inviterID
+$inviterID[guildID?;userID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                       |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại.                |
+| 2   | `userID`  | văn bản | Không    | ID thành viên mới. Để trống để dùng người dùng của sự kiện. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID người mời, hoặc rỗng nếu không xác định được.
+
+**Ví dụ:**
+
+```
+$useChannel[123456789012345678]<@$authorID> được mời bởi <@$inviterID>
+```

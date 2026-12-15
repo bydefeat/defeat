@@ -1,0 +1,355 @@
+{
+  "$array": {
+    "description": "Tạo một mảng từ các giá trị bạn truyền vào và trả về ngay, không lưu vào biến nào. Mỗi tham số là một phần tử.",
+    "args": [{ "name": "values", "description": "Các phần tử của mảng. Bỏ trống để có mảng rỗng." }],
+    "returns": "Mảng mới (in ra dạng JSON).",
+    "example": "$let[fruits;$array[táo;cam;chuối]]\n$arrayLength[fruits] → 3"
+  },
+  "$isArray": {
+    "description": "Kiểm tra một giá trị có phải là mảng không. Văn bản JSON như `[1,2]` được đọc thử trước khi kiểm tra.",
+    "args": [{ "name": "value", "description": "Giá trị hoặc văn bản JSON cần kiểm tra." }],
+    "returns": "`true` nếu là mảng, ngược lại `false`."
+  },
+  "$arrayCreate": {
+    "description": "Tạo một mảng mới trong biến `name`, gồm `length` phần tử rỗng (`null`). Biến cũ cùng tên bị ghi đè.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "length", "description": "Số phần tử rỗng ban đầu, tối đa 1 000 000. Mặc định 0 (mảng rỗng)." }
+    ],
+    "example": "$arrayCreate[queue]\n$arrayPush[queue;bài 1;bài 2]"
+  },
+  "$arrayLoad": {
+    "description": "Tạo mảng trong biến `name` bằng cách tách một đoạn văn bản theo dấu phân cách. Không có dấu phân cách thì mảng rỗng.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "separator", "description": "Dấu phân cách dùng để tách. Bỏ trống thì tạo mảng rỗng." },
+      { "name": "text", "description": "Văn bản cần tách. Nếu văn bản có dấu `;`, các phần được nối lại bằng `;` trước khi tách." }
+    ],
+    "example": "$arrayLoad[colors;,;đỏ,xanh,vàng]\n$arrayAt[colors;1] → xanh"
+  },
+  "$arrayUnload": {
+    "description": "Xoá biến chứa mảng khỏi phạm vi hiện tại.",
+    "args": [{ "name": "name", "description": "Tên biến chứa mảng." }]
+  },
+  "$arrayClear": {
+    "description": "Xoá hết phần tử của mảng nhưng vẫn giữ biến (thành mảng rỗng). Không làm gì nếu biến không phải mảng.",
+    "args": [{ "name": "name", "description": "Tên biến chứa mảng." }]
+  },
+  "$arrayLength": {
+    "description": "Trả về số phần tử của mảng.",
+    "args": [{ "name": "name", "description": "Tên biến chứa mảng." }],
+    "returns": "Số phần tử, hoặc `0` nếu biến không phải mảng."
+  },
+  "$arrayAt": {
+    "description": "Lấy phần tử ở vị trí `index`, đếm từ 0. Chỉ số âm đếm từ cuối (`-1` là phần tử cuối).",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "index", "description": "Vị trí phần tử, bắt đầu từ 0; số âm đếm từ cuối." }
+    ],
+    "returns": "Phần tử ở vị trí đó, hoặc rỗng nếu không có.",
+    "example": "$arrayLoad[a;,;x,y,z]\n$arrayAt[a;0] → x\n$arrayAt[a;-1] → z"
+  },
+  "$arrayJoin": {
+    "description": "Nối các phần tử của mảng thành một đoạn văn bản.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "separator", "description": "Chuỗi đặt giữa hai phần tử. Mặc định `, `." }
+    ],
+    "returns": "Văn bản đã nối, hoặc rỗng nếu biến không phải mảng.",
+    "example": "$arrayJoin[colors; | ]"
+  },
+  "$arrayIncludes": {
+    "description": "Kiểm tra mảng có chứa một giá trị không. So sánh lỏng: `5` và `\"5\"` được coi là bằng nhau.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "value", "description": "Giá trị cần tìm." }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$arrayIndexOf": {
+    "description": "Tìm vị trí đầu tiên của một giá trị trong mảng (so sánh lỏng).",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "value", "description": "Giá trị cần tìm." }
+    ],
+    "returns": "Vị trí đếm từ 0, hoặc `-1` nếu không thấy."
+  },
+  "$arrayLastIndexOf": {
+    "description": "Tìm vị trí cuối cùng của một giá trị trong mảng (so sánh lỏng).",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "value", "description": "Giá trị cần tìm." }
+    ],
+    "returns": "Vị trí đếm từ 0, hoặc `-1` nếu không thấy."
+  },
+  "$arrayRandomIndex": {
+    "description": "Trả về một vị trí ngẫu nhiên hợp lệ trong mảng.",
+    "args": [{ "name": "name", "description": "Tên biến chứa mảng." }],
+    "returns": "Một số từ 0 đến độ dài trừ 1, hoặc rỗng nếu biến không phải mảng."
+  },
+  "$arrayRandomValue": {
+    "description": "Lấy ngẫu nhiên một phần tử của mảng.",
+    "args": [{ "name": "name", "description": "Tên biến chứa mảng." }],
+    "returns": "Một phần tử ngẫu nhiên, hoặc rỗng nếu mảng rỗng hay không tồn tại.",
+    "example": "$arrayLoad[answers;,;Có,Không,Có thể]\n🎱 $arrayRandomValue[answers]"
+  },
+  "$arrayPush": {
+    "description": "Thêm một hoặc nhiều phần tử dạng văn bản vào cuối mảng. Mảng không được vượt 1 000 000 phần tử.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng (phải là mảng có sẵn)." },
+      { "name": "values", "description": "Các giá trị thêm vào, giữ nguyên dạng văn bản." }
+    ],
+    "example": "$arrayPush[queue;$authorID]"
+  },
+  "$arrayPushJSON": {
+    "description": "Giống `$arrayPush`, nhưng mỗi giá trị được đọc như JSON trước khi thêm, nên `{\"a\":1}` thành đối tượng và `5` thành số.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "values", "description": "Các giá trị thêm vào; văn bản JSON hợp lệ được chuyển thành giá trị JSON." }
+    ]
+  },
+  "$arrayUnshift": {
+    "description": "Thêm một hoặc nhiều phần tử dạng văn bản vào đầu mảng.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "values", "description": "Các giá trị thêm vào đầu, theo đúng thứ tự." }
+    ]
+  },
+  "$arrayUnshiftJSON": {
+    "description": "Giống `$arrayUnshift`, nhưng mỗi giá trị được đọc như JSON trước khi thêm vào đầu mảng.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "values", "description": "Các giá trị thêm vào; văn bản JSON hợp lệ được chuyển thành giá trị JSON." }
+    ]
+  },
+  "$arrayPop": {
+    "description": "Gỡ phần tử cuối khỏi mảng và trả về nó.",
+    "args": [{ "name": "name", "description": "Tên biến chứa mảng." }],
+    "returns": "Phần tử vừa gỡ, hoặc rỗng nếu mảng rỗng."
+  },
+  "$arrayShift": {
+    "description": "Gỡ phần tử đầu khỏi mảng và trả về nó.",
+    "args": [{ "name": "name", "description": "Tên biến chứa mảng." }],
+    "returns": "Phần tử vừa gỡ, hoặc rỗng nếu mảng rỗng.",
+    "example": "Tới lượt: $arrayShift[queue]"
+  },
+  "$arraySplice": {
+    "description": "Xoá `count` phần tử bắt đầu từ `index`, rồi chèn các phần tử mới vào chỗ đó. Hoạt động như `Array.splice` của JavaScript.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "index", "description": "Vị trí bắt đầu, đếm từ 0; số âm đếm từ cuối." },
+      { "name": "count", "description": "Số phần tử cần xoá (0 để chỉ chèn)." },
+      { "name": "values", "description": "Các phần tử chèn vào vị trí đó. Bỏ trống để chỉ xoá." }
+    ],
+    "returns": "Mảng các phần tử đã bị xoá."
+  },
+  "$arrayFill": {
+    "description": "Ghi đè mọi phần tử của mảng bằng cùng một giá trị (đọc như JSON nếu được).",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "value", "description": "Giá trị điền vào mọi vị trí." }
+    ],
+    "example": "$arrayCreate[board;9]\n$arrayFill[board;⬜]"
+  },
+  "$arrayShuffle": {
+    "description": "Xáo trộn ngẫu nhiên thứ tự các phần tử của mảng, ngay trong biến đó.",
+    "args": [{ "name": "name", "description": "Tên biến chứa mảng." }]
+  },
+  "$arrayConcat": {
+    "description": "Gộp nhiều mảng thành một. Tổng số phần tử không được vượt 1 000 000.",
+    "args": [
+      { "name": "output", "description": "Tên biến nhận mảng kết quả. Bỏ trống để trả về kết quả thay vì lưu." },
+      { "name": "names", "description": "Tên các biến mảng cần gộp, theo thứ tự. Biến không phải mảng được coi là mảng rỗng." }
+    ],
+    "returns": "Mảng đã gộp khi không có `output`.",
+    "example": "$arrayConcat[all;team1;team2]"
+  },
+  "$arraySlice": {
+    "description": "Lấy một đoạn của mảng từ `start` đến trước `end`, mảng gốc giữ nguyên.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "output", "description": "Tên biến nhận đoạn cắt. Bỏ trống để trả về kết quả." },
+      { "name": "start", "description": "Vị trí bắt đầu, đếm từ 0; số âm đếm từ cuối." },
+      { "name": "end", "description": "Vị trí kết thúc (không lấy). Mặc định là hết mảng." }
+    ],
+    "returns": "Mảng con khi không có `output`.",
+    "example": "$arraySlice[top;;0;3]"
+  },
+  "$arrayUnique": {
+    "description": "Bỏ các phần tử trùng lặp, giữ lần xuất hiện đầu tiên. Mảng gốc giữ nguyên.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "output", "description": "Tên biến nhận kết quả. Bỏ trống để trả về kết quả." }
+    ],
+    "returns": "Mảng không trùng lặp khi không có `output`."
+  },
+  "$arrayReverse": {
+    "description": "Đảo ngược thứ tự phần tử. Biến gốc cũng được cập nhật thành mảng đã đảo.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "output", "description": "Tên biến nhận thêm một bản kết quả. Bỏ trống để trả về kết quả." }
+    ],
+    "returns": "Mảng đã đảo khi không có `output`."
+  },
+  "$arraySort": {
+    "description": "Sắp xếp mảng và lưu lại vào chính biến đó. Không có `order` thì sắp theo thứ tự văn bản; `asc` hoặc `desc` thì so sánh như số.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "output", "description": "Tên biến nhận thêm một bản kết quả. Bỏ trống để trả về kết quả." },
+      { "name": "order", "description": "`asc` (tăng dần) hoặc `desc` (giảm dần), so sánh theo số. Bỏ trống để sắp theo văn bản." }
+    ],
+    "returns": "Mảng đã sắp khi không có `output`.",
+    "example": "$arrayLoad[n;,;10,2,33]\n$!arraySort[n;;desc]\n$arrayJoin[n] → 33, 10, 2"
+  },
+  "$arrayAdvancedSort": {
+    "description": "Sắp xếp mảng theo đoạn mã so sánh của bạn. Mã nhận hai phần tử qua hai biến và phải trả về một số: âm nếu phần tử thứ nhất đứng trước, dương nếu đứng sau.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "first", "description": "Tên biến giữ phần tử thứ nhất khi so sánh." },
+      { "name": "second", "description": "Tên biến giữ phần tử thứ hai khi so sánh." },
+      { "name": "code", "description": "Mã so sánh, kết quả (hoặc giá trị `$return`) được đọc như số." },
+      { "name": "output", "description": "Tên biến nhận mảng đã sắp. Bỏ trống để trả về kết quả; mảng gốc không đổi." }
+    ],
+    "returns": "Mảng đã sắp khi không có `output`.",
+    "example": "$arrayAdvancedSort[players;a;b;$sub[$jsonGet[$get[b];score];$jsonGet[$get[a];score]]]"
+  },
+  "$arrayForEach": {
+    "description": "Chạy một đoạn mã cho từng phần tử của mảng, phần tử hiện tại nằm trong biến `element`. Dùng được `$break` và `$continue`.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "code", "description": "Mã chạy cho mỗi phần tử. Kết quả của nó không được in ra." }
+    ],
+    "example": "$arrayForEach[users;id;$sendMessage[$channelID;<@$get[id]>]]"
+  },
+  "$arrayMap": {
+    "description": "Tạo mảng mới bằng cách chạy mã cho từng phần tử và lấy kết quả (hoặc giá trị `$return`) làm phần tử mới.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "code", "description": "Mã tạo phần tử mới." },
+      { "name": "output", "description": "Tên biến nhận mảng mới. Bỏ trống để trả về kết quả." }
+    ],
+    "returns": "Mảng mới khi không có `output`.",
+    "example": "$arrayMap[names;n;$toUpperCase[$get[n]];upper]"
+  },
+  "$arrayFilter": {
+    "description": "Giữ lại các phần tử thoả điều kiện, mảng gốc không đổi.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "condition", "description": "Điều kiện, ví dụ `$get[x] > 10`." },
+      { "name": "output", "description": "Tên biến nhận mảng kết quả. Bỏ trống để trả về kết quả." }
+    ],
+    "returns": "Mảng đã lọc khi không có `output`.",
+    "example": "$arrayFilter[scores;s;$get[s] >= 50;passed]"
+  },
+  "$arrayReduce": {
+    "description": "Gộp cả mảng thành một giá trị. Mã chạy cho từng phần tử; kết quả của nó (hoặc giá trị `$return`) thành giá trị tích luỹ mới.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "accumulator", "description": "Tên biến giữ giá trị tích luỹ." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "code", "description": "Mã tính giá trị tích luỹ mới." },
+      { "name": "initial", "description": "Giá trị tích luỹ ban đầu. Mặc định rỗng (`null`)." }
+    ],
+    "returns": "Giá trị tích luỹ cuối cùng.",
+    "example": "$arrayReduce[prices;total;p;$sum[$get[total];$get[p]];0]"
+  },
+  "$arrayFind": {
+    "description": "Tìm phần tử đầu tiên thoả điều kiện.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "condition", "description": "Điều kiện cần thoả." }
+    ],
+    "returns": "Phần tử tìm được, hoặc rỗng nếu không có."
+  },
+  "$arrayFindLast": {
+    "description": "Tìm phần tử cuối cùng thoả điều kiện, duyệt từ cuối mảng.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "condition", "description": "Điều kiện cần thoả." }
+    ],
+    "returns": "Phần tử tìm được, hoặc rỗng nếu không có."
+  },
+  "$arrayFindIndex": {
+    "description": "Tìm vị trí của phần tử đầu tiên thoả điều kiện.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "condition", "description": "Điều kiện cần thoả." }
+    ],
+    "returns": "Vị trí đếm từ 0, hoặc `-1` nếu không có."
+  },
+  "$arrayFindLastIndex": {
+    "description": "Tìm vị trí của phần tử cuối cùng thoả điều kiện.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "condition", "description": "Điều kiện cần thoả." }
+    ],
+    "returns": "Vị trí đếm từ 0, hoặc `-1` nếu không có."
+  },
+  "$arraySome": {
+    "description": "Kiểm tra có ít nhất một phần tử thoả điều kiện không. Dừng ngay khi gặp phần tử đầu tiên thoả.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "condition", "description": "Điều kiện cần thoả." }
+    ],
+    "returns": "`true` hoặc `false` (`false` với mảng rỗng)."
+  },
+  "$arrayEvery": {
+    "description": "Kiểm tra mọi phần tử đều thoả điều kiện. Dừng ngay khi gặp phần tử không thoả.",
+    "args": [
+      { "name": "name", "description": "Tên biến chứa mảng." },
+      { "name": "element", "description": "Tên biến giữ phần tử hiện tại." },
+      { "name": "condition", "description": "Điều kiện cần thoả." }
+    ],
+    "returns": "`true` hoặc `false` (`true` với mảng rỗng)."
+  },
+  "$advancedTextSplit": {
+    "description": "Tách văn bản nhiều lần liên tiếp: mỗi cặp tham số là một dấu phân cách và vị trí phần cần lấy, phần đó lại được tách tiếp với cặp sau.",
+    "args": [
+      { "name": "text", "description": "Văn bản cần tách." },
+      { "name": "splits", "description": "Các cặp `dấu phân cách;vị trí` (vị trí đếm từ 0)." }
+    ],
+    "returns": "Phần văn bản còn lại sau lần tách cuối, hoặc rỗng nếu một vị trí không tồn tại.",
+    "example": "$advancedTextSplit[a-b|c-d;|;1;-;0] → c"
+  },
+  "$textSplit": {
+    "description": "Tách văn bản theo dấu phân cách và lưu các phần vào bộ nhớ tách chung, đọc lại bằng `$splitText`, `$getSplitTextLength` và `$splitTextJoin`.",
+    "args": [
+      { "name": "text", "description": "Văn bản cần tách." },
+      { "name": "separator", "description": "Dấu phân cách." }
+    ],
+    "example": "$textSplit[$message; ]\nTừ đầu tiên: $splitText[0]"
+  },
+  "$segmentTextSplit": {
+    "description": "Tách văn bản thành từng ký tự hiển thị (giữ nguyên emoji ghép và ký tự có dấu) và lưu vào bộ nhớ tách giống `$textSplit`.",
+    "args": [{ "name": "text", "description": "Văn bản cần tách." }]
+  },
+  "$splitText": {
+    "description": "Lấy một phần trong kết quả của lần `$textSplit` hoặc `$segmentTextSplit` gần nhất.",
+    "args": [{ "name": "index", "description": "Vị trí phần cần lấy, đếm từ 0." }],
+    "returns": "Phần văn bản ở vị trí đó, hoặc rỗng nếu không có."
+  },
+  "$getSplitTextLength": {
+    "description": "Trả về số phần của lần tách văn bản gần nhất.",
+    "args": [],
+    "returns": "Số phần, hoặc rỗng nếu chưa tách lần nào."
+  },
+  "$getTextSplitIndex": {
+    "description": "Tìm vị trí của một giá trị trong kết quả của lần tách văn bản gần nhất.",
+    "args": [{ "name": "value", "description": "Giá trị cần tìm." }],
+    "returns": "Vị trí đếm từ 0, `-1` nếu không thấy, hoặc rỗng nếu chưa tách lần nào."
+  },
+  "$splitTextJoin": {
+    "description": "Nối lại các phần của lần tách văn bản gần nhất bằng một dấu phân cách mới.",
+    "args": [{ "name": "separator", "description": "Chuỗi đặt giữa hai phần." }],
+    "returns": "Văn bản đã nối.",
+    "example": "$textSplit[a b c; ]$splitTextJoin[-] → a-b-c"
+  }
+}

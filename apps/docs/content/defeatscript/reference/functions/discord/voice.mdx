@@ -1,0 +1,228 @@
+---
+title: "Voice"
+description: "Kênh thoại và phát âm thanh. 12 hàm, module voice."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                  | Mô tả                                                                      |
+| ------------------------------------ | -------------------------------------------------------------------------- |
+| [`$audioQueue`](#audioqueue)         | Lấy danh sách các nguồn âm thanh đang chờ phát (không gồm bài đang phát).  |
+| [`$isPlaying`](#isplaying)           | Kiểm tra bot có đang phát âm thanh trong server hay không.                 |
+| [`$joinVC`](#joinvc)                 | Cho bot vào một kênh thoại hoặc stage.                                     |
+| [`$leaveVC`](#leavevc)               | Cho bot rời kênh thoại trong server và dừng mọi âm thanh đang phát.        |
+| [`$pauseAudio`](#pauseaudio)         | Tạm dừng bài đang phát.                                                    |
+| [`$playAudio`](#playaudio)           | Phát ngay một file âm thanh, thay cho bài đang phát (hàng chờ giữ nguyên). |
+| [`$queueAudio`](#queueaudio)         | Thêm một file âm thanh vào hàng chờ.                                       |
+| [`$resumeAudio`](#resumeaudio)       | Tiếp tục phát bài đã tạm dừng.                                             |
+| [`$skipAudio`](#skipaudio)           | Bỏ qua bài đang phát và chuyển sang bài tiếp theo trong hàng chờ.          |
+| [`$stageSpeak`](#stagespeak)         | Cho bot lên phát biểu hoặc xuống làm khán giả trong kênh stage nó đang ở.  |
+| [`$stopAudio`](#stopaudio)           | Dừng phát và xóa toàn bộ hàng chờ.                                         |
+| [`$voiceConnected`](#voiceconnected) | Kiểm tra bot có đang kết nối thoại sẵn sàng trong server hay không.        |
+
+## $audioQueue
+
+Lấy danh sách các nguồn âm thanh đang chờ phát (không gồm bài đang phát).
+
+```
+$audioQueue
+$audioQueue[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mảng JSON các URL, rỗng (`[]`) nếu không có hàng chờ.
+
+## $isPlaying
+
+Kiểm tra bot có đang phát âm thanh trong server hay không.
+
+```
+$isPlaying
+$isPlaying[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $joinVC
+
+Cho bot vào một kênh thoại hoặc stage. Hàm chờ đến khi kết nối thoại sẵn sàng.
+
+```
+$joinVC[channelID;guildID?;selfMute?;selfDeaf?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | ----------- | ------- | -------- | -------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh thoại.                               |
+| 2   | `guildID`   | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+| 3   | `selfMute`  | bool    | Không    | `true` để bot tự tắt mic. Mặc định `false`.  |
+| 4   | `selfDeaf`  | bool    | Không    | `true` để bot tự tắt nghe. Mặc định `false`. |
+
+**Ví dụ:**
+
+```
+$joinVC[$voiceID]$playAudio[https://example.com/song.ogg]Đang phát!
+```
+
+## $leaveVC
+
+Cho bot rời kênh thoại trong server và dừng mọi âm thanh đang phát.
+
+```
+$leaveVC
+$leaveVC[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Ví dụ:**
+
+```
+$leaveVC
+```
+
+## $pauseAudio
+
+Tạm dừng bài đang phát. Báo lỗi nếu bot chưa vào kênh thoại (dùng `$joinVC` trước).
+
+```
+$pauseAudio
+$pauseAudio[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $playAudio
+
+Phát ngay một file âm thanh, thay cho bài đang phát (hàng chờ giữ nguyên). Báo lỗi nếu bot chưa vào kênh thoại (dùng `$joinVC` trước).
+
+```
+$playAudio[source;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                             |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `source`  | văn bản | Có       | URL http(s) của file âm thanh. File Ogg Opus phát trực tiếp; định dạng khác (MP3, WAV...) cần `ffmpeg` trên máy chủ. Đường dẫn file cục bộ cần bật `allowUnsafe`. |
+| 2   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại.                                                                                                                      |
+
+**Ví dụ:**
+
+```
+$playAudio[https://example.com/intro.mp3]
+```
+
+## $queueAudio
+
+Thêm một file âm thanh vào hàng chờ. Nếu không có gì đang phát, file được phát ngay. Báo lỗi nếu bot chưa vào kênh thoại (dùng `$joinVC` trước).
+
+```
+$queueAudio[source;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                             |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `source`  | văn bản | Có       | URL http(s) của file âm thanh. File Ogg Opus phát trực tiếp; định dạng khác (MP3, WAV...) cần `ffmpeg` trên máy chủ. Đường dẫn file cục bộ cần bật `allowUnsafe`. |
+| 2   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại.                                                                                                                      |
+
+**Ví dụ:**
+
+```
+$queueAudio[https://example.com/song.ogg]Đã thêm vào hàng chờ
+```
+
+## $resumeAudio
+
+Tiếp tục phát bài đã tạm dừng. Báo lỗi nếu bot chưa vào kênh thoại (dùng `$joinVC` trước).
+
+```
+$resumeAudio
+$resumeAudio[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $skipAudio
+
+Bỏ qua bài đang phát và chuyển sang bài tiếp theo trong hàng chờ. Báo lỗi nếu bot chưa vào kênh thoại (dùng `$joinVC` trước).
+
+```
+$skipAudio
+$skipAudio[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $stageSpeak
+
+Cho bot lên phát biểu hoặc xuống làm khán giả trong kênh stage nó đang ở. Bot cần quyền `MuteMembers` để tự lên phát biểu.
+
+```
+$stageSpeak
+$stageSpeak[speak?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                          |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------- |
+| 1   | `speak`   | bool    | Không    | `true` để lên phát biểu (mặc định), `false` để xuống khán giả. |
+| 2   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại.                   |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $stopAudio
+
+Dừng phát và xóa toàn bộ hàng chờ. Bot vẫn ở trong kênh thoại. Báo lỗi nếu bot chưa vào kênh thoại (dùng `$joinVC` trước).
+
+```
+$stopAudio
+$stopAudio[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $voiceConnected
+
+Kiểm tra bot có đang kết nối thoại sẵn sàng trong server hay không.
+
+```
+$voiceConnected
+$voiceConnected[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.

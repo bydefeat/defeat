@@ -1,0 +1,173 @@
+{
+  "$getWebhook": {
+    "description": "Đọc thông tin một webhook. Bot cần quyền `ManageWebhooks` ở kênh đó.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "ID webhook."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính cần đọc, như `name`, `type`, `avatar`, `channelID`, `ownerID`, `url`. Bỏ trống để lấy toàn bộ dữ liệu JSON."
+      }
+    ],
+    "returns": "Giá trị của thuộc tính, hoặc đối tượng webhook dạng JSON."
+  },
+  "$webhookCreate": {
+    "description": "Tạo một webhook mới trong kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống để dùng kênh hiện tại."
+      },
+      {
+        "name": "name",
+        "description": "Tên webhook."
+      },
+      {
+        "name": "avatar",
+        "description": "URL ảnh avatar (tùy chọn). Đường dẫn file cục bộ cần bật `allowUnsafe`."
+      }
+    ],
+    "returns": "ID webhook vừa tạo, hoặc rỗng nếu thất bại.",
+    "example": "$let[id;$webhookCreate[$channelID;Thông báo]]$webhookURL[$get[id]]"
+  },
+  "$webhookDelete": {
+    "description": "Xóa một webhook. Không báo lỗi nếu thất bại.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "ID webhook."
+      }
+    ]
+  },
+  "$webhookEdit": {
+    "description": "Đổi tên hoặc avatar của một webhook. Đối số để trống thì giữ nguyên.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "ID webhook."
+      },
+      {
+        "name": "name",
+        "description": "Tên mới (tùy chọn)."
+      },
+      {
+        "name": "avatar",
+        "description": "URL ảnh avatar mới (tùy chọn)."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại."
+  },
+  "$webhookEditMessage": {
+    "description": "Sửa một tin nhắn webhook đã gửi qua URL webhook. Mọi thứ lệnh đã dựng đến lúc đó (embed, component, file) được gửi kèm và không còn trong phản hồi của lệnh nữa.",
+    "args": [
+      {
+        "name": "webhookURL",
+        "description": "URL webhook đầy đủ, gồm ID và token, như `https://discord.com/api/webhooks/123.../abc...`."
+      },
+      {
+        "name": "messageID",
+        "description": "ID tin nhắn cần sửa."
+      },
+      {
+        "name": "content",
+        "description": "Nội dung mới (tùy chọn)."
+      },
+      {
+        "name": "threadID",
+        "description": "ID thread chứa tin nhắn, nếu tin nhắn nằm trong thread."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại."
+  },
+  "$webhookExists": {
+    "description": "Kiểm tra một ID webhook có tồn tại (và bot đọc được) hay không.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "ID webhook."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$webhookIsUserCreated": {
+    "description": "Kiểm tra webhook có phải do một người dùng (không phải bot) tạo, loại webhook thường (`Incoming`) hay không.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "ID webhook."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$webhookSend": {
+    "description": "Gửi tin nhắn qua URL webhook, có thể đổi tên và avatar hiển thị, gửi vào thread hoặc tạo bài đăng forum. Mọi thứ lệnh đã dựng đến lúc đó (embed, component, file) được gửi kèm và không còn trong phản hồi của lệnh nữa.",
+    "args": [
+      {
+        "name": "webhookURL",
+        "description": "URL webhook đầy đủ, gồm ID và token, như `https://discord.com/api/webhooks/123.../abc...`."
+      },
+      {
+        "name": "content",
+        "description": "Nội dung tin nhắn (tùy chọn nếu đã dựng embed)."
+      },
+      {
+        "name": "returnID",
+        "description": "`true` để trả về ID tin nhắn đã gửi. Mặc định `false`."
+      },
+      {
+        "name": "username",
+        "description": "Tên hiển thị cho tin nhắn này (tùy chọn)."
+      },
+      {
+        "name": "avatarURL",
+        "description": "URL avatar cho tin nhắn này (tùy chọn)."
+      },
+      {
+        "name": "threadID",
+        "description": "ID thread để gửi vào (tùy chọn)."
+      },
+      {
+        "name": "threadName",
+        "description": "Tên bài đăng mới khi webhook ở kênh forum (tùy chọn)."
+      },
+      {
+        "name": "tagIDs",
+        "description": "Các ID thẻ forum gắn cho bài đăng mới (tùy chọn)."
+      }
+    ],
+    "returns": "ID tin nhắn khi `returnID` là `true`. Báo lỗi nếu Discord từ chối.",
+    "example": "$title[Cập nhật]$description[Phiên bản mới đã ra mắt]$webhookSend[https://discord.com/api/webhooks/123/abc;;false;Bot Tin Tức]"
+  },
+  "$webhookToken": {
+    "description": "Lấy token của webhook. Hãy giữ bí mật: ai có token đều gửi được tin nhắn qua webhook.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "ID webhook."
+      }
+    ],
+    "returns": "Token, hoặc rỗng nếu webhook không có token."
+  },
+  "$webhookType": {
+    "description": "Lấy loại webhook.",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "ID webhook."
+      }
+    ],
+    "returns": "`Incoming`, `ChannelFollower` hoặc `Application`."
+  },
+  "$webhookURL": {
+    "description": "Lấy URL đầy đủ của webhook (gồm token).",
+    "args": [
+      {
+        "name": "webhookID",
+        "description": "ID webhook."
+      }
+    ],
+    "returns": "URL webhook, hoặc rỗng nếu webhook không có token."
+  }
+}

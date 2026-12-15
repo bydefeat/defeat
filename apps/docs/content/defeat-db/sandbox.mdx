@@ -1,0 +1,67 @@
+---
+title: Sandbox
+description: "Dưới chế độ sandbox của DefeatScript, mỗi server có dữ liệu DefeatDB riêng và hạn mức storeKeys, storeBytes riêng."
+---
+
+Chế độ `sandbox` của DefeatScript dành cho bot chạy code do chính các server viết. Khi bật, mỗi server hành xử như thể bot chỉ ở trong server đó. DefeatDB tuân theo: dữ liệu của mỗi server tách hẳn khỏi server khác, và có hạn mức riêng.
+
+```ts
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  sandbox: true,
+  tenantLimits: { storeKeys: 5_000, storeBytes: 5_000_000 },
+  extensions: [defeatDB({ url: process.env.DATABASE_URL })],
+});
+```
+
+Ngoài sandbox, không có gì trong bài này áp dụng.
+
+## Mỗi server một vùng dữ liệu
+
+Script của một server chỉ thấy những gì script của **chính server đó** đã ghi:
+
+- Biến `user`, `global` và `custom` được tách theo server. `$getGlobalVar[x]` ở server A và server B là hai giá trị khác nhau.
+- Biến `member`, `channel`, `role`, `guild` chỉ ghi đọc được cho server hiện tại. Truyền ID của server khác vào tham số `guild` sẽ báo lỗi `Data of guild ... is outside this script's sandbox`.
+- Bảng xếp hạng, `$searchDB`, `$getDB`, `$deleteRecords` chỉ thấy dữ liệu của server đó.
+- `$wipeDB` chỉ xoá dữ liệu của server đó (biến và cooldown).
+- Cooldown tách theo server.
+- Mỗi kênh DM là một vùng riêng.
+
+Hai hàm tác động lên toàn bot bị từ chối: `$dbExport` và `$dbImport`. Chúng thuộc cấp admin, nên bị từ chối ngay khi biên dịch.
+
+`$schedule` của một server sống sót qua lần khởi động lại như mọi dữ liệu khác.
+
+## Hạn mức
+
+Biến và cooldown của một server nằm trong giới hạn `tenantLimits.storeKeys` và `tenantLimits.storeBytes` của client:
+
+| Giới hạn     | Mặc định | Ý nghĩa                                                  |
+| ------------ | -------- | -------------------------------------------------------- |
+| `storeKeys`  | 10 000   | Số khoá (biến, cooldown) tối đa mỗi server.              |
+| `storeBytes` | 10 MB    | Tổng kích thước khoá và giá trị, tính theo văn bản JSON. |
+
+Đây là một **ngân sách riêng**, đặt cạnh ngân sách của store core, với cùng giới hạn. Một server có thể dùng tới `storeKeys` khoá trong store core và `storeKeys` khoá trong DefeatDB.
+
+- Lần ghi vượt hạn mức bị từ chối với lỗi quota quen thuộc của sandbox, ví dụ `This server's scripts would store more than 10000 keys or 10000000 bytes: the sandbox quota is reached`.
+- Ghi đè bằng giá trị không lớn hơn, và xoá, **luôn** được phép, nên server luôn tự dọn được.
+- `Infinity` tắt một giới hạn.
+
+### Cách đếm
+
+- Lần ghi đầu tiên của server, DefeatDB đếm mức dùng từ database. Sau đó con số được cập nhật theo từng lần ghi, xoá.
+- Trước khi từ chối một lần ghi, DefeatDB đếm lại từ database (nhiều nhất mỗi 5 giây một lần). Nhờ vậy, biến đã hết hạn được trả lại chỗ.
+- Kích thước một biến gồm phạm vi, tên, ID và giá trị dạng JSON.
+
+Script của server xem mức dùng của store core bằng `$sandboxUsage[storeKeys]` và `$sandboxLimit[storeKeys]`.
+
+## Sự kiện dưới sandbox
+
+Handler `variableCreate`, `variableUpdate`, `variableDelete` chạy với tư cách server có script đã gây ra thay đổi. Thay đổi do JavaScript của bot tạo ra chạy với tư cách server của bản ghi; nếu bản ghi không thuộc server nào, không handler sandbox nào chạy. Chi tiết ở [Sự kiện thay đổi biến](/defeat-db/events).
+
+## JavaScript của bot
+
+Code JavaScript của bot (ngoài mọi script) không bị giới hạn bởi sandbox: `db.db.get`, `db.db.find`, `db.db.export` thấy toàn bộ database. Dữ liệu riêng của một server được lưu dưới một phân vùng nội bộ (`@tenant:<id server>` cho biến không có server, tiền tố `tenant:<id server>:` cho khoá key-value). Đừng tự ghi vào các phân vùng này.
+
+## Language server
+
+Hàm `definitions()` của gói trả danh sách hàm của extension mà không mở database nào. Language server dùng nó để kiểm tra và gợi ý hàm DefeatDB trong editor. Xem [Extension trong DefeatLSP](/defeat-lsp/extensions).

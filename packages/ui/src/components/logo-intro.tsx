@@ -161,10 +161,27 @@ export function LogoIntro({ target, onReveal = () => {}, onDone, size = defaultS
               {MARK_PATHS.map((d) => (
                 <g key={d}>
                   {depths.map((i) => (
-                    <path key={`s${i}`} d={d} data-i={i} transform={iso} fill="currentColor" stroke="currentColor" strokeWidth={3} vectorEffect="non-scaling-stroke" />
+                    <path
+                      key={`s${i}`}
+                      d={d}
+                      data-i={i}
+                      transform={iso}
+                      fill="currentColor"
+                      stroke="currentColor"
+                      strokeWidth={3}
+                      vectorEffect="non-scaling-stroke"
+                    />
                   ))}
                   {depths.map((i) => (
-                    <path key={`b${i}`} d={d} data-i={i} transform={iso} strokeWidth={1} vectorEffect="non-scaling-stroke" style={{ fill: "var(--background)", stroke: "var(--background)" }} />
+                    <path
+                      key={`b${i}`}
+                      d={d}
+                      data-i={i}
+                      transform={iso}
+                      strokeWidth={1}
+                      vectorEffect="non-scaling-stroke"
+                      style={{ fill: "var(--background)", stroke: "var(--background)" }}
+                    />
                   ))}
                 </g>
               ))}

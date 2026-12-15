@@ -1,0 +1,2308 @@
+---
+title: "Máy chủ (guild)"
+description: "Thông tin, cài đặt, sự kiện, lời mời và quản lý máy chủ. 123 hàm, module guild."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                                            | Mô tả                                                                                                               |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| [`$createGuild`](#createguild)                                                 | Tạo một server mới do bot làm chủ, có thể dựng từ một template.                                                     |
+| [`$createGuildTemplate`](#createguildtemplate)                                 | Tạo template từ cấu trúc hiện tại của server.                                                                       |
+| [`$deleteGuild`](#deleteguild)                                                 | Xóa vĩnh viễn một server.                                                                                           |
+| [`$deleteGuildApplicationCommands`](#deleteguildapplicationcommands)           | Xóa toàn bộ slash command riêng (guild command) của bot trong một server.                                           |
+| [`$deleteGuildTemplate`](#deleteguildtemplate)                                 | Xóa một template.                                                                                                   |
+| [`$editGuildTemplate`](#editguildtemplate)                                     | Đổi tên hoặc mô tả của một template.                                                                                |
+| [`$getGuildInvite`](#getguildinvite)                                           | Lấy thông tin một lời mời của server theo mã.                                                                       |
+| [`$getGuildPreview`](#getguildpreview)                                         | Lấy bản xem trước (preview) công khai của một server.                                                               |
+| [`$getGuildTemplate`](#getguildtemplate)                                       | Lấy thông tin một template theo mã.                                                                                 |
+| [`$guildAfkChannelID`](#guildafkchannelid)                                     | Trả về ID kênh AFK của server.                                                                                      |
+| [`$guildAfkTimeout`](#guildafktimeout)                                         | Trả về thời gian (giây) một thành viên im lặng trước khi bị chuyển vào kênh AFK.                                    |
+| [`$guildApproximateMemberCount`](#guildapproximatemembercount)                 | Trả về số thành viên ước tính của server do Discord cung cấp.                                                       |
+| [`$guildApproximatePresenceCount`](#guildapproximatepresencecount)             | Trả về số thành viên đang online ước tính của server do Discord cung cấp.                                           |
+| [`$guildAutomodRules`](#guildautomodrules)                                     | Lấy danh sách luật AutoMod của server từ API của Discord.                                                           |
+| [`$guildAvailable`](#guildavailable)                                           | Kiểm tra server có đang khả dụng (không bị Discord gián đoạn) hay không.                                            |
+| [`$guildBannedMembers`](#guildbannedmembers)                                   | Liệt kê ID mọi người dùng đang bị cấm khỏi server.                                                                  |
+| [`$guildBanner`](#guildbanner)                                                 | Trả về URL banner của server trên CDN của Discord.                                                                  |
+| [`$guildBanReason`](#guildbanreason)                                           | Trả về lý do cấm của một người dùng trong server.                                                                   |
+| [`$guildBoostCount`](#guildboostcount)                                         | Trả về số lượt boost hiện có của server.                                                                            |
+| [`$guildBoosterIDs`](#guildboosterids)                                         | Liệt kê ID các thành viên đang boost server, lấy từ danh sách thành viên trong cache.                               |
+| [`$guildBoostLevel`](#guildboostlevel)                                         | Trả về cấp boost (premium tier) của server, từ 0 đến 3.                                                             |
+| [`$guildBoostProgressBarEnabled`](#guildboostprogressbarenabled)               | Kiểm tra server có bật thanh tiến độ boost hay không.                                                               |
+| [`$guildBoostRoleID`](#guildboostroleid)                                       | Trả về ID role tự động dành cho người boost server.                                                                 |
+| [`$guildBotCount`](#guildbotcount)                                             | Đếm số bot trong danh sách thành viên server bot đang cache.                                                        |
+| [`$guildChannelCount`](#guildchannelcount)                                     | Đếm số kênh của server, có thể lọc theo loại kênh.                                                                  |
+| [`$guildChannelExists`](#guildchannelexists)                                   | Kiểm tra server có kênh với ID này hay không.                                                                       |
+| [`$guildChannelIDs`](#guildchannelids)                                         | Liệt kê ID mọi kênh của server.                                                                                     |
+| [`$guildCount`](#guildcount)                                                   | Trả về số server bot đang ở (theo cache).                                                                           |
+| [`$guildCreatedAt`](#guildcreatedat)                                           | Trả về thời điểm server được tạo, tính từ ID server.                                                                |
+| [`$guildDefaultMessageNotifications`](#guilddefaultmessagenotifications)       | Trả về cài đặt thông báo mặc định của server.                                                                       |
+| [`$guildDescription`](#guilddescription)                                       | Trả về mô tả của server.                                                                                            |
+| [`$guildDiscoverySplash`](#guilddiscoverysplash)                               | Trả về URL ảnh nền Discovery của server trên CDN của Discord.                                                       |
+| [`$guildDmsDisabledUntil`](#guilddmsdisableduntil)                             | Trả về thời điểm hết hạn tạm khóa DM giữa thành viên trong server.                                                  |
+| [`$guildDmSpamDetectedAt`](#guilddmspamdetectedat)                             | Trả về thời điểm Discord phát hiện spam DM gần nhất trong server.                                                   |
+| [`$guildEmojiCount`](#guildemojicount)                                         | Đếm số emoji tùy chỉnh của server, có thể chỉ đếm emoji thường hoặc emoji động.                                     |
+| [`$guildEmojiExists`](#guildemojiexists)                                       | Kiểm tra server có emoji với ID này hay không.                                                                      |
+| [`$guildEmojiIDs`](#guildemojiids)                                             | Liệt kê ID các emoji tùy chỉnh của server.                                                                          |
+| [`$guildEmojiLimit`](#guildemojilimit)                                         | Trả về số emoji tối đa server được có theo cấp boost (100, 200, 300 hoặc 500).                                      |
+| [`$guildEmojis`](#guildemojis)                                                 | Liệt kê các emoji tùy chỉnh của server ở dạng dùng được trong tin nhắn, ví dụ `<:name:id>` hoặc `<a:name:id>`.      |
+| [`$guildExists`](#guildexists)                                                 | Kiểm tra bot có đang ở server có ID này hay không (theo cache).                                                     |
+| [`$guildExplicitContentFilter`](#guildexplicitcontentfilter)                   | Trả về mức lọc nội dung nhạy cảm của server.                                                                        |
+| [`$guildFeatures`](#guildfeatures)                                             | Liệt kê các tính năng (feature) Discord đã bật cho server, ở dạng gốc như `COMMUNITY`, `NEWS`.                      |
+| [`$guildHasAnyFeatures`](#guildhasanyfeatures)                                 | Kiểm tra server có ít nhất một trong các feature được liệt kê hay không.                                            |
+| [`$guildHasFeatures`](#guildhasfeatures)                                       | Kiểm tra server có đủ tất cả các feature được liệt kê hay không.                                                    |
+| [`$guildHasTemplate`](#guildhastemplate)                                       | Kiểm tra server đã có template hay chưa.                                                                            |
+| [`$guildHighestRoleID`](#guildhighestroleid)                                   | Trả về ID role có vị trí cao nhất trong server, không tính @everyone.                                               |
+| [`$guildIcon`](#guildicon)                                                     | Trả về URL icon của server trên CDN của Discord.                                                                    |
+| [`$guildID`](#guildid)                                                         | Trả về ID của server hiện tại, hoặc ID của server có tên bạn đưa vào.                                               |
+| [`$guildIDs`](#guildids)                                                       | Liệt kê ID của mọi server bot đang ở.                                                                               |
+| [`$guildInviteExists`](#guildinviteexists)                                     | Kiểm tra server có lời mời với mã này hay không.                                                                    |
+| [`$guildInvites`](#guildinvites)                                               | Lấy danh sách lời mời của server từ API của Discord.                                                                |
+| [`$guildInvitesDisabledUntil`](#guildinvitesdisableduntil)                     | Trả về thời điểm hết hạn tạm khóa lời mời của server.                                                               |
+| [`$guildLarge`](#guildlarge)                                                   | Kiểm tra Discord có đánh dấu server là server lớn hay không.                                                        |
+| [`$guildLeave`](#guildleave)                                                   | Cho bot rời khỏi server.                                                                                            |
+| [`$guildLowestRoleID`](#guildlowestroleid)                                     | Trả về ID role có vị trí thấp nhất trong server, không tính @everyone.                                              |
+| [`$guildMaximumBitrate`](#guildmaximumbitrate)                                 | Trả về bitrate tối đa cho kênh thoại theo cấp boost của server.                                                     |
+| [`$guildMaximumMembers`](#guildmaximummembers)                                 | Trả về số thành viên tối đa server được có.                                                                         |
+| [`$guildMaximumPresences`](#guildmaximumpresences)                             | Trả về số presence tối đa của server.                                                                               |
+| [`$guildMaximumStageBitrate`](#guildmaximumstagebitrate)                       | Trả về bitrate tối đa của kênh sân khấu, luôn là 64000.                                                             |
+| [`$guildMaxStageVideoChannelUsers`](#guildmaxstagevideochannelusers)           | Trả về số người tối đa xem video trong một kênh sân khấu.                                                           |
+| [`$guildMaxVideoChannelUsers`](#guildmaxvideochannelusers)                     | Trả về số người tối đa dùng video cùng lúc trong một kênh thoại.                                                    |
+| [`$guildMemberCount`](#guildmembercount)                                       | Đếm số thành viên của server, có thể lọc theo trạng thái online và bỏ bot.                                          |
+| [`$guildMemberIDs`](#guildmemberids)                                           | Liệt kê ID các thành viên của server có trong cache.                                                                |
+| [`$guildMFALevel`](#guildmfalevel)                                             | Trả về mức xác thực hai lớp bắt buộc cho quản trị viên của server.                                                  |
+| [`$guildName`](#guildname)                                                     | Trả về tên server.                                                                                                  |
+| [`$guildNameAcronym`](#guildnameacronym)                                       | Trả về chữ viết tắt của tên server, lấy chữ cái đầu của mỗi từ.                                                     |
+| [`$guildNames`](#guildnames)                                                   | Liệt kê tên của mọi server bot đang ở.                                                                              |
+| [`$guildNSFWLevel`](#guildnsfwlevel)                                           | Trả về mức NSFW của server.                                                                                         |
+| [`$guildOwnerID`](#guildownerid)                                               | Trả về ID chủ server.                                                                                               |
+| [`$guildPartnered`](#guildpartnered)                                           | Kiểm tra server có phải server đối tác (Partner) của Discord không.                                                 |
+| [`$guildPreferredLocale`](#guildpreferredlocale)                               | Trả về ngôn ngữ ưu tiên của server.                                                                                 |
+| [`$guildPublicUpdatesChannelID`](#guildpublicupdateschannelid)                 | Trả về ID kênh nhận thông báo cập nhật từ Discord của server cộng đồng.                                             |
+| [`$guildRaidDetectedAt`](#guildraiddetectedat)                                 | Trả về thời điểm Discord phát hiện raid gần nhất trong server.                                                      |
+| [`$guildRawData`](#guildrawdata)                                               | Trả về toàn bộ dữ liệu server dạng JSON như Discord gửi (hoặc như trong cache).                                     |
+| [`$guildRoleCount`](#guildrolecount)                                           | Đếm số role của server, tính cả @everyone.                                                                          |
+| [`$guildRoleIDs`](#guildroleids)                                               | Liệt kê ID các role của server.                                                                                     |
+| [`$guildRulesChannelID`](#guildruleschannelid)                                 | Trả về ID kênh nội quy của server.                                                                                  |
+| [`$guildSafetyAlertsChannelID`](#guildsafetyalertschannelid)                   | Trả về ID kênh nhận cảnh báo an toàn của server.                                                                    |
+| [`$guildScheduledEvents`](#guildscheduledevents)                               | Lấy danh sách sự kiện đã lên lịch (kèm số người quan tâm) của server từ API của Discord.                            |
+| [`$guildShardID`](#guildshardid)                                               | Trả về số thứ tự shard đang phụ trách server.                                                                       |
+| [`$guildSoundboardLimit`](#guildsoundboardlimit)                               | Trả về số âm thanh soundboard tối đa theo cấp boost (8, 24, 36 hoặc 48).                                            |
+| [`$guildSoundboardSounds`](#guildsoundboardsounds)                             | Lấy danh sách âm thanh soundboard của server từ API của Discord.                                                    |
+| [`$guildSplashURL`](#guildsplashurl)                                           | Trả về URL ảnh nền lời mời (splash) của server trên CDN của Discord.                                                |
+| [`$guildStageInstances`](#guildstageinstances)                                 | Liệt kê các phiên sân khấu (stage instance) đang diễn ra trong server, lấy từ dữ liệu server trong cache.           |
+| [`$guildStickerExists`](#guildstickerexists)                                   | Kiểm tra server có sticker với ID này hay không.                                                                    |
+| [`$guildStickerIDs`](#guildstickerids)                                         | Liệt kê ID các sticker của server.                                                                                  |
+| [`$guildStickerLimit`](#guildstickerlimit)                                     | Trả về số sticker tối đa server được có theo cấp boost (5, 15, 30 hoặc 60).                                         |
+| [`$guildSystemChannelFlags`](#guildsystemchannelflags)                         | Liệt kê các cờ đang bật của kênh hệ thống, ví dụ `SuppressJoinNotifications`.                                       |
+| [`$guildSystemChannelID`](#guildsystemchannelid)                               | Trả về ID kênh hệ thống, nơi Discord gửi tin chào mừng và thông báo boost.                                          |
+| [`$guildTemplateCode`](#guildtemplatecode)                                     | Trả về mã template đầu tiên của server.                                                                             |
+| [`$guildTimedOutMembers`](#guildtimedoutmembers)                               | Liệt kê ID các thành viên đang bị timeout (theo cache).                                                             |
+| [`$guildVanityCode`](#guildvanitycode)                                         | Trả về mã URL tùy chỉnh (vanity) của server, ví dụ `defeat` trong `discord.gg/defeat`.                              |
+| [`$guildVanityUses`](#guildvanityuses)                                         | Trả về số lượt dùng URL tùy chỉnh của server.                                                                       |
+| [`$guildVerificationLevel`](#guildverificationlevel)                           | Trả về mức xác minh thành viên của server.                                                                          |
+| [`$guildVerified`](#guildverified)                                             | Kiểm tra server có được Discord xác minh (Verified) không.                                                          |
+| [`$guildWebhooks`](#guildwebhooks)                                             | Lấy danh sách webhook của server từ API của Discord.                                                                |
+| [`$guildWidgetChannelEnabled`](#guildwidgetchannelenabled)                     | Kiểm tra widget của server có đang bật hay không.                                                                   |
+| [`$guildWidgetChannelID`](#guildwidgetchannelid)                               | Trả về ID kênh mà widget của server mời người vào.                                                                  |
+| [`$randomGuildID`](#randomguildid)                                             | Trả về ID của một server ngẫu nhiên trong số server bot đang ở.                                                     |
+| [`$registerGuildApplicationCommands`](#registerguildapplicationcommands)       | Đăng ký các slash command có `type: "guild"` hoặc `type: "all"` trong thư mục `applicationCommands` vào một server. |
+| [`$setGuildAFKChannel`](#setguildafkchannel)                                   | Đặt kênh AFK của server.                                                                                            |
+| [`$setGuildAFKTimeout`](#setguildafktimeout)                                   | Đặt thời gian im lặng trước khi thành viên bị chuyển vào kênh AFK.                                                  |
+| [`$setGuildBanner`](#setguildbanner)                                           | Đổi banner của server từ một URL ảnh.                                                                               |
+| [`$setGuildBoostProgressBar`](#setguildboostprogressbar)                       | Bật hoặc tắt thanh tiến độ boost của server.                                                                        |
+| [`$setGuildDefaultMessageNotifications`](#setguilddefaultmessagenotifications) | Đặt cài đặt thông báo mặc định của server.                                                                          |
+| [`$setGuildDiscoverySplash`](#setguilddiscoverysplash)                         | Đổi ảnh nền Discovery của server từ một URL ảnh.                                                                    |
+| [`$setGuildDmsDisabled`](#setguilddmsdisabled)                                 | Tạm khóa tin nhắn riêng (DM) giữa các thành viên trong server trong một khoảng thời gian, hoặc mở lại.              |
+| [`$setGuildExplicitContentFilter`](#setguildexplicitcontentfilter)             | Đặt mức lọc nội dung nhạy cảm của server.                                                                           |
+| [`$setGuildIcon`](#setguildicon)                                               | Đổi icon của server từ một URL ảnh.                                                                                 |
+| [`$setGuildInvitesDisabled`](#setguildinvitesdisabled)                         | Tạm khóa lời mời trong server trong một khoảng thời gian, hoặc mở lại.                                              |
+| [`$setGuildMFALevel`](#setguildmfalevel)                                       | Đặt mức xác thực hai lớp bắt buộc cho quản trị viên.                                                                |
+| [`$setGuildName`](#setguildname)                                               | Đổi tên server.                                                                                                     |
+| [`$setGuildOwner`](#setguildowner)                                             | Chuyển quyền chủ server cho một thành viên khác.                                                                    |
+| [`$setGuildPausedInvites`](#setguildpausedinvites)                             | Tạm dừng hoặc mở lại lời mời của server bằng cách thêm hoặc gỡ feature `INVITES_DISABLED`.                          |
+| [`$setGuildPreferredLocale`](#setguildpreferredlocale)                         | Đặt ngôn ngữ ưu tiên của server.                                                                                    |
+| [`$setGuildPublicUpdatesChannel`](#setguildpublicupdateschannel)               | Đặt kênh nhận cập nhật từ Discord (server cộng đồng) của server.                                                    |
+| [`$setGuildRulesChannel`](#setguildruleschannel)                               | Đặt kênh nội quy (server cộng đồng) của server.                                                                     |
+| [`$setGuildSafetyAlertsChannel`](#setguildsafetyalertschannel)                 | Đặt kênh nhận cảnh báo an toàn của server.                                                                          |
+| [`$setGuildSplash`](#setguildsplash)                                           | Đổi ảnh nền lời mời (splash) của server từ một URL ảnh.                                                             |
+| [`$setGuildSystemChannel`](#setguildsystemchannel)                             | Đặt kênh hệ thống của server.                                                                                       |
+| [`$setGuildVerificationLevel`](#setguildverificationlevel)                     | Đặt mức xác minh thành viên của server.                                                                             |
+| [`$setGuildWidgetSettings`](#setguildwidgetsettings)                           | Đổi cài đặt widget của server: kênh widget mời vào và bật hoặc tắt widget.                                          |
+| [`$syncGuildTemplate`](#syncguildtemplate)                                     | Đồng bộ template với cấu trúc hiện tại của server nguồn.                                                            |
+
+## $createGuild
+
+Tạo một server mới do bot làm chủ, có thể dựng từ một template. Đây là hàm cấp `admin` và chỉ dùng được với bot ở dưới 10 server.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$createGuild[name;iconURL?;templateCode?]
+```
+
+| #   | Tham số        | Kiểu    | Bắt buộc | Mô tả                                                                     |
+| --- | -------------- | ------- | -------- | ------------------------------------------------------------------------- |
+| 1   | `name`         | văn bản | Có       | Tên server mới.                                                           |
+| 2   | `iconURL`      | văn bản | Không    | URL ảnh icon. Chỉ nhận http(s) trừ khi bật `allowUnsafe`. Không bắt buộc. |
+| 3   | `templateCode` | văn bản | Không    | Mã template để dựng server. Bỏ trống thì tạo server trống.                |
+
+**Trả về:** ID server mới, hoặc rỗng nếu Discord từ chối.
+
+## $createGuildTemplate
+
+Tạo template từ cấu trúc hiện tại của server. Bot cần quyền Manage Server.
+
+```
+$createGuildTemplate[guildID;name;description?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `name`        | văn bản | Có       | Tên template.                                                              |
+| 3   | `description` | văn bản | Không    | Mô tả template. Không bắt buộc.                                            |
+
+**Trả về:** Mã template mới, hoặc rỗng nếu Discord từ chối.
+
+## $deleteGuild
+
+Xóa vĩnh viễn một server. Bot phải là chủ server.
+
+```
+$deleteGuild[guildID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả              |
+| --- | --------- | ------- | -------- | ------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server cần xóa. |
+
+**Trả về:** `true` nếu xóa được, `false` nếu Discord từ chối.
+
+## $deleteGuildApplicationCommands
+
+Xóa toàn bộ slash command riêng (guild command) của bot trong một server.
+
+```
+$deleteGuildApplicationCommands
+$deleteGuildApplicationCommands[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $deleteGuildTemplate
+
+Xóa một template. Hàm tự tìm server nguồn của template rồi gọi API xóa.
+
+```
+$deleteGuildTemplate[code]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                |
+| --- | ------- | ------- | -------- | -------------------- |
+| 1   | `code`  | văn bản | Có       | Mã template cần xóa. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $editGuildTemplate
+
+Đổi tên hoặc mô tả của một template.
+
+```
+$editGuildTemplate[code;name?;description?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                             |
+| --- | ------------- | ------- | -------- | --------------------------------- |
+| 1   | `code`        | văn bản | Có       | Mã template.                      |
+| 2   | `name`        | văn bản | Không    | Tên mới. Bỏ trống thì giữ tên cũ. |
+| 3   | `description` | văn bản | Không    | Mô tả mới. Không bắt buộc.        |
+
+**Trả về:** `true` hoặc `false`.
+
+## $getGuildInvite
+
+Lấy thông tin một lời mời của server theo mã. Bot cần quyền Manage Server.
+
+```
+$getGuildInvite[guildID;code;property?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                        |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.                                                                                                                                                                                                                   |
+| 2   | `code`     | văn bản | Có       | Mã lời mời.                                                                                                                                                                                                                                                                                  |
+| 3   | `property` | enum    | Không    | Thuộc tính cần lấy. Bỏ trống thì trả về toàn bộ lời mời dạng JSON. Một trong: `authorID`, `channelID`, `guildID`, `uses`, `maxUses`, `maxAge`, `timestamp`, `code`, `url`, `type`, `expiresTimestamp`, `temporary`, `deletable`, `memberCount`, `presenceCount`, `targetType`, `targetUser`. |
+
+**Trả về:** Giá trị của thuộc tính, object JSON, hoặc rỗng nếu không tìm thấy lời mời.
+
+**Ví dụ:**
+
+```
+$getGuildInvite[;abcDEF;uses]
+```
+
+## $getGuildPreview
+
+Lấy bản xem trước (preview) công khai của một server. Chỉ xem được server bot đang ở hoặc server có bật Discovery.
+
+```
+$getGuildPreview
+$getGuildPreview[guildID?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                                                                                                                            |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy. Bỏ trống thì trả về toàn bộ preview dạng JSON. Một trong: `id`, `name`, `description`, `features`, `timestamp`, `icon`, `splash`, `emojis`, `stickers`, `discoverySplash`, `approximateMemberCount`, `approximatePresenceCount`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách khi thuộc tính là danh sách (`features`, `emojis`, `stickers`). Bỏ trống thì trả về mảng JSON.                                                                                                                                       |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị của thuộc tính, object JSON, hoặc rỗng nếu Discord từ chối.
+
+## $getGuildTemplate
+
+Lấy thông tin một template theo mã.
+
+```
+$getGuildTemplate[code;property?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                  |
+| --- | ---------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `code`     | văn bản | Có       | Mã template.                                                                                                                                                                                           |
+| 2   | `property` | enum    | Không    | Thuộc tính cần lấy. Bỏ trống thì trả về toàn bộ template dạng JSON. Một trong: `code`, `name`, `description`, `guildID`, `authorID`, `timestamp`, `updatedTimestamp`, `url`, `usageCount`, `unSynced`. |
+
+**Trả về:** Giá trị của thuộc tính hoặc object JSON.
+
+**Ví dụ:**
+
+```
+$getGuildTemplate[abcDEF;usageCount]
+```
+
+## $guildAfkChannelID
+
+Trả về ID kênh AFK của server.
+
+```
+$guildAfkChannelID
+$guildAfkChannelID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu server chưa đặt kênh AFK.
+
+## $guildAfkTimeout
+
+Trả về thời gian (giây) một thành viên im lặng trước khi bị chuyển vào kênh AFK.
+
+```
+$guildAfkTimeout
+$guildAfkTimeout[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số giây, ví dụ `300`.
+
+## $guildApproximateMemberCount
+
+Trả về số thành viên ước tính của server do Discord cung cấp.
+
+```
+$guildApproximateMemberCount
+$guildApproximateMemberCount[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên, `0` nếu Discord không gửi con số này.
+
+## $guildApproximatePresenceCount
+
+Trả về số thành viên đang online ước tính của server do Discord cung cấp.
+
+```
+$guildApproximatePresenceCount
+$guildApproximatePresenceCount[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên, `0` nếu Discord không gửi con số này.
+
+## $guildAutomodRules
+
+Lấy danh sách luật AutoMod của server từ API của Discord. Bot cần quyền Manage Server.
+
+```
+$guildAutomodRules
+$guildAutomodRules[guildID?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                          |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                      |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi phần tử. Bỏ trống thì trả về toàn bộ danh sách dạng JSON. Một trong: `id`, `name`, `authorID`, `enabled`, `eventType`, `triggerType`, `triggerMetadata`, `exemptRoles`, `exemptChannels`, `actions`, `keywordFilter`, `regexPatterns`, `presets`, `allowList`, `mentionTotalLimit`, `mentionRaidProtectionEnabled`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON.                                                                                                                                                                                                                                                                               |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị của thuộc tính, mảng JSON đầy đủ, hoặc rỗng nếu Discord từ chối (xem `$lastError`).
+
+## $guildAvailable
+
+Kiểm tra server có đang khả dụng (không bị Discord gián đoạn) hay không.
+
+```
+$guildAvailable
+$guildAvailable[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildBannedMembers
+
+Liệt kê ID mọi người dùng đang bị cấm khỏi server. Hàm đọc lần lượt từng trang của API nên bot cần quyền Ban Members.
+
+```
+$guildBannedMembers
+$guildBannedMembers[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID người dùng (tối đa 100000).
+
+## $guildBanner
+
+Trả về URL banner của server trên CDN của Discord.
+
+```
+$guildBanner
+$guildBanner[guildID?;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                              |
+| 2   | `size`      | số      | Không    | Kích thước ảnh (lũy thừa của 2, ví dụ 256, 1024). Mặc định 2048.                       |
+| 3   | `extension` | văn bản | Không    | Đuôi file như `png`, `jpg`, `webp`, `gif`. Mặc định `gif` với ảnh động, còn lại `png`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh, hoặc rỗng nếu server không có banner.
+
+## $guildBanReason
+
+Trả về lý do cấm của một người dùng trong server.
+
+```
+$guildBanReason
+$guildBanReason[guildID?;userID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                           |
+| --- | --------- | ------- | -------- | --------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.       |
+| 2   | `userID`  | văn bản | Không    | ID người dùng bị cấm. Bỏ trống thì dùng người dùng của sự kiện. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Lý do cấm, hoặc rỗng nếu người đó không bị cấm hoặc lệnh cấm không có lý do.
+
+## $guildBoostCount
+
+Trả về số lượt boost hiện có của server.
+
+```
+$guildBoostCount
+$guildBoostCount[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+**Ví dụ:**
+
+```
+Server có $guildBoostCount lượt boost.
+```
+
+## $guildBoosterIDs
+
+Liệt kê ID các thành viên đang boost server, lấy từ danh sách thành viên trong cache.
+
+```
+$guildBoosterIDs
+$guildBoosterIDs[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID người dùng.
+
+## $guildBoostLevel
+
+Trả về cấp boost (premium tier) của server, từ 0 đến 3.
+
+```
+$guildBoostLevel
+$guildBoostLevel[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số từ `0` đến `3`.
+
+## $guildBoostProgressBarEnabled
+
+Kiểm tra server có bật thanh tiến độ boost hay không.
+
+```
+$guildBoostProgressBarEnabled
+$guildBoostProgressBarEnabled[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildBoostRoleID
+
+Trả về ID role tự động dành cho người boost server.
+
+```
+$guildBoostRoleID
+$guildBoostRoleID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID role, hoặc rỗng nếu server chưa có role booster.
+
+## $guildBotCount
+
+Đếm số bot trong danh sách thành viên server bot đang cache.
+
+```
+$guildBotCount
+$guildBotCount[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên. Chỉ tính các thành viên có trong cache.
+
+## $guildChannelCount
+
+Đếm số kênh của server, có thể lọc theo loại kênh.
+
+```
+$guildChannelCount
+$guildChannelCount[guildID?;...types]
+```
+
+| #   | Tham số   | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                        |
+| --- | --------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản        | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                    |
+| 2   | `types`   | enum (lặp lại) | Có       | Một hoặc nhiều loại kênh cần đếm. Bỏ trống thì đếm mọi kênh. Một trong: `GuildText`, `DM`, `GuildVoice`, `GroupDM`, `GuildCategory`, `GuildAnnouncement`, `AnnouncementThread`, `PublicThread`, `PrivateThread`, `GuildStageVoice`, `GuildDirectory`, `GuildForum`, `GuildMedia`, `GuildNews`, `GuildNewsThread`, `GuildPublicThread`, `GuildPrivateThread`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+**Ví dụ:**
+
+```
+$guildChannelCount[;GuildText;GuildVoice]
+```
+
+## $guildChannelExists
+
+Kiểm tra server có kênh với ID này hay không.
+
+```
+$guildChannelExists[guildID;channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `channelID` | văn bản | Có       | ID kênh cần kiểm tra. ID không hợp lệ luôn cho `false`.                    |
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildChannelIDs
+
+Liệt kê ID mọi kênh của server.
+
+```
+$guildChannelIDs
+$guildChannelIDs[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID kênh.
+
+## $guildCount
+
+Trả về số server bot đang ở (theo cache).
+
+```
+$guildCount
+```
+
+**Trả về:** Một số nguyên.
+
+**Ví dụ:**
+
+```
+Bot đang ở $guildCount server.
+```
+
+## $guildCreatedAt
+
+Trả về thời điểm server được tạo, tính từ ID server.
+
+```
+$guildCreatedAt
+$guildCreatedAt[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp tính bằng mili giây.
+
+## $guildDefaultMessageNotifications
+
+Trả về cài đặt thông báo mặc định của server.
+
+```
+$guildDefaultMessageNotifications
+$guildDefaultMessageNotifications[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `AllMessages` hoặc `OnlyMentions`.
+
+## $guildDescription
+
+Trả về mô tả của server.
+
+```
+$guildDescription
+$guildDescription[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chuỗi mô tả, hoặc rỗng nếu không có.
+
+## $guildDiscoverySplash
+
+Trả về URL ảnh nền Discovery của server trên CDN của Discord.
+
+```
+$guildDiscoverySplash
+$guildDiscoverySplash[guildID?;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                              |
+| 2   | `size`      | số      | Không    | Kích thước ảnh (lũy thừa của 2, ví dụ 256, 1024). Mặc định 2048.                       |
+| 3   | `extension` | văn bản | Không    | Đuôi file như `png`, `jpg`, `webp`, `gif`. Mặc định `gif` với ảnh động, còn lại `png`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh, hoặc rỗng nếu server không có ảnh nền Discovery.
+
+## $guildDmsDisabledUntil
+
+Trả về thời điểm hết hạn tạm khóa DM giữa thành viên trong server.
+
+```
+$guildDmsDisabledUntil
+$guildDmsDisabledUntil[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây, hoặc `0` nếu không bị khóa.
+
+## $guildDmSpamDetectedAt
+
+Trả về thời điểm Discord phát hiện spam DM gần nhất trong server.
+
+```
+$guildDmSpamDetectedAt
+$guildDmSpamDetectedAt[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây, hoặc `0` nếu chưa có.
+
+## $guildEmojiCount
+
+Đếm số emoji tùy chỉnh của server, có thể chỉ đếm emoji thường hoặc emoji động.
+
+```
+$guildEmojiCount
+$guildEmojiCount[guildID?;type?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                           |
+| 2   | `type`    | enum    | Không    | `normal` hoặc `animated`. Bỏ trống thì đếm tất cả. Một trong: `normal`, `animated`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $guildEmojiExists
+
+Kiểm tra server có emoji với ID này hay không.
+
+```
+$guildEmojiExists[guildID;emojiID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `emojiID` | văn bản | Có       | ID emoji cần kiểm tra. ID không hợp lệ luôn cho `false`.                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildEmojiIDs
+
+Liệt kê ID các emoji tùy chỉnh của server.
+
+```
+$guildEmojiIDs
+$guildEmojiIDs[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID emoji.
+
+## $guildEmojiLimit
+
+Trả về số emoji tối đa server được có theo cấp boost (100, 200, 300 hoặc 500).
+
+```
+$guildEmojiLimit
+$guildEmojiLimit[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $guildEmojis
+
+Liệt kê các emoji tùy chỉnh của server ở dạng dùng được trong tin nhắn, ví dụ `<:name:id>` hoặc `<a:name:id>`.
+
+```
+$guildEmojis
+$guildEmojis[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách emoji.
+
+**Ví dụ:**
+
+```
+$guildEmojis[ ]
+```
+
+## $guildExists
+
+Kiểm tra bot có đang ở server có ID này hay không (theo cache).
+
+```
+$guildExists[guildID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                 |
+| --- | --------- | ------- | -------- | ----------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server cần kiểm tra. Phải là một snowflake hợp lệ. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildExplicitContentFilter
+
+Trả về mức lọc nội dung nhạy cảm của server.
+
+```
+$guildExplicitContentFilter
+$guildExplicitContentFilter[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `Disabled`, `MembersWithoutRoles` hoặc `AllMembers`.
+
+## $guildFeatures
+
+Liệt kê các tính năng (feature) Discord đã bật cho server, ở dạng gốc như `COMMUNITY`, `NEWS`.
+
+```
+$guildFeatures
+$guildFeatures[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách tên feature.
+
+## $guildHasAnyFeatures
+
+Kiểm tra server có ít nhất một trong các feature được liệt kê hay không.
+
+```
+$guildHasAnyFeatures[guildID;...features]
+```
+
+| #   | Tham số    | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ---------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản        | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2   | `features` | enum (lặp lại) | Có       | Một hoặc nhiều feature cần kiểm tra. Một trong: `AnimatedBanner`, `AnimatedIcon`, `ApplicationCommandPermissionsV2`, `AutoModeration`, `Banner`, `Community`, `CreatorMonetizableProvisional`, `CreatorStorePage`, `DeveloperSupportServer`, `Discoverable`, `Featurable`, `HasDirectoryEntry`, `Hub`, `InvitesDisabled`, `InviteSplash`, `LinkedToHub`, `MemberVerificationGateEnabled`, `MoreSoundboard`, `MonetizationEnabled`, `MoreStickers`, `News`, `Partnered`, `PreviewEnabled`, `PrivateThreads`, `RaidAlertsDisabled`, `RelayEnabled`, `RoleIcons`, `RoleSubscriptionsAvailableForPurchase`, `RoleSubscriptionsEnabled`, `Soundboard`, `TicketedEventsEnabled`, `VanityURL`, `Verified`, `VIPRegions`, `WelcomeScreenEnabled`, `GuildTags`, `EnhancedRoleColors`, `GuestsEnabled`, `PinPermissionMigrationComplete`. |
+
+**Trả về:** `true` nếu server có ít nhất một feature, ngược lại `false`.
+
+## $guildHasFeatures
+
+Kiểm tra server có đủ tất cả các feature được liệt kê hay không.
+
+```
+$guildHasFeatures[guildID;...features]
+```
+
+| #   | Tham số    | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ---------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản        | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 2   | `features` | enum (lặp lại) | Có       | Một hoặc nhiều feature cần kiểm tra. Một trong: `AnimatedBanner`, `AnimatedIcon`, `ApplicationCommandPermissionsV2`, `AutoModeration`, `Banner`, `Community`, `CreatorMonetizableProvisional`, `CreatorStorePage`, `DeveloperSupportServer`, `Discoverable`, `Featurable`, `HasDirectoryEntry`, `Hub`, `InvitesDisabled`, `InviteSplash`, `LinkedToHub`, `MemberVerificationGateEnabled`, `MoreSoundboard`, `MonetizationEnabled`, `MoreStickers`, `News`, `Partnered`, `PreviewEnabled`, `PrivateThreads`, `RaidAlertsDisabled`, `RelayEnabled`, `RoleIcons`, `RoleSubscriptionsAvailableForPurchase`, `RoleSubscriptionsEnabled`, `Soundboard`, `TicketedEventsEnabled`, `VanityURL`, `Verified`, `VIPRegions`, `WelcomeScreenEnabled`, `GuildTags`, `EnhancedRoleColors`, `GuestsEnabled`, `PinPermissionMigrationComplete`. |
+
+**Trả về:** `true` nếu server có mọi feature, ngược lại `false`.
+
+**Ví dụ:**
+
+```
+$guildHasFeatures[;Community;News]
+```
+
+## $guildHasTemplate
+
+Kiểm tra server đã có template hay chưa. Hàm gọi API của Discord nên bot cần quyền Manage Server.
+
+```
+$guildHasTemplate
+$guildHasTemplate[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildHighestRoleID
+
+Trả về ID role có vị trí cao nhất trong server, không tính @everyone.
+
+```
+$guildHighestRoleID
+$guildHighestRoleID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID role. Nếu server chỉ có @everyone thì trả về ID của @everyone (bằng ID server).
+
+## $guildIcon
+
+Trả về URL icon của server trên CDN của Discord.
+
+```
+$guildIcon
+$guildIcon[guildID?;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                              |
+| 2   | `size`      | số      | Không    | Kích thước ảnh (lũy thừa của 2, ví dụ 256, 1024). Mặc định 2048.                       |
+| 3   | `extension` | văn bản | Không    | Đuôi file như `png`, `jpg`, `webp`, `gif`. Mặc định `gif` với ảnh động, còn lại `png`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh, hoặc rỗng nếu server không có icon.
+
+**Ví dụ:**
+
+```
+$thumbnail[$guildIcon[;512]]
+```
+
+## $guildID
+
+Trả về ID của server hiện tại, hoặc ID của server có tên bạn đưa vào. Trong DM (không có server) hàm trả về rỗng.
+
+```
+$guildID
+$guildID[...name]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                                                                                           |
+| --- | ------- | ----------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`  | văn bản (lặp lại) | Có       | Tên server cần tìm, so khớp chính xác trong các server bot đang ở (cache). Bỏ trống thì lấy server của sự kiện. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID server, hoặc rỗng nếu không tìm thấy.
+
+**Ví dụ:**
+
+```
+ID server này: $guildID
+```
+
+## $guildIDs
+
+Liệt kê ID của mọi server bot đang ở.
+
+```
+$guildIDs
+$guildIDs[separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID, nối bằng ký tự ngăn cách hoặc dạng mảng JSON.
+
+**Ví dụ:**
+
+```
+$guildIDs[, ]
+```
+
+## $guildInviteExists
+
+Kiểm tra server có lời mời với mã này hay không. Bot cần quyền Manage Server để đọc danh sách lời mời.
+
+```
+$guildInviteExists[guildID;code]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `code`    | văn bản | Có       | Mã lời mời, ví dụ `abcDEF`.                                                |
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildInvites
+
+Lấy danh sách lời mời của server từ API của Discord. Bot cần quyền Manage Server.
+
+```
+$guildInvites
+$guildInvites[guildID?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                          |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                      |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi phần tử. Bỏ trống thì trả về toàn bộ danh sách dạng JSON. Một trong: `authorID`, `channelID`, `guildID`, `uses`, `maxUses`, `maxAge`, `timestamp`, `code`, `url`, `type`, `expiresTimestamp`, `temporary`, `deletable`, `memberCount`, `presenceCount`, `targetType`, `targetUser`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON.                                                                                                                                                                                                                                               |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị của thuộc tính, mảng JSON đầy đủ, hoặc rỗng nếu Discord từ chối (xem `$lastError`).
+
+**Ví dụ:**
+
+```
+$guildInvites[;code;, ]
+```
+
+## $guildInvitesDisabledUntil
+
+Trả về thời điểm hết hạn tạm khóa lời mời của server.
+
+```
+$guildInvitesDisabledUntil
+$guildInvitesDisabledUntil[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây, hoặc `0` nếu không bị khóa.
+
+## $guildLarge
+
+Kiểm tra Discord có đánh dấu server là server lớn hay không.
+
+```
+$guildLarge
+$guildLarge[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildLeave
+
+Cho bot rời khỏi server.
+
+```
+$guildLeave
+$guildLeave[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+**Ví dụ:**
+
+```
+$guildLeave[$guildID]
+```
+
+## $guildLowestRoleID
+
+Trả về ID role có vị trí thấp nhất trong server, không tính @everyone.
+
+```
+$guildLowestRoleID
+$guildLowestRoleID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID role. Nếu server chỉ có @everyone thì trả về ID của @everyone (bằng ID server).
+
+## $guildMaximumBitrate
+
+Trả về bitrate tối đa cho kênh thoại theo cấp boost của server.
+
+```
+$guildMaximumBitrate
+$guildMaximumBitrate[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số bit/giây: 96000, 128000, 256000 hoặc 384000 (server có VIP_REGIONS luôn là 384000).
+
+## $guildMaximumMembers
+
+Trả về số thành viên tối đa server được có.
+
+```
+$guildMaximumMembers
+$guildMaximumMembers[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $guildMaximumPresences
+
+Trả về số presence tối đa của server.
+
+```
+$guildMaximumPresences
+$guildMaximumPresences[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên, hoặc rỗng nếu Discord không gửi.
+
+## $guildMaximumStageBitrate
+
+Trả về bitrate tối đa của kênh sân khấu, luôn là 64000.
+
+```
+$guildMaximumStageBitrate
+$guildMaximumStageBitrate[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `64000`.
+
+## $guildMaxStageVideoChannelUsers
+
+Trả về số người tối đa xem video trong một kênh sân khấu.
+
+```
+$guildMaxStageVideoChannelUsers
+$guildMaxStageVideoChannelUsers[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $guildMaxVideoChannelUsers
+
+Trả về số người tối đa dùng video cùng lúc trong một kênh thoại.
+
+```
+$guildMaxVideoChannelUsers
+$guildMaxVideoChannelUsers[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $guildMemberCount
+
+Đếm số thành viên của server, có thể lọc theo trạng thái online và bỏ bot.
+
+```
+$guildMemberCount
+$guildMemberCount[guildID?;presence?;countBots?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                             |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                         |
+| 2   | `presence`  | enum    | Không    | Chỉ đếm thành viên có trạng thái này (`online`, `idle`, `dnd`, `offline`). Bỏ trống thì không lọc. Một trong: `online`, `idle`, `dnd`, `offline`. |
+| 3   | `countBots` | bool    | Không    | Có tính bot hay không. Mặc định `true`.                                                                                                           |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên. Không lọc gì thì dùng số thành viên Discord báo; khi lọc thì chỉ tính thành viên và presence có trong cache.
+
+**Ví dụ:**
+
+```
+Server có $guildMemberCount thành viên, $guildMemberCount[;online] người đang online.
+```
+
+## $guildMemberIDs
+
+Liệt kê ID các thành viên của server có trong cache.
+
+```
+$guildMemberIDs
+$guildMemberIDs[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID người dùng. Server lớn có thể thiếu những thành viên chưa được cache.
+
+## $guildMFALevel
+
+Trả về mức xác thực hai lớp bắt buộc cho quản trị viên của server.
+
+```
+$guildMFALevel
+$guildMFALevel[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `None` hoặc `Elevated`.
+
+## $guildName
+
+Trả về tên server.
+
+```
+$guildName
+$guildName[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên server.
+
+**Ví dụ:**
+
+```
+Chào mừng bạn đến với $guildName!
+```
+
+## $guildNameAcronym
+
+Trả về chữ viết tắt của tên server, lấy chữ cái đầu của mỗi từ.
+
+```
+$guildNameAcronym
+$guildNameAcronym[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chuỗi viết tắt, ví dụ `DS` cho `Defeat Studio`.
+
+## $guildNames
+
+Liệt kê tên của mọi server bot đang ở.
+
+```
+$guildNames
+$guildNames[separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách tên, nối bằng ký tự ngăn cách hoặc dạng mảng JSON.
+
+## $guildNSFWLevel
+
+Trả về mức NSFW của server.
+
+```
+$guildNSFWLevel
+$guildNSFWLevel[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên mức NSFW, ví dụ `Default`, `Explicit`, `Safe` hoặc `AgeRestricted`.
+
+## $guildOwnerID
+
+Trả về ID chủ server.
+
+```
+$guildOwnerID
+$guildOwnerID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID người dùng.
+
+**Ví dụ:**
+
+```
+Chủ server: <@$guildOwnerID>
+```
+
+## $guildPartnered
+
+Kiểm tra server có phải server đối tác (Partner) của Discord không.
+
+```
+$guildPartnered
+$guildPartnered[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildPreferredLocale
+
+Trả về ngôn ngữ ưu tiên của server.
+
+```
+$guildPreferredLocale
+$guildPreferredLocale[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mã ngôn ngữ của Discord, ví dụ `en-US` hoặc `vi`.
+
+## $guildPublicUpdatesChannelID
+
+Trả về ID kênh nhận thông báo cập nhật từ Discord của server cộng đồng.
+
+```
+$guildPublicUpdatesChannelID
+$guildPublicUpdatesChannelID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu chưa đặt.
+
+## $guildRaidDetectedAt
+
+Trả về thời điểm Discord phát hiện raid gần nhất trong server.
+
+```
+$guildRaidDetectedAt
+$guildRaidDetectedAt[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây, hoặc `0` nếu chưa có.
+
+## $guildRawData
+
+Trả về toàn bộ dữ liệu server dạng JSON như Discord gửi (hoặc như trong cache).
+
+```
+$guildRawData
+$guildRawData[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một object JSON.
+
+**Ví dụ:**
+
+```
+Tên: $guildRawData.name
+```
+
+## $guildRoleCount
+
+Đếm số role của server, tính cả @everyone.
+
+```
+$guildRoleCount
+$guildRoleCount[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $guildRoleIDs
+
+Liệt kê ID các role của server.
+
+```
+$guildRoleIDs
+$guildRoleIDs[guildID?;separator?;includeEveryone?]
+```
+
+| #   | Tham số           | Kiểu    | Bắt buộc | Mô tả                                                                           |
+| --- | ----------------- | ------- | -------- | ------------------------------------------------------------------------------- |
+| 1   | `guildID`         | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                       |
+| 2   | `separator`       | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON.                |
+| 3   | `includeEveryone` | bool    | Không    | Có tính role @everyone hay không. Mặc định `true`; đặt `false` để bỏ @everyone. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID role.
+
+## $guildRulesChannelID
+
+Trả về ID kênh nội quy của server.
+
+```
+$guildRulesChannelID
+$guildRulesChannelID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu chưa đặt.
+
+## $guildSafetyAlertsChannelID
+
+Trả về ID kênh nhận cảnh báo an toàn của server.
+
+```
+$guildSafetyAlertsChannelID
+$guildSafetyAlertsChannelID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu chưa đặt.
+
+## $guildScheduledEvents
+
+Lấy danh sách sự kiện đã lên lịch (kèm số người quan tâm) của server từ API của Discord.
+
+```
+$guildScheduledEvents
+$guildScheduledEvents[guildID?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                      |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                  |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi phần tử. Bỏ trống thì trả về toàn bộ danh sách dạng JSON. Một trong: `id`, `userID`, `guildID`, `channelID`, `name`, `userCount`, `description`, `startTimestamp`, `endTimestamp`, `timestamp`, `url`, `cover`, `entityID`, `location`, `entityType`, `privacyLevel`, `status`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON.                                                                                                                                                                                                                                           |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị của thuộc tính, mảng JSON đầy đủ, hoặc rỗng nếu Discord từ chối (xem `$lastError`).
+
+## $guildShardID
+
+Trả về số thứ tự shard đang phụ trách server.
+
+```
+$guildShardID
+$guildShardID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên, bắt đầu từ `0`.
+
+## $guildSoundboardLimit
+
+Trả về số âm thanh soundboard tối đa theo cấp boost (8, 24, 36 hoặc 48).
+
+```
+$guildSoundboardLimit
+$guildSoundboardLimit[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $guildSoundboardSounds
+
+Lấy danh sách âm thanh soundboard của server từ API của Discord.
+
+```
+$guildSoundboardSounds
+$guildSoundboardSounds[guildID?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                                                              |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi phần tử. Bỏ trống thì trả về toàn bộ danh sách dạng JSON. Một trong: `name`, `id`, `guildID`, `userID`, `emoji`, `volume`, `timestamp`, `available`, `url`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON.                                                                                                                       |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị của thuộc tính, mảng JSON đầy đủ, hoặc rỗng nếu Discord từ chối (xem `$lastError`).
+
+## $guildSplashURL
+
+Trả về URL ảnh nền lời mời (splash) của server trên CDN của Discord.
+
+```
+$guildSplashURL
+$guildSplashURL[guildID?;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                              |
+| 2   | `size`      | số      | Không    | Kích thước ảnh (lũy thừa của 2, ví dụ 256, 1024). Mặc định 2048.                       |
+| 3   | `extension` | văn bản | Không    | Đuôi file như `png`, `jpg`, `webp`, `gif`. Mặc định `gif` với ảnh động, còn lại `png`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh, hoặc rỗng nếu server không có ảnh nền lời mời (splash).
+
+## $guildStageInstances
+
+Liệt kê các phiên sân khấu (stage instance) đang diễn ra trong server, lấy từ dữ liệu server trong cache.
+
+```
+$guildStageInstances
+$guildStageInstances[guildID?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                             |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                                         |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi phiên. Bỏ trống thì trả về mảng JSON đầy đủ. Một trong: `channelID`, `id`, `topic`, `timestamp`, `guildID`, `privacyLevel`, `eventId`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON.                                                                                                  |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị của thuộc tính, hoặc mảng JSON.
+
+## $guildStickerExists
+
+Kiểm tra server có sticker với ID này hay không.
+
+```
+$guildStickerExists[guildID;stickerID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `stickerID` | văn bản | Có       | ID sticker cần kiểm tra. ID không hợp lệ luôn cho `false`.                 |
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildStickerIDs
+
+Liệt kê ID các sticker của server.
+
+```
+$guildStickerIDs
+$guildStickerIDs[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID sticker.
+
+## $guildStickerLimit
+
+Trả về số sticker tối đa server được có theo cấp boost (5, 15, 30 hoặc 60).
+
+```
+$guildStickerLimit
+$guildStickerLimit[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $guildSystemChannelFlags
+
+Liệt kê các cờ đang bật của kênh hệ thống, ví dụ `SuppressJoinNotifications`.
+
+```
+$guildSystemChannelFlags
+$guildSystemChannelFlags[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách tên cờ trong enum GuildSystemChannelFlags.
+
+## $guildSystemChannelID
+
+Trả về ID kênh hệ thống, nơi Discord gửi tin chào mừng và thông báo boost.
+
+```
+$guildSystemChannelID
+$guildSystemChannelID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu chưa đặt.
+
+## $guildTemplateCode
+
+Trả về mã template đầu tiên của server. Hàm gọi API nên bot cần quyền Manage Server.
+
+```
+$guildTemplateCode
+$guildTemplateCode[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mã template, hoặc rỗng nếu server chưa có template.
+
+## $guildTimedOutMembers
+
+Liệt kê ID các thành viên đang bị timeout (theo cache).
+
+```
+$guildTimedOutMembers
+$guildTimedOutMembers[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.        |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID người dùng.
+
+## $guildVanityCode
+
+Trả về mã URL tùy chỉnh (vanity) của server, ví dụ `defeat` trong `discord.gg/defeat`.
+
+```
+$guildVanityCode
+$guildVanityCode[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mã vanity, hoặc rỗng nếu server không có.
+
+## $guildVanityUses
+
+Trả về số lượt dùng URL tùy chỉnh của server. Bot cần quyền Manage Server.
+
+```
+$guildVanityUses
+$guildVanityUses[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên, hoặc rỗng nếu server không có vanity hoặc Discord từ chối.
+
+## $guildVerificationLevel
+
+Trả về mức xác minh thành viên của server.
+
+```
+$guildVerificationLevel
+$guildVerificationLevel[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `None`, `Low`, `Medium`, `High` hoặc `VeryHigh`.
+
+## $guildVerified
+
+Kiểm tra server có được Discord xác minh (Verified) không.
+
+```
+$guildVerified
+$guildVerified[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildWebhooks
+
+Lấy danh sách webhook của server từ API của Discord. Bot cần quyền Manage Webhooks.
+
+```
+$guildWebhooks
+$guildWebhooks[guildID?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                               |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại.                                                                                                                                                                           |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi phần tử. Bỏ trống thì trả về toàn bộ danh sách dạng JSON. Một trong: `id`, `name`, `type`, `avatar`, `ownerID`, `channelID`, `guildID`, `sourceChannelID`, `sourceGuildID`, `timestamp`, `token`, `url`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách giữa các phần tử. Bỏ trống thì trả về mảng JSON.                                                                                                                                                                    |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị của thuộc tính, mảng JSON đầy đủ, hoặc rỗng nếu Discord từ chối (xem `$lastError`).
+
+## $guildWidgetChannelEnabled
+
+Kiểm tra widget của server có đang bật hay không.
+
+```
+$guildWidgetChannelEnabled
+$guildWidgetChannelEnabled[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $guildWidgetChannelID
+
+Trả về ID kênh mà widget của server mời người vào.
+
+```
+$guildWidgetChannelID
+$guildWidgetChannelID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu chưa đặt.
+
+## $randomGuildID
+
+Trả về ID của một server ngẫu nhiên trong số server bot đang ở.
+
+```
+$randomGuildID
+```
+
+**Trả về:** ID server, hoặc rỗng nếu bot không ở server nào.
+
+## $registerGuildApplicationCommands
+
+Đăng ký các slash command có `type: "guild"` hoặc `type: "all"` trong thư mục `applicationCommands` vào một server.
+
+```
+$registerGuildApplicationCommands
+$registerGuildApplicationCommands[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | --------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Bỏ trống thì dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Ví dụ:**
+
+```
+$registerGuildApplicationCommands[$guildID]
+```
+
+## $setGuildAFKChannel
+
+Đặt kênh AFK của server. Bot cần quyền Manage Server.
+
+```
+$setGuildAFKChannel[guildID;channelID?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `channelID` | văn bản | Không    | ID kênh mới. Bỏ trống thì gỡ kênh hiện tại.                                |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildAFKTimeout
+
+Đặt thời gian im lặng trước khi thành viên bị chuyển vào kênh AFK.
+
+```
+$setGuildAFKTimeout[guildID;seconds;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `seconds` | số      | Có       | Số giây. Discord chỉ nhận 60, 300, 900, 1800 hoặc 3600.                    |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildBanner
+
+Đổi banner của server từ một URL ảnh. Bot cần quyền Manage Server.
+
+```
+$setGuildBanner[guildID;url?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.             |
+| 2   | `url`     | văn bản | Không    | URL ảnh mới, chỉ nhận http(s) trừ khi bật `allowUnsafe`. Bỏ trống thì gỡ ảnh hiện tại. |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                               |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildBoostProgressBar
+
+Bật hoặc tắt thanh tiến độ boost của server.
+
+```
+$setGuildBoostProgressBar[guildID;enabled;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `enabled` | bool    | Có       | `true` để bật, `false` để tắt.                                             |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildDefaultMessageNotifications
+
+Đặt cài đặt thông báo mặc định của server. Bot cần quyền Manage Server.
+
+```
+$setGuildDefaultMessageNotifications[guildID;value?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                            |
+| --- | --------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.                                       |
+| 2   | `value`   | enum    | Không    | Giá trị mới. Bỏ trống thì gửi `null` để Discord dùng giá trị mặc định. Một trong: `AllMessages`, `OnlyMentions`. |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                                         |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildDiscoverySplash
+
+Đổi ảnh nền Discovery của server từ một URL ảnh. Bot cần quyền Manage Server.
+
+```
+$setGuildDiscoverySplash[guildID;url?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.             |
+| 2   | `url`     | văn bản | Không    | URL ảnh mới, chỉ nhận http(s) trừ khi bật `allowUnsafe`. Bỏ trống thì gỡ ảnh hiện tại. |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                               |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildDmsDisabled
+
+Tạm khóa tin nhắn riêng (DM) giữa các thành viên trong server trong một khoảng thời gian, hoặc mở lại. Trạng thái khóa còn lại của server được giữ nguyên.
+
+```
+$setGuildDmsDisabled[guildID;duration?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ---------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.          |
+| 2   | `duration` | văn bản | Không    | Thời lượng như `1h`, `30m`, `1d` (Discord cho tối đa 24 giờ). Bỏ trống thì mở khóa. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildExplicitContentFilter
+
+Đặt mức lọc nội dung nhạy cảm của server. Bot cần quyền Manage Server.
+
+```
+$setGuildExplicitContentFilter[guildID;value?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                              |
+| --- | --------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.                                                         |
+| 2   | `value`   | enum    | Không    | Giá trị mới. Bỏ trống thì gửi `null` để Discord dùng giá trị mặc định. Một trong: `Disabled`, `MembersWithoutRoles`, `AllMembers`. |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                                                           |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildIcon
+
+Đổi icon của server từ một URL ảnh. Bot cần quyền Manage Server.
+
+```
+$setGuildIcon[guildID;url?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.             |
+| 2   | `url`     | văn bản | Không    | URL ảnh mới, chỉ nhận http(s) trừ khi bật `allowUnsafe`. Bỏ trống thì gỡ ảnh hiện tại. |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                               |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildInvitesDisabled
+
+Tạm khóa lời mời trong server trong một khoảng thời gian, hoặc mở lại. Trạng thái khóa còn lại của server được giữ nguyên.
+
+```
+$setGuildInvitesDisabled[guildID;duration?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ---------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.          |
+| 2   | `duration` | văn bản | Không    | Thời lượng như `1h`, `30m`, `1d` (Discord cho tối đa 24 giờ). Bỏ trống thì mở khóa. |
+
+**Trả về:** `true` hoặc `false`.
+
+**Ví dụ:**
+
+```
+$setGuildInvitesDisabled[;2h]
+```
+
+## $setGuildMFALevel
+
+Đặt mức xác thực hai lớp bắt buộc cho quản trị viên. Bot phải là chủ server.
+
+```
+$setGuildMFALevel[guildID;level;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `level`   | enum    | Có       | `None` hoặc `Elevated`. Một trong: `None`, `Elevated`.                     |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildName
+
+Đổi tên server. Bot cần quyền Manage Server.
+
+```
+$setGuildName[guildID;name;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `name`    | văn bản | Có       | Tên mới.                                                                   |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+**Ví dụ:**
+
+```
+$setGuildName[;Defeat Community]
+```
+
+## $setGuildOwner
+
+Chuyển quyền chủ server cho một thành viên khác. Bot phải là chủ server.
+
+```
+$setGuildOwner[guildID;userID;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `userID`  | văn bản | Có       | ID thành viên sẽ làm chủ mới.                                              |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildPausedInvites
+
+Tạm dừng hoặc mở lại lời mời của server bằng cách thêm hoặc gỡ feature `INVITES_DISABLED`.
+
+```
+$setGuildPausedInvites[guildID;paused]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `paused`  | bool    | Có       | `true` để tạm dừng lời mời, `false` để mở lại.                             |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildPreferredLocale
+
+Đặt ngôn ngữ ưu tiên của server. Bot cần quyền Manage Server.
+
+```
+$setGuildPreferredLocale[guildID;value?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2   | `value`   | enum    | Không    | Giá trị mới. Bỏ trống thì gửi `null` để Discord dùng giá trị mặc định. Một trong: `Indonesian`, `EnglishUS`, `EnglishGB`, `Bulgarian`, `ChineseCN`, `ChineseTW`, `Croatian`, `Czech`, `Danish`, `Dutch`, `Finnish`, `French`, `German`, `Greek`, `Hindi`, `Hungarian`, `Italian`, `Japanese`, `Korean`, `Lithuanian`, `Norwegian`, `Polish`, `PortugueseBR`, `Romanian`, `Russian`, `SpanishES`, `SpanishLATAM`, `Swedish`, `Thai`, `Turkish`, `Ukrainian`, `Vietnamese`. |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildPublicUpdatesChannel
+
+Đặt kênh nhận cập nhật từ Discord (server cộng đồng) của server. Bot cần quyền Manage Server.
+
+```
+$setGuildPublicUpdatesChannel[guildID;channelID?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `channelID` | văn bản | Không    | ID kênh mới. Bỏ trống thì gỡ kênh hiện tại.                                |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildRulesChannel
+
+Đặt kênh nội quy (server cộng đồng) của server. Bot cần quyền Manage Server.
+
+```
+$setGuildRulesChannel[guildID;channelID?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `channelID` | văn bản | Không    | ID kênh mới. Bỏ trống thì gỡ kênh hiện tại.                                |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildSafetyAlertsChannel
+
+Đặt kênh nhận cảnh báo an toàn của server. Bot cần quyền Manage Server.
+
+```
+$setGuildSafetyAlertsChannel[guildID;channelID?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `channelID` | văn bản | Không    | ID kênh mới. Bỏ trống thì gỡ kênh hiện tại.                                |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildSplash
+
+Đổi ảnh nền lời mời (splash) của server từ một URL ảnh. Bot cần quyền Manage Server.
+
+```
+$setGuildSplash[guildID;url?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.             |
+| 2   | `url`     | văn bản | Không    | URL ảnh mới, chỉ nhận http(s) trừ khi bật `allowUnsafe`. Bỏ trống thì gỡ ảnh hiện tại. |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                               |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildSystemChannel
+
+Đặt kênh hệ thống của server. Bot cần quyền Manage Server.
+
+```
+$setGuildSystemChannel[guildID;channelID?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `channelID` | văn bản | Không    | ID kênh mới. Bỏ trống thì gỡ kênh hiện tại.                                |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildVerificationLevel
+
+Đặt mức xác minh thành viên của server. Bot cần quyền Manage Server.
+
+```
+$setGuildVerificationLevel[guildID;value?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                          |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại.                                                     |
+| 2   | `value`   | enum    | Không    | Giá trị mới. Bỏ trống thì gửi `null` để Discord dùng giá trị mặc định. Một trong: `None`, `Low`, `Medium`, `High`, `VeryHigh`. |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                                                       |
+
+**Trả về:** `true` hoặc `false`.
+
+## $setGuildWidgetSettings
+
+Đổi cài đặt widget của server: kênh widget mời vào và bật hoặc tắt widget.
+
+```
+$setGuildWidgetSettings[guildID;channelID?;enabled?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống (ví dụ `[;...]`) thì dùng server của sự kiện hiện tại. |
+| 2   | `channelID` | văn bản | Không    | ID kênh cho widget. Bỏ trống thì gỡ kênh.                                  |
+| 3   | `enabled`   | bool    | Không    | Bật hay tắt widget. Bỏ trống thì giữ trạng thái hiện tại.                  |
+| 4   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` hoặc `false`.
+
+## $syncGuildTemplate
+
+Đồng bộ template với cấu trúc hiện tại của server nguồn.
+
+```
+$syncGuildTemplate[code]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả        |
+| --- | ------- | ------- | -------- | ------------ |
+| 1   | `code`  | văn bản | Có       | Mã template. |
+
+**Trả về:** `true` hoặc `false`.

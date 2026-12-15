@@ -1,0 +1,119 @@
+---
+title: Collector và phân trang
+description: "Thu thập nhiều lượt bấm hoặc tin nhắn trong một khoảng thời gian với $createComponentCollector và $createMessageCollector, và phân trang bằng $paginate."
+---
+
+Collector chạy mã cho **mỗi** event khớp, trong một khoảng thời gian, mà không cần một lệnh riêng. Dùng cho bình chọn, trò chơi đoán chữ, menu nhiều bước, phân trang.
+
+## Cú pháp
+
+```
+$createComponentCollector[messageID;bộ lọc?;mã;thời gian;tối đa?;khi kết thúc?]
+$createMessageCollector[channelID;bộ lọc?;mã;thời gian;tối đa?;khi kết thúc?]
+```
+
+| Tham số                   | Ý nghĩa                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `messageID` / `channelID` | Tin nhắn có component cần theo dõi, hoặc kênh cần theo dõi tin nhắn.                                                                 |
+| `bộ lọc`                  | Điều kiện kiểm tra trên từng event, trong ngữ cảnh của event đó (`$customID`, `$authorID`, `$message`…). Để trống là nhận mọi event. |
+| `mã`                      | Chạy một lần cho mỗi event được thu, như một lệnh chạy cho event đó.                                                                 |
+| `thời gian`               | Collector dừng sau khoảng này, ví dụ `1m`. Tối đa khoảng 24,8 ngày.                                                                  |
+| `tối đa`                  | Dừng sau khi thu đủ chừng này event.                                                                                                 |
+| `khi kết thúc`            | Chạy một lần khi collector dừng.                                                                                                     |
+
+Hàm trả về **ID** của collector. [`$stopCollector`](/defeatscript/reference/functions/discord/collector#stopcollector)`[id]` dừng nó ngay.
+
+## Collector component
+
+Gửi tin nhắn có nút, lấy ID của nó, rồi theo dõi các lần bấm:
+
+```
+$addActionRow
+$addButton[vote-yes;Đồng ý;Success]
+$addButton[vote-no;Phản đối;Danger]
+$let[msg;$sendMessage[$channelID;Bình chọn mở trong 1 phút!;true]]
+$let[yes;0]
+$let[no;0]
+$!createComponentCollector[$get[msg];;
+  $if[$customID == vote-yes;$letSum[yes;1];$letSum[no;1]]
+  Đã ghi nhận phiếu của bạn.$ephemeral;
+  1m;;
+  $sendMessage[$channelID;Kết quả: $get[yes] đồng ý, $get[no] phản đối ($collectedCount phiếu).]
+]
+```
+
+- Mã của collector thấy biến tại nơi nó được tạo, và các lần chạy chia sẻ chúng, nên `yes`/`no` cộng dồn được.
+- Kết quả của mã là **câu trả lời cho lần bấm đó**. Lần bấm mà mã không trả lời, hoặc mã bị lỗi, được tự xác nhận, nên người dùng không bao giờ thấy "This interaction failed".
+- Các lần bấm được xử lý ngay, mỗi lần trong 3 giây của Discord.
+
+Chỉ cho một người bấm:
+
+```
+$!createComponentCollector[$get[msg];$authorID == $get[nguoiChoi];...;5m]
+```
+
+Trong bộ lọc, `$authorID` là người **bấm**, còn `$get[nguoiChoi]` là biến bạn đặt trước bằng `$let[nguoiChoi;$authorID]` lúc tạo collector.
+
+## Collector tin nhắn
+
+```
+$let[dapAn;$randomText[mèo;chó;gà]]
+$!createMessageCollector[$channelID;$toLowerCase[$message] == $get[dapAn];
+  🎉 <@$authorID> đoán đúng: **$get[dapAn]**!;
+  30s;1;
+  $if[$collectorEndReason == time;Hết giờ! Đáp án là **$get[dapAn]**.]
+]
+Đoán xem tôi đang nghĩ con vật gì? (30 giây)
+```
+
+- Kết quả của mã được gửi vào kênh, như câu trả lời của một lệnh.
+- Tin nhắn được xử lý lần lượt, theo thứ tự.
+- Collector tin nhắn **không bao giờ** thu tin nhắn của chính bot, nên những gì mã của nó gửi không quay lại kích hoạt nó.
+
+## Khi kết thúc
+
+Mã `khi kết thúc` biết vì sao collector dừng:
+
+| Hàm                                                                                             | Trả về                                                                         |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [`$collectedCount`](/defeatscript/reference/functions/discord/collector#collectedcount)         | Số event đã thu.                                                               |
+| [`$collectorEndReason`](/defeatscript/reference/functions/discord/collector#collectorendreason) | `time` (hết giờ), `limit` (đủ số tối đa) hoặc `stopped` (bị `$stopCollector`). |
+| [`$collectorID`](/defeatscript/reference/functions/discord/collector#collectorid)               | ID của collector.                                                              |
+
+Kết quả của `khi kết thúc` được gửi vào kênh như câu trả lời của một lệnh.
+
+## Giới hạn
+
+- Mỗi lần chạy mã có ngân sách bước riêng.
+- Mỗi client có tối đa 100 collector và paginator chạy cùng lúc. Trong sandbox, mỗi server có giới hạn riêng.
+- Trong [sandbox](/defeatscript/sandbox), collector chỉ thấy event của server (hoặc DM) của mình, và mã chạy với tư cách server đó.
+- `client.destroy()` dừng mọi collector mà không chạy mã `khi kết thúc`.
+- Collector mất khi bot khởi động lại.
+
+## Phân trang với $paginate
+
+`$paginate[thời gian;trang 1;trang 2;...]` gửi trang đầu kèm các nút ⏮ ◀ `1/n` ▶ ⏭ và lật trang khi bấm, trong khoảng `thời gian`. Mỗi trang là **mã**, nên mỗi trang tự đặt embed, field và component riêng:
+
+```
+$paginate[5m;
+  $title[Luật 1/3]$description[Tôn trọng mọi người.]$color[#5865F2];
+  $title[Luật 2/3]$description[Không spam, không quảng cáo.]$color[#5865F2];
+  $title[Luật 3/3]$description[Dùng đúng kênh.]$color[#5865F2]
+]
+```
+
+- Chỉ người chạy lệnh lật được trang. Người khác bấm sẽ nhận một ghi chú riêng.
+- Trong interaction, nó là câu trả lời. Ở nơi khác, nó là tin nhắn trong kênh hiện tại (hoặc kênh `$useChannel` đã chọn).
+- Hết thời gian, các nút chuyển xám sau khi lần bấm đang xử lý được trả lời. Paginator ẩn (ephemeral) được làm xám qua chính câu trả lời của lệnh.
+
+### Trang tạo động
+
+Trang là mã nên bạn dựng chúng từ dữ liệu. Ví dụ, danh sách 30 mục chia 10 mục mỗi trang:
+
+```
+$fn[trang;$title[Danh sách ($get[p]/3)]$description[$loop[10;Mục $sum[$multi[$sub[$get[p];1];10];$get[i]]
+;i;true]];p]
+$paginate[2m;$call[trang;1];$call[trang;2];$call[trang;3]]
+```
+
+Mỗi trang được chạy khi hiển thị, nên nó có thể đọc dữ liệu mới nhất (biến lưu trữ, API).

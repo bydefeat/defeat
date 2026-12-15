@@ -1,0 +1,71 @@
+{
+  "$httpAddForm": {
+    "description": "Chuẩn bị một thân yêu cầu dạng `multipart/form-data` cho `$httpRequest` tiếp theo. Sau đó thêm trường bằng `$httpAppendValue` và `$httpAppendFile`.",
+    "args": [],
+    "example": "$httpAddForm\n$httpAppendValue[name;$username]\n$httpAppendFile[avatar;$userAvatar[$authorID]]\n$httpRequest[https://api.example.com/upload;POST]"
+  },
+  "$httpAddHeader": {
+    "description": "Đặt một header cho `$httpRequest` tiếp theo. Gọi lại với cùng tên sẽ ghi đè giá trị cũ.",
+    "args": [
+      { "name": "name", "description": "Tên header, ví dụ `Authorization`." },
+      { "name": "value", "description": "Giá trị header. Nếu có nhiều phần, chúng được nối lại bằng `;`." }
+    ],
+    "example": "$httpAddHeader[Authorization;Bearer $getGlobalVar[apiKey]]"
+  },
+  "$httpAppendFile": {
+    "description": "Tải một tệp từ URL http(s) rồi thêm vào form đã tạo bằng `$httpAddForm`. Không làm gì nếu chưa gọi `$httpAddForm`.",
+    "args": [
+      { "name": "key", "description": "Tên trường trong form." },
+      { "name": "url", "description": "URL http hoặc https của tệp. Tên tệp lấy từ phần cuối đường dẫn." }
+    ]
+  },
+  "$httpAppendValue": {
+    "description": "Thêm một trường văn bản vào form đã tạo bằng `$httpAddForm`. Không làm gì nếu chưa gọi `$httpAddForm`.",
+    "args": [
+      { "name": "key", "description": "Tên trường." },
+      { "name": "value", "description": "Giá trị của trường." }
+    ]
+  },
+  "$httpGetHeader": {
+    "description": "Đọc một header trong phản hồi của `$httpRequest` gần nhất.",
+    "args": [{ "name": "name", "description": "Tên header, không phân biệt hoa thường." }],
+    "returns": "Giá trị header, hoặc rỗng nếu không có."
+  },
+  "$httpPing": {
+    "description": "Trả về thời gian (mili giây) mà `$httpRequest` gần nhất mất để nhận phản hồi.",
+    "args": [],
+    "returns": "Số mili giây, làm tròn; `0` nếu chưa có yêu cầu nào."
+  },
+  "$httpRemoveHeader": {
+    "description": "Bỏ một header đã đặt bằng `$httpAddHeader` trước khi gửi yêu cầu.",
+    "args": [{ "name": "name", "description": "Tên header cần bỏ." }]
+  },
+  "$httpRequest": {
+    "description": "Gửi một yêu cầu HTTP kèm các header, thân và form đã chuẩn bị, rồi lưu phản hồi vào một biến. JSON được đọc thành đối tượng, ảnh thành Base64, còn lại là văn bản; sau khi gửi, các thiết lập header và thân bị xoá.",
+    "args": [
+      { "name": "url", "description": "Địa chỉ cần gọi. Địa chỉ nội bộ (localhost, mạng LAN) bị chặn trừ khi bật `allowPrivateNetwork`." },
+      {
+        "name": "method",
+        "description": "Phương thức HTTP: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`... `GET` và `HEAD` không được có thân."
+      },
+      { "name": "variable", "description": "Tên biến nhận phản hồi. Mặc định `result` (đọc bằng `$httpResult`)." }
+    ],
+    "returns": "Mã trạng thái HTTP (ví dụ `200`), hoặc rỗng nếu máy chủ không phản hồi. Thân phản hồi tối đa 25 MiB.",
+    "example": "$httpRequest[https://api.github.com/repos/bydefeat/DefeatScript;GET]\nSao: $httpResult[stargazers_count]"
+  },
+  "$httpResult": {
+    "description": "Đọc phản hồi của `$httpRequest` lưu trong biến `result`, đi sâu vào từng khoá theo thứ tự.",
+    "args": [{ "name": "keys", "description": "Đường đi các khoá, mỗi khoá một tham số. Bỏ trống để lấy cả phản hồi." }],
+    "returns": "Giá trị tại đường đi đó, hoặc rỗng nếu không có.",
+    "example": "$httpResult[data;0;name]"
+  },
+  "$httpSetBody": {
+    "description": "Đặt thân (body) cho `$httpRequest` tiếp theo. Nhớ đặt header `Content-Type` phù hợp nếu API yêu cầu.",
+    "args": [{ "name": "body", "description": "Nội dung thân, thường là văn bản JSON." }],
+    "example": "$httpAddHeader[Content-Type;application/json]\n$httpSetBody[{\"content\":\"hi\"}]\n$httpRequest[https://api.example.com/items;POST]"
+  },
+  "$httpSetContentType": {
+    "description": "Ép cách đọc phản hồi của `$httpRequest` tiếp theo, bất kể header `Content-Type` của máy chủ.",
+    "args": [{ "name": "type", "description": "`Json` để đọc thành đối tượng JSON, `Text` để giữ nguyên văn bản." }]
+  }
+}

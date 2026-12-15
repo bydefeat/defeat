@@ -1,0 +1,73 @@
+---
+title: Câu hỏi thường gặp
+description: "Trả lời ngắn các câu hỏi hay gặp khi dùng DefeatCanvas: cài đặt, font, ảnh không tải được, card, GIF và giới hạn."
+---
+
+## Cài đặt
+
+<Faq>
+  <FaqItem q="Có phải cài thư viện hệ thống hay trình biên dịch không?">
+    Không. DefeatCanvas dùng `@napi-rs/canvas`, bản Skia dựng sẵn cho Windows, macOS và Linux. Cài gói npm là đủ. Xem [Cài đặt](/defeat-canvas/installation).
+  </FaqItem>
+  <FaqItem q="Chữ hiện thành ô vuông trên máy chủ Linux?">
+    Máy chủ thiếu font. Cài một gói font (ví dụ `fonts-noto`, `fonts-dejavu`), hoặc đăng ký font của bạn bằng `$registerFont` và dùng nó qua tuỳ chọn `font`.
+  </FaqItem>
+  <FaqItem q="Báo lỗi Local files need the assets option or allowUnsafe?">
+    Bạn đọc ảnh hoặc font từ đĩa mà chưa cấu hình thư mục `assets`. Thêm `defeatCanvas({ assets: "./assets" })` và đặt tệp trong thư mục đó.
+  </FaqItem>
+</Faq>
+
+## Ảnh
+
+<Faq>
+  <FaqItem q="Ảnh từ URL không tải được?">
+    Kiểm tra: định dạng (chỉ PNG, JPEG, GIF, WebP, AVIF, SVG), dung lượng (mặc định tối đa 10 MB), kích thước (mặc định tối đa 4096×4096),
+    thời gian tải (10 giây), và địa chỉ (địa chỉ nội bộ bị chặn trừ khi bật `allowPrivateNetwork`). Thông báo lỗi nói rõ lý do. Xem [Tuỳ
+    chọn và giới hạn](/defeat-canvas/options-and-limits).
+  </FaqItem>
+  <FaqItem q="Data URI bị cắt mất phần sau?">
+    `;` trong `data:image/png;base64,...` bị hiểu là dấu phân cách đối số. Viết `\;` khi đặt data URI thẳng trong code, hoặc để nó trong
+    biến.
+  </FaqItem>
+  <FaqItem q="Đổi ảnh trên server mà bot vẫn vẽ ảnh cũ?">
+    Ảnh được cache 10 phút (`cacheTTL`). Gọi `$deleteImage[url]` để bỏ ảnh đó khỏi cache, hoặc thêm tham số vào URL (`?v=2`).
+  </FaqItem>
+  <FaqItem q="Ảnh BMP hoặc ICO bị từ chối?">
+    Đúng như thiết kế: ảnh chỉ được giải mã khi đọc được kích thước từ header, để chặn ảnh bom giải nén. Chuyển ảnh sang PNG hoặc WebP.
+  </FaqItem>
+</Faq>
+
+## Card và chữ
+
+<Faq>
+  <FaqItem q="Card vẽ cho sai người?">
+    Không có `user=`, card vẽ cho người dùng của tin nhắn hoặc sự kiện hiện tại. Truyền `user=$mentioned[0;true]` để vẽ cho người được nhắc (hoặc chính bạn nếu không nhắc ai).
+  </FaqItem>
+  <FaqItem q="Báo lỗi unknown option?">
+    Tên tuỳ chọn sai, ví dụ `colour` thay vì `color`. Thông báo liệt kê các tuỳ chọn hợp lệ. Xem [Card có sẵn](/defeat-canvas/cards).
+  </FaqItem>
+  <FaqItem q="Chữ trong $textBox quá nhỏ?">
+    Cỡ mặc định lấy theo `$font` hiện tại, mà font mặc định của canvas mới là `10px sans-serif`. Truyền `size=`, hoặc gọi `$font` trước.
+  </FaqItem>
+  <FaqItem q="Người dùng chèn markup vào tên hoặc tin nhắn?">
+    Card vẽ tên nguyên văn. Văn bản bạn tự đưa vào `$textBox` thì hiểu markup. Thêm `\` trước `*`, `<`, `\` để vẽ nguyên văn, hoặc dùng `$drawText`.
+  </FaqItem>
+  <FaqItem q="$registerFont báo tên họ font bị từ chối?">
+    Tên chung như `sans-serif`, `Arial` và font đã cài trên máy không đăng ký lại được. Đặt một tên mới, ví dụ `Inter Bot`.
+  </FaqItem>
+</Faq>
+
+## GIF và hiệu năng
+
+<Faq>
+  <FaqItem q="$addFrame báo Frames must all have the same size?">
+    Canvas đã đổi kích thước sau khung đầu tiên. Gọi `$clearFrames` rồi thêm lại các khung với kích thước mới.
+  </FaqItem>
+  <FaqItem q="GIF báo vượt số khung?">
+    Mặc định tối đa 300 khung, và ít hơn với canvas lớn (để vừa `cacheBytes`). Giảm kích thước canvas hoặc số khung, hoặc tăng `maxFrames`.
+  </FaqItem>
+  <FaqItem q="Vẽ card có chậm không?">
+    Vẽ là đồng bộ, một rank card có ảnh trong cache mất khoảng 0,4 ms. Thời gian chủ yếu là tải ảnh lần đầu (avatar, nền). Dùng `$loadImage`
+    trước cho ảnh nền dùng nhiều, hoặc `$keepCanvas` cho nền vẽ phức tạp.
+  </FaqItem>
+</Faq>

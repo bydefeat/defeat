@@ -1,0 +1,89 @@
+---
+title: Hàm của extension
+description: "Cho DefeatLSP biết các hàm của DefeatDB, DefeatCanvas và hàm tự viết qua defeatscript.extensions: cách tìm gói, workspace tin cậy và nạp lại."
+---
+
+Mặc định, language server chỉ biết thư viện chuẩn và các module Discord có sẵn của DefeatScript. Hàm do extension thêm vào (`$setUserVar` của DefeatDB, `$rankCard` của DefeatCanvas, hàm bạn tự định nghĩa) bị cảnh báo `unknown-function`. Liệt kê chúng trong `defeatscript.extensions` để chúng được kiểm tra, gợi ý và có tài liệu như hàm có sẵn.
+
+## Cấu hình
+
+Trong VS Code, thêm vào `.vscode/settings.json` của dự án:
+
+```json
+{
+  "defeatscript.extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas", "./src/functions.js"]
+}
+```
+
+Editor khác gửi cùng danh sách qua `initializationOptions.extensions`. Xem [Editor khác](/defeat-lsp/other-editors).
+
+Mỗi mục là **tên gói** hoặc **đường dẫn tệp**. Gói phải được cài trong `node_modules` của dự án.
+
+## Cách server tìm một mục
+
+- Tên và đường dẫn được tìm **từ thư mục workspace**.
+- Hỗ trợ gói chỉ có ESM (điều kiện export `import`) và thư mục gói (đọc qua `package.json`).
+- Gói không có `exports`: dùng `module` hoặc `main` theo cách `require()` tìm. `"main": "lib/index"` và `"main": "lib"` đều được, tệp `.mjs` và `.cjs` cũng được, cuối cùng là `index.js`.
+
+## Server lấy gì từ một module
+
+- Mọi **extension** được export (đối tượng tạo bằng `defineExtension`, như kết quả của `defeatDB()`).
+- Mọi **module** hoặc **mảng hàm** được export.
+- Nếu module export hàm tên `definitions`, server gọi nó. DefeatDB và DefeatCanvas có `definitions()` trả danh sách hàm mà không mở database hay tải gì.
+
+Mỗi hàm được kiểm tra hình dạng: tên dạng `$name`, có hàm `run`, `args` là danh sách đối số có kiểu hợp lệ, giá trị enum... Hàm sai hình dạng bị bỏ qua, các hàm khác vẫn được nạp. Module không nạp được, hoặc hàm bị bỏ qua, được ghi vào log (trong VS Code: **DefeatScript: Show Output**).
+
+### Hàm tự viết
+
+Một tệp export mảng hàm là đủ:
+
+```ts
+// src/functions.ts (build ra src/functions.js)
+import { arg, defineFunction } from "@bydefeat/defeatscript";
+
+export const functions = [
+  defineFunction({
+    name: "$greet",
+    args: [arg.string()],
+    run: (_ctx, name) => `Xin chào ${name}!`,
+  }),
+];
+```
+
+```json
+{ "defeatscript.extensions": ["./src/functions.js"] }
+```
+
+Server nạp tệp JavaScript bằng `import`, nên trỏ tới tệp `.js` đã build (hoặc tệp `.ts` nếu Node của bạn chạy thẳng được TypeScript).
+
+## Đi tới định nghĩa
+
+Với hàm của extension, **Go to Definition** (<kbd>F12</kbd>) mở tệp module của extension, tại dòng có `name: "$x"`. Với gói đã bundle, đó là tệp trong `node_modules`.
+
+## Thêm, xoá và nạp lại
+
+- **Thêm** một mục: server nạp nó ngay khi nhận cấu hình mới (`workspace/didChangeConfiguration` với mục `defeatscript`, VS Code tự gửi khi bạn sửa settings).
+- **Xoá** một mục, hoặc **cập nhật** tệp extension đã sửa: chạy **DefeatScript: Reload Extensions** (lệnh `defeatscript.reloadExtensions`), hoặc khởi động lại server.
+
+Reload Extensions quên mọi hàm của extension rồi nạp lại các mục đang liệt kê, bỏ qua cache module cho từng tệp gốc. Trong editor khác, gửi `workspace/executeCommand` với lệnh `defeatscript.reloadExtensions`.
+
+## Workspace tin cậy
+
+**Nạp một extension là chạy code của nó.** Một dự án lạ có thể chứa tệp `.vscode/settings.json` trỏ tới code độc hại. Vì vậy:
+
+- `initializationOptions.trusted: false` khiến server **không nạp extension nào**, dù cấu hình liệt kê gì. Chỉ `initialize` đặt được giá trị này, cấu hình gửi sau không bật lại được.
+- Với editor khác, `trusted` mặc định là `true`.
+- Extension VS Code gửi `trusted: false` khi workspace **chưa được tin cậy**, và không gửi extension nào, **kể cả từ cài đặt người dùng** (VS Code tự nó chỉ chặn giá trị của workspace).
+- Khi bạn tin cậy workspace, VS Code khởi động lại server và extension được nạp.
+- Trong workspace chưa tin cậy, lệnh Reload Extensions không nạp gì.
+
+Các thiết lập bật tắt tính năng (`features`) không chạy code nào, nên vẫn được gửi cả trong workspace chưa tin cậy.
+
+## Khắc phục sự cố
+
+| Hiện tượng                    | Kiểm tra                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Vẫn báo `unknown-function`    | Gói đã cài trong `node_modules` của **thư mục workspace** chưa? Workspace đã được tin cậy chưa? Xem log trong Output. |
+| Log báo không nạp được module | Đường dẫn tương đối tính từ thư mục workspace. Tệp TypeScript cần build ra JavaScript.                                |
+| Log báo bỏ qua một hàm        | Hàm có `name` dạng `$tên`, có `run`, và `args` tạo bằng `arg.*` chưa?                                                 |
+| Sửa hàm mà editor chưa thấy   | Chạy **DefeatScript: Reload Extensions**.                                                                             |

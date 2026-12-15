@@ -1,0 +1,812 @@
+---
+title: "Interaction"
+description: "Trả lời slash command, nút, menu và modal. 52 hàm, module interaction."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                                  | Mô tả                                                                                                                             |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [`$applicationCommandDescription`](#applicationcommanddescription)   | Trả về mô tả của một slash command, đọc từ API của Discord.                                                                       |
+| [`$applicationCommandDisplay`](#applicationcommanddisplay)           | Trả về lệnh slash hiện tại như người dùng đã gõ, gồm subcommand và giá trị các option, ví dụ `/ban user: 123 reason: spam`.       |
+| [`$applicationCommandID`](#applicationcommandid)                     | Trả về ID của slash command hiện tại, hoặc ID của lệnh global có tên bạn đưa vào.                                                 |
+| [`$applicationCommandName`](#applicationcommandname)                 | Trả về tên của slash command hiện tại (kể cả khi autocomplete), hoặc tên lệnh theo ID.                                            |
+| [`$applicationCommandOptions`](#applicationcommandoptions)           | Trả về khai báo option của một slash command dạng JSON, đọc từ API.                                                               |
+| [`$applicationSubCommandGroupName`](#applicationsubcommandgroupname) | Trả về tên nhóm subcommand của slash command hiện tại.                                                                            |
+| [`$applicationSubCommandName`](#applicationsubcommandname)           | Trả về tên subcommand của slash command hiện tại.                                                                                 |
+| [`$authorizingIntegrationOwners`](#authorizingintegrationowners)     | Cho biết bot được cài ở đâu cho interaction hiện tại: vào server, vào tài khoản người dùng, hoặc cả hai.                          |
+| [`$autocomplete`](#autocomplete)                                     | Gửi ngay các gợi ý đã thêm bằng `$addChoice` cho interaction autocomplete.                                                        |
+| [`$awaitComponent`](#awaitcomponent)                                 | Dừng lệnh để chờ một lần bấm nút hoặc chọn menu trên một tin nhắn, rồi chạy code trong ngữ cảnh của interaction đó.               |
+| [`$awaitMessage`](#awaitmessage)                                     | Dừng lệnh để chờ một tin nhắn mới trong kênh thỏa điều kiện.                                                                      |
+| [`$awaitModalSubmit`](#awaitmodalsubmit)                             | Dừng lệnh để chờ chính người dùng hiện tại gửi modal có custom ID này, rồi chạy code trong ngữ cảnh của modal.                    |
+| [`$context`](#context)                                               | Trả về nơi interaction xảy ra.                                                                                                    |
+| [`$customID`](#customid)                                             | Trả về custom ID của nút, menu hoặc modal vừa được dùng.                                                                          |
+| [`$defer`](#defer)                                                   | Báo Discord rằng bot sẽ trả lời sau, hiện "đang suy nghĩ...".                                                                     |
+| [`$deferUpdate`](#deferupdate)                                       | Xác nhận một lần bấm nút, chọn menu hoặc gửi modal mà không hiện gì.                                                              |
+| [`$ephemeral`](#ephemeral)                                           | Làm cho câu trả lời interaction chỉ người dùng thấy (tin ẩn, cờ Ephemeral).                                                       |
+| [`$focusedOptionName`](#focusedoptionname)                           | Trả về tên option người dùng đang gõ trong interaction autocomplete.                                                              |
+| [`$focusedOptionValue`](#focusedoptionvalue)                         | Trả về giá trị người dùng đang gõ ở option đang được autocomplete.                                                                |
+| [`$input`](#input)                                                   | Trả về giá trị một ô trong modal vừa gửi: chữ đã nhập, lựa chọn của menu, checkbox, radio, hoặc URL file đã tải lên.              |
+| [`$interactionDelete`](#interactiondelete)                           | Xóa câu trả lời gốc của interaction.                                                                                              |
+| [`$interactionFollowUp`](#interactionfollowup)                       | Gửi một tin nhắn follow-up cho interaction, kèm embed, component và file đã thêm trước đó.                                        |
+| [`$interactionRawData`](#interactionrawdata)                         | Trả về toàn bộ dữ liệu interaction hiện tại dạng JSON.                                                                            |
+| [`$interactionReply`](#interactionreply)                             | Trả lời interaction ngay, kèm embed, component và file đã thêm trước đó.                                                          |
+| [`$interactionRequirePremium`](#interactionrequirepremium)           | Trả lời interaction bằng thông báo yêu cầu gói premium của ứng dụng (kiểu phản hồi cũ của Discord, thay bằng nút kiểu `Premium`). |
+| [`$interactionUpdate`](#interactionupdate)                           | Sửa tin nhắn chứa nút hoặc menu vừa được dùng, bằng nội dung, embed và component đã soạn.                                         |
+| [`$isActivityCommand`](#isactivitycommand)                           | Kiểm tra interaction có phải lệnh khởi chạy Activity (primary entry point) hay không.                                             |
+| [`$isAnySelectMenu`](#isanyselectmenu)                               | Kiểm tra interaction có đến từ bất kỳ loại menu chọn nào hay không.                                                               |
+| [`$isAutocomplete`](#isautocomplete)                                 | Kiểm tra interaction có phải autocomplete hay không.                                                                              |
+| [`$isButton`](#isbutton)                                             | Kiểm tra interaction có đến từ một nút bấm hay không.                                                                             |
+| [`$isChannelSelectMenu`](#ischannelselectmenu)                       | Kiểm tra interaction có đến từ menu chọn kênh hay không.                                                                          |
+| [`$isCommand`](#iscommand)                                           | Kiểm tra interaction có phải slash command hay không.                                                                             |
+| [`$isContextMenu`](#iscontextmenu)                                   | Kiểm tra interaction có phải lệnh context menu (chuột phải vào người dùng hoặc tin nhắn) hay không.                               |
+| [`$isMentionableSelectMenu`](#ismentionableselectmenu)               | Kiểm tra interaction có đến từ menu chọn người dùng và role hay không.                                                            |
+| [`$isMessageComponent`](#ismessagecomponent)                         | Kiểm tra interaction có đến từ một component của tin nhắn (nút hoặc menu) hay không.                                              |
+| [`$isMessageContextMenu`](#ismessagecontextmenu)                     | Kiểm tra interaction có phải lệnh context menu trên tin nhắn hay không.                                                           |
+| [`$isModal`](#ismodal)                                               | Kiểm tra interaction có phải một modal vừa được gửi hay không.                                                                    |
+| [`$isRepliable`](#isrepliable)                                       | Kiểm tra interaction có trả lời được hay không (lệnh, component hoặc modal; autocomplete thì không).                              |
+| [`$isRoleSelectMenu`](#isroleselectmenu)                             | Kiểm tra interaction có đến từ menu chọn role hay không.                                                                          |
+| [`$isSlashCommand`](#isslashcommand)                                 | Kiểm tra interaction có phải slash command hay không.                                                                             |
+| [`$isStringSelectMenu`](#isstringselectmenu)                         | Kiểm tra interaction có đến từ menu chọn chuỗi hay không.                                                                         |
+| [`$isUserContextMenu`](#isusercontextmenu)                           | Kiểm tra interaction có phải lệnh context menu trên người dùng hay không.                                                         |
+| [`$isUserSelectMenu`](#isuserselectmenu)                             | Kiểm tra interaction có đến từ menu chọn người dùng hay không.                                                                    |
+| [`$launchActivity`](#launchactivity)                                 | Mở Activity của ứng dụng làm câu trả lời cho interaction.                                                                         |
+| [`$locale`](#locale)                                                 | Trả về ngôn ngữ client của người dùng tạo interaction.                                                                            |
+| [`$modal`](#modal)                                                   | Tạo một modal (form popup).                                                                                                       |
+| [`$option`](#option)                                                 | Trả về giá trị một option của slash command (kể cả trong subcommand).                                                             |
+| [`$selectMenuValues`](#selectmenuvalues)                             | Trả về các giá trị người dùng vừa chọn trong menu chọn.                                                                           |
+| [`$showModal`](#showmodal)                                           | Hiện modal đã tạo bằng `$modal` ngay lập tức.                                                                                     |
+| [`$targetMember`](#targetmember)                                     | Đọc thông tin thành viên được nhắm tới trong lệnh context menu trên người dùng.                                                   |
+| [`$targetMessage`](#targetmessage)                                   | Đọc thông tin tin nhắn được nhắm tới trong lệnh context menu trên tin nhắn.                                                       |
+| [`$targetMessageEmbeds`](#targetmessageembeds)                       | Đọc embed của tin nhắn được nhắm tới trong lệnh context menu trên tin nhắn.                                                       |
+
+## $applicationCommandDescription
+
+Trả về mô tả của một slash command, đọc từ API của Discord.
+
+```
+$applicationCommandDescription
+$applicationCommandDescription[commandID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                               |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------- |
+| 1   | `commandID` | văn bản | Có       | ID lệnh. Gọi không có ngoặc thì dùng lệnh của interaction hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mô tả lệnh, hoặc rỗng nếu không tìm thấy.
+
+## $applicationCommandDisplay
+
+Trả về lệnh slash hiện tại như người dùng đã gõ, gồm subcommand và giá trị các option, ví dụ `/ban user: 123 reason: spam`.
+
+```
+$applicationCommandDisplay
+$applicationCommandDisplay[hideNames]
+```
+
+| #   | Tham số     | Kiểu | Bắt buộc | Mô tả                                                                |
+| --- | ----------- | ---- | -------- | -------------------------------------------------------------------- |
+| 1   | `hideNames` | bool | Có       | `true` để chỉ hiện giá trị option, không hiện tên. Mặc định `false`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chuỗi lệnh. Với lệnh context menu chỉ là `/tên`. Rỗng nếu không phải lệnh.
+
+## $applicationCommandID
+
+Trả về ID của slash command hiện tại, hoặc ID của lệnh global có tên bạn đưa vào.
+
+```
+$applicationCommandID
+$applicationCommandID[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------ |
+| 1   | `name`  | văn bản | Có       | Tên lệnh global cần tìm. Gọi không có ngoặc thì trả về ID lệnh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID lệnh, hoặc rỗng nếu không tìm thấy.
+
+**Ví dụ:**
+
+```
+</ping:$applicationCommandID[ping]>
+```
+
+## $applicationCommandName
+
+Trả về tên của slash command hiện tại (kể cả khi autocomplete), hoặc tên lệnh theo ID.
+
+```
+$applicationCommandName
+$applicationCommandName[commandID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                               |
+| --- | ----------- | ------- | -------- | --------------------------------------------------- |
+| 1   | `commandID` | văn bản | Có       | ID lệnh. Gọi không có ngoặc thì dùng lệnh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên lệnh, hoặc rỗng nếu không có.
+
+## $applicationCommandOptions
+
+Trả về khai báo option của một slash command dạng JSON, đọc từ API.
+
+```
+$applicationCommandOptions
+$applicationCommandOptions[commandID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                               |
+| --- | ----------- | ------- | -------- | --------------------------------------------------- |
+| 1   | `commandID` | văn bản | Có       | ID lệnh. Gọi không có ngoặc thì dùng lệnh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mảng JSON các option, hoặc rỗng.
+
+## $applicationSubCommandGroupName
+
+Trả về tên nhóm subcommand của slash command hiện tại.
+
+```
+$applicationSubCommandGroupName
+```
+
+**Trả về:** Tên nhóm, hoặc rỗng nếu lệnh không dùng nhóm.
+
+## $applicationSubCommandName
+
+Trả về tên subcommand của slash command hiện tại.
+
+```
+$applicationSubCommandName
+```
+
+**Trả về:** Tên subcommand, hoặc rỗng nếu không có.
+
+**Ví dụ:**
+
+```
+$if[$applicationSubCommandName == add;Thêm;Xóa]
+```
+
+## $authorizingIntegrationOwners
+
+Cho biết bot được cài ở đâu cho interaction hiện tại: vào server, vào tài khoản người dùng, hoặc cả hai.
+
+```
+$authorizingIntegrationOwners
+$authorizingIntegrationOwners[type]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                                                                                     |
+| --- | ------- | ---- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`  | enum | Có       | `Guild` để lấy ID server đã cài, `User` để lấy ID người dùng đã cài. Gọi không có ngoặc thì trả về cả object. Một trong: `Guild`, `User`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID server hoặc người dùng, hoặc object JSON.
+
+## $autocomplete
+
+Gửi ngay các gợi ý đã thêm bằng `$addChoice` cho interaction autocomplete. Nếu không gọi, gợi ý vẫn được gửi khi lệnh kết thúc.
+
+```
+$autocomplete
+```
+
+**Ví dụ:**
+
+```
+$addChoice[Đỏ;red]$addChoice[Xanh;blue]$autocomplete
+```
+
+## $awaitComponent
+
+Dừng lệnh để chờ một lần bấm nút hoặc chọn menu trên một tin nhắn, rồi chạy code trong ngữ cảnh của interaction đó. Code cần tự trả lời (ví dụ `$interactionReply`), kết quả của nó không tự gửi.
+
+```
+$awaitComponent[channelID;messageID;filter;code;time]
+```
+
+| #   | Tham số     | Kiểu          | Bắt buộc | Mô tả                                                                                                                                      |
+| --- | ----------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `channelID` | văn bản       | Có       | ID kênh. Hiện không được dùng, có thể để trống.                                                                                            |
+| 2   | `messageID` | văn bản       | Có       | ID tin nhắn chứa component.                                                                                                                |
+| 3   | `filter`    | điều kiện     | Có       | Điều kiện kiểm tra trên mỗi interaction, trong ngữ cảnh của nó (`$customID`, `$authorID`...). Chỉ nhận interaction có điều kiện là `true`. |
+| 4   | `code`      | mã (chạy sau) | Có       | Code chạy khi nhận được interaction.                                                                                                       |
+| 5   | `time`      | văn bản       | Có       | Thời gian chờ tối đa, ví dụ `30s`, `1m`.                                                                                                   |
+
+**Trả về:** `true` nếu đã nhận và chạy code, `false` nếu hết thời gian.
+
+**Ví dụ:**
+
+```
+$addActionRow$addButton[ok;OK;Success]
+$let[id;$sendMessage[;Bấm OK trong 30 giây;true]]
+$awaitComponent[;$get[id];$customID == ok;$interactionUpdate[Đã bấm!];30s]
+```
+
+## $awaitMessage
+
+Dừng lệnh để chờ một tin nhắn mới trong kênh thỏa điều kiện.
+
+```
+$awaitMessage[channelID;variable;filter;time]
+```
+
+| #   | Tham số     | Kiểu      | Bắt buộc | Mô tả                                                                |
+| --- | ----------- | --------- | -------- | -------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản   | Có       | ID kênh cần chờ.                                                     |
+| 2   | `variable`  | văn bản   | Có       | Tên biến chứa ID tin nhắn đang xét, dùng trong `filter` bằng `$get`. |
+| 3   | `filter`    | điều kiện | Có       | Điều kiện kiểm tra trên mỗi tin nhắn.                                |
+| 4   | `time`      | văn bản   | Có       | Thời gian chờ tối đa, ví dụ `30s`, `1m`.                             |
+
+**Trả về:** ID tin nhắn nhận được, hoặc rỗng nếu hết thời gian.
+
+**Ví dụ:**
+
+```
+$sendMessage[;Gõ ok trong 30 giây để xác nhận.]
+$let[m;$awaitMessage[$channelID;msg;$messageContent[;$get[msg]] == ok;30s]]
+$if[$get[m] == ;Hết giờ.;Đã xác nhận.]
+```
+
+## $awaitModalSubmit
+
+Dừng lệnh để chờ chính người dùng hiện tại gửi modal có custom ID này, rồi chạy code trong ngữ cảnh của modal. Chỉ dùng được trong slash command hoặc component.
+
+```
+$awaitModalSubmit[customID;code;time]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                     |
+| --- | ---------- | ------------- | -------- | ------------------------------------------------------------------------- |
+| 1   | `customID` | văn bản       | Có       | Custom ID của modal.                                                      |
+| 2   | `code`     | mã (chạy sau) | Có       | Code chạy khi modal được gửi; dùng `$input` để đọc giá trị và tự trả lời. |
+| 3   | `time`     | văn bản       | Có       | Thời gian chờ tối đa, ví dụ `5m`.                                         |
+
+**Trả về:** `true` nếu đã nhận modal và chạy code, `false` nếu hết thời gian hoặc không dùng được ở đây.
+
+**Ví dụ:**
+
+```
+$modal[name;Tên của bạn]$addTextInput[n;Tên;Short;true]$showModal
+$awaitModalSubmit[name;$interactionReply[Chào $input[n]!];2m]
+```
+
+## $context
+
+Trả về nơi interaction xảy ra.
+
+```
+$context
+```
+
+**Trả về:** `Guild`, `BotDM` hoặc `PrivateChannel`, rỗng nếu không ở trong interaction.
+
+## $customID
+
+Trả về custom ID của nút, menu hoặc modal vừa được dùng.
+
+```
+$customID
+```
+
+**Trả về:** Custom ID, hoặc rỗng nếu không có.
+
+**Ví dụ:**
+
+```
+$if[$customID == yes;Bạn đã đồng ý;Bạn đã từ chối]
+```
+
+## $defer
+
+Báo Discord rằng bot sẽ trả lời sau, hiện "đang suy nghĩ...". Dùng khi xử lý lâu hơn 3 giây. Gọi `$ephemeral` trước để câu trả lời sau là tin ẩn. Không làm gì nếu interaction đã được trả lời.
+
+```
+$defer
+```
+
+**Ví dụ:**
+
+```
+$defer
+$wait[5s]
+$interactionReply[Xong!]
+```
+
+## $deferUpdate
+
+Xác nhận một lần bấm nút, chọn menu hoặc gửi modal mà không hiện gì. Câu trả lời sau đó sẽ sửa tin nhắn chứa component.
+
+```
+$deferUpdate
+```
+
+## $ephemeral
+
+Làm cho câu trả lời interaction chỉ người dùng thấy (tin ẩn, cờ Ephemeral).
+
+```
+$ephemeral
+```
+
+**Ví dụ:**
+
+```
+Chỉ bạn thấy tin này.$ephemeral
+```
+
+## $focusedOptionName
+
+Trả về tên option người dùng đang gõ trong interaction autocomplete.
+
+```
+$focusedOptionName
+```
+
+**Trả về:** Tên option, hoặc rỗng nếu không phải autocomplete.
+
+## $focusedOptionValue
+
+Trả về giá trị người dùng đang gõ ở option đang được autocomplete.
+
+```
+$focusedOptionValue
+```
+
+**Trả về:** Giá trị đang gõ, hoặc rỗng nếu không phải autocomplete.
+
+## $input
+
+Trả về giá trị một ô trong modal vừa gửi: chữ đã nhập, lựa chọn của menu, checkbox, radio, hoặc URL file đã tải lên.
+
+```
+$input[customID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                  |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------ |
+| 1   | `customID`  | văn bản | Có       | Custom ID của ô.                                       |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách khi ô có nhiều giá trị. Mặc định `, `. |
+
+**Trả về:** Giá trị của ô, hoặc rỗng nếu không phải modal hoặc không có ô này.
+
+**Ví dụ:**
+
+```
+Lý do bạn gửi: $input[reason]
+```
+
+## $interactionDelete
+
+Xóa câu trả lời gốc của interaction.
+
+```
+$interactionDelete
+```
+
+## $interactionFollowUp
+
+Gửi một tin nhắn follow-up cho interaction, kèm embed, component và file đã thêm trước đó. Nếu interaction chưa được trả lời thì đây chính là câu trả lời.
+
+```
+$interactionFollowUp
+$interactionFollowUp[content;returnID?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | ---------- | ------- | -------- | --------------------------------------------- |
+| 1   | `content`  | văn bản | Có       | Nội dung tin nhắn. Không bắt buộc.            |
+| 2   | `returnID` | bool    | Không    | Trả về ID tin nhắn vừa gửi. Mặc định `false`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID tin nhắn khi `returnID` là `true`.
+
+**Ví dụ:**
+
+```
+$interactionReply[Đang xử lý...]
+$interactionFollowUp[Xong rồi!]
+```
+
+## $interactionRawData
+
+Trả về toàn bộ dữ liệu interaction hiện tại dạng JSON.
+
+```
+$interactionRawData
+```
+
+**Trả về:** Một object JSON, hoặc rỗng nếu không ở trong interaction.
+
+## $interactionReply
+
+Trả lời interaction ngay, kèm embed, component và file đã thêm trước đó. Nếu interaction đã được defer hoặc trả lời thì hàm sửa câu trả lời gốc.
+
+```
+$interactionReply
+$interactionReply[content;returnID?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | ---------- | ------- | -------- | --------------------------------------------- |
+| 1   | `content`  | văn bản | Có       | Nội dung trả lời. Không bắt buộc.             |
+| 2   | `returnID` | bool    | Không    | Trả về ID tin nhắn trả lời. Mặc định `false`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID tin nhắn khi `returnID` là `true`.
+
+**Ví dụ:**
+
+```
+$interactionReply[Đã nhận!]$ephemeral
+```
+
+## $interactionRequirePremium
+
+Trả lời interaction bằng thông báo yêu cầu gói premium của ứng dụng (kiểu phản hồi cũ của Discord, thay bằng nút kiểu `Premium`).
+
+```
+$interactionRequirePremium
+```
+
+## $interactionUpdate
+
+Sửa tin nhắn chứa nút hoặc menu vừa được dùng, bằng nội dung, embed và component đã soạn. Với interaction không có tin nhắn component thì đây là một câu trả lời thường.
+
+```
+$interactionUpdate
+$interactionUpdate[content]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                         |
+| --- | --------- | ------- | -------- | ----------------------------- |
+| 1   | `content` | văn bản | Có       | Nội dung mới. Không bắt buộc. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Ví dụ:**
+
+```
+$interactionUpdate[Bạn đã chọn $selectMenuValues]
+```
+
+## $isActivityCommand
+
+Kiểm tra interaction có phải lệnh khởi chạy Activity (primary entry point) hay không.
+
+```
+$isActivityCommand
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isAnySelectMenu
+
+Kiểm tra interaction có đến từ bất kỳ loại menu chọn nào hay không.
+
+```
+$isAnySelectMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isAutocomplete
+
+Kiểm tra interaction có phải autocomplete hay không.
+
+```
+$isAutocomplete
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isButton
+
+Kiểm tra interaction có đến từ một nút bấm hay không.
+
+```
+$isButton
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+**Ví dụ:**
+
+```
+$onlyIf[$isButton;]
+```
+
+## $isChannelSelectMenu
+
+Kiểm tra interaction có đến từ menu chọn kênh hay không.
+
+```
+$isChannelSelectMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isCommand
+
+Kiểm tra interaction có phải slash command hay không. Giống `$isSlashCommand`.
+
+```
+$isCommand
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isContextMenu
+
+Kiểm tra interaction có phải lệnh context menu (chuột phải vào người dùng hoặc tin nhắn) hay không.
+
+```
+$isContextMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isMentionableSelectMenu
+
+Kiểm tra interaction có đến từ menu chọn người dùng và role hay không.
+
+```
+$isMentionableSelectMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isMessageComponent
+
+Kiểm tra interaction có đến từ một component của tin nhắn (nút hoặc menu) hay không.
+
+```
+$isMessageComponent
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isMessageContextMenu
+
+Kiểm tra interaction có phải lệnh context menu trên tin nhắn hay không.
+
+```
+$isMessageContextMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isModal
+
+Kiểm tra interaction có phải một modal vừa được gửi hay không.
+
+```
+$isModal
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isRepliable
+
+Kiểm tra interaction có trả lời được hay không (lệnh, component hoặc modal; autocomplete thì không).
+
+```
+$isRepliable
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isRoleSelectMenu
+
+Kiểm tra interaction có đến từ menu chọn role hay không.
+
+```
+$isRoleSelectMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isSlashCommand
+
+Kiểm tra interaction có phải slash command hay không.
+
+```
+$isSlashCommand
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isStringSelectMenu
+
+Kiểm tra interaction có đến từ menu chọn chuỗi hay không.
+
+```
+$isStringSelectMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isUserContextMenu
+
+Kiểm tra interaction có phải lệnh context menu trên người dùng hay không.
+
+```
+$isUserContextMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $isUserSelectMenu
+
+Kiểm tra interaction có đến từ menu chọn người dùng hay không.
+
+```
+$isUserSelectMenu
+```
+
+**Trả về:** `true` hoặc `false` (`false` khi không ở trong interaction).
+
+## $launchActivity
+
+Mở Activity của ứng dụng làm câu trả lời cho interaction. Chỉ dùng được với lệnh hoặc component chưa được trả lời.
+
+```
+$launchActivity
+```
+
+## $locale
+
+Trả về ngôn ngữ client của người dùng tạo interaction.
+
+```
+$locale
+```
+
+**Trả về:** Mã ngôn ngữ như `vi`, `en-US`, rỗng nếu không ở trong interaction.
+
+## $modal
+
+Tạo một modal (form popup). Thêm ô nhập bằng `$addTextInput` hoặc `$addLabel`, rồi hiện bằng `$showModal` (hoặc modal tự hiện khi lệnh kết thúc). Chỉ có tác dụng trong interaction.
+
+```
+$modal[customID;title]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                            |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------------------- |
+| 1   | `customID` | văn bản | Có       | Custom ID của modal, dùng làm `name` cho lệnh `interactionCreate` xử lý khi gửi. |
+| 2   | `title`    | văn bản | Có       | Tiêu đề modal, tối đa 45 ký tự.                                                  |
+
+**Ví dụ:**
+
+```
+$modal[feedback;Góp ý]
+$addTextInput[text;Nội dung;Paragraph;true]
+$showModal
+```
+
+## $option
+
+Trả về giá trị một option của slash command (kể cả trong subcommand). Option kiểu file trả về URL của file.
+
+```
+$option[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả       |
+| --- | ------- | ------- | -------- | ----------- |
+| 1   | `name`  | văn bản | Có       | Tên option. |
+
+**Trả về:** Giá trị option, hoặc rỗng nếu người dùng không điền.
+
+**Ví dụ:**
+
+```
+Xin chào $option[name]!
+```
+
+## $selectMenuValues
+
+Trả về các giá trị người dùng vừa chọn trong menu chọn.
+
+```
+$selectMenuValues
+$selectMenuValues[index?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                      |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------- |
+| 1   | `index`     | số      | Không    | Vị trí giá trị cần lấy (từ 0). Bỏ trống thì trả về tất cả. |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách khi trả về tất cả. Mặc định `, `.          |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một giá trị hoặc danh sách giá trị, rỗng nếu interaction không đến từ menu chọn.
+
+**Ví dụ:**
+
+```
+Bạn đã chọn: $selectMenuValues
+```
+
+## $showModal
+
+Hiện modal đã tạo bằng `$modal` ngay lập tức. Modal phải là câu trả lời đầu tiên: nếu interaction đã được defer hoặc trả lời thì không hiện, lỗi ghi vào `$lastError`.
+
+```
+$showModal
+```
+
+## $targetMember
+
+Đọc thông tin thành viên được nhắm tới trong lệnh context menu trên người dùng.
+
+```
+$targetMember[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần lấy. Một trong: `nickname`, `displayName`, `displayColor`, `roles`, `flags`, `mention`, `avatar`, `banner`, `bannable`, `kickable`, `guildID`, `id`, `manageable`, `moderatable`, `timeout`, `timedOutUntil`, `status`, `addedRoles`, `roleCount`, `removedRoles`, `platform`, `timestamp`, `boosting`, `boostingSince`, `permissions`, `avatarDecoration`. |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách khi thuộc tính là danh sách.                                                                                                                                                                                                                                                                                                                               |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu không phải lệnh context menu trên người dùng trong server.
+
+**Ví dụ:**
+
+```
+$targetMember[displayName]
+```
+
+## $targetMessage
+
+Đọc thông tin tin nhắn được nhắm tới trong lệnh context menu trên tin nhắn.
+
+```
+$targetMessage[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                            |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần lấy. Một trong: `id`, `content`, `type`, `flags`, `username`, `authorID`, `channelID`, `threadID`, `guildID`, `webhookID`, `interactionID`, `interactionType`, `timestamp`, `editTimestamp`, `hasSnapshots`, `hasThread`, `hasPoll`, `system`, `pinned`, `tts`, `url`, `attachments`, `stickers`, `embeds`, `crosspostable`, `deletable`, `editable`, `pinnable`. |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách khi thuộc tính là danh sách.                                                                                                                                                                                                                                                                                                                                     |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu không phải lệnh context menu trên tin nhắn.
+
+**Ví dụ:**
+
+```
+Nội dung: $targetMessage[content]
+```
+
+## $targetMessageEmbeds
+
+Đọc embed của tin nhắn được nhắm tới trong lệnh context menu trên tin nhắn.
+
+```
+$targetMessageEmbeds
+$targetMessageEmbeds[index?;property?;fieldIndex?]
+```
+
+| #   | Tham số      | Kiểu | Bắt buộc | Mô tả                                                                                                                                                                                                                                                              |
+| --- | ------------ | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `index`      | số   | Không    | Vị trí embed (từ 0). Bỏ trống thì trả về mọi embed dạng mảng JSON.                                                                                                                                                                                                 |
+| 2   | `property`   | enum | Không    | Thuộc tính cần lấy. Bỏ trống thì trả về embed dạng JSON. Một trong: `title`, `titleURL`, `authorName`, `authorIcon`, `authorURL`, `footerText`, `footerIcon`, `image`, `thumbnail`, `description`, `timestamp`, `color`, `fieldName`, `fieldValue`, `fieldInline`. |
+| 3   | `fieldIndex` | số   | Không    | Vị trí field (từ 0) khi thuộc tính là `fieldName`, `fieldValue` hoặc `fieldInline`.                                                                                                                                                                                |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị của thuộc tính, object hoặc mảng JSON.

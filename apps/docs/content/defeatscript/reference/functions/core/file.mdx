@@ -1,0 +1,484 @@
+---
+title: "Tệp"
+description: "Đọc và ghi tệp trên máy chủ chạy bot. 26 hàm, module file."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                        | Mô tả                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| [`$appendFile`](#appendfile)               | Ghi thêm văn bản vào cuối một tệp trên máy chạy bot, tạo tệp nếu chưa có.                  |
+| [`$copyFile`](#copyfile)                   | Sao chép một tệp hoặc cả thư mục (kèm nội dung bên trong) sang vị trí mới.                 |
+| [`$deleteFile`](#deletefile)               | Xoá một tệp hoặc cả thư mục cùng mọi thứ bên trong.                                        |
+| [`$fileAccessedAt`](#fileaccessedat)       | Trả về thời điểm tệp được đọc lần cuối.                                                    |
+| [`$fileBlockCount`](#fileblockcount)       | Trả về số khối 512 byte mà tệp chiếm trên đĩa.                                             |
+| [`$fileBlockSize`](#fileblocksize)         | Trả về kích thước khối mà hệ thống tệp dùng cho đọc ghi.                                   |
+| [`$fileChangedAt`](#filechangedat)         | Trả về thời điểm thông tin của tệp (quyền, chủ sở hữu, nội dung) thay đổi lần cuối.        |
+| [`$fileCreatedAt`](#filecreatedat)         | Trả về thời điểm tệp được tạo.                                                             |
+| [`$fileExists`](#fileexists)               | Kiểm tra một tệp hoặc thư mục có tồn tại không.                                            |
+| [`$fileModifiedAt`](#filemodifiedat)       | Trả về thời điểm nội dung tệp được sửa lần cuối.                                           |
+| [`$fileSize`](#filesize)                   | Trả về kích thước của tệp.                                                                 |
+| [`$isDirectory`](#isdirectory)             | Kiểm tra đường dẫn có phải là thư mục không.                                               |
+| [`$isFile`](#isfile)                       | Kiểm tra đường dẫn có phải là tệp thường không.                                            |
+| [`$isSymbolicLink`](#issymboliclink)       | Kiểm tra đường dẫn có phải là liên kết tượng trưng (symlink) không.                        |
+| [`$mkdir`](#mkdir)                         | Tạo một thư mục mới.                                                                       |
+| [`$mktdir`](#mktdir)                       | Tạo một thư mục tạm có tên duy nhất, bằng cách thêm 6 ký tự ngẫu nhiên vào sau tiền tố.    |
+| [`$moveFile`](#movefile)                   | Di chuyển một tệp hoặc thư mục: sao chép sang chỗ mới rồi xoá bản gốc.                     |
+| [`$pathExtensionName`](#pathextensionname) | Lấy phần đuôi mở rộng của một đường dẫn, kể cả dấu chấm.                                   |
+| [`$pathJoin`](#pathjoin)                   | Nối các phần thành một đường dẫn và chuẩn hoá nó (bỏ `//`, xử lý `..`).                    |
+| [`$pathResolve`](#pathresolve)             | Chuyển các phần đường dẫn thành một đường dẫn tuyệt đối, tính từ thư mục làm việc của bot. |
+| [`$readDir`](#readdir)                     | Liệt kê tên các tệp và thư mục con trong một thư mục.                                      |
+| [`$readFile`](#readfile)                   | Đọc toàn bộ nội dung một tệp.                                                              |
+| [`$renameFile`](#renamefile)               | Đổi tên hoặc chuyển chỗ một tệp hay thư mục trên cùng ổ đĩa.                               |
+| [`$symlink`](#symlink)                     | Tạo một liên kết tượng trưng trỏ tới một tệp hoặc thư mục.                                 |
+| [`$truncateFile`](#truncatefile)           | Cắt (hoặc nới) một tệp về đúng số byte cho trước.                                          |
+| [`$writeFile`](#writefile)                 | Ghi văn bản vào một tệp, thay thế nội dung cũ và tạo tệp nếu chưa có.                      |
+
+## $appendFile
+
+Ghi thêm văn bản vào cuối một tệp trên máy chạy bot, tạo tệp nếu chưa có.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$appendFile[path;text;encoding?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ---------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `path`     | văn bản | Có       | Đường dẫn tệp, tương đối so với thư mục làm việc của bot.        |
+| 2   | `text`     | văn bản | Có       | Văn bản cần ghi thêm.                                            |
+| 3   | `encoding` | văn bản | Không    | Bảng mã khi ghi, ví dụ `utf8`, `base64`, `hex`. Mặc định `utf8`. |
+
+**Ví dụ:**
+
+```
+$appendFile[logs/commands.txt;$authorID dùng lệnh lúc $now
+]
+```
+
+## $copyFile
+
+Sao chép một tệp hoặc cả thư mục (kèm nội dung bên trong) sang vị trí mới.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$copyFile[from;to]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả            |
+| --- | ------- | ------- | -------- | ---------------- |
+| 1   | `from`  | văn bản | Có       | Đường dẫn nguồn. |
+| 2   | `to`    | văn bản | Có       | Đường dẫn đích.  |
+
+## $deleteFile
+
+Xoá một tệp hoặc cả thư mục cùng mọi thứ bên trong. Báo lỗi nếu đường dẫn không tồn tại.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$deleteFile[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả              |
+| --- | ------- | ------- | -------- | ------------------ |
+| 1   | `path`  | văn bản | Có       | Đường dẫn cần xoá. |
+
+## $fileAccessedAt
+
+Trả về thời điểm tệp được đọc lần cuối.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$fileAccessedAt[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả          |
+| --- | ------- | ------- | -------- | -------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn tệp. |
+
+**Trả về:** Mốc thời gian tính bằng mili giây (Unix).
+
+## $fileBlockCount
+
+Trả về số khối 512 byte mà tệp chiếm trên đĩa.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$fileBlockCount[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả          |
+| --- | ------- | ------- | -------- | -------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn tệp. |
+
+**Trả về:** Số khối.
+
+## $fileBlockSize
+
+Trả về kích thước khối mà hệ thống tệp dùng cho đọc ghi.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$fileBlockSize[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả          |
+| --- | ------- | ------- | -------- | -------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn tệp. |
+
+**Trả về:** Kích thước khối tính bằng byte.
+
+## $fileChangedAt
+
+Trả về thời điểm thông tin của tệp (quyền, chủ sở hữu, nội dung) thay đổi lần cuối.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$fileChangedAt[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả          |
+| --- | ------- | ------- | -------- | -------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn tệp. |
+
+**Trả về:** Mốc thời gian tính bằng mili giây (Unix).
+
+## $fileCreatedAt
+
+Trả về thời điểm tệp được tạo.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$fileCreatedAt[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả          |
+| --- | ------- | ------- | -------- | -------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn tệp. |
+
+**Trả về:** Mốc thời gian tính bằng mili giây (Unix).
+
+## $fileExists
+
+Kiểm tra một tệp hoặc thư mục có tồn tại không.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$fileExists[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                   |
+| --- | ------- | ------- | -------- | ----------------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false`.
+
+**Ví dụ:**
+
+```
+$if[$fileExists[data.json];Đã có dữ liệu;Chưa có dữ liệu]
+```
+
+## $fileModifiedAt
+
+Trả về thời điểm nội dung tệp được sửa lần cuối.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$fileModifiedAt[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả          |
+| --- | ------- | ------- | -------- | -------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn tệp. |
+
+**Trả về:** Mốc thời gian tính bằng mili giây (Unix).
+
+## $fileSize
+
+Trả về kích thước của tệp.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$fileSize[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả          |
+| --- | ------- | ------- | -------- | -------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn tệp. |
+
+**Trả về:** Kích thước tính bằng byte.
+
+## $isDirectory
+
+Kiểm tra đường dẫn có phải là thư mục không.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$isDirectory[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                   |
+| --- | ------- | ------- | -------- | ----------------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false` (cả khi không tồn tại).
+
+## $isFile
+
+Kiểm tra đường dẫn có phải là tệp thường không.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$isFile[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                   |
+| --- | ------- | ------- | -------- | ----------------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false` (cả khi không tồn tại).
+
+## $isSymbolicLink
+
+Kiểm tra đường dẫn có phải là liên kết tượng trưng (symlink) không.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$isSymbolicLink[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                   |
+| --- | ------- | ------- | -------- | ----------------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false` (cả khi không tồn tại).
+
+## $mkdir
+
+Tạo một thư mục mới. Báo lỗi nếu đã tồn tại hoặc thư mục cha chưa có.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$mkdir[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                      |
+| --- | ------- | ------- | -------- | -------------------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn thư mục cần tạo. |
+
+## $mktdir
+
+Tạo một thư mục tạm có tên duy nhất, bằng cách thêm 6 ký tự ngẫu nhiên vào sau tiền tố.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$mktdir[prefix]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                    |
+| --- | -------- | ------- | -------- | ---------------------------------------- |
+| 1   | `prefix` | văn bản | Có       | Tiền tố đường dẫn, ví dụ `tmp/session-`. |
+
+**Trả về:** Đường dẫn thư mục vừa tạo.
+
+## $moveFile
+
+Di chuyển một tệp hoặc thư mục: sao chép sang chỗ mới rồi xoá bản gốc.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$moveFile[from;to]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả            |
+| --- | ------- | ------- | -------- | ---------------- |
+| 1   | `from`  | văn bản | Có       | Đường dẫn nguồn. |
+| 2   | `to`    | văn bản | Có       | Đường dẫn đích.  |
+
+## $pathExtensionName
+
+Lấy phần đuôi mở rộng của một đường dẫn, kể cả dấu chấm. Hàm này chỉ xử lý văn bản, không chạm vào ổ đĩa.
+
+```
+$pathExtensionName[path]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                   |
+| --- | ------- | ------- | -------- | ----------------------- |
+| 1   | `path`  | văn bản | Có       | Đường dẫn hoặc tên tệp. |
+
+**Trả về:** Đuôi tệp như `.png`, hoặc rỗng nếu không có.
+
+**Ví dụ:**
+
+```
+$pathExtensionName[avatar.png] → .png
+```
+
+## $pathJoin
+
+Nối các phần thành một đường dẫn và chuẩn hoá nó (bỏ `//`, xử lý `..`). Chỉ xử lý văn bản, không chạm vào ổ đĩa.
+
+```
+$pathJoin[...parts]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                   |
+| --- | ------- | ----------------- | -------- | ----------------------- |
+| 1   | `parts` | văn bản (lặp lại) | Có       | Các phần của đường dẫn. |
+
+**Trả về:** Đường dẫn đã nối.
+
+**Ví dụ:**
+
+```
+$pathJoin[data;users;$authorID.json]
+```
+
+## $pathResolve
+
+Chuyển các phần đường dẫn thành một đường dẫn tuyệt đối, tính từ thư mục làm việc của bot.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$pathResolve[...parts]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                   |
+| --- | ------- | ----------------- | -------- | ----------------------- |
+| 1   | `parts` | văn bản (lặp lại) | Có       | Các phần của đường dẫn. |
+
+**Trả về:** Đường dẫn tuyệt đối.
+
+## $readDir
+
+Liệt kê tên các tệp và thư mục con trong một thư mục.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$readDir[path;separator?;encoding?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | ----------- | ------- | -------- | --------------------------------------------- |
+| 1   | `path`      | văn bản | Có       | Đường dẫn thư mục.                            |
+| 2   | `separator` | văn bản | Không    | Dấu nối các tên. Bỏ trống để trả về một mảng. |
+| 3   | `encoding`  | văn bản | Không    | Bảng mã của tên tệp. Mặc định `utf8`.         |
+
+**Trả về:** Các tên nối bằng `separator`, hoặc mảng tên.
+
+**Ví dụ:**
+
+```
+$readDir[commands;, ]
+```
+
+## $readFile
+
+Đọc toàn bộ nội dung một tệp.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$readFile[path;encoding?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ---------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `path`     | văn bản | Có       | Đường dẫn tệp.                                                   |
+| 2   | `encoding` | văn bản | Không    | Bảng mã khi đọc, ví dụ `utf8`, `base64`, `hex`. Mặc định `utf8`. |
+
+**Trả về:** Nội dung tệp.
+
+**Ví dụ:**
+
+```
+$jsonParse[$readFile[config.json]]
+```
+
+## $renameFile
+
+Đổi tên hoặc chuyển chỗ một tệp hay thư mục trên cùng ổ đĩa.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$renameFile[from;to]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả               |
+| --- | ------- | ------- | -------- | ------------------- |
+| 1   | `from`  | văn bản | Có       | Đường dẫn hiện tại. |
+| 2   | `to`    | văn bản | Có       | Đường dẫn mới.      |
+
+## $symlink
+
+Tạo một liên kết tượng trưng trỏ tới một tệp hoặc thư mục.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$symlink[target;link]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                          |
+| --- | -------- | ------- | -------- | ------------------------------ |
+| 1   | `target` | văn bản | Có       | Đường dẫn mà liên kết trỏ tới. |
+| 2   | `link`   | văn bản | Có       | Đường dẫn của liên kết mới.    |
+
+## $truncateFile
+
+Cắt (hoặc nới) một tệp về đúng số byte cho trước. Phần nới thêm là byte 0.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$truncateFile[path;length]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | -------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `path`   | văn bản | Có       | Đường dẫn tệp.                                            |
+| 2   | `length` | số      | Có       | Kích thước mới tính bằng byte. `0` để xoá trắng nội dung. |
+
+## $writeFile
+
+Ghi văn bản vào một tệp, thay thế nội dung cũ và tạo tệp nếu chưa có.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$writeFile[path;text;encoding?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                            |
+| --- | ---------- | ------- | -------- | ---------------------------------------------------------------- |
+| 1   | `path`     | văn bản | Có       | Đường dẫn tệp.                                                   |
+| 2   | `text`     | văn bản | Có       | Nội dung cần ghi.                                                |
+| 3   | `encoding` | văn bản | Không    | Bảng mã khi ghi, ví dụ `utf8`, `base64`, `hex`. Mặc định `utf8`. |
+
+**Ví dụ:**
+
+```
+$writeFile[data/$authorID.txt;$message]
+```

@@ -1,0 +1,103 @@
+{
+  "$createComponentCollector": {
+    "description": "Chạy code cho mỗi lần người dùng bấm nút hoặc chọn menu trên một tin nhắn, trong một khoảng thời gian, mà không cần lệnh `interactionCreate` riêng. Lượt bấm mà code không trả lời (hoặc code lỗi) được tự xác nhận, nên không bao giờ hiện \"This interaction failed\". Mỗi client (trong sandbox là mỗi server) chạy tối đa 100 collector và paginator cùng lúc.",
+    "args": [
+      {
+        "name": "messageID",
+        "description": "ID tin nhắn có các component."
+      },
+      {
+        "name": "filter",
+        "description": "Điều kiện kiểm tra với mỗi sự kiện, trong ngữ cảnh của sự kiện đó (`$customID`, `$authorID`, `$message`...). Để trống để nhận mọi sự kiện."
+      },
+      {
+        "name": "code",
+        "description": "Code chạy cho mỗi lượt bấm, như một lệnh riêng: kết quả của nó là câu trả lời cho lượt bấm. Code thấy các biến ở nơi tạo collector."
+      },
+      {
+        "name": "time",
+        "description": "Thời gian chạy, như `30s`, `5m` (tối đa khoảng 24,8 ngày)."
+      },
+      {
+        "name": "max",
+        "description": "Số sự kiện tối đa cần thu; đủ số này thì collector dừng (tùy chọn)."
+      },
+      {
+        "name": "end",
+        "description": "Code chạy một lần khi collector dừng (tùy chọn). Dùng `$collectedCount` và `$collectorEndReason` trong code này."
+      }
+    ],
+    "returns": "ID của collector, dùng với `$stopCollector`.",
+    "example": "$addActionRow$addButton[vote;Bình chọn;Primary]Bình chọn mở trong 1 phút\n$let[id;$createComponentCollector[$messageID;$customID == vote;$interactionReply[Đã ghi nhận!]$ephemeral;1m;;Tổng: $collectedCount phiếu]]"
+  },
+  "$createMessageCollector": {
+    "description": "Chạy code cho mỗi tin nhắn mới trong một kênh, trong một khoảng thời gian. Tin nhắn của chính bot không bao giờ được thu, và các tin nhắn được xử lý lần lượt theo thứ tự. Mỗi client (trong sandbox là mỗi server) chạy tối đa 100 collector và paginator cùng lúc.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh cần theo dõi."
+      },
+      {
+        "name": "filter",
+        "description": "Điều kiện kiểm tra với mỗi sự kiện, trong ngữ cảnh của sự kiện đó (`$customID`, `$authorID`, `$message`...). Để trống để nhận mọi sự kiện."
+      },
+      {
+        "name": "code",
+        "description": "Code chạy cho mỗi tin nhắn, như một lệnh riêng: kết quả của nó được gửi vào kênh."
+      },
+      {
+        "name": "time",
+        "description": "Thời gian chạy, như `30s`, `5m` (tối đa khoảng 24,8 ngày)."
+      },
+      {
+        "name": "max",
+        "description": "Số sự kiện tối đa cần thu; đủ số này thì collector dừng (tùy chọn)."
+      },
+      {
+        "name": "end",
+        "description": "Code chạy một lần khi collector dừng (tùy chọn). Dùng `$collectedCount` và `$collectorEndReason` trong code này."
+      }
+    ],
+    "returns": "ID của collector, dùng với `$stopCollector`.",
+    "example": "Đoán số từ 1 đến 10 trong 30 giây!\n$let[n;$randomNumber[1;11]]$createMessageCollector[$channelID;$message == $get[n];<@$authorID> đoán đúng!;30s;1;$if[$collectorEndReason == time;Hết giờ! Số là $get[n];]]"
+  },
+  "$stopCollector": {
+    "description": "Dừng ngay một collector hoặc paginator; code kết thúc của nó vẫn chạy với lý do `stopped`.",
+    "args": [
+      {
+        "name": "id",
+        "description": "ID collector, do `$createComponentCollector` hoặc `$createMessageCollector` trả về."
+      }
+    ],
+    "returns": "`true` nếu đã dừng, `false` nếu không có collector đó."
+  },
+  "$collectorID": {
+    "description": "Lấy ID của collector đang chạy code. Chỉ có giá trị trong code hoặc code kết thúc của một collector.",
+    "args": [],
+    "returns": "ID collector, hoặc rỗng."
+  },
+  "$collectedCount": {
+    "description": "Lấy số sự kiện collector đã thu được. Chỉ có giá trị trong code hoặc code kết thúc của một collector.",
+    "args": [],
+    "returns": "Số sự kiện, `0` ngoài collector."
+  },
+  "$collectorEndReason": {
+    "description": "Cho biết vì sao collector dừng, dùng trong code kết thúc. Chỉ có giá trị trong code hoặc code kết thúc của một collector.",
+    "args": [],
+    "returns": "`time` (hết giờ), `limit` (đủ số `max`) hoặc `stopped` (bị `$stopCollector` dừng)."
+  },
+  "$paginate": {
+    "description": "Gửi một tin nhắn nhiều trang với các nút ⏮ ◀ `1/n` ▶ ⏭ để lật trang trong một khoảng thời gian. Chỉ người chạy lệnh mới lật được trang; hết giờ thì các nút chuyển xám. Mỗi client (trong sandbox là mỗi server) chạy tối đa 100 collector và paginator cùng lúc.",
+    "args": [
+      {
+        "name": "time",
+        "description": "Thời gian các nút còn hoạt động, như `5m`."
+      },
+      {
+        "name": "pages",
+        "description": "Các trang, mỗi trang một đối số. Mỗi trang là code nên có thể đặt embed, field, component riêng."
+      }
+    ],
+    "example": "$paginate[5m;\n  $title[Nội quy 1/2]$description[Tôn trọng mọi người];\n  $title[Nội quy 2/2]$description[Không spam]\n]"
+  }
+}

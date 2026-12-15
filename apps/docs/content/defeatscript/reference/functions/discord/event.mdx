@@ -1,0 +1,126 @@
+---
+title: "Event"
+description: "Event tự định nghĩa và dữ liệu event. 6 hàm, module event."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                        | Mô tả                                           |
+| ---------------------------------------------------------- | ----------------------------------------------- |
+| [`$createScheduledEvent`](#createscheduledevent)           | Tạo một sự kiện (scheduled event) trong server. |
+| [`$deleteScheduledEvent`](#deletescheduledevent)           | Xóa một sự kiện khỏi server.                    |
+| [`$editScheduledEvent`](#editscheduledevent)               | Sửa một sự kiện của server.                     |
+| [`$getScheduledEvent`](#getscheduledevent)                 | Đọc thông tin một sự kiện của server.           |
+| [`$setScheduledEventChannel`](#setscheduledeventchannel)   | Đặt kênh thoại hoặc stage diễn ra sự kiện.      |
+| [`$setScheduledEventLocation`](#setscheduledeventlocation) | Đặt địa điểm cho sự kiện loại `External`.       |
+
+## $createScheduledEvent
+
+Tạo một sự kiện (scheduled event) trong server. Với `Voice` và `StageInstance`, đặt kênh bằng `$setScheduledEventChannel` trước; với `External`, đặt địa điểm bằng `$setScheduledEventLocation` và phải có thời gian kết thúc.
+
+```
+$createScheduledEvent[guildID;name;description?;type;start;end?;cover?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                   |
+| --- | ------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                |
+| 2   | `name`        | văn bản | Có       | Tên sự kiện.                                                                                                                                            |
+| 3   | `description` | văn bản | Không    | Mô tả (tùy chọn).                                                                                                                                       |
+| 4   | `type`        | enum    | Có       | Loại sự kiện: `StageInstance` (kênh stage), `Voice` (kênh thoại) hoặc `External` (địa điểm bên ngoài). Một trong: `StageInstance`, `Voice`, `External`. |
+| 5   | `start`       | văn bản | Có       | Thời điểm bắt đầu. Thời điểm dạng timestamp mili giây hoặc chuỗi ngày giờ ISO như `2026-12-31T20:00:00+07:00`.                                          |
+| 6   | `end`         | văn bản | Không    | Thời điểm kết thúc (bắt buộc với `External`). Thời điểm dạng timestamp mili giây hoặc chuỗi ngày giờ ISO như `2026-12-31T20:00:00+07:00`.               |
+| 7   | `cover`       | văn bản | Không    | URL ảnh bìa (tùy chọn).                                                                                                                                 |
+
+**Trả về:** ID sự kiện vừa tạo, hoặc rỗng nếu Discord từ chối.
+
+**Ví dụ:**
+
+```
+$setScheduledEventLocation[Quán cà phê ABC]$createScheduledEvent[$guildID;Offline cuối năm;Gặp mặt thành viên;External;2026-12-28T18:00:00+07:00;2026-12-28T21:00:00+07:00]
+```
+
+## $deleteScheduledEvent
+
+Xóa một sự kiện khỏi server.
+
+```
+$deleteScheduledEvent[guildID;eventID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `eventID` | văn bản | Có       | ID sự kiện.                                              |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $editScheduledEvent
+
+Sửa một sự kiện của server. Đối số để trống thì giữ nguyên; kênh hoặc địa điểm đã đặt bằng các hàm `$setScheduledEvent...` cũng được gửi kèm.
+
+```
+$editScheduledEvent[guildID;eventID;name?;description?;type?;start?;end?;cover?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                             |
+| --- | ------------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                          |
+| 2   | `eventID`     | văn bản | Có       | ID sự kiện.                                                                                                                                                       |
+| 3   | `name`        | văn bản | Không    | Tên mới (tùy chọn).                                                                                                                                               |
+| 4   | `description` | văn bản | Không    | Mô tả mới (tùy chọn).                                                                                                                                             |
+| 5   | `type`        | enum    | Không    | Loại sự kiện: `StageInstance` (kênh stage), `Voice` (kênh thoại) hoặc `External` (địa điểm bên ngoài). Tùy chọn. Một trong: `StageInstance`, `Voice`, `External`. |
+| 6   | `start`       | văn bản | Không    | Thời điểm bắt đầu mới (tùy chọn). Thời điểm dạng timestamp mili giây hoặc chuỗi ngày giờ ISO như `2026-12-31T20:00:00+07:00`.                                     |
+| 7   | `end`         | văn bản | Không    | Thời điểm kết thúc mới (tùy chọn). Thời điểm dạng timestamp mili giây hoặc chuỗi ngày giờ ISO như `2026-12-31T20:00:00+07:00`.                                    |
+| 8   | `cover`       | văn bản | Không    | URL ảnh bìa mới (tùy chọn).                                                                                                                                       |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $getScheduledEvent
+
+Đọc thông tin một sự kiện của server. Không truyền ID thì đọc sự kiện của lệnh sự kiện hiện tại (như `guildScheduledEventCreate`).
+
+```
+$getScheduledEvent
+$getScheduledEvent[guildID?;eventID?;property?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản | Không    | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                    |
+| 2   | `eventID`  | văn bản | Không    | ID sự kiện. Để trống để dùng sự kiện hiện tại.                                                                                                                                                                                                                                                                                              |
+| 3   | `property` | enum    | Không    | Thuộc tính cần đọc, như `name`, `status`, `startTimestamp`, `userCount`, `url`. Bỏ trống để lấy toàn bộ dữ liệu JSON. Một trong: `id`, `userID`, `guildID`, `channelID`, `name`, `userCount`, `description`, `startTimestamp`, `endTimestamp`, `timestamp`, `url`, `cover`, `entityID`, `location`, `entityType`, `privacyLevel`, `status`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị của thuộc tính, hoặc đối tượng sự kiện dạng JSON.
+
+**Ví dụ:**
+
+```
+Có $getScheduledEvent[$guildID;123456789012345678;userCount] người quan tâm
+```
+
+## $setScheduledEventChannel
+
+Đặt kênh thoại hoặc stage diễn ra sự kiện. Giá trị được dùng cho lần gọi `$createScheduledEvent` hoặc `$editScheduledEvent` tiếp theo trong cùng lệnh.
+
+```
+$setScheduledEventChannel[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                     |
+| --- | ----------- | ------- | -------- | ------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh thoại hoặc stage. |
+
+## $setScheduledEventLocation
+
+Đặt địa điểm cho sự kiện loại `External`. Giá trị được dùng cho lần gọi `$createScheduledEvent` hoặc `$editScheduledEvent` tiếp theo trong cùng lệnh.
+
+```
+$setScheduledEventLocation[location]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                      |
+| --- | ---------- | ------- | -------- | ------------------------------------------ |
+| 1   | `location` | văn bản | Có       | Địa điểm, như địa chỉ hoặc một đường link. |

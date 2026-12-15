@@ -1,0 +1,45 @@
+---
+title: Hiệu năng
+description: "Số đo tốc độ của DefeatDB trên SQLite, cách index phục vụ bảng xếp hạng, và mẹo để bot nhanh hơn."
+---
+
+## Số đo
+
+Đo bằng `bun run bench` trong kho DefeatDB: 10 000 người dùng, Windows, Bun 1.4.5, SQLite trên đĩa ở chế độ WAL.
+
+| Thao tác                     | Số lần mỗi giây |
+| ---------------------------- | --------------- |
+| Ghi (`set`)                  | ~30 000         |
+| Ghi trong một transaction    | ~270 000        |
+| Đọc (`get`)                  | ~295 000        |
+| Cộng nguyên tử (`increment`) | ~38 000         |
+| Bảng xếp hạng, top 10        | ~28 000         |
+| Bảng xếp hạng, trang 50      | ~19 500         |
+| Tra thứ hạng                 | ~2 600          |
+
+Kết quả thay đổi theo máy, ổ đĩa và database. PostgreSQL, MySQL và MongoDB còn tốn thêm độ trễ mạng cho mỗi truy vấn.
+
+## Vì sao nhanh
+
+- **SQLite đồng bộ**: không qua Promise, không có vòng sự kiện ở giữa. Câu lệnh được chuẩn bị (prepare) một lần và dùng lại.
+- **Một câu lệnh cho mỗi lần ghi**: mọi lần ghi là một upsert. `$incrementVar` là một câu lệnh duy nhất, không đọc trước.
+- **Index phủ cho bảng xếp hạng**: index `vars_rank` chứa sẵn phạm vi, tên, server, giá trị và ID. Lấy một trang đi thẳng vào index, không đọc bảng, không sắp xếp.
+- **Tra thứ hạng không quét bảng**: nó đếm các mục đứng trước ID trong index, nên tốn O(thứ hạng) bước index. Người ở hạng 10 tra nhanh hơn người ở hạng 10 000.
+
+## Mẹo
+
+- **Gom các lần ghi vào transaction**. Trên SQLite, ghi trong transaction nhanh gấp khoảng 9 lần ghi lẻ. `$bulkSetVar` đã làm sẵn việc này.
+- **Dùng `$incrementVar`** thay cho đọc rồi ghi. Vừa nhanh hơn, vừa không mất lượt khi lệnh chạy cùng lúc.
+- **Khai báo biến số** (`coins: 0`). Giá trị luôn là số nên luôn có mặt trong bảng xếp hạng, và không phải đổi kiểu khi đọc.
+- **Đừng gọi `$getDB` trong lệnh thường**. Nó đọc mọi bản ghi. Dùng `$searchDB` với bộ lọc, hoặc bảng xếp hạng.
+- **Hiển thị thứ hạng của người đứng thấp ít khi cần**. Tra thứ hạng tốn theo vị trí. Với bảng hàng trăm nghìn người, chỉ tra khi được hỏi.
+- **SQLite cho một máy, PostgreSQL cho nhiều máy**. Một tiến trình thì SQLite gần như luôn nhanh nhất. Nhiều tiến trình hoặc nhiều máy cùng ghi thì chuyển sang PostgreSQL.
+
+## Đo trên máy bạn
+
+```sh
+git clone https://github.com/bydefeat/DefeatDB
+cd DefeatDB
+bun install
+bun run bench
+```

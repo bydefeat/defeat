@@ -1,0 +1,272 @@
+{
+  "$automodActionType": {
+    "description": "Lấy loại hành động AutoMod đã thực hiện trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "`BlockMessage`, `SendAlertMessage`, `Timeout` hoặc `BlockMemberInteraction`. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$automodAlertSystemMessageID": {
+    "description": "Lấy ID tin nhắn cảnh báo hệ thống AutoMod đã gửi vào kênh cảnh báo trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "ID tin nhắn, nếu có. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$automodChannelID": {
+    "description": "Lấy ID kênh cảnh báo của hành động `SendAlertMessage` trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "ID kênh, nếu có. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$automodContent": {
+    "description": "Lấy nội dung tin nhắn đã kích hoạt AutoMod (cần intent Message Content) trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "Nội dung tin nhắn. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$automodCustomMessage": {
+    "description": "Lấy thông báo tùy chỉnh hiển thị cho người dùng khi tin nhắn bị chặn trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "Thông báo, nếu có. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$automodDuration": {
+    "description": "Lấy thời lượng timeout của hành động `Timeout` trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "Số mili giây, nếu có. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$automodMatchedContent": {
+    "description": "Lấy phần nội dung khớp với luật trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "Đoạn nội dung khớp. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$automodMatchedKeyword": {
+    "description": "Lấy từ khóa hoặc mẫu trong luật đã khớp trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "Từ khóa, nếu có. Rỗng khi dùng ngoài sự kiện này.",
+    "example": "$useChannel[123456789012345678]<@$authorID> dùng từ bị cấm: $automodMatchedKeyword"
+  },
+  "$automodRuleID": {
+    "description": "Lấy ID luật AutoMod đã được kích hoạt trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "ID luật. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$automodRuleTriggerType": {
+    "description": "Lấy loại kích hoạt của luật trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).",
+    "args": [],
+    "returns": "`Keyword`, `Spam`, `KeywordPreset`, `MentionSpam` hoặc `MemberProfile`. Rỗng khi dùng ngoài sự kiện này."
+  },
+  "$createAutomodRule": {
+    "description": "Tạo luật AutoMod mới trong server, dùng các hành động, từ khóa và ngoại lệ đã đặt trước đó bằng các hàm `$setAutomod...`. Bản nháp được xóa sau khi gọi.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "name",
+        "description": "Tên luật."
+      },
+      {
+        "name": "triggerType",
+        "description": "Loại kích hoạt: `Keyword`, `Spam`, `KeywordPreset`, `MentionSpam` hoặc `MemberProfile`."
+      },
+      {
+        "name": "eventType",
+        "description": "Khi nào kiểm tra: `MessageSend` (khi gửi tin nhắn) hoặc `MemberUpdate` (khi thành viên cập nhật hồ sơ)."
+      },
+      {
+        "name": "enabled",
+        "description": "Bật luật ngay hay không. Mặc định `true`."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "returns": "ID luật vừa tạo, hoặc rỗng nếu Discord từ chối.",
+    "example": "$setAutomodKeywordFilter[*scam*;free nitro]\n$setAutomodAction[BlockMessage;;;Tin nhắn chứa từ bị cấm]\n$createAutomodRule[$guildID;Chặn scam;Keyword;MessageSend]"
+  },
+  "$editAutomodRule": {
+    "description": "Sửa một luật AutoMod. Ngoài các đối số, mọi giá trị đã đặt bằng các hàm `$setAutomod...` trước đó cũng được gửi kèm (và thay thế giá trị cũ).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "ruleID",
+        "description": "ID luật AutoMod."
+      },
+      {
+        "name": "name",
+        "description": "Tên mới. Để trống để giữ nguyên."
+      },
+      {
+        "name": "eventType",
+        "description": "`MessageSend` hoặc `MemberUpdate`. Để trống để giữ nguyên."
+      },
+      {
+        "name": "enabled",
+        "description": "`true` hoặc `false` để bật hoặc tắt luật. Để trống để giữ nguyên."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại."
+  },
+  "$deleteAutomodRule": {
+    "description": "Xóa một luật AutoMod khỏi server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "ruleID",
+        "description": "ID luật AutoMod."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại."
+  },
+  "$getAutomodRule": {
+    "description": "Đọc thông tin một luật AutoMod của server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "ruleID",
+        "description": "ID luật AutoMod."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính cần đọc, như `name`, `enabled`, `triggerType`, `keywordFilter`, `exemptRoles`. Bỏ trống để lấy toàn bộ dữ liệu JSON."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách cho giá trị dạng danh sách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Giá trị của thuộc tính, hoặc đối tượng luật dạng JSON.",
+    "example": "Luật: $getAutomodRule[$guildID;123456789012345678;name]"
+  },
+  "$getAutomodRuleActions": {
+    "description": "Đọc danh sách hành động của một luật AutoMod.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "ruleID",
+        "description": "ID luật AutoMod."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính của mỗi hành động: `type`, `channelID`, `durationSeconds` hoặc `customMessage`. Bỏ trống để lấy toàn bộ dữ liệu JSON."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách cho giá trị dạng danh sách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách giá trị của từng hành động, hoặc mảng JSON."
+  },
+  "$setAutomodAction": {
+    "description": "Thêm một hành động vào luật AutoMod sắp tạo hoặc sửa. Gọi nhiều lần để thêm nhiều hành động. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "type",
+        "description": "`BlockMessage`, `SendAlertMessage`, `Timeout` hoặc `BlockMemberInteraction`."
+      },
+      {
+        "name": "channelID",
+        "description": "Kênh nhận cảnh báo, dùng với `SendAlertMessage`."
+      },
+      {
+        "name": "durationSeconds",
+        "description": "Thời lượng timeout tính bằng giây, dùng với `Timeout` (tối đa 2419200)."
+      },
+      {
+        "name": "customMessage",
+        "description": "Thông báo hiển thị cho người bị chặn, dùng với `BlockMessage`."
+      }
+    ],
+    "example": "$setAutomodAction[SendAlertMessage;123456789012345678]"
+  },
+  "$setAutomodExemptChannels": {
+    "description": "Đặt các kênh không bị luật AutoMod áp dụng. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "channelIDs",
+        "description": "Các ID kênh, mỗi kênh một đối số."
+      }
+    ]
+  },
+  "$setAutomodExemptRoles": {
+    "description": "Đặt các role không bị luật AutoMod áp dụng. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "roleIDs",
+        "description": "Các ID role, mỗi role một đối số."
+      }
+    ]
+  },
+  "$setAutomodAllowList": {
+    "description": "Đặt danh sách từ được bỏ qua (không bị chặn) cho luật `Keyword`, `KeywordPreset` hoặc `MemberProfile`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "keywords",
+        "description": "Các từ khóa được phép, mỗi từ một đối số. Hỗ trợ dấu `*` như Discord."
+      }
+    ]
+  },
+  "$setAutomodKeywordFilter": {
+    "description": "Đặt danh sách từ khóa bị chặn cho luật `Keyword` hoặc `MemberProfile`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "keywords",
+        "description": "Các từ khóa, mỗi từ một đối số. Dùng `*` ở đầu hoặc cuối để khớp một phần từ, như `*scam*`."
+      }
+    ],
+    "example": "$setAutomodKeywordFilter[free nitro;*discord.gift*]"
+  },
+  "$setAutomodRegexFilter": {
+    "description": "Đặt các biểu thức chính quy (regex, cú pháp Rust) mà luật sẽ chặn. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "patterns",
+        "description": "Các mẫu regex, mỗi mẫu một đối số (Discord cho tối đa 10)."
+      }
+    ]
+  },
+  "$setAutomodPresets": {
+    "description": "Chọn các bộ từ khóa có sẵn của Discord cho luật `KeywordPreset`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "presets",
+        "description": "`Profanity`, `SexualContent` và/hoặc `Slurs`, mỗi bộ một đối số."
+      }
+    ]
+  },
+  "$setAutomodMentionRaidProtection": {
+    "description": "Bật hoặc tắt chống raid bằng mention cho luật `MentionSpam`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "enabled",
+        "description": "`true` để bật, `false` để tắt."
+      }
+    ]
+  },
+  "$setAutomodMentionTotalLimit": {
+    "description": "Đặt số mention (người dùng và role) tối đa trong một tin nhắn cho luật `MentionSpam`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.",
+    "args": [
+      {
+        "name": "limit",
+        "description": "Số mention tối đa (Discord cho tối đa 50)."
+      }
+    ]
+  }
+}

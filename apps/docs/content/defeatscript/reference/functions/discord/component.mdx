@@ -1,0 +1,1168 @@
+---
+title: "Component"
+description: "Nút, menu chọn, modal và Components V2. 62 hàm, module component."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                            | Mô tả                                                                                                                             |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [`$addActionRow`](#addactionrow)                               | Thêm một hàng (action row) mới vào tin nhắn đang soạn.                                                                            |
+| [`$addActionRowTo`](#addactionrowto)                           | Chạy một đoạn code dựng component (`$addActionRow`, `$addButton`, ...) rồi ghi kết quả vào một tin nhắn đã gửi.                   |
+| [`$addButton`](#addbutton)                                     | Thêm một nút vào hàng hiện tại (sau `$addActionRow`), hoặc làm phần phụ (accessory) của `$addSection`.                            |
+| [`$addButtonTo`](#addbuttonto)                                 | Thêm một nút vào tin nhắn đã gửi.                                                                                                 |
+| [`$addChannelSelectMenu`](#addchannelselectmenu)               | Thêm một menu chọn kênh vào hàng hiện tại, hoặc vào `$addLabel` trong modal.                                                      |
+| [`$addChannelSelectMenuTo`](#addchannelselectmenuto)           | Thêm một menu chọn kênh vào tin nhắn đã gửi, trên một hàng mới.                                                                   |
+| [`$addChannelType`](#addchanneltype)                           | Thêm loại kênh được phép chọn cho menu chọn kênh vừa thêm (phải là component cuối cùng của hàng hoặc label hiện tại).             |
+| [`$addCheckbox`](#addcheckbox)                                 | Thêm một ô đánh dấu (checkbox) vào `$addLabel` hiện tại của modal.                                                                |
+| [`$addCheckboxGroup`](#addcheckboxgroup)                       | Thêm một nhóm ô đánh dấu vào `$addLabel` hiện tại của modal.                                                                      |
+| [`$addCheckboxOption`](#addcheckboxoption)                     | Thêm một ô vào nhóm ô đánh dấu vừa tạo bằng `$addCheckboxGroup`.                                                                  |
+| [`$addChoice`](#addchoice)                                     | Thêm một gợi ý vào câu trả lời autocomplete.                                                                                      |
+| [`$addContainer`](#addcontainer)                               | Thêm một container (Components V2) vào tin nhắn: các component dựng trong `code` nằm trong khung này.                             |
+| [`$addDefaultChannelOption`](#adddefaultchanneloption)         | Chọn sẵn các kênh cho menu chọn kênh vừa thêm.                                                                                    |
+| [`$addDefaultRoleOption`](#adddefaultroleoption)               | Chọn sẵn các role cho menu chọn role hoặc menu mentionable vừa thêm.                                                              |
+| [`$addDefaultUserOption`](#adddefaultuseroption)               | Chọn sẵn các người dùng cho menu chọn người dùng hoặc menu mentionable vừa thêm.                                                  |
+| [`$addFile`](#addfile)                                         | Thêm một component file (Components V2) hiển thị file đính kèm trong tin nhắn.                                                    |
+| [`$addFileUpload`](#addfileupload)                             | Thêm ô tải file lên vào `$addLabel` hiện tại của modal.                                                                           |
+| [`$addLabel`](#addlabel)                                       | Thêm một nhãn (label) vào modal, bọc một component nhập liệu dựng trong `code`.                                                   |
+| [`$addMediaGallery`](#addmediagallery)                         | Thêm một thư viện ảnh (media gallery, Components V2).                                                                             |
+| [`$addMediaItem`](#addmediaitem)                               | Thêm một ảnh hoặc video vào `$addMediaGallery` hiện tại.                                                                          |
+| [`$addMentionableSelectMenu`](#addmentionableselectmenu)       | Thêm một menu chọn người dùng và role vào hàng hiện tại, hoặc vào `$addLabel` trong modal.                                        |
+| [`$addMentionableSelectMenuTo`](#addmentionableselectmenuto)   | Thêm một menu chọn người dùng và role vào tin nhắn đã gửi, trên một hàng mới.                                                     |
+| [`$addOption`](#addoption)                                     | Thêm một lựa chọn vào menu chọn chuỗi vừa thêm bằng `$addStringSelectMenu`.                                                       |
+| [`$addRadioGroup`](#addradiogroup)                             | Thêm một nhóm lựa chọn một (radio) vào `$addLabel` hiện tại của modal.                                                            |
+| [`$addRadioOption`](#addradiooption)                           | Thêm một lựa chọn vào nhóm radio vừa tạo bằng `$addRadioGroup`.                                                                   |
+| [`$addRoleSelectMenu`](#addroleselectmenu)                     | Thêm một menu chọn role vào hàng hiện tại, hoặc vào `$addLabel` trong modal.                                                      |
+| [`$addRoleSelectMenuTo`](#addroleselectmenuto)                 | Thêm một menu chọn role vào tin nhắn đã gửi, trên một hàng mới.                                                                   |
+| [`$addSection`](#addsection)                                   | Thêm một section (Components V2): tối đa 3 đoạn `$addTextDisplay` kèm một phần phụ bên phải là `$addThumbnail` hoặc `$addButton`. |
+| [`$addSeparator`](#addseparator)                               | Thêm một đường phân cách (separator, Components V2).                                                                              |
+| [`$addStringSelectMenu`](#addstringselectmenu)                 | Thêm một menu chọn chuỗi (string select) vào hàng hiện tại, hoặc vào `$addLabel` trong modal.                                     |
+| [`$addStringSelectMenuTo`](#addstringselectmenuto)             | Thêm một menu chọn chuỗi (chưa có lựa chọn) vào tin nhắn đã gửi, trên một hàng mới.                                               |
+| [`$addTextDisplay`](#addtextdisplay)                           | Thêm một đoạn văn bản (text display) hỗ trợ markdown.                                                                             |
+| [`$addTextInput`](#addtextinput)                               | Thêm một ô nhập chữ vào modal.                                                                                                    |
+| [`$addThumbnail`](#addthumbnail)                               | Đặt ảnh thumbnail làm phần phụ bên phải của `$addSection` hiện tại.                                                               |
+| [`$addUserSelectMenu`](#adduserselectmenu)                     | Thêm một menu chọn người dùng vào hàng hiện tại, hoặc vào `$addLabel` trong modal.                                                |
+| [`$addUserSelectMenuTo`](#adduserselectmenuto)                 | Thêm một menu chọn người dùng vào tin nhắn đã gửi, trên một hàng mới.                                                             |
+| [`$deleteActionRow`](#deleteactionrow)                         | Xóa một hàng component khỏi tin nhắn đang soạn theo vị trí.                                                                       |
+| [`$deleteActionRowFrom`](#deleteactionrowfrom)                 | Xóa một hàng component khỏi tin nhắn đã gửi theo vị trí.                                                                          |
+| [`$deleteComponent`](#deletecomponent)                         | Xóa component có custom ID này khỏi tin nhắn đang soạn, ở bất cứ đâu (kể cả trong container).                                     |
+| [`$deleteComponentFrom`](#deletecomponentfrom)                 | Xóa component có custom ID này khỏi tin nhắn đã gửi.                                                                              |
+| [`$disableButtons`](#disablebuttons)                           | Tắt (làm xám) các nút trong tin nhắn đang soạn, hoặc chỉ các nút trong một hàng.                                                  |
+| [`$disableButtonsOf`](#disablebuttonsof)                       | Tắt (làm xám) các nút trong tin nhắn đã gửi, hoặc chỉ các nút trong một hàng.                                                     |
+| [`$disableComponents`](#disablecomponents)                     | Tắt (làm xám) mọi nút và menu chọn trong tin nhắn đang soạn.                                                                      |
+| [`$disableComponentsOf`](#disablecomponentsof)                 | Tắt (làm xám) mọi nút và menu chọn trong tin nhắn đã gửi.                                                                         |
+| [`$editButton`](#editbutton)                                   | Sửa một nút trong tin nhắn đang soạn theo custom ID.                                                                              |
+| [`$editButtonOf`](#editbuttonof)                               | Sửa một nút trong tin nhắn đã gửi theo custom ID.                                                                                 |
+| [`$editChannelSelectMenu`](#editchannelselectmenu)             | Sửa một menu chọn kênh trong tin nhắn đang soạn.                                                                                  |
+| [`$editChannelSelectMenuOf`](#editchannelselectmenuof)         | Sửa một menu chọn kênh trong tin nhắn đã gửi.                                                                                     |
+| [`$editMentionableSelectMenu`](#editmentionableselectmenu)     | Sửa một menu chọn người dùng và role trong tin nhắn đang soạn.                                                                    |
+| [`$editMentionableSelectMenuOf`](#editmentionableselectmenuof) | Sửa một menu chọn người dùng và role trong tin nhắn đã gửi.                                                                       |
+| [`$editOption`](#editoption)                                   | Sửa lựa chọn đầu tiên có nhãn này trong các menu chọn chuỗi của tin nhắn đang soạn.                                               |
+| [`$editRoleSelectMenu`](#editroleselectmenu)                   | Sửa một menu chọn role trong tin nhắn đang soạn.                                                                                  |
+| [`$editRoleSelectMenuOf`](#editroleselectmenuof)               | Sửa một menu chọn role trong tin nhắn đã gửi.                                                                                     |
+| [`$editStringSelectMenu`](#editstringselectmenu)               | Sửa một menu chọn chuỗi trong tin nhắn đang soạn.                                                                                 |
+| [`$editStringSelectMenuOf`](#editstringselectmenuof)           | Sửa một menu chọn chuỗi trong tin nhắn đã gửi.                                                                                    |
+| [`$editUserSelectMenu`](#edituserselectmenu)                   | Sửa một menu chọn người dùng trong tin nhắn đang soạn.                                                                            |
+| [`$editUserSelectMenuOf`](#edituserselectmenuof)               | Sửa một menu chọn người dùng trong tin nhắn đã gửi.                                                                               |
+| [`$enableButtons`](#enablebuttons)                             | Bật lại các nút trong tin nhắn đang soạn, hoặc chỉ các nút trong một hàng.                                                        |
+| [`$enableButtonsOf`](#enablebuttonsof)                         | Bật lại các nút trong tin nhắn đã gửi, hoặc chỉ các nút trong một hàng.                                                           |
+| [`$enableComponents`](#enablecomponents)                       | Bật lại mọi nút và menu chọn trong tin nhắn đang soạn.                                                                            |
+| [`$enableComponentsOf`](#enablecomponentsof)                   | Bật lại mọi nút và menu chọn trong tin nhắn đã gửi.                                                                               |
+| [`$setChannelType`](#setchanneltype)                           | Đặt lại danh sách loại kênh được phép chọn cho menu chọn kênh vừa thêm, thay thế danh sách cũ.                                    |
+
+## $addActionRow
+
+Thêm một hàng (action row) mới vào tin nhắn đang soạn. Các nút và menu thêm sau đó sẽ nằm trong hàng này; trong `$addContainer` thì hàng nằm trong container.
+
+```
+$addActionRow
+```
+
+**Ví dụ:**
+
+```
+$addActionRow
+$addButton[yes;Đồng ý;Success]
+$addButton[no;Từ chối;Danger]
+Bạn có đồng ý không?
+```
+
+## $addActionRowTo
+
+Chạy một đoạn code dựng component (`$addActionRow`, `$addButton`, ...) rồi ghi kết quả vào một tin nhắn đã gửi. Component được kiểm tra giới hạn của Discord trước khi gửi.
+
+```
+$addActionRowTo[channelID;messageID;code;keep?]
+```
+
+| #   | Tham số     | Kiểu          | Bắt buộc | Mô tả                                                                                   |
+| --- | ----------- | ------------- | -------- | --------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản       | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.                                 |
+| 2   | `messageID` | văn bản       | Có       | ID tin nhắn cần sửa.                                                                    |
+| 3   | `code`      | mã (chạy sau) | Có       | Code dựng component.                                                                    |
+| 4   | `keep`      | bool          | Không    | Giữ các component đang có và thêm vào sau. Mặc định `false`: thay toàn bộ component cũ. |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+**Ví dụ:**
+
+```
+$addActionRowTo[;$get[id];$addActionRow$addButton[more;Xem thêm;Primary];true]
+```
+
+## $addButton
+
+Thêm một nút vào hàng hiện tại (sau `$addActionRow`), hoặc làm phần phụ (accessory) của `$addSection`. Không có hàng nào thì nút bị bỏ qua.
+
+```
+$addButton[customID;label;style;emoji?;disabled?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                                      |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `customID` | văn bản | Có       | Custom ID của nút, dùng làm `name` cho lệnh `interactionCreate`. Với kiểu `Link` đây là URL, với kiểu `Premium` là ID SKU. |
+| 2   | `label`    | văn bản | Có       | Chữ trên nút. Có thể để trống nếu nút có emoji. Bị bỏ qua với kiểu `Premium`.                                              |
+| 3   | `style`    | enum    | Có       | Kiểu nút. Một trong: `Primary`, `Secondary`, `Success`, `Danger`, `Link`, `Premium`.                                       |
+| 4   | `emoji`    | văn bản | Không    | Emoji trên nút: emoji Unicode, `<:name:id>` hoặc ID emoji. Không bắt buộc.                                                 |
+| 5   | `disabled` | bool    | Không    | Tắt nút (không bấm được). Mặc định `false`.                                                                                |
+
+**Ví dụ:**
+
+```
+$addActionRow
+$addButton[ping;Ping;Primary;🏓]
+$addButton[https://docs.defeat.vn;Tài liệu;Link]
+```
+
+## $addButtonTo
+
+Thêm một nút vào tin nhắn đã gửi. Nút được đặt vào hàng cuối nếu hàng đó còn chỗ (dưới 5 nút, không có menu), ngược lại tạo hàng mới.
+
+```
+$addButtonTo[channelID;messageID;customID;label;style;emoji?;disabled?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.                                                                    |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần sửa.                                                                                                       |
+| 3   | `customID`  | văn bản | Có       | Custom ID của nút, dùng làm `name` cho lệnh `interactionCreate`. Với kiểu `Link` đây là URL, với kiểu `Premium` là ID SKU. |
+| 4   | `label`     | văn bản | Có       | Chữ trên nút. Có thể để trống nếu nút có emoji. Bị bỏ qua với kiểu `Premium`.                                              |
+| 5   | `style`     | enum    | Có       | Kiểu nút. Một trong: `Primary`, `Secondary`, `Success`, `Danger`, `Link`, `Premium`.                                       |
+| 6   | `emoji`     | văn bản | Không    | Emoji trên nút: emoji Unicode, `<:name:id>` hoặc ID emoji. Không bắt buộc.                                                 |
+| 7   | `disabled`  | bool    | Không    | Tắt nút (không bấm được). Mặc định `false`.                                                                                |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $addChannelSelectMenu
+
+Thêm một menu chọn kênh vào hàng hiện tại, hoặc vào `$addLabel` trong modal. Discord tự điền danh sách lựa chọn.
+
+```
+$addChannelSelectMenu[customID;placeholder?;minValues?;maxValues?;disabled?;required?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản | Có       | Custom ID của menu.                                                                    |
+| 2   | `placeholder` | văn bản | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.                                            |
+| 3   | `minValues`   | số      | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1.                                |
+| 4   | `maxValues`   | số      | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.                                   |
+| 5   | `disabled`    | bool    | Không    | Tắt menu. Mặc định `false`.                                                            |
+| 6   | `required`    | bool    | Không    | Chỉ có tác dụng trong modal: bắt buộc phải chọn. Bỏ trống thì Discord mặc định `true`. |
+
+## $addChannelSelectMenuTo
+
+Thêm một menu chọn kênh vào tin nhắn đã gửi, trên một hàng mới.
+
+```
+$addChannelSelectMenuTo[channelID;messageID;customID;placeholder?;minValues?;maxValues?;disabled?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                   |
+| --- | ------------- | ----------------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID`   | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID`   | văn bản           | Có       | ID tin nhắn cần sửa.                                    |
+| 3   | `customID`    | văn bản           | Có       | Custom ID của menu.                                     |
+| 4   | `placeholder` | văn bản           | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.             |
+| 5   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1. |
+| 6   | `maxValues`   | số                | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.    |
+| 7   | `disabled`    | bool              | Không    | Tắt menu. Mặc định `false`.                             |
+| 8   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các kênh được chọn sẵn. Không bắt buộc.              |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $addChannelType
+
+Thêm loại kênh được phép chọn cho menu chọn kênh vừa thêm (phải là component cuối cùng của hàng hoặc label hiện tại).
+
+```
+$addChannelType[...types]
+```
+
+| #   | Tham số | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                     |
+| --- | ------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `types` | enum (lặp lại) | Có       | Một hoặc nhiều loại kênh. Một trong: `GuildText`, `DM`, `GuildVoice`, `GroupDM`, `GuildCategory`, `GuildAnnouncement`, `AnnouncementThread`, `PublicThread`, `PrivateThread`, `GuildStageVoice`, `GuildDirectory`, `GuildForum`, `GuildMedia`, `GuildNews`, `GuildNewsThread`, `GuildPublicThread`, `GuildPrivateThread`. |
+
+**Ví dụ:**
+
+```
+$addActionRow
+$addChannelSelectMenu[log;Chọn kênh log]
+$addChannelType[GuildText;GuildAnnouncement]
+```
+
+## $addCheckbox
+
+Thêm một ô đánh dấu (checkbox) vào `$addLabel` hiện tại của modal.
+
+```
+$addCheckbox[customID;default?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                        |
+| --- | ---------- | ------- | -------- | ------------------------------------------------------------ |
+| 1   | `customID` | văn bản | Có       | Custom ID của ô, đọc kết quả bằng `$input`.                  |
+| 2   | `default`  | bool    | Không    | Trạng thái đánh dấu sẵn. Bỏ trống thì để Discord quyết định. |
+
+## $addCheckboxGroup
+
+Thêm một nhóm ô đánh dấu vào `$addLabel` hiện tại của modal. Thêm từng ô bằng `$addCheckboxOption`.
+
+```
+$addCheckboxGroup[customID;minValues?;maxValues?;required?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                          |
+| --- | ----------- | ------- | -------- | ---------------------------------------------- |
+| 1   | `customID`  | văn bản | Có       | Custom ID của nhóm, đọc kết quả bằng `$input`. |
+| 2   | `minValues` | số      | Không    | Số ô tối thiểu phải chọn. Không bắt buộc.      |
+| 3   | `maxValues` | số      | Không    | Số ô tối đa được chọn. Không bắt buộc.         |
+| 4   | `required`  | bool    | Không    | Bắt buộc chọn. Mặc định `false`.               |
+
+## $addCheckboxOption
+
+Thêm một ô vào nhóm ô đánh dấu vừa tạo bằng `$addCheckboxGroup`.
+
+```
+$addCheckboxOption[label;value;description?;default?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                           |
+| --- | ------------- | ------- | -------- | ------------------------------- |
+| 1   | `label`       | văn bản | Có       | Chữ hiển thị.                   |
+| 2   | `value`       | văn bản | Có       | Giá trị trả về khi ô được chọn. |
+| 3   | `description` | văn bản | Không    | Mô tả ngắn. Không bắt buộc.     |
+| 4   | `default`     | bool    | Không    | Chọn sẵn. Mặc định `false`.     |
+
+## $addChoice
+
+Thêm một gợi ý vào câu trả lời autocomplete. Tối đa 25 gợi ý, tên và giá trị mỗi gợi ý tối đa 100 ký tự; vượt giới hạn sẽ báo lỗi.
+
+```
+$addChoice[name;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                             |
+| --- | ------- | ------- | -------- | --------------------------------- |
+| 1   | `name`  | văn bản | Có       | Chữ người dùng thấy.              |
+| 2   | `value` | văn bản | Có       | Giá trị gửi về cho lệnh khi chọn. |
+
+**Ví dụ:**
+
+```
+$addChoice[Việt Nam;vn]$addChoice[Nhật Bản;jp]$autocomplete
+```
+
+## $addContainer
+
+Thêm một container (Components V2) vào tin nhắn: các component dựng trong `code` nằm trong khung này. Tin nhắn tự chuyển sang chế độ Components V2.
+
+```
+$addContainer[code;color?;spoiler?]
+```
+
+| #   | Tham số   | Kiểu          | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `code`    | mã (chạy sau) | Có       | Code dựng nội dung bên trong (`$addTextDisplay`, `$addSection`, `$addActionRow`, ...). |
+| 2   | `color`   | văn bản       | Không    | Màu viền bên trái, dạng hex như `#5865F2`. Sai định dạng sẽ báo lỗi.                   |
+| 3   | `spoiler` | bool          | Không    | Làm mờ nội dung. Mặc định `false`.                                                     |
+
+**Ví dụ:**
+
+```
+$addContainer[
+  $addTextDisplay[## Bảng xếp hạng]
+  $addSeparator
+  $addTextDisplay[1. Alice]
+;#5865F2]
+```
+
+## $addDefaultChannelOption
+
+Chọn sẵn các kênh cho menu chọn kênh vừa thêm.
+
+```
+$addDefaultChannelOption[...channelIDs]
+```
+
+| #   | Tham số      | Kiểu              | Bắt buộc | Mô tả                      |
+| --- | ------------ | ----------------- | -------- | -------------------------- |
+| 1   | `channelIDs` | văn bản (lặp lại) | Có       | ID các kênh được chọn sẵn. |
+
+## $addDefaultRoleOption
+
+Chọn sẵn các role cho menu chọn role hoặc menu mentionable vừa thêm.
+
+```
+$addDefaultRoleOption[...roleIDs]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                      |
+| --- | --------- | ----------------- | -------- | -------------------------- |
+| 1   | `roleIDs` | văn bản (lặp lại) | Có       | ID các role được chọn sẵn. |
+
+## $addDefaultUserOption
+
+Chọn sẵn các người dùng cho menu chọn người dùng hoặc menu mentionable vừa thêm.
+
+```
+$addDefaultUserOption[...userIDs]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                            |
+| --- | --------- | ----------------- | -------- | -------------------------------- |
+| 1   | `userIDs` | văn bản (lặp lại) | Có       | ID các người dùng được chọn sẵn. |
+
+## $addFile
+
+Thêm một component file (Components V2) hiển thị file đính kèm trong tin nhắn.
+
+```
+$addFile[url;spoiler?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                             |
+| --- | --------- | ------- | -------- | --------------------------------------------------------------------------------- |
+| 1   | `url`     | văn bản | Có       | URL file, thường là `attachment://tên-file` trỏ tới file thêm bằng `$attachment`. |
+| 2   | `spoiler` | bool    | Không    | Làm mờ file. Mặc định `false`.                                                    |
+
+## $addFileUpload
+
+Thêm ô tải file lên vào `$addLabel` hiện tại của modal. Khi gửi, `$input` trả về URL các file.
+
+```
+$addFileUpload[customID;minValues?;maxValues?;required?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                               |
+| --- | ----------- | ------- | -------- | ----------------------------------- |
+| 1   | `customID`  | văn bản | Có       | Custom ID của ô.                    |
+| 2   | `minValues` | số      | Không    | Số file tối thiểu. Không bắt buộc.  |
+| 3   | `maxValues` | số      | Không    | Số file tối đa. Không bắt buộc.     |
+| 4   | `required`  | bool    | Không    | Bắt buộc tải lên. Mặc định `false`. |
+
+## $addLabel
+
+Thêm một nhãn (label) vào modal, bọc một component nhập liệu dựng trong `code`. Chỉ có tác dụng khi đang xử lý interaction.
+
+```
+$addLabel[label;description?;code]
+```
+
+| #   | Tham số       | Kiểu          | Bắt buộc | Mô tả                                                                                                               |
+| --- | ------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | `label`       | văn bản       | Có       | Chữ của nhãn, tối đa 45 ký tự.                                                                                      |
+| 2   | `description` | văn bản       | Không    | Mô tả dưới nhãn. Không bắt buộc.                                                                                    |
+| 3   | `code`        | mã (chạy sau) | Có       | Code thêm đúng một component: `$addTextInput`, một menu chọn, `$addCheckbox`, `$addRadioGroup`, `$addFileUpload`... |
+
+**Ví dụ:**
+
+```
+$modal[feedback;Góp ý]
+$addLabel[Bạn chọn gì?;;$addStringSelectMenu[choice]$addOption[Có;;yes]$addOption[Không;;no]]
+$showModal
+```
+
+## $addMediaGallery
+
+Thêm một thư viện ảnh (media gallery, Components V2). Thêm ảnh bằng `$addMediaItem` trong `code`.
+
+```
+$addMediaGallery[code]
+```
+
+| #   | Tham số | Kiểu          | Bắt buộc | Mô tả                                  |
+| --- | ------- | ------------- | -------- | -------------------------------------- |
+| 1   | `code`  | mã (chạy sau) | Có       | Code gọi `$addMediaItem` cho từng ảnh. |
+
+**Ví dụ:**
+
+```
+$addMediaGallery[$addMediaItem[https://example.com/a.png]$addMediaItem[https://example.com/b.png;Ảnh 2]]
+```
+
+## $addMediaItem
+
+Thêm một ảnh hoặc video vào `$addMediaGallery` hiện tại.
+
+```
+$addMediaItem[url;description?;spoiler?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | ------------- | ------- | -------- | --------------------------------------------- |
+| 1   | `url`         | văn bản | Có       | URL ảnh, video, hoặc `attachment://tên-file`. |
+| 2   | `description` | văn bản | Không    | Mô tả (alt text). Không bắt buộc.             |
+| 3   | `spoiler`     | bool    | Không    | Làm mờ. Mặc định `false`.                     |
+
+## $addMentionableSelectMenu
+
+Thêm một menu chọn người dùng và role vào hàng hiện tại, hoặc vào `$addLabel` trong modal. Discord tự điền danh sách lựa chọn.
+
+```
+$addMentionableSelectMenu[customID;placeholder?;minValues?;maxValues?;disabled?;required?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản | Có       | Custom ID của menu.                                                                    |
+| 2   | `placeholder` | văn bản | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.                                            |
+| 3   | `minValues`   | số      | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1.                                |
+| 4   | `maxValues`   | số      | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.                                   |
+| 5   | `disabled`    | bool    | Không    | Tắt menu. Mặc định `false`.                                                            |
+| 6   | `required`    | bool    | Không    | Chỉ có tác dụng trong modal: bắt buộc phải chọn. Bỏ trống thì Discord mặc định `true`. |
+
+## $addMentionableSelectMenuTo
+
+Thêm một menu chọn người dùng và role vào tin nhắn đã gửi, trên một hàng mới. ID được tự nhận là role nếu server có role đó, còn lại là người dùng.
+
+```
+$addMentionableSelectMenuTo[channelID;messageID;customID;placeholder?;minValues?;maxValues?;disabled?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                      |
+| --- | ------------- | ----------------- | -------- | ---------------------------------------------------------- |
+| 1   | `channelID`   | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.    |
+| 2   | `messageID`   | văn bản           | Có       | ID tin nhắn cần sửa.                                       |
+| 3   | `customID`    | văn bản           | Có       | Custom ID của menu.                                        |
+| 4   | `placeholder` | văn bản           | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.                |
+| 5   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1.    |
+| 6   | `maxValues`   | số                | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.       |
+| 7   | `disabled`    | bool              | Không    | Tắt menu. Mặc định `false`.                                |
+| 8   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các người dùng hoặc role được chọn sẵn. Không bắt buộc. |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $addOption
+
+Thêm một lựa chọn vào menu chọn chuỗi vừa thêm bằng `$addStringSelectMenu`.
+
+```
+$addOption[label;description?;value;emoji?;default?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                  |
+| --- | ------------- | ------- | -------- | ------------------------------------------------------ |
+| 1   | `label`       | văn bản | Có       | Chữ hiển thị.                                          |
+| 2   | `description` | văn bản | Không    | Mô tả ngắn dưới lựa chọn. Có thể để trống.             |
+| 3   | `value`       | văn bản | Có       | Giá trị trả về khi chọn, đọc bằng `$selectMenuValues`. |
+| 4   | `emoji`       | văn bản | Không    | Emoji của lựa chọn. Không bắt buộc.                    |
+| 5   | `default`     | bool    | Không    | Chọn sẵn. Mặc định `false`.                            |
+
+**Ví dụ:**
+
+```
+$addOption[Hỗ trợ;Mở ticket hỗ trợ;support;🎫]
+```
+
+## $addRadioGroup
+
+Thêm một nhóm lựa chọn một (radio) vào `$addLabel` hiện tại của modal. Thêm lựa chọn bằng `$addRadioOption`.
+
+```
+$addRadioGroup[customID;required?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                          |
+| --- | ---------- | ------- | -------- | ---------------------------------------------- |
+| 1   | `customID` | văn bản | Có       | Custom ID của nhóm, đọc kết quả bằng `$input`. |
+| 2   | `required` | bool    | Không    | Bắt buộc chọn. Mặc định `false`.               |
+
+## $addRadioOption
+
+Thêm một lựa chọn vào nhóm radio vừa tạo bằng `$addRadioGroup`.
+
+```
+$addRadioOption[label;value;description?;default?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                         |
+| --- | ------------- | ------- | -------- | ----------------------------- |
+| 1   | `label`       | văn bản | Có       | Chữ hiển thị.                 |
+| 2   | `value`       | văn bản | Có       | Giá trị trả về khi được chọn. |
+| 3   | `description` | văn bản | Không    | Mô tả ngắn. Không bắt buộc.   |
+| 4   | `default`     | bool    | Không    | Chọn sẵn. Mặc định `false`.   |
+
+## $addRoleSelectMenu
+
+Thêm một menu chọn role vào hàng hiện tại, hoặc vào `$addLabel` trong modal. Discord tự điền danh sách lựa chọn.
+
+```
+$addRoleSelectMenu[customID;placeholder?;minValues?;maxValues?;disabled?;required?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản | Có       | Custom ID của menu.                                                                    |
+| 2   | `placeholder` | văn bản | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.                                            |
+| 3   | `minValues`   | số      | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1.                                |
+| 4   | `maxValues`   | số      | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.                                   |
+| 5   | `disabled`    | bool    | Không    | Tắt menu. Mặc định `false`.                                                            |
+| 6   | `required`    | bool    | Không    | Chỉ có tác dụng trong modal: bắt buộc phải chọn. Bỏ trống thì Discord mặc định `true`. |
+
+## $addRoleSelectMenuTo
+
+Thêm một menu chọn role vào tin nhắn đã gửi, trên một hàng mới.
+
+```
+$addRoleSelectMenuTo[channelID;messageID;customID;placeholder?;minValues?;maxValues?;disabled?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                   |
+| --- | ------------- | ----------------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID`   | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID`   | văn bản           | Có       | ID tin nhắn cần sửa.                                    |
+| 3   | `customID`    | văn bản           | Có       | Custom ID của menu.                                     |
+| 4   | `placeholder` | văn bản           | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.             |
+| 5   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1. |
+| 6   | `maxValues`   | số                | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.    |
+| 7   | `disabled`    | bool              | Không    | Tắt menu. Mặc định `false`.                             |
+| 8   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các role được chọn sẵn. Không bắt buộc.              |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $addSection
+
+Thêm một section (Components V2): tối đa 3 đoạn `$addTextDisplay` kèm một phần phụ bên phải là `$addThumbnail` hoặc `$addButton`.
+
+```
+$addSection[code]
+```
+
+| #   | Tham số | Kiểu          | Bắt buộc | Mô tả                           |
+| --- | ------- | ------------- | -------- | ------------------------------- |
+| 1   | `code`  | mã (chạy sau) | Có       | Code dựng nội dung của section. |
+
+**Ví dụ:**
+
+```
+$addSection[$addTextDisplay[**$username**]$addThumbnail[$authorAvatar]]
+```
+
+## $addSeparator
+
+Thêm một đường phân cách (separator, Components V2).
+
+```
+$addSeparator
+$addSeparator[spacing;divider?]
+```
+
+| #   | Tham số   | Kiểu | Bắt buộc | Mô tả                                                                                              |
+| --- | --------- | ---- | -------- | -------------------------------------------------------------------------------------------------- |
+| 1   | `spacing` | enum | Có       | Khoảng cách: `Small` hoặc `Large`. Bỏ trống thì Discord dùng `Small`. Một trong: `Small`, `Large`. |
+| 2   | `divider` | bool | Không    | Hiện đường kẻ. Mặc định `true`; đặt `false` để chỉ tạo khoảng trống.                               |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $addStringSelectMenu
+
+Thêm một menu chọn chuỗi (string select) vào hàng hiện tại, hoặc vào `$addLabel` trong modal. Thêm lựa chọn bằng `$addOption`.
+
+```
+$addStringSelectMenu[customID;placeholder?;disabled?;minValues?;maxValues?;required?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản | Có       | Custom ID của menu.                                                                    |
+| 2   | `placeholder` | văn bản | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.                                            |
+| 3   | `disabled`    | bool    | Không    | Tắt menu. Mặc định `false`.                                                            |
+| 4   | `minValues`   | số      | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1.                                |
+| 5   | `maxValues`   | số      | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.                                   |
+| 6   | `required`    | bool    | Không    | Chỉ có tác dụng trong modal: bắt buộc phải chọn. Bỏ trống thì Discord mặc định `true`. |
+
+**Ví dụ:**
+
+```
+$addActionRow
+$addStringSelectMenu[color;Chọn màu]
+$addOption[Đỏ;;red;🔴]
+$addOption[Xanh;;blue;🔵]
+```
+
+## $addStringSelectMenuTo
+
+Thêm một menu chọn chuỗi (chưa có lựa chọn) vào tin nhắn đã gửi, trên một hàng mới.
+
+```
+$addStringSelectMenuTo[channelID;messageID;customID;placeholder?;disabled?;minValues?;maxValues?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ------------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID`   | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID`   | văn bản | Có       | ID tin nhắn cần sửa.                                    |
+| 3   | `customID`    | văn bản | Có       | Custom ID của menu.                                     |
+| 4   | `placeholder` | văn bản | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.             |
+| 5   | `disabled`    | bool    | Không    | Tắt menu. Mặc định `false`.                             |
+| 6   | `minValues`   | số      | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1. |
+| 7   | `maxValues`   | số      | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.    |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $addTextDisplay
+
+Thêm một đoạn văn bản (text display) hỗ trợ markdown. Trong section hoặc modal thì đoạn văn nằm ở đó, còn lại tin nhắn chuyển sang Components V2.
+
+```
+$addTextDisplay[content]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả             |
+| --- | --------- | ------- | -------- | ----------------- |
+| 1   | `content` | văn bản | Có       | Nội dung văn bản. |
+
+**Ví dụ:**
+
+```
+$addTextDisplay[# Chào mừng $username!]
+```
+
+## $addTextInput
+
+Thêm một ô nhập chữ vào modal. Nằm trong `$addLabel` thì dùng nhãn đó, không thì tự tạo một nhãn với `label`.
+
+```
+$addTextInput[customID;label;style?;required?;placeholder?;value?;minLength?;maxLength?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                                    |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản | Có       | Custom ID của ô, đọc giá trị bằng `$input`.                                                              |
+| 2   | `label`       | văn bản | Có       | Nhãn của ô (tối đa 45 ký tự), dùng khi không nằm trong `$addLabel`.                                      |
+| 3   | `style`       | enum    | Không    | `Short` (một dòng) hoặc `Paragraph` (nhiều dòng). Mặc định `Paragraph`. Một trong: `Short`, `Paragraph`. |
+| 4   | `required`    | bool    | Không    | Bắt buộc nhập. Mặc định `false`.                                                                         |
+| 5   | `placeholder` | văn bản | Không    | Chữ gợi ý. Không bắt buộc.                                                                               |
+| 6   | `value`       | văn bản | Không    | Giá trị điền sẵn. Không bắt buộc.                                                                        |
+| 7   | `minLength`   | số      | Không    | Độ dài tối thiểu. Không bắt buộc.                                                                        |
+| 8   | `maxLength`   | số      | Không    | Độ dài tối đa. Không bắt buộc.                                                                           |
+
+**Ví dụ:**
+
+```
+$modal[report;Báo cáo]
+$addTextInput[reason;Lý do;Paragraph;true;Mô tả vấn đề]
+$showModal
+```
+
+## $addThumbnail
+
+Đặt ảnh thumbnail làm phần phụ bên phải của `$addSection` hiện tại. Ngoài section thì không làm gì.
+
+```
+$addThumbnail[url;description?;spoiler?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                 |
+| --- | ------------- | ------- | -------- | ------------------------------------- |
+| 1   | `url`         | văn bản | Có       | URL ảnh hoặc `attachment://tên-file`. |
+| 2   | `description` | văn bản | Không    | Mô tả (alt text). Không bắt buộc.     |
+| 3   | `spoiler`     | bool    | Không    | Làm mờ. Mặc định `false`.             |
+
+## $addUserSelectMenu
+
+Thêm một menu chọn người dùng vào hàng hiện tại, hoặc vào `$addLabel` trong modal. Discord tự điền danh sách lựa chọn.
+
+```
+$addUserSelectMenu[customID;placeholder?;minValues?;maxValues?;disabled?;required?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản | Có       | Custom ID của menu.                                                                    |
+| 2   | `placeholder` | văn bản | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.                                            |
+| 3   | `minValues`   | số      | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1.                                |
+| 4   | `maxValues`   | số      | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.                                   |
+| 5   | `disabled`    | bool    | Không    | Tắt menu. Mặc định `false`.                                                            |
+| 6   | `required`    | bool    | Không    | Chỉ có tác dụng trong modal: bắt buộc phải chọn. Bỏ trống thì Discord mặc định `true`. |
+
+**Ví dụ:**
+
+```
+$addActionRow
+$addUserSelectMenu[pick;Chọn thành viên;1;3]
+```
+
+## $addUserSelectMenuTo
+
+Thêm một menu chọn người dùng vào tin nhắn đã gửi, trên một hàng mới.
+
+```
+$addUserSelectMenuTo[channelID;messageID;customID;placeholder?;minValues?;maxValues?;disabled?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                   |
+| --- | ------------- | ----------------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID`   | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID`   | văn bản           | Có       | ID tin nhắn cần sửa.                                    |
+| 3   | `customID`    | văn bản           | Có       | Custom ID của menu.                                     |
+| 4   | `placeholder` | văn bản           | Không    | Chữ gợi ý khi chưa chọn gì. Không bắt buộc.             |
+| 5   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu. Bỏ trống thì Discord mặc định 1. |
+| 6   | `maxValues`   | số                | Không    | Số lựa chọn tối đa. Bỏ trống thì Discord mặc định 1.    |
+| 7   | `disabled`    | bool              | Không    | Tắt menu. Mặc định `false`.                             |
+| 8   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các người dùng được chọn sẵn. Không bắt buộc.        |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $deleteActionRow
+
+Xóa một hàng component khỏi tin nhắn đang soạn theo vị trí.
+
+```
+$deleteActionRow[index]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                      |
+| --- | ------- | ---- | -------- | -------------------------- |
+| 1   | `index` | số   | Có       | Vị trí hàng, bắt đầu từ 0. |
+
+## $deleteActionRowFrom
+
+Xóa một hàng component khỏi tin nhắn đã gửi theo vị trí.
+
+```
+$deleteActionRowFrom[channelID;messageID;index]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần sửa.                                    |
+| 3   | `index`     | số      | Có       | Vị trí hàng, bắt đầu từ 0.                              |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $deleteComponent
+
+Xóa component có custom ID này khỏi tin nhắn đang soạn, ở bất cứ đâu (kể cả trong container). Hàng bị trống sau khi xóa cũng bị xóa.
+
+```
+$deleteComponent[customID]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                    |
+| --- | ---------- | ------- | -------- | ------------------------ |
+| 1   | `customID` | văn bản | Có       | Custom ID của component. |
+
+## $deleteComponentFrom
+
+Xóa component có custom ID này khỏi tin nhắn đã gửi. Hàng bị trống sau khi xóa cũng bị xóa.
+
+```
+$deleteComponentFrom[channelID;messageID;customID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần sửa.                                    |
+| 3   | `customID`  | văn bản | Có       | Custom ID của component.                                |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $disableButtons
+
+Tắt (làm xám) các nút trong tin nhắn đang soạn, hoặc chỉ các nút trong một hàng.
+
+```
+$disableButtons
+$disableButtons[index]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                    |
+| --- | ------- | ---- | -------- | ------------------------------------------------------------------------ |
+| 1   | `index` | số   | Có       | Vị trí hàng (bắt đầu từ 0). Gọi không có ngoặc thì áp dụng cho mọi hàng. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $disableButtonsOf
+
+Tắt (làm xám) các nút trong tin nhắn đã gửi, hoặc chỉ các nút trong một hàng.
+
+```
+$disableButtonsOf[channelID;messageID;index?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                          |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.        |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần sửa.                                           |
+| 3   | `index`     | số      | Không    | Vị trí hàng (bắt đầu từ 0). Bỏ trống thì áp dụng cho mọi hàng. |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $disableComponents
+
+Tắt (làm xám) mọi nút và menu chọn trong tin nhắn đang soạn.
+
+```
+$disableComponents
+```
+
+## $disableComponentsOf
+
+Tắt (làm xám) mọi nút và menu chọn trong tin nhắn đã gửi.
+
+```
+$disableComponentsOf[channelID;messageID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần sửa.                                    |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+**Ví dụ:**
+
+```
+$disableComponentsOf[;$messageID]
+```
+
+## $editButton
+
+Sửa một nút trong tin nhắn đang soạn theo custom ID.
+
+```
+$editButton[customID;newCustomID;label?;style?;emoji?;disabled?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                                         |
+| --- | ------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản | Có       | Custom ID hiện tại của nút.                                                                                   |
+| 2   | `newCustomID` | văn bản | Có       | Custom ID mới; với kiểu `Link` là URL, `Premium` là ID SKU.                                                   |
+| 3   | `label`       | văn bản | Không    | Chữ mới. Bỏ trống thì giữ nguyên.                                                                             |
+| 4   | `style`       | enum    | Không    | Kiểu mới. Bỏ trống thì giữ nguyên. Một trong: `Primary`, `Secondary`, `Success`, `Danger`, `Link`, `Premium`. |
+| 5   | `emoji`       | văn bản | Không    | Emoji mới. Bỏ trống thì giữ nguyên.                                                                           |
+| 6   | `disabled`    | bool    | Không    | Tắt hoặc bật nút. Bỏ trống thì giữ nguyên.                                                                    |
+
+## $editButtonOf
+
+Sửa một nút trong tin nhắn đã gửi theo custom ID.
+
+```
+$editButtonOf[channelID;messageID;customID;newCustomID;label?;style?;emoji?;disabled?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                                         |
+| --- | ------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.                                                       |
+| 2   | `messageID`   | văn bản | Có       | ID tin nhắn cần sửa.                                                                                          |
+| 3   | `customID`    | văn bản | Có       | Custom ID hiện tại của nút.                                                                                   |
+| 4   | `newCustomID` | văn bản | Có       | Custom ID mới; với kiểu `Link` là URL, `Premium` là ID SKU.                                                   |
+| 5   | `label`       | văn bản | Không    | Chữ mới. Bỏ trống thì giữ nguyên.                                                                             |
+| 6   | `style`       | enum    | Không    | Kiểu mới. Bỏ trống thì giữ nguyên. Một trong: `Primary`, `Secondary`, `Success`, `Danger`, `Link`, `Premium`. |
+| 7   | `emoji`       | văn bản | Không    | Emoji mới. Bỏ trống thì giữ nguyên.                                                                           |
+| 8   | `disabled`    | bool    | Không    | Tắt hoặc bật nút. Bỏ trống thì giữ nguyên.                                                                    |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+**Ví dụ:**
+
+```
+$editButtonOf[;$messageID;vote;vote;Đã bình chọn;Secondary;;true]
+```
+
+## $editChannelSelectMenu
+
+Sửa một menu chọn kênh trong tin nhắn đang soạn. Tham số để trống thì giữ nguyên.
+
+```
+$editChannelSelectMenu[customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                         |
+| --- | ------------- | ----------------- | -------- | ----------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản           | Có       | Custom ID hiện tại của menu cần sửa.                                          |
+| 2   | `newCustomID` | văn bản           | Có       | Custom ID mới (có thể giống ID cũ).                                           |
+| 3   | `placeholder` | văn bản           | Không    | Chữ gợi ý mới.                                                                |
+| 4   | `disabled`    | bool              | Không    | Tắt hoặc bật menu.                                                            |
+| 5   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu mới.                                                    |
+| 6   | `maxValues`   | số                | Không    | Số lựa chọn tối đa mới.                                                       |
+| 7   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các kênh được chọn sẵn. Bỏ trống thì giữ nguyên lựa chọn mặc định hiện có. |
+
+## $editChannelSelectMenuOf
+
+Sửa một menu chọn kênh trong tin nhắn đã gửi. Tham số để trống thì giữ nguyên.
+
+```
+$editChannelSelectMenuOf[channelID;messageID;customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                         |
+| --- | ------------- | ----------------- | -------- | ----------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.                       |
+| 2   | `messageID`   | văn bản           | Có       | ID tin nhắn cần sửa.                                                          |
+| 3   | `customID`    | văn bản           | Có       | Custom ID hiện tại của menu cần sửa.                                          |
+| 4   | `newCustomID` | văn bản           | Có       | Custom ID mới (có thể giống ID cũ).                                           |
+| 5   | `placeholder` | văn bản           | Không    | Chữ gợi ý mới.                                                                |
+| 6   | `disabled`    | bool              | Không    | Tắt hoặc bật menu.                                                            |
+| 7   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu mới.                                                    |
+| 8   | `maxValues`   | số                | Không    | Số lựa chọn tối đa mới.                                                       |
+| 9   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các kênh được chọn sẵn. Bỏ trống thì giữ nguyên lựa chọn mặc định hiện có. |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editMentionableSelectMenu
+
+Sửa một menu chọn người dùng và role trong tin nhắn đang soạn. Tham số để trống thì giữ nguyên.
+
+```
+$editMentionableSelectMenu[customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                                         |
+| --- | ------------- | ----------------- | -------- | --------------------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản           | Có       | Custom ID hiện tại của menu cần sửa.                                                          |
+| 2   | `newCustomID` | văn bản           | Có       | Custom ID mới (có thể giống ID cũ).                                                           |
+| 3   | `placeholder` | văn bản           | Không    | Chữ gợi ý mới.                                                                                |
+| 4   | `disabled`    | bool              | Không    | Tắt hoặc bật menu.                                                                            |
+| 5   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu mới.                                                                    |
+| 6   | `maxValues`   | số                | Không    | Số lựa chọn tối đa mới.                                                                       |
+| 7   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các người dùng hoặc role được chọn sẵn. Bỏ trống thì giữ nguyên lựa chọn mặc định hiện có. |
+
+## $editMentionableSelectMenuOf
+
+Sửa một menu chọn người dùng và role trong tin nhắn đã gửi. Tham số để trống thì giữ nguyên.
+
+```
+$editMentionableSelectMenuOf[channelID;messageID;customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                                         |
+| --- | ------------- | ----------------- | -------- | --------------------------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.                                       |
+| 2   | `messageID`   | văn bản           | Có       | ID tin nhắn cần sửa.                                                                          |
+| 3   | `customID`    | văn bản           | Có       | Custom ID hiện tại của menu cần sửa.                                                          |
+| 4   | `newCustomID` | văn bản           | Có       | Custom ID mới (có thể giống ID cũ).                                                           |
+| 5   | `placeholder` | văn bản           | Không    | Chữ gợi ý mới.                                                                                |
+| 6   | `disabled`    | bool              | Không    | Tắt hoặc bật menu.                                                                            |
+| 7   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu mới.                                                                    |
+| 8   | `maxValues`   | số                | Không    | Số lựa chọn tối đa mới.                                                                       |
+| 9   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các người dùng hoặc role được chọn sẵn. Bỏ trống thì giữ nguyên lựa chọn mặc định hiện có. |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editOption
+
+Sửa lựa chọn đầu tiên có nhãn này trong các menu chọn chuỗi của tin nhắn đang soạn. Tham số để trống thì giữ nguyên.
+
+```
+$editOption[label;newLabel;description?;value?;emoji?;default?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                       |
+| --- | ------------- | ------- | -------- | --------------------------- |
+| 1   | `label`       | văn bản | Có       | Nhãn hiện tại của lựa chọn. |
+| 2   | `newLabel`    | văn bản | Có       | Nhãn mới.                   |
+| 3   | `description` | văn bản | Không    | Mô tả mới.                  |
+| 4   | `value`       | văn bản | Không    | Giá trị mới.                |
+| 5   | `emoji`       | văn bản | Không    | Emoji mới.                  |
+| 6   | `default`     | bool    | Không    | Chọn sẵn hay không.         |
+
+## $editRoleSelectMenu
+
+Sửa một menu chọn role trong tin nhắn đang soạn. Tham số để trống thì giữ nguyên.
+
+```
+$editRoleSelectMenu[customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                         |
+| --- | ------------- | ----------------- | -------- | ----------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản           | Có       | Custom ID hiện tại của menu cần sửa.                                          |
+| 2   | `newCustomID` | văn bản           | Có       | Custom ID mới (có thể giống ID cũ).                                           |
+| 3   | `placeholder` | văn bản           | Không    | Chữ gợi ý mới.                                                                |
+| 4   | `disabled`    | bool              | Không    | Tắt hoặc bật menu.                                                            |
+| 5   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu mới.                                                    |
+| 6   | `maxValues`   | số                | Không    | Số lựa chọn tối đa mới.                                                       |
+| 7   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các role được chọn sẵn. Bỏ trống thì giữ nguyên lựa chọn mặc định hiện có. |
+
+## $editRoleSelectMenuOf
+
+Sửa một menu chọn role trong tin nhắn đã gửi. Tham số để trống thì giữ nguyên.
+
+```
+$editRoleSelectMenuOf[channelID;messageID;customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                         |
+| --- | ------------- | ----------------- | -------- | ----------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.                       |
+| 2   | `messageID`   | văn bản           | Có       | ID tin nhắn cần sửa.                                                          |
+| 3   | `customID`    | văn bản           | Có       | Custom ID hiện tại của menu cần sửa.                                          |
+| 4   | `newCustomID` | văn bản           | Có       | Custom ID mới (có thể giống ID cũ).                                           |
+| 5   | `placeholder` | văn bản           | Không    | Chữ gợi ý mới.                                                                |
+| 6   | `disabled`    | bool              | Không    | Tắt hoặc bật menu.                                                            |
+| 7   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu mới.                                                    |
+| 8   | `maxValues`   | số                | Không    | Số lựa chọn tối đa mới.                                                       |
+| 9   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các role được chọn sẵn. Bỏ trống thì giữ nguyên lựa chọn mặc định hiện có. |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editStringSelectMenu
+
+Sửa một menu chọn chuỗi trong tin nhắn đang soạn. Tham số để trống thì giữ nguyên.
+
+```
+$editStringSelectMenu[customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                |
+| --- | ------------- | ------- | -------- | ------------------------------------ |
+| 1   | `customID`    | văn bản | Có       | Custom ID hiện tại của menu cần sửa. |
+| 2   | `newCustomID` | văn bản | Có       | Custom ID mới (có thể giống ID cũ).  |
+| 3   | `placeholder` | văn bản | Không    | Chữ gợi ý mới.                       |
+| 4   | `disabled`    | bool    | Không    | Tắt hoặc bật menu.                   |
+| 5   | `minValues`   | số      | Không    | Số lựa chọn tối thiểu mới.           |
+| 6   | `maxValues`   | số      | Không    | Số lựa chọn tối đa mới.              |
+
+## $editStringSelectMenuOf
+
+Sửa một menu chọn chuỗi trong tin nhắn đã gửi. Tham số để trống thì giữ nguyên.
+
+```
+$editStringSelectMenuOf[channelID;messageID;customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ------------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID`   | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID`   | văn bản | Có       | ID tin nhắn cần sửa.                                    |
+| 3   | `customID`    | văn bản | Có       | Custom ID hiện tại của menu cần sửa.                    |
+| 4   | `newCustomID` | văn bản | Có       | Custom ID mới (có thể giống ID cũ).                     |
+| 5   | `placeholder` | văn bản | Không    | Chữ gợi ý mới.                                          |
+| 6   | `disabled`    | bool    | Không    | Tắt hoặc bật menu.                                      |
+| 7   | `minValues`   | số      | Không    | Số lựa chọn tối thiểu mới.                              |
+| 8   | `maxValues`   | số      | Không    | Số lựa chọn tối đa mới.                                 |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editUserSelectMenu
+
+Sửa một menu chọn người dùng trong tin nhắn đang soạn. Tham số để trống thì giữ nguyên.
+
+```
+$editUserSelectMenu[customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                               |
+| --- | ------------- | ----------------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `customID`    | văn bản           | Có       | Custom ID hiện tại của menu cần sửa.                                                |
+| 2   | `newCustomID` | văn bản           | Có       | Custom ID mới (có thể giống ID cũ).                                                 |
+| 3   | `placeholder` | văn bản           | Không    | Chữ gợi ý mới.                                                                      |
+| 4   | `disabled`    | bool              | Không    | Tắt hoặc bật menu.                                                                  |
+| 5   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu mới.                                                          |
+| 6   | `maxValues`   | số                | Không    | Số lựa chọn tối đa mới.                                                             |
+| 7   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các người dùng được chọn sẵn. Bỏ trống thì giữ nguyên lựa chọn mặc định hiện có. |
+
+## $editUserSelectMenuOf
+
+Sửa một menu chọn người dùng trong tin nhắn đã gửi. Tham số để trống thì giữ nguyên.
+
+```
+$editUserSelectMenuOf[channelID;messageID;customID;newCustomID;placeholder?;disabled?;minValues?;maxValues?;...defaultIDs?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                               |
+| --- | ------------- | ----------------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.                             |
+| 2   | `messageID`   | văn bản           | Có       | ID tin nhắn cần sửa.                                                                |
+| 3   | `customID`    | văn bản           | Có       | Custom ID hiện tại của menu cần sửa.                                                |
+| 4   | `newCustomID` | văn bản           | Có       | Custom ID mới (có thể giống ID cũ).                                                 |
+| 5   | `placeholder` | văn bản           | Không    | Chữ gợi ý mới.                                                                      |
+| 6   | `disabled`    | bool              | Không    | Tắt hoặc bật menu.                                                                  |
+| 7   | `minValues`   | số                | Không    | Số lựa chọn tối thiểu mới.                                                          |
+| 8   | `maxValues`   | số                | Không    | Số lựa chọn tối đa mới.                                                             |
+| 9   | `defaultIDs`  | văn bản (lặp lại) | Không    | ID các người dùng được chọn sẵn. Bỏ trống thì giữ nguyên lựa chọn mặc định hiện có. |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $enableButtons
+
+Bật lại các nút trong tin nhắn đang soạn, hoặc chỉ các nút trong một hàng.
+
+```
+$enableButtons
+$enableButtons[index]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                    |
+| --- | ------- | ---- | -------- | ------------------------------------------------------------------------ |
+| 1   | `index` | số   | Có       | Vị trí hàng (bắt đầu từ 0). Gọi không có ngoặc thì áp dụng cho mọi hàng. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $enableButtonsOf
+
+Bật lại các nút trong tin nhắn đã gửi, hoặc chỉ các nút trong một hàng.
+
+```
+$enableButtonsOf[channelID;messageID;index?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                          |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại.        |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần sửa.                                           |
+| 3   | `index`     | số      | Không    | Vị trí hàng (bắt đầu từ 0). Bỏ trống thì áp dụng cho mọi hàng. |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $enableComponents
+
+Bật lại mọi nút và menu chọn trong tin nhắn đang soạn.
+
+```
+$enableComponents
+```
+
+## $enableComponentsOf
+
+Bật lại mọi nút và menu chọn trong tin nhắn đã gửi.
+
+```
+$enableComponentsOf[channelID;messageID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa tin nhắn. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần sửa.                                    |
+
+**Trả về:** `true` nếu sửa được tin nhắn, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $setChannelType
+
+Đặt lại danh sách loại kênh được phép chọn cho menu chọn kênh vừa thêm, thay thế danh sách cũ.
+
+```
+$setChannelType[...types]
+```
+
+| #   | Tham số | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                     |
+| --- | ------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `types` | enum (lặp lại) | Có       | Một hoặc nhiều loại kênh. Một trong: `GuildText`, `DM`, `GuildVoice`, `GroupDM`, `GuildCategory`, `GuildAnnouncement`, `AnnouncementThread`, `PublicThread`, `PrivateThread`, `GuildStageVoice`, `GuildDirectory`, `GuildForum`, `GuildMedia`, `GuildNews`, `GuildNewsThread`, `GuildPublicThread`, `GuildPrivateThread`. |

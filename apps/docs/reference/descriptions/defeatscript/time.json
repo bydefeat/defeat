@@ -1,0 +1,307 @@
+{
+  "$now": {
+    "description": "Trả về thời điểm hiện tại dưới dạng mốc thời gian Unix tính bằng mili giây.",
+    "args": [],
+    "returns": "Số mili giây kể từ 1/1/1970 (UTC).",
+    "example": "$setUserVar[lastDaily;$now]"
+  },
+  "$getTimestamp": {
+    "description": "Giống `$now`: trả về mốc thời gian hiện tại tính bằng mili giây.",
+    "args": [],
+    "returns": "Số mili giây kể từ 1/1/1970 (UTC)."
+  },
+  "$executionTime": {
+    "description": "Trả về thời gian lần chạy hiện tại đã mất tính đến lúc gọi.",
+    "args": [],
+    "returns": "Số mili giây, chính xác đến 3 chữ số thập phân.",
+    "example": "Xử lý trong $executionTime ms"
+  },
+  "$wait": {
+    "description": "Tạm dừng lần chạy trong một khoảng thời gian rồi chạy tiếp. Tối đa khoảng 24,8 ngày và vẫn tính vào `timeout` của lần chạy.",
+    "args": [
+      {
+        "name": "duration",
+        "description": "Thời lượng như `5s`, `1m30s`, `500ms`, hoặc số mili giây."
+      }
+    ],
+    "example": "Đang đếm...\n$wait[3s]\n$sendMessage[$channelID;Hết giờ!]"
+  },
+  "$duration": {
+    "description": "Đổi một thời lượng dạng chữ sang mili giây. Đơn vị: `ms`, `s`, `m`, `h`, `d`, `w`, `M` (30 ngày), `y` (360 ngày). Báo lỗi nếu sai cú pháp.",
+    "args": [
+      {
+        "name": "duration",
+        "description": "Thời lượng như `1h30m` hoặc số mili giây."
+      }
+    ],
+    "returns": "Số mili giây.",
+    "example": "$duration[1h30m] → 5400000"
+  },
+  "$formatDuration": {
+    "description": "Viết một số mili giây thành thời lượng ngắn gọn theo tuần, ngày, giờ, phút, giây.",
+    "args": [
+      {
+        "name": "ms",
+        "description": "Số mili giây."
+      }
+    ],
+    "returns": "Văn bản như `1d 2h 5m`, phần lẻ dưới giây ghi `ms`.",
+    "example": "$formatDuration[5400000] → 1h 30m"
+  },
+  "$parseString": {
+    "description": "Giống `$duration` nhưng trả về `0` thay vì báo lỗi khi thời lượng sai cú pháp.",
+    "args": [
+      {
+        "name": "duration",
+        "description": "Thời lượng như `10m`."
+      }
+    ],
+    "returns": "Số mili giây, hoặc `0`."
+  },
+  "$parseMS": {
+    "description": "Viết một số mili giây thành thời lượng bằng chữ tiếng Anh, ví dụ `1 hour 30 minutes`.",
+    "args": [
+      {
+        "name": "ms",
+        "description": "Số mili giây."
+      },
+      {
+        "name": "limit",
+        "description": "Chỉ giữ bấy nhiêu đơn vị lớn nhất. Mặc định giữ tất cả."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi đặt giữa các đơn vị. Mặc định là dấu cách."
+      },
+      {
+        "name": "and",
+        "description": "`true` để nối đơn vị cuối bằng ` and `. Mặc định `false`."
+      }
+    ],
+    "returns": "Thời lượng dạng chữ.",
+    "example": "$parseMS[90061000] → 1 day 1 hour 1 minute 1 second\n$parseMS[90061000;2] → 1 day 1 hour"
+  },
+  "$parseDigital": {
+    "description": "Viết một số mili giây thành dạng đồng hồ `HH:MM:SS`.",
+    "args": [
+      {
+        "name": "ms",
+        "description": "Số mili giây (số âm thêm dấu `-`)."
+      }
+    ],
+    "returns": "Văn bản dạng `01:30:00`.",
+    "example": "$parseDigital[5400000] → 01:30:00"
+  },
+  "$unparseDigital": {
+    "description": "Đổi thời gian dạng đồng hồ `HH:MM:SS` hoặc `MM:SS` về mili giây.",
+    "args": [
+      {
+        "name": "time",
+        "description": "Thời gian như `1:30:00` hoặc `03:25`."
+      }
+    ],
+    "returns": "Số mili giây, hoặc `0` nếu sai định dạng.",
+    "example": "$unparseDigital[03:25] → 205000"
+  },
+  "$parseDate": {
+    "description": "Định dạng một mốc thời gian (mili giây) thành ngày giờ dễ đọc, theo múi giờ đã đặt bằng `$setTimezone`.",
+    "args": [
+      {
+        "name": "ms",
+        "description": "Mốc thời gian tính bằng mili giây."
+      },
+      {
+        "name": "format",
+        "description": "Kiểu hiển thị: `LocaleDate` (12/15/2026), `LocaleTime`, `Locale`, `Date`, `ISO`, `UTC` hoặc `Time`."
+      }
+    ],
+    "returns": "Ngày giờ dạng văn bản (kiểu tiếng Anh Mỹ).",
+    "example": "$parseDate[$now;ISO]"
+  },
+  "$unparseDate": {
+    "description": "Đổi một ngày giờ dạng văn bản (như `2026-12-15` hoặc `Dec 15 2026 10:00`) về mốc thời gian mili giây. Báo lỗi nếu không đọc được.",
+    "args": [
+      {
+        "name": "date",
+        "description": "Ngày giờ dạng văn bản, hoặc một số mili giây."
+      }
+    ],
+    "returns": "Số mili giây.",
+    "example": "$unparseDate[2027-01-01T00:00:00Z] → 1798761600000"
+  },
+  "$discordTimestamp": {
+    "description": "Tạo thẻ thời gian của Discord `<t:...:...>`, hiển thị theo múi giờ của từng người xem.",
+    "args": [
+      {
+        "name": "ms",
+        "description": "Mốc thời gian tính bằng mili giây (ví dụ `$now`)."
+      },
+      {
+        "name": "style",
+        "description": "Kiểu hiển thị: `ShortTime` (16:20), `LongTime`, `ShortDate`, `LongDate`, `ShortDateTime`, `LongDateTime`, `RelativeTime` (2 giờ trước)..."
+      }
+    ],
+    "returns": "Thẻ thời gian như `<t:1765790000:R>`.",
+    "example": "Hết hạn $discordTimestamp[$sum[$now;3600000];RelativeTime]"
+  },
+  "$day": {
+    "description": "Trả về ngày trong tháng hiện tại theo múi giờ đã đặt.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` (5) hoặc `TwoDigit` (05). Mặc định `Numeric`."
+      }
+    ],
+    "returns": "Ngày trong tháng."
+  },
+  "$month": {
+    "description": "Trả về tháng hiện tại theo múi giờ đã đặt.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` (12), `TwoDigit` (12), `Long` (December), `Short` (Dec) hoặc `Narrow` (D). Mặc định `Numeric`."
+      }
+    ],
+    "returns": "Tháng hiện tại."
+  },
+  "$year": {
+    "description": "Trả về năm hiện tại theo múi giờ đã đặt.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` (2026) hoặc `TwoDigit` (26). Mặc định `Numeric`."
+      }
+    ],
+    "returns": "Năm hiện tại."
+  },
+  "$hour": {
+    "description": "Trả về giờ hiện tại (0 đến 23) theo múi giờ đã đặt.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` (9) hoặc `TwoDigit` (09). Mặc định `Numeric`."
+      }
+    ],
+    "returns": "Giờ hiện tại.",
+    "example": "$setTimezone[Asia/Ho_Chi_Minh]Bây giờ là $hour:$minute[TwoDigit]"
+  },
+  "$minute": {
+    "description": "Trả về phút hiện tại theo múi giờ đã đặt.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` (7) hoặc `TwoDigit` (07). Mặc định `Numeric`."
+      }
+    ],
+    "returns": "Phút hiện tại."
+  },
+  "$second": {
+    "description": "Trả về giây hiện tại theo múi giờ đã đặt.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` hoặc `TwoDigit`. Mặc định `Numeric`."
+      }
+    ],
+    "returns": "Giây hiện tại."
+  },
+  "$weekday": {
+    "description": "Trả về thứ trong tuần hiện tại theo múi giờ đã đặt.",
+    "args": [
+      {
+        "name": "format",
+        "description": "`Numeric` hoặc `TwoDigit` cho số từ 0 (Chủ nhật) đến 6 (thứ Bảy); `Long` (Monday), `Short` (Mon) hoặc `Narrow` (M) cho tên tiếng Anh. Mặc định `Numeric`."
+      }
+    ],
+    "returns": "Thứ trong tuần."
+  },
+  "$week": {
+    "description": "Trả về tuần thứ mấy trong tháng hiện tại, đếm từ 0 (ngày 1 đến 7 là tuần 0).",
+    "args": [],
+    "returns": "Số từ 0 đến 4."
+  },
+  "$calendarDay": {
+    "description": "Trả về ngày thứ mấy trong năm hiện tại (1/1 là ngày 1).",
+    "args": [],
+    "returns": "Số từ 1 đến 366."
+  },
+  "$calendarWeek": {
+    "description": "Trả về tuần thứ mấy trong năm hiện tại. Sau `$setCalendar[Iso8601]` thì tính theo tuần ISO 8601.",
+    "args": [],
+    "returns": "Số tuần trong năm."
+  },
+  "$setTimezone": {
+    "description": "Đặt múi giờ cho các hàm thời gian chạy sau nó trong lần chạy này (`$hour`, `$day`, `$parseDate`...). Báo lỗi nếu tên múi giờ không hợp lệ.",
+    "args": [
+      {
+        "name": "timezone",
+        "description": "Tên múi giờ IANA, ví dụ `Asia/Ho_Chi_Minh`, `UTC`."
+      }
+    ],
+    "example": "$setTimezone[Asia/Ho_Chi_Minh]\n$parseDate[$now;Locale]"
+  },
+  "$setCalendar": {
+    "description": "Đặt loại lịch cho các hàm thời gian chạy sau nó trong lần chạy này.",
+    "args": [
+      {
+        "name": "calendar",
+        "description": "Loại lịch, ví dụ `Gregory`, `Buddhist`, `Chinese`, `Iso8601`, `Japanese`."
+      }
+    ]
+  },
+  "$setTimeout": {
+    "description": "Hẹn giờ chạy một đoạn mã một lần sau một khoảng thời gian, trong khi lệnh hiện tại chạy tiếp. Hẹn giờ mất khi bot khởi động lại; muốn bền hơn hãy dùng `$schedule`.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Mã sẽ chạy, với biến của phạm vi lúc đặt hẹn giờ."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian chờ như `10s`, `5m` (tối đa khoảng 24,8 ngày). Mặc định 0."
+      },
+      {
+        "name": "name",
+        "description": "Tên hẹn giờ để huỷ bằng `$clearTimeout`. Đặt trùng tên sẽ thay hẹn giờ cũ."
+      }
+    ],
+    "example": "$setTimeout[$sendMessage[$channelID;<@$authorID> hết 5 phút!];5m;remind-$authorID]"
+  },
+  "$setInterval": {
+    "description": "Chạy một đoạn mã lặp lại đều đặn sau mỗi khoảng thời gian, cho đến khi bị huỷ. Lượt mới bị bỏ qua nếu lượt trước còn đang chạy.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Mã chạy mỗi lượt."
+      },
+      {
+        "name": "duration",
+        "description": "Khoảng cách giữa các lượt như `1m` (tối thiểu 10 ms, tối đa khoảng 24,8 ngày)."
+      },
+      {
+        "name": "name",
+        "description": "Tên để huỷ bằng `$clearInterval`. Đặt trùng tên sẽ thay cái cũ."
+      }
+    ],
+    "example": "$setInterval[$sendMessage[$channelID;Nhắc uống nước 💧];1h;water]"
+  },
+  "$clearTimeout": {
+    "description": "Huỷ một hẹn giờ `$setTimeout` theo tên trước khi nó chạy.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên đã đặt cho hẹn giờ."
+      }
+    ]
+  },
+  "$clearInterval": {
+    "description": "Dừng một `$setInterval` theo tên.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên đã đặt cho interval."
+      }
+    ],
+    "example": "$clearInterval[water]"
+  }
+}

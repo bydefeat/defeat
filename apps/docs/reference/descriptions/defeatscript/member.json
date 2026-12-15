@@ -1,0 +1,900 @@
+{
+  "$ban": {
+    "description": "Cấm (ban) một người dùng khỏi server, có thể xóa luôn tin nhắn gần đây của họ. Người đó không cần đang ở trong server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng cần ban."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      },
+      {
+        "name": "deleteSeconds",
+        "description": "Số giây tin nhắn gần đây của người đó sẽ bị xóa (Discord cho tối đa 604800, tức 7 ngày). Mặc định không xóa."
+      }
+    ],
+    "returns": "`true` nếu ban thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).",
+    "example": "$if[$ban[$guildID;$mentioned[0];Spam;86400] == false;Không ban được: $lastError;Đã ban <@$mentioned[0]>]"
+  },
+  "$unban": {
+    "description": "Gỡ ban cho một người dùng trong server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng cần gỡ ban."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại (ví dụ người đó không bị ban).",
+    "example": "$unban[$guildID;$message[1];Kháng cáo thành công]"
+  },
+  "$isBanned": {
+    "description": "Kiểm tra một người dùng có đang bị ban trong server hay không. Bot cần quyền `BanMembers`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng cần kiểm tra."
+      }
+    ],
+    "returns": "`true` nếu người đó bị ban, ngược lại `false`."
+  },
+  "$kick": {
+    "description": "Đuổi (kick) một thành viên khỏi server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "returns": "`true` nếu kick thành công, `false` nếu Discord từ chối.",
+    "example": "$kick[$guildID;$mentioned[0];Vi phạm nội quy]"
+  },
+  "$timeout": {
+    "description": "Cấm chat (timeout) một thành viên trong một khoảng thời gian, hoặc gỡ timeout khi bỏ trống thời lượng.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "duration",
+        "description": "Thời lượng như `10m`, `1h`, `1d` (tối đa 28 ngày theo Discord). Để trống để gỡ timeout."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại.",
+    "example": "$timeout[$guildID;$mentioned[0];30m;Spam]"
+  },
+  "$voiceKick": {
+    "description": "Ngắt kết nối một thành viên khỏi kênh thoại họ đang ở.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại."
+  },
+  "$voiceMove": {
+    "description": "Chuyển một thành viên đang ở kênh thoại sang kênh thoại khác. Bỏ trống kênh thì thành viên bị ngắt kết nối.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "channelID",
+        "description": "ID kênh thoại đích. Để trống để ngắt kết nối thành viên."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại."
+  },
+  "$memberSetNickname": {
+    "description": "Đặt biệt danh cho một thành viên. Dùng được cho chính bot.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "nickname",
+        "description": "Biệt danh mới. Để trống để xóa biệt danh."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại.",
+    "example": "$memberSetNickname[$guildID;$authorID;$message]"
+  },
+  "$memberAddRoles": {
+    "description": "Thêm một hoặc nhiều role cho thành viên. Mỗi role được thêm riêng, nên hai lệnh chạy cùng lúc không ghi đè role của nhau.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "Các ID role cần thêm, mỗi role một đối số."
+      }
+    ],
+    "returns": "`true` nếu mọi role được thêm, `false` nếu có ít nhất một role thất bại.",
+    "example": "$memberAddRoles[$guildID;$authorID;123456789012345678;234567890123456789]"
+  },
+  "$memberRemoveRoles": {
+    "description": "Gỡ một hoặc nhiều role khỏi thành viên, từng role một.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "Các ID role cần gỡ, mỗi role một đối số."
+      }
+    ],
+    "returns": "`true` nếu mọi role được gỡ, `false` nếu có ít nhất một role thất bại.",
+    "example": "$memberRemoveRoles[$guildID;$authorID;123456789012345678]"
+  },
+  "$memberSetRoles": {
+    "description": "Thay toàn bộ role của thành viên bằng danh sách role đã cho. Role không có trong danh sách sẽ bị gỡ.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "Các ID role thành viên sẽ có. Bỏ trống để gỡ hết role."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu không lấy được thành viên hoặc Discord từ chối."
+  },
+  "$hasRoles": {
+    "description": "Kiểm tra thành viên có tất cả các role đã cho hay không. Thành viên phải có trong server, nếu không hàm báo lỗi.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "Các ID role cần kiểm tra."
+      }
+    ],
+    "returns": "`true` nếu thành viên có đủ mọi role, ngược lại `false`.",
+    "example": "$onlyIf[$hasRoles[$guildID;$authorID;123456789012345678];Bạn cần role Staff]"
+  },
+  "$hasAnyRole": {
+    "description": "Kiểm tra thành viên có ít nhất một trong các role đã cho hay không. Thành viên phải có trong server, nếu không hàm báo lỗi.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "roleIDs",
+        "description": "Các ID role cần kiểm tra."
+      }
+    ],
+    "returns": "`true` nếu thành viên có ít nhất một role, ngược lại `false`."
+  },
+  "$hasPerms": {
+    "description": "Kiểm tra thành viên có tất cả các quyền đã cho hay không, tính theo role của họ trong server. Chủ server và người có `Administrator` luôn được tính là đủ quyền.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "permissions",
+        "description": "Tên các quyền theo Discord, ví dụ `BanMembers`, `ManageMessages`."
+      }
+    ],
+    "returns": "`true` nếu có đủ mọi quyền, ngược lại `false`.",
+    "example": "$onlyIf[$hasPerms[$guildID;$authorID;BanMembers];Bạn không có quyền ban]"
+  },
+  "$hasAnyPerms": {
+    "description": "Kiểm tra thành viên có ít nhất một trong các quyền đã cho hay không. Chủ server và người có `Administrator` luôn được tính là có quyền.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "permissions",
+        "description": "Tên các quyền theo Discord, ví dụ `KickMembers`, `BanMembers`."
+      }
+    ],
+    "returns": "`true` nếu có ít nhất một quyền, ngược lại `false`."
+  },
+  "$pruneMembers": {
+    "description": "Đuổi các thành viên không hoạt động (không có role) trong một số ngày, hoặc chỉ đếm xem sẽ đuổi bao nhiêu người.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "days",
+        "description": "Số ngày không hoạt động, mặc định `7`."
+      },
+      {
+        "name": "dryRun",
+        "description": "`true` để chỉ đếm số người sẽ bị đuổi mà không đuổi ai. Mặc định `false`."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn). Không dùng khi `dryRun` là `true`."
+      },
+      {
+        "name": "roleIDs",
+        "description": "Các ID role mà thành viên có role đó cũng được tính (mặc định chỉ tính người không có role nào)."
+      }
+    ],
+    "returns": "Số thành viên đã (hoặc sẽ) bị đuổi. Rỗng nếu Discord từ chối.",
+    "example": "Sẽ đuổi $pruneMembers[$guildID;30;true] thành viên"
+  },
+  "$fetchMembers": {
+    "description": "Tải thành viên từ Discord vào bộ nhớ đệm: một thành viên nếu có ID, hoặc toàn bộ thành viên của server. Tải toàn bộ cần intent Guild Members.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID một thành viên cần tải. Để trống để tải tất cả thành viên."
+      }
+    ]
+  },
+  "$memberExists": {
+    "description": "Kiểm tra một người dùng có đang là thành viên của server hay không.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng cần kiểm tra (16 đến 23 chữ số)."
+      }
+    ],
+    "returns": "`true` nếu người đó ở trong server, ngược lại `false`."
+  },
+  "$memberBotRoleID": {
+    "description": "Lấy ID role được Discord tạo riêng cho một bot khi bot vào server (role được quản lý bởi bot đó).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID của bot. Để trống để dùng người dùng của sự kiện."
+      }
+    ],
+    "returns": "ID role của bot, hoặc rỗng nếu không có."
+  },
+  "$randomMemberID": {
+    "description": "Lấy ID của một thành viên ngẫu nhiên trong server. Hàm đọc toàn bộ danh sách thành viên nên cần intent Guild Members với server lớn.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      }
+    ],
+    "returns": "ID người dùng, hoặc rỗng nếu server không có thành viên.",
+    "example": "Người may mắn: <@$randomMemberID>"
+  },
+  "$memberJoinPosition": {
+    "description": "Cho biết thành viên là người thứ mấy vào server, tính theo thời điểm tham gia. Hàm đọc toàn bộ danh sách thành viên.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "Thứ tự bắt đầu từ `1`, hoặc `0` nếu không tìm thấy.",
+    "example": "Bạn là thành viên thứ $memberJoinPosition"
+  },
+  "$memberAvatar": {
+    "description": "Lấy URL avatar của thành viên: avatar riêng trong server nếu có, nếu không thì avatar tài khoản hoặc avatar mặc định.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "size",
+        "description": "Kích thước ảnh (lũy thừa của 2, như `256`, `1024`). Mặc định `2048`."
+      },
+      {
+        "name": "extension",
+        "description": "Định dạng ảnh như `png`, `webp`, `jpg`, `gif`. Mặc định `gif` cho avatar động, `png` cho avatar tĩnh."
+      }
+    ],
+    "returns": "URL ảnh avatar.",
+    "example": "$image[$memberAvatar[$guildID;$authorID;512;png]]"
+  },
+  "$memberBanner": {
+    "description": "Lấy URL banner của thành viên: banner riêng trong server nếu có, nếu không thì banner tài khoản. Hàm tự tải thêm thông tin người dùng khi cần.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "size",
+        "description": "Kích thước ảnh, mặc định `2048`."
+      },
+      {
+        "name": "extension",
+        "description": "Định dạng ảnh như `png`, `webp`, `gif`. Mặc định theo loại banner."
+      }
+    ],
+    "returns": "URL ảnh banner, hoặc rỗng nếu không có banner."
+  },
+  "$memberActivity": {
+    "description": "Đọc các hoạt động (activity) hiện tại của thành viên từ presence, như trò chơi đang chơi hay bài nhạc Spotify. Cần intent Guild Presences.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính cần đọc của mỗi hoạt động, như `name`, `type`, `details`, `url`, `largeImage`, `startTimestamp`. Mặc định `name`."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách các phần tử, mặc định `, `."
+      }
+    ],
+    "returns": "Giá trị của từng hoạt động, nối bằng chuỗi ngăn cách. Rỗng nếu không có presence.",
+    "example": "Đang chơi: $memberActivity[$guildID;$authorID;name]"
+  },
+  "$memberCustomStatus": {
+    "description": "Đọc trạng thái tùy chỉnh (custom status) của thành viên: phần chữ hoặc emoji. Cần intent Guild Presences.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "type",
+        "description": "`state` để lấy chữ (mặc định), `emoji` để lấy emoji."
+      }
+    ],
+    "returns": "Chữ hoặc emoji của trạng thái, hoặc rỗng nếu thành viên không đặt trạng thái."
+  },
+  "$memberPerms": {
+    "description": "Liệt kê các quyền thành viên có trong server, tính từ các role của họ. Chủ server và người có `Administrator` có mọi quyền.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách các phần tử, mặc định `, `."
+      },
+      {
+        "name": "asInteger",
+        "description": "`true` để trả về số bitfield quyền thay vì danh sách tên. Mặc định `false`."
+      }
+    ],
+    "returns": "Danh sách tên quyền như `SendMessages, BanMembers`, hoặc số bitfield."
+  },
+  "$memberFlags": {
+    "description": "Liệt kê các cờ (flags) thành viên của Discord, như `DidRejoin`, `CompletedOnboarding`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách các phần tử, mặc định `, `."
+      }
+    ],
+    "returns": "Danh sách tên cờ, rỗng nếu không có."
+  },
+  "$memberRoles": {
+    "description": "Liệt kê ID các role của thành viên, không gồm role @everyone.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách các phần tử, mặc định `, `."
+      }
+    ],
+    "returns": "Các ID role nối bằng chuỗi ngăn cách.",
+    "example": "$memberRoles[$guildID;$authorID; ]"
+  },
+  "$platform": {
+    "description": "Cho biết thành viên đang online trên những nền tảng nào (`desktop`, `mobile`, `web`). Cần intent Guild Presences.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách các phần tử, mặc định `, `."
+      }
+    ],
+    "returns": "Danh sách nền tảng, rỗng nếu thành viên offline."
+  },
+  "$memberRawData": {
+    "description": "Trả về toàn bộ dữ liệu thành viên mà Discord gửi về, dạng JSON.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "Đối tượng thành viên (JSON), có thể đọc thuộc tính như `$memberRawData.nick`."
+  },
+  "$memberHighestRoleID": {
+    "description": "Lấy ID role cao nhất của thành viên theo thứ tự role trong server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "ID role cao nhất, hoặc ID server (role @everyone) nếu thành viên không có role nào."
+  },
+  "$memberLowestRoleID": {
+    "description": "Lấy ID role thấp nhất của thành viên, bỏ qua @everyone.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "ID role thấp nhất, hoặc ID server (role @everyone) nếu thành viên không có role nào."
+  },
+  "$isVerified": {
+    "description": "Kiểm tra thành viên đã vượt qua bước sàng lọc thành viên (membership screening) của server hay chưa.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` nếu đã xác minh, `false` nếu còn chờ."
+  },
+  "$isDeaf": {
+    "description": "Kiểm tra thành viên có đang bị tắt nghe (do server hoặc tự tắt) trong kênh thoại hay không. Trả về `false` khi thành viên không ở kênh thoại nào.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isMuted": {
+    "description": "Kiểm tra thành viên có đang bị tắt mic (do server hoặc tự tắt) trong kênh thoại hay không. Trả về `false` khi thành viên không ở kênh thoại nào.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isGuildDeaf": {
+    "description": "Kiểm tra thành viên có đang bị server tắt nghe trong kênh thoại hay không. Trả về `false` khi thành viên không ở kênh thoại nào.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isGuildMuted": {
+    "description": "Kiểm tra thành viên có đang bị server tắt mic trong kênh thoại hay không. Trả về `false` khi thành viên không ở kênh thoại nào.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isSelfDeaf": {
+    "description": "Kiểm tra thành viên có đang tự tắt nghe trong kênh thoại hay không. Trả về `false` khi thành viên không ở kênh thoại nào.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isSelfMuted": {
+    "description": "Kiểm tra thành viên có đang tự tắt mic trong kênh thoại hay không. Trả về `false` khi thành viên không ở kênh thoại nào.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$voiceID": {
+    "description": "Lấy ID kênh thoại mà thành viên đang ở. Dữ liệu lấy từ trạng thái thoại bot đã biết (cần intent Guild Voice States).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "ID kênh thoại, hoặc rỗng nếu thành viên không ở kênh thoại nào.",
+    "example": "Bạn đang ở kênh <#$voiceID>"
+  },
+  "$isBannable": {
+    "description": "Kiểm tra bot có thể ban thành viên này không: bot có quyền `BanMembers`, role cao nhất của bot cao hơn thành viên, và thành viên không phải chủ server hay chính bot.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isKickable": {
+    "description": "Kiểm tra bot có thể kick thành viên này không: bot có quyền `KickMembers` và đứng trên thành viên trong thứ tự role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isManageable": {
+    "description": "Kiểm tra bot có thể quản lý thành viên này không (đổi biệt danh, role...): thành viên không phải chủ server hay chính bot, và role cao nhất của bot cao hơn role cao nhất của thành viên.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isModeratable": {
+    "description": "Kiểm tra bot có thể timeout thành viên này không: bot có quyền `ModerateMembers`, đứng trên thành viên, và thành viên không có quyền `Administrator`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isBoosting": {
+    "description": "Kiểm tra thành viên có đang boost server hay không.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isTimedOut": {
+    "description": "Kiểm tra thành viên có đang bị timeout hay không.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`true` nếu timeout chưa hết hạn, ngược lại `false`."
+  },
+  "$memberAvatarDecoration": {
+    "description": "Lấy URL khung trang trí avatar (avatar decoration) của thành viên, ưu tiên khung riêng trong server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "URL ảnh khung trang trí, hoặc rỗng nếu không có."
+  },
+  "$memberBoostingSince": {
+    "description": "Lấy thời điểm thành viên bắt đầu boost server, dạng timestamp mili giây.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "Timestamp mili giây, hoặc `0` nếu thành viên không boost."
+  },
+  "$memberDisplayColor": {
+    "description": "Lấy màu hiển thị của thành viên, tức màu của role có màu cao nhất của họ.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "Mã màu hex như `#5865f2`, hoặc `#000000` nếu không role nào có màu."
+  },
+  "$memberDisplayName": {
+    "description": "Lấy tên hiển thị của thành viên: biệt danh trong server, nếu không có thì tên hiển thị toàn cục, cuối cùng là username.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "Tên hiển thị.",
+    "example": "Xin chào $memberDisplayName!"
+  },
+  "$memberJoinedAt": {
+    "description": "Lấy thời điểm thành viên vào server, dạng timestamp mili giây.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "Timestamp mili giây, hoặc rỗng nếu không rõ.",
+    "example": "Bạn vào server <t:$round[$math[$memberJoinedAt / 1000]]:R>"
+  },
+  "$memberTimeoutDuration": {
+    "description": "Lấy thời điểm timeout của thành viên hết hạn, dạng timestamp mili giây.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "Timestamp mili giây khi timeout kết thúc, hoặc `0` nếu thành viên không bị timeout."
+  },
+  "$nickname": {
+    "description": "Lấy biệt danh của thành viên trong server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "Biệt danh, hoặc rỗng nếu thành viên không đặt biệt danh."
+  },
+  "$status": {
+    "description": "Lấy trạng thái online của thành viên từ presence. Cần intent Guild Presences.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...)."
+      }
+    ],
+    "returns": "`online`, `idle`, `dnd` hoặc `offline`; rỗng nếu bot không có presence của thành viên.",
+    "example": "Trạng thái: $status"
+  }
+}

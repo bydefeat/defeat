@@ -3,12 +3,12 @@
 Monorepo cho các site của DEFEAT: React 19, React Router 8, Tailwind CSS 4, shadcn/ui.
 Chỉ có frontend: mỗi site được prerender thành HTML tĩnh và chạy trên một Cloudflare Worker riêng.
 
-| App         | Tên miền       | Nội dung                            |
-| ----------- | -------------- | ----------------------------------- |
-| `apps/main` | defeat.vn      | Trang chính                         |
-| `apps/help` | help.defeat.vn | Hướng dẫn cho khách hàng            |
-| `apps/docs` | docs.defeat.vn | Tài liệu nội bộ, ghi chú, linh tinh |
-| `apps/io`   | io.defeat.vn   | Tài liệu kỹ thuật các bộ khung code |
+| App         | Tên miền       | Nội dung                                                 |
+| ----------- | -------------- | -------------------------------------------------------- |
+| `apps/main` | defeat.vn      | Trang chính                                              |
+| `apps/help` | help.defeat.vn | Hướng dẫn cho khách hàng                                 |
+| `apps/docs` | docs.defeat.vn | Tài liệu DefeatScript, DefeatDB, DefeatCanvas, DefeatLSP |
+| `apps/io`   | io.defeat.vn   | Tài liệu kỹ thuật các bộ khung code                      |
 
 ## Lệnh
 
@@ -54,7 +54,7 @@ packages/
 
 ## Quy ước
 
-- **Import package dùng chung bằng tên:** `@defeat/ui/components/button`, `@defeat/docs-kit/docs-layout`.
+- **Import package dùng chung bằng tên:** `@defeat/ui/components/button`.
 - **Import trong cùng app bằng alias `~/`:** `~/features/light-grid/light-grid`.
 - **Chiều phụ thuộc:** `apps/*` → `packages/*`, không ngược lại. App không import lẫn nhau.
 - **Thêm component shadcn:** chạy trong `packages/ui`: `cd packages/ui && npx shadcn@latest add <tên>`.
@@ -63,26 +63,9 @@ packages/
 
 ## Viết trang cho docs
 
-Mỗi trang là một file `.mdx` trong `apps/docs/content/`. Tên file là đường dẫn:
-`content/bat-dau.mdx` → `/bat-dau`, `content/index.mdx` → `/`.
+Docs (docs.defeat.vn) là tài liệu DefeatScript và các gói đi kèm, dựng giống hệt help (Fumadocs, xem mục dưới): mỗi gói là một space trong `apps/docs/content/` (`defeatscript`, `defeat-db`, `defeat-canvas`, `defeat-lsp`) có `meta.json` với `root: true` và `index.mdx` với `kind: product`.
 
-```mdx
----
-title: Bắt đầu
-description: Mô tả ngắn hiện trên Google.
-order: 1
----
-
-# Bắt đầu
-
-Nội dung viết bằng Markdown.
-```
-
-`order` quyết định thứ tự trong mục lục. Trang mới tự có trong mục lục và tự được prerender.
-Mỗi trang là một route riêng nên chỉ tải nội dung của trang đang xem; thêm bao nhiêu trang cũng không làm nặng trang khác.
-
-**Nhóm trong mục lục:** đặt trang vào thư mục con. `content/tai-khoan/doi-mat-khau.mdx` → `/tai-khoan/doi-mat-khau`, nằm trong nhóm `tai-khoan`.
-Tên và thứ tự của nhóm lấy từ `title` và `order` của `content/tai-khoan/index.mdx`; thiếu file này thì nhóm mang tên thư mục.
+Trang tra cứu hàm, event và enum được sinh, đừng sửa tay: sửa mô tả trong `apps/docs/reference/descriptions/` hoặc dữ liệu trong `apps/docs/reference/data/`, rồi chạy `npm run reference` trong `apps/docs`. Cách cập nhật dữ liệu khi một gói ra bản mới nằm ở `apps/docs/reference/README.md`.
 
 ## Viết trang cho help (Fumadocs)
 

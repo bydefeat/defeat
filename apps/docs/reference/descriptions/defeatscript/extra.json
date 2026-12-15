@@ -1,0 +1,204 @@
+{
+  "$schedule": {
+    "description": "Hẹn chạy một đoạn code sau một khoảng thời gian. Lịch hẹn được lưu trong `store` của client nên vẫn chạy sau khi bot khởi động lại (nếu store bền vững như `sqliteStore`). Code chạy trong kênh, server và người dùng của lúc hẹn.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Tên lịch hẹn, dùng để hủy hoặc xem thời gian còn lại. Hẹn lại với cùng tên sẽ thay thế lịch cũ."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian chờ, như `30s`, `10m`, `2h`, `7d`."
+      },
+      {
+        "name": "code",
+        "description": "Code DefeatScript sẽ chạy (tối đa 100 000 ký tự). Code được kiểm tra ngay lúc hẹn; biến `$let` của lần chạy hiện tại không còn khi code chạy."
+      }
+    ],
+    "example": "$schedule[nhac-$authorID;1h;<@$authorID> đến giờ uống nước rồi!]Mình sẽ nhắc bạn sau 1 giờ"
+  },
+  "$cancelSchedule": {
+    "description": "Hủy một lịch hẹn đã tạo bằng `$schedule`. Không báo lỗi nếu lịch không tồn tại.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Tên lịch hẹn."
+      }
+    ],
+    "example": "$cancelSchedule[nhac-$authorID]Đã hủy lời nhắc"
+  },
+  "$scheduleTimeLeft": {
+    "description": "Cho biết còn bao lâu nữa một lịch hẹn sẽ chạy.",
+    "args": [
+      {
+        "name": "id",
+        "description": "Tên lịch hẹn."
+      }
+    ],
+    "returns": "Số mili giây còn lại, hoặc `-1` nếu không có lịch hẹn đó.",
+    "example": "Còn $parseMS[$scheduleTimeLeft[nhac-$authorID]]"
+  },
+  "$event": {
+    "description": "Trả về toàn bộ dữ liệu thô của sự kiện Discord đang chạy lệnh, dạng JSON.",
+    "args": [],
+    "returns": "Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm. Rỗng nếu không có sự kiện.",
+    "example": "$event.user.username"
+  },
+  "$messageData": {
+    "description": "Trả về toàn bộ dữ liệu tin nhắn đã kích hoạt lệnh, dạng JSON. Chỉ dùng được ở nơi có tin nhắn.",
+    "args": [],
+    "returns": "Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm."
+  },
+  "$authorIsBot": {
+    "description": "Kiểm tra tác giả của tin nhắn hiện tại có phải bot hay không. Chỉ dùng được ở nơi có tin nhắn.",
+    "args": [],
+    "returns": "`true` hoặc `false`."
+  },
+  "$user": {
+    "description": "Trả về dữ liệu người dùng dạng JSON, kèm các trường tiện dụng `mention`, `tag`, `displayName`, `avatarURL`, `createdAt`, `bot`.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện."
+      }
+    ],
+    "returns": "Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.",
+    "example": "$user[$authorID].displayName"
+  },
+  "$guild": {
+    "description": "Trả về dữ liệu server dạng JSON, kèm các trường `iconURL`, `createdAt`, `memberCount`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server hiện tại."
+      }
+    ],
+    "returns": "Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.",
+    "example": "Server có $guild.memberCount thành viên"
+  },
+  "$channel": {
+    "description": "Trả về dữ liệu kênh dạng JSON, kèm các trường `mention` và `createdAt`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống để dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.",
+    "example": "$channel.name"
+  },
+  "$member": {
+    "description": "Trả về dữ liệu thành viên dạng JSON, kèm `id`, `user` (như `$user`), `displayName`, `mention`, `joinedAt`. Lưu ý thứ tự đối số: người dùng trước, server sau.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện."
+      },
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server hiện tại."
+      }
+    ],
+    "returns": "Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.",
+    "example": "$member[$authorID].displayName"
+  },
+  "$role": {
+    "description": "Trả về dữ liệu role dạng JSON, kèm `mention` và `hexColor`. Tìm theo ID hoặc tên chính xác; báo lỗi nếu không thấy.",
+    "args": [
+      {
+        "name": "role",
+        "description": "ID hoặc tên role."
+      },
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server hiện tại."
+      }
+    ],
+    "returns": "Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.",
+    "example": "$role[Admin].mention"
+  },
+  "$clientID": {
+    "description": "Lấy ID người dùng của bot. Giống `$botID`.",
+    "args": [],
+    "returns": "ID của bot."
+  },
+  "$lastError": {
+    "description": "Cho biết vì sao hàm gần nhất trả về `false` hoặc rỗng (như `$ban`, `$kick`, `$memberAddRoles`) bị thất bại trong lần chạy này.",
+    "args": [
+      {
+        "name": "property",
+        "description": "`message` (mặc định), `status` (mã HTTP), `code` (mã lỗi Discord) hoặc `name`."
+      }
+    ],
+    "returns": "Thông tin lỗi, hoặc rỗng nếu chưa có hàm nào thất bại.",
+    "example": "$if[$kick[$guildID;$mentioned[0]] == false;Lỗi $lastError[status]: $lastError;Đã kick]"
+  },
+  "$clearLastError": {
+    "description": "Xóa lỗi đã ghi nhận, để `$lastError` trả về rỗng cho đến lần thất bại tiếp theo.",
+    "args": []
+  },
+  "$useChannel": {
+    "description": "Đổi kênh nhận phản hồi của lệnh và của `$send`, `$sendMessage`. `$channelID` và các hàm đọc kênh của sự kiện vẫn dùng kênh gốc.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh sẽ nhận phản hồi."
+      }
+    ],
+    "example": "$useChannel[123456789012345678]Chào mừng <@$authorID>!"
+  },
+  "$send": {
+    "description": "Gửi ngay một tin nhắn văn bản vào kênh phản hồi (kênh hiện tại, hoặc kênh `$useChannel` đã chọn). Tin nhắn chỉ ping người dùng, không ping role hay @everyone.",
+    "args": [
+      {
+        "name": "content",
+        "description": "Nội dung tin nhắn."
+      }
+    ],
+    "returns": "ID tin nhắn đã gửi.",
+    "example": "$let[id;$send[Đang xử lý...]]"
+  },
+  "$react": {
+    "description": "Thả một hoặc nhiều reaction vào tin nhắn của sự kiện, theo thứ tự. Chỉ dùng được ở nơi có tin nhắn.",
+    "args": [
+      {
+        "name": "emojis",
+        "description": "Các emoji (Unicode hoặc <:ten:id>), mỗi emoji một đối số."
+      }
+    ],
+    "example": "$react[👍;👎]"
+  },
+  "$dm": {
+    "description": "Gửi một tin nhắn văn bản riêng (DM) cho người dùng. Báo lỗi nếu người dùng chặn DM từ bot.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID người nhận."
+      },
+      {
+        "name": "content",
+        "description": "Nội dung tin nhắn."
+      }
+    ],
+    "returns": "ID tin nhắn đã gửi.",
+    "example": "$dm[$authorID;Cảm ơn bạn đã tham gia!]"
+  },
+  "$removeRole": {
+    "description": "Gỡ một role khỏi thành viên trong server hiện tại. Báo lỗi nếu Discord từ chối.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống để dùng người dùng của sự kiện."
+      },
+      {
+        "name": "roleID",
+        "description": "ID role cần gỡ."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log (tùy chọn)."
+      }
+    ],
+    "example": "$removeRole[$authorID;123456789012345678]"
+  }
+}

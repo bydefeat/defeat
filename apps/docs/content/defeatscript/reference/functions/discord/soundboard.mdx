@@ -1,0 +1,254 @@
+---
+title: "Soundboard"
+description: "Âm thanh soundboard. 13 hàm, module soundboard."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                  | Mô tả                                                                                                                                                           |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$createSoundboardSound`](#createsoundboardsound)   | Tải một âm thanh mới lên soundboard của server (MP3 hoặc OGG, tối đa 512 KB và 5,2 giây theo Discord).                                                          |
+| [`$deleteSoundboardSounds`](#deletesoundboardsounds) | Xóa một hoặc nhiều âm thanh khỏi soundboard của server.                                                                                                         |
+| [`$editSoundboardSound`](#editsoundboardsound)       | Sửa tên, emoji hoặc âm lượng của một âm thanh soundboard.                                                                                                       |
+| [`$getSoundboardSound`](#getsoundboardsound)         | Đọc thông tin một âm thanh soundboard của server.                                                                                                               |
+| [`$soundAvailable`](#soundavailable)                 | Lấy trạng thái dùng được (có thể bị khóa khi server mất cấp boost) của một âm thanh soundboard trong server.                                                    |
+| [`$soundCreatedAt`](#soundcreatedat)                 | Lấy thời điểm tạo (timestamp mili giây) của một âm thanh soundboard trong server.                                                                               |
+| [`$soundEmoji`](#soundemoji)                         | Lấy emoji đi kèm của một âm thanh soundboard trong server.                                                                                                      |
+| [`$soundGuildID`](#soundguildid)                     | Lấy ID server của âm thanh soundboard trong lệnh sự kiện soundboard (`guildSoundboardSoundCreate`, `guildSoundboardSoundUpdate`, `guildSoundboardSoundDelete`). |
+| [`$soundID`](#soundid)                               | Tìm ID âm thanh soundboard của server theo tên chính xác.                                                                                                       |
+| [`$soundName`](#soundname)                           | Lấy tên của một âm thanh soundboard trong server.                                                                                                               |
+| [`$soundURL`](#soundurl)                             | Lấy URL file của một âm thanh soundboard trong server.                                                                                                          |
+| [`$soundUserID`](#sounduserid)                       | Lấy ID người tải lên của một âm thanh soundboard trong server.                                                                                                  |
+| [`$soundVolume`](#soundvolume)                       | Lấy âm lượng của một âm thanh soundboard trong server.                                                                                                          |
+
+## $createSoundboardSound
+
+Tải một âm thanh mới lên soundboard của server (MP3 hoặc OGG, tối đa 512 KB và 5,2 giây theo Discord).
+
+```
+$createSoundboardSound[guildID;name;file;emoji?;volume?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                     |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                  |
+| 2   | `name`    | văn bản | Có       | Tên âm thanh (2 đến 32 ký tự).                                                            |
+| 3   | `file`    | văn bản | Có       | URL http(s) hoặc data URI của file âm thanh. Đường dẫn file cục bộ cần bật `allowUnsafe`. |
+| 4   | `emoji`   | văn bản | Không    | Emoji đi kèm (Unicode hoặc &lt;:ten:id>), tùy chọn.                                       |
+| 5   | `volume`  | số      | Không    | Âm lượng từ `0` đến `1`. Mặc định `1`.                                                    |
+| 6   | `reason`  | văn bản | Không    | Lý do ghi vào audit log (tùy chọn).                                                       |
+
+**Trả về:** ID âm thanh vừa tạo, hoặc rỗng nếu thất bại.
+
+**Ví dụ:**
+
+```
+$createSoundboardSound[$guildID;Vỗ tay;https://example.com/clap.mp3;👏;0.8]
+```
+
+## $deleteSoundboardSounds
+
+Xóa một hoặc nhiều âm thanh khỏi soundboard của server.
+
+```
+$deleteSoundboardSounds[guildID;...soundIDs]
+```
+
+| #   | Tham số    | Kiểu              | Bắt buộc | Mô tả                                                    |
+| --- | ---------- | ----------------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID`  | văn bản           | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `soundIDs` | văn bản (lặp lại) | Có       | Các ID âm thanh, mỗi ID một đối số.                      |
+
+**Trả về:** Số âm thanh đã xóa thành công.
+
+## $editSoundboardSound
+
+Sửa tên, emoji hoặc âm lượng của một âm thanh soundboard. Đối số để trống thì giữ nguyên.
+
+```
+$editSoundboardSound[guildID;soundID;name?;emoji?;volume?;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `soundID` | văn bản | Có       | ID âm thanh cần sửa.                                     |
+| 3   | `name`    | văn bản | Không    | Tên mới (tùy chọn).                                      |
+| 4   | `emoji`   | văn bản | Không    | Emoji mới (tùy chọn).                                    |
+| 5   | `volume`  | số      | Không    | Âm lượng mới từ `0` đến `1` (tùy chọn).                  |
+| 6   | `reason`  | văn bản | Không    | Lý do ghi vào audit log (tùy chọn).                      |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $getSoundboardSound
+
+Đọc thông tin một âm thanh soundboard của server.
+
+```
+$getSoundboardSound
+$getSoundboardSound[guildID;soundID;property?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                              |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                                                                           |
+| 2   | `soundID`  | văn bản | Có       | ID âm thanh. Để trống để dùng âm thanh của sự kiện (như `guildSoundboardSoundCreate`).                                                                                                                                                             |
+| 3   | `property` | enum    | Không    | Thuộc tính cần đọc: `name`, `id`, `guildID`, `userID`, `emoji`, `volume`, `timestamp`, `available`, `url`. Bỏ trống để lấy toàn bộ dữ liệu JSON. Một trong: `name`, `id`, `guildID`, `userID`, `emoji`, `volume`, `timestamp`, `available`, `url`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị của thuộc tính, hoặc đối tượng âm thanh dạng JSON.
+
+## $soundAvailable
+
+Lấy trạng thái dùng được (có thể bị khóa khi server mất cấp boost) của một âm thanh soundboard trong server.
+
+```
+$soundAvailable
+$soundAvailable[guildID;soundID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                               |
+| 2   | `soundID` | văn bản | Có       | ID âm thanh. Để trống để dùng âm thanh của sự kiện (như `guildSoundboardSoundCreate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $soundCreatedAt
+
+Lấy thời điểm tạo (timestamp mili giây) của một âm thanh soundboard trong server.
+
+```
+$soundCreatedAt
+$soundCreatedAt[guildID;soundID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                               |
+| 2   | `soundID` | văn bản | Có       | ID âm thanh. Để trống để dùng âm thanh của sự kiện (như `guildSoundboardSoundCreate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây.
+
+## $soundEmoji
+
+Lấy emoji đi kèm của một âm thanh soundboard trong server.
+
+```
+$soundEmoji
+$soundEmoji[guildID;soundID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                               |
+| 2   | `soundID` | văn bản | Có       | ID âm thanh. Để trống để dùng âm thanh của sự kiện (như `guildSoundboardSoundCreate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Emoji, hoặc rỗng nếu không có.
+
+## $soundGuildID
+
+Lấy ID server của âm thanh soundboard trong lệnh sự kiện soundboard (`guildSoundboardSoundCreate`, `guildSoundboardSoundUpdate`, `guildSoundboardSoundDelete`).
+
+```
+$soundGuildID
+```
+
+**Trả về:** ID server, hoặc rỗng ngoài các sự kiện này.
+
+## $soundID
+
+Tìm ID âm thanh soundboard của server theo tên chính xác. Không truyền tên thì trả về ID âm thanh của sự kiện.
+
+```
+$soundID
+$soundID[guildID;...name]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                                                               |
+| --- | --------- | ----------------- | -------- | ------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản           | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.            |
+| 2   | `name`    | văn bản (lặp lại) | Có       | Tên âm thanh. Nếu tên chứa dấu `;`, các phần được nối lại bằng `;`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID âm thanh, hoặc rỗng nếu không tìm thấy.
+
+## $soundName
+
+Lấy tên của một âm thanh soundboard trong server.
+
+```
+$soundName
+$soundName[guildID;soundID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                               |
+| 2   | `soundID` | văn bản | Có       | ID âm thanh. Để trống để dùng âm thanh của sự kiện (như `guildSoundboardSoundCreate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên âm thanh.
+
+## $soundURL
+
+Lấy URL file của một âm thanh soundboard trong server.
+
+```
+$soundURL
+$soundURL[guildID;soundID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                               |
+| 2   | `soundID` | văn bản | Có       | ID âm thanh. Để trống để dùng âm thanh của sự kiện (như `guildSoundboardSoundCreate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL file âm thanh trên CDN của Discord.
+
+## $soundUserID
+
+Lấy ID người tải lên của một âm thanh soundboard trong server.
+
+```
+$soundUserID
+$soundUserID[guildID;soundID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                               |
+| 2   | `soundID` | văn bản | Có       | ID âm thanh. Để trống để dùng âm thanh của sự kiện (như `guildSoundboardSoundCreate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID người dùng, hoặc rỗng nếu không biết.
+
+## $soundVolume
+
+Lấy âm lượng của một âm thanh soundboard trong server.
+
+```
+$soundVolume
+$soundVolume[guildID;soundID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                  |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                               |
+| 2   | `soundID` | văn bản | Có       | ID âm thanh. Để trống để dùng âm thanh của sự kiện (như `guildSoundboardSoundCreate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số từ `0` đến `1`.

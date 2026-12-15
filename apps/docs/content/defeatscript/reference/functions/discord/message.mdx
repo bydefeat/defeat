@@ -1,0 +1,1209 @@
+---
+title: "Tin nhắn"
+description: "Gửi, sửa, xoá, ghim, trả lời và đọc tin nhắn. 60 hàm, module message."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                        | Mô tả                                                                                                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$addMessageReactions`](#addmessagereactions)             | Thả một hoặc nhiều reaction của bot lên tin nhắn, lần lượt từng emoji.                                                                   |
+| [`$attachment`](#attachment)                               | Đính kèm một file vào phản hồi, tải từ URL hoặc tạo từ chuỗi.                                                                            |
+| [`$deleteAllMessageReactions`](#deleteallmessagereactions) | Xóa mọi reaction trên tin nhắn.                                                                                                          |
+| [`$deleteIn`](#deletein)                                   | Tự xóa tin nhắn phản hồi sau một khoảng thời gian kể từ khi gửi.                                                                         |
+| [`$deleteMessage`](#deletemessage)                         | Xóa một hoặc nhiều tin nhắn trong một kênh.                                                                                              |
+| [`$deleteUserMessageReaction`](#deleteusermessagereaction) | Gỡ reaction của một người dùng (hoặc của bot) khỏi tin nhắn.                                                                             |
+| [`$editMessage`](#editmessage)                             | Sửa một tin nhắn của bot bằng nội dung, embed, component và file đã thêm trước đó trong code.                                            |
+| [`$fetchComponents`](#fetchcomponents)                     | Chép toàn bộ component của một tin nhắn có sẵn vào phản hồi đang soạn, thay thế component hiện có.                                       |
+| [`$fetchEmbeds`](#fetchembeds)                             | Chép embed của một tin nhắn có sẵn vào phản hồi đang soạn.                                                                               |
+| [`$fetchMessage`](#fetchmessage)                           | Tải lại tin nhắn hiện tại từ API để các hàm đọc tin nhắn thấy dữ liệu mới nhất.                                                          |
+| [`$fetchResponse`](#fetchresponse)                         | Chép embed, component, file đính kèm (tải lại) và sticker của một tin nhắn có sẵn vào phản hồi đang soạn, không chép nội dung chữ.       |
+| [`$fetchSnapshot`](#fetchsnapshot)                         | Chép nội dung của một snapshot trong tin chuyển tiếp (chữ, embed, component, file, sticker) vào phản hồi đang soạn.                      |
+| [`$forwardMessage`](#forwardmessage)                       | Chuyển tiếp (forward) một tin nhắn sang kênh khác.                                                                                       |
+| [`$getComponents`](#getcomponents)                         | Đọc component của tin nhắn theo từng cấp: hàng (hoặc component cấp cao nhất với Components V2), component trong hàng, rồi component con. |
+| [`$getEmbeds`](#getembeds)                                 | Đọc embed của tin nhắn: toàn bộ, một embed, hoặc một thuộc tính của embed.                                                               |
+| [`$getMessage`](#getmessage)                               | Lấy thông tin một tin nhắn: một thuộc tính hoặc toàn bộ dữ liệu.                                                                         |
+| [`$getMessageClientTheme`](#getmessageclienttheme)         | Đọc giao diện client (client theme) được chia sẻ trong tin nhắn.                                                                         |
+| [`$getMessageReactionCount`](#getmessagereactioncount)     | Đếm số lượt thả một emoji trên tin nhắn.                                                                                                 |
+| [`$getMessageReactions`](#getmessagereactions)             | Liệt kê các reaction của tin nhắn (luôn đọc mới từ API).                                                                                 |
+| [`$getMessageReactionUsers`](#getmessagereactionusers)     | Liệt kê ID mọi người đã thả một emoji trên tin nhắn, đọc hết các trang của API.                                                          |
+| [`$getPoll`](#getpoll)                                     | Đọc thông tin poll (bình chọn) của tin nhắn.                                                                                             |
+| [`$getSnapshots`](#getsnapshots)                           | Đọc snapshot (nội dung gốc) của tin nhắn chuyển tiếp.                                                                                    |
+| [`$hasComponents`](#hascomponents)                         | Kiểm tra tin nhắn có component (nút, menu...) hay không.                                                                                 |
+| [`$hasEmbeds`](#hasembeds)                                 | Kiểm tra tin nhắn có embed hay không.                                                                                                    |
+| [`$hasSnapshots`](#hassnapshots)                           | Kiểm tra tin nhắn có phải tin chuyển tiếp (có snapshot) hay không.                                                                       |
+| [`$isPinned`](#ispinned)                                   | Kiểm tra tin nhắn có đang được ghim hay không.                                                                                           |
+| [`$loadComponents`](#loadcomponents)                       | Thêm component vào phản hồi từ JSON.                                                                                                     |
+| [`$loadEmbeds`](#loadembeds)                               | Thêm embed vào phản hồi từ JSON (một object hoặc một mảng embed theo định dạng của Discord).                                             |
+| [`$message`](#message)                                     | Trả về các đối số của lệnh prefix (phần chữ sau tên lệnh), toàn bộ hoặc một từ theo vị trí.                                              |
+| [`$messageAttachment`](#messageattachment)                 | Trả về URL một file đính kèm của tin nhắn.                                                                                               |
+| [`$messageAttachmentCount`](#messageattachmentcount)       | Đếm số file đính kèm của tin nhắn.                                                                                                       |
+| [`$messageAttachmentFlags`](#messageattachmentflags)       | Liệt kê các cờ của một file đính kèm, ví dụ `IsRemix`.                                                                                   |
+| [`$messageAttachments`](#messageattachments)               | Liệt kê URL mọi file đính kèm của tin nhắn.                                                                                              |
+| [`$messageContent`](#messagecontent)                       | Trả về nội dung chữ của tin nhắn.                                                                                                        |
+| [`$messageCreatedAt`](#messagecreatedat)                   | Trả về thời điểm tin nhắn được gửi, tính từ ID tin nhắn.                                                                                 |
+| [`$messageEditedAt`](#messageeditedat)                     | Trả về thời điểm tin nhắn được sửa lần cuối.                                                                                             |
+| [`$messageEmojis`](#messageemojis)                         | Liệt kê các emoji trong nội dung tin nhắn, gồm emoji tùy chỉnh và emoji Unicode (giữ nguyên chuỗi emoji ghép như cờ, màu da).            |
+| [`$messageExists`](#messageexists)                         | Kiểm tra một tin nhắn có tồn tại và bot đọc được hay không (gọi API).                                                                    |
+| [`$messageFlags`](#messageflags)                           | Liệt kê các cờ của tin nhắn, ví dụ `Ephemeral`, `SuppressEmbeds`.                                                                        |
+| [`$messageID`](#messageid)                                 | Trả về ID tin nhắn của sự kiện hiện tại: tin nhắn gọi lệnh, tin nhắn chứa nút vừa bấm, hoặc tin trong sự kiện reaction và xóa, sửa tin.  |
+| [`$messageLink`](#messagelink)                             | Trả về đường dẫn tới tin nhắn.                                                                                                           |
+| [`$messageRawData`](#messagerawdata)                       | Trả về toàn bộ dữ liệu tin nhắn dạng JSON.                                                                                               |
+| [`$messageReferenceID`](#messagereferenceid)               | Trả về ID tin nhắn mà tin này trả lời hoặc chuyển tiếp.                                                                                  |
+| [`$messageSlice`](#messageslice)                           | Trả về một đoạn đối số của lệnh từ vị trí `start` tới trước `end`, nối bằng dấu cách.                                                    |
+| [`$messageSticker`](#messagesticker)                       | Trả về URL một sticker trong tin nhắn.                                                                                                   |
+| [`$messageStickerCount`](#messagestickercount)             | Đếm số sticker trong tin nhắn.                                                                                                           |
+| [`$messageStickers`](#messagestickers)                     | Liệt kê các sticker trong tin nhắn, dạng URL hoặc ID.                                                                                    |
+| [`$messageType`](#messagetype)                             | Trả về loại tin nhắn.                                                                                                                    |
+| [`$messageWebhookID`](#messagewebhookid)                   | Trả về ID webhook đã gửi tin nhắn.                                                                                                       |
+| [`$noMentionMessage`](#nomentionmessage)                   | Giống `$message` nhưng bỏ hết mention người dùng, role và kênh khỏi đối số trước khi tách từ.                                            |
+| [`$pinMessage`](#pinmessage)                               | Ghim tin nhắn trong kênh.                                                                                                                |
+| [`$publishMessage`](#publishmessage)                       | Đăng (crosspost) tin nhắn trong kênh thông báo tới các server đang theo dõi.                                                             |
+| [`$removeAttachments`](#removeattachments)                 | Xóa mọi file đính kèm khỏi một tin nhắn của bot.                                                                                         |
+| [`$reply`](#reply)                                         | Biến phản hồi của lệnh thành một tin trả lời (reply) cho tin nhắn.                                                                       |
+| [`$silent`](#silent)                                       | Gửi phản hồi ở chế độ im lặng (cờ SuppressNotifications): người được mention không nhận thông báo đẩy.                                   |
+| [`$sticker`](#sticker)                                     | Đính kèm một sticker vào phản hồi.                                                                                                       |
+| [`$suppressEmbeds`](#suppressembeds)                       | Ẩn embed (bản xem trước link) của tin nhắn bằng cờ SuppressEmbeds.                                                                       |
+| [`$tts`](#tts)                                             | Gửi phản hồi dưới dạng tin nhắn đọc thành tiếng (text-to-speech).                                                                        |
+| [`$unpinMessage`](#unpinmessage)                           | Bỏ ghim tin nhắn.                                                                                                                        |
+| [`$unsuppressEmbeds`](#unsuppressembeds)                   | Hiện lại embed đã bị ẩn của tin nhắn.                                                                                                    |
+
+## $addMessageReactions
+
+Thả một hoặc nhiều reaction của bot lên tin nhắn, lần lượt từng emoji.
+
+```
+$addMessageReactions[channelID;messageID;...emojis]
+```
+
+| #   | Tham số     | Kiểu              | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ----------------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản           | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản           | Có       | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `emojis`    | văn bản (lặp lại) | Có       | Emoji Unicode, `<:name:id>` hoặc `name:id`.                   |
+
+**Trả về:** Số reaction đã thả thành công.
+
+**Ví dụ:**
+
+```
+$addMessageReactions[;$get[id];👍;👎]
+```
+
+## $attachment
+
+Đính kèm một file vào phản hồi, tải từ URL hoặc tạo từ chuỗi. Đọc file trên máy cần bật `allowUnsafe`.
+
+```
+$attachment[source;name;asText?;encoding?;description?;unused?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                                        |
+| --- | ------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| 1   | `source`      | văn bản | Có       | URL http(s) của file, đường dẫn file trên máy (cần `allowUnsafe`), hoặc nội dung chữ khi `asText` là `true`. |
+| 2   | `name`        | văn bản | Có       | Tên file kèm đuôi, ví dụ `log.txt`.                                                                          |
+| 3   | `asText`      | bool    | Không    | `true` để coi `source` là nội dung file. Mặc định `false`.                                                   |
+| 4   | `encoding`    | văn bản | Không    | Bảng mã khi `asText` là `true`, ví dụ `utf-8`, `base64`. Mặc định `utf-8`.                                   |
+| 5   | `description` | văn bản | Không    | Mô tả file (alt text). Không bắt buộc.                                                                       |
+| 6   | `unused`      | văn bản | Không    | Hiện không được dùng, bỏ trống.                                                                              |
+
+**Ví dụ:**
+
+```
+$attachment[Xin chào thế giới;hello.txt;true]
+```
+
+## $deleteAllMessageReactions
+
+Xóa mọi reaction trên tin nhắn. Bot cần quyền Manage Messages.
+
+```
+$deleteAllMessageReactions
+$deleteAllMessageReactions[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $deleteIn
+
+Tự xóa tin nhắn phản hồi sau một khoảng thời gian kể từ khi gửi.
+
+```
+$deleteIn[duration]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                             |
+| --- | ---------- | ------- | -------- | --------------------------------- |
+| 1   | `duration` | văn bản | Có       | Thời gian chờ, ví dụ `10s`, `5m`. |
+
+**Ví dụ:**
+
+```
+Tin này sẽ tự xóa sau 10 giây.$deleteIn[10s]
+```
+
+## $deleteMessage
+
+Xóa một hoặc nhiều tin nhắn trong một kênh. Nhiều tin được xóa hàng loạt theo nhóm 100 (Discord không xóa hàng loạt tin cũ hơn 14 ngày).
+
+```
+$deleteMessage[channelID;...messageIDs]
+```
+
+| #   | Tham số      | Kiểu              | Bắt buộc | Mô tả                                          |
+| --- | ------------ | ----------------- | -------- | ---------------------------------------------- |
+| 1   | `channelID`  | văn bản           | Có       | ID kênh. Để trống thì dùng kênh hiện tại.      |
+| 2   | `messageIDs` | văn bản (lặp lại) | Có       | ID các tin nhắn cần xóa. ID trùng được bỏ qua. |
+
+**Trả về:** Số tin nhắn đã xóa.
+
+**Ví dụ:**
+
+```
+$deleteMessage[;$messageID]
+```
+
+## $deleteUserMessageReaction
+
+Gỡ reaction của một người dùng (hoặc của bot) khỏi tin nhắn.
+
+```
+$deleteUserMessageReaction[channelID;messageID;emoji;userID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                          |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                      |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.  |
+| 3   | `emoji`     | văn bản | Có       | Emoji cần gỡ.                                                  |
+| 4   | `userID`    | văn bản | Có       | ID người dùng. Truyền ID của bot để gỡ reaction của chính bot. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editMessage
+
+Sửa một tin nhắn của bot bằng nội dung, embed, component và file đã thêm trước đó trong code. Sau khi gửi, các phần đó được xóa khỏi phản hồi đang soạn.
+
+```
+$editMessage[channelID;messageID;content?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                      |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                  |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần sửa. Để trống thì dùng tin nhắn hiện tại.  |
+| 3   | `content`   | văn bản | Không    | Nội dung mới. Bỏ trống thì dùng nội dung đã soạn (nếu có). |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+**Ví dụ:**
+
+```
+$title[Đã cập nhật]$editMessage[;$get[id];Nội dung mới]
+```
+
+## $fetchComponents
+
+Chép toàn bộ component của một tin nhắn có sẵn vào phản hồi đang soạn, thay thế component hiện có. Giữ cả cờ Components V2.
+
+```
+$fetchComponents
+$fetchComponents[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $fetchEmbeds
+
+Chép embed của một tin nhắn có sẵn vào phản hồi đang soạn.
+
+```
+$fetchEmbeds
+$fetchEmbeds[channelID?;messageID?;index?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `index`     | số      | Không    | Vị trí embed cần chép (từ 0). Bỏ trống thì chép tất cả.       |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $fetchMessage
+
+Tải lại tin nhắn hiện tại từ API để các hàm đọc tin nhắn thấy dữ liệu mới nhất. Chỉ cập nhật khi ID trùng với tin nhắn của sự kiện.
+
+```
+$fetchMessage
+$fetchMessage[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $fetchResponse
+
+Chép embed, component, file đính kèm (tải lại) và sticker của một tin nhắn có sẵn vào phản hồi đang soạn, không chép nội dung chữ.
+
+```
+$fetchResponse
+$fetchResponse[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $fetchSnapshot
+
+Chép nội dung của một snapshot trong tin chuyển tiếp (chữ, embed, component, file, sticker) vào phản hồi đang soạn.
+
+```
+$fetchSnapshot
+$fetchSnapshot[channelID?;messageID?;index?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `index`     | số      | Không    | Vị trí snapshot (từ 0). Mặc định 0.                           |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $forwardMessage
+
+Chuyển tiếp (forward) một tin nhắn sang kênh khác.
+
+```
+$forwardMessage[channelID;messageID;targetChannelID?]
+```
+
+| #   | Tham số           | Kiểu    | Bắt buộc | Mô tả                                                                                         |
+| --- | ----------------- | ------- | -------- | --------------------------------------------------------------------------------------------- |
+| 1   | `channelID`       | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                     |
+| 2   | `messageID`       | văn bản | Có       | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                                 |
+| 3   | `targetChannelID` | văn bản | Không    | ID kênh nhận. Bỏ trống thì dùng kênh chọn bằng `$useChannel`, rồi kênh của tin nhắn hiện tại. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $getComponents
+
+Đọc component của tin nhắn theo từng cấp: hàng (hoặc component cấp cao nhất với Components V2), component trong hàng, rồi component con.
+
+```
+$getComponents
+$getComponents[channelID?;messageID?;rowIndex?;index?;property?;separator?;childIndex?;childProperty?]
+```
+
+| #   | Tham số         | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --- | --------------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID`     | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                                                                                                                                                                 |
+| 2   | `messageID`     | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                             |
+| 3   | `rowIndex`      | số      | Không    | Vị trí hàng (từ 0). Bỏ trống thì trả về mọi component dạng JSON.                                                                                                                                                                                                                                                                                                                                          |
+| 4   | `index`         | số      | Không    | Vị trí component trong hàng. Bỏ trống thì làm việc với chính hàng đó.                                                                                                                                                                                                                                                                                                                                     |
+| 5   | `property`      | enum    | Không    | Thuộc tính cần lấy. `components` hoặc `accessory` thì đi xuống cấp con. Một trong: `id`, `type`, `customID`, `label`, `style`, `url`, `disabled`, `maxValues`, `minValues`, `optionCount`, `options`, `optionNames`, `optionDescriptions`, `optionValues`, `emoji`, `content`, `accentColor`, `spoiler`, `divider`, `spacing`, `items`, `itemUrls`, `fileUrl`, `accessory`, `components`, `thumbnailUrl`. |
+| 6   | `separator`     | văn bản | Không    | Ký tự ngăn cách khi thuộc tính là danh sách.                                                                                                                                                                                                                                                                                                                                                              |
+| 7   | `childIndex`    | số      | Không    | Vị trí component con khi `property` là `components`.                                                                                                                                                                                                                                                                                                                                                      |
+| 8   | `childProperty` | enum    | Không    | Thuộc tính cần lấy của component con. Một trong: `id`, `type`, `customID`, `label`, `style`, `url`, `disabled`, `maxValues`, `minValues`, `optionCount`, `options`, `optionNames`, `optionDescriptions`, `optionValues`, `emoji`, `content`, `accentColor`, `spoiler`, `divider`, `spacing`, `items`, `itemUrls`, `fileUrl`, `accessory`, `components`, `thumbnailUrl`.                                   |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị của thuộc tính hoặc JSON của component.
+
+**Ví dụ:**
+
+```
+$getComponents[;$get[id];0;1;customID]
+```
+
+## $getEmbeds
+
+Đọc embed của tin nhắn: toàn bộ, một embed, hoặc một thuộc tính của embed.
+
+```
+$getEmbeds
+$getEmbeds[channelID?;messageID?;index?;property?;fieldIndex?]
+```
+
+| #   | Tham số      | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                              |
+| --- | ------------ | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `channelID`  | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                          |
+| 2   | `messageID`  | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                                                                                                                                                                                                      |
+| 3   | `index`      | số      | Không    | Vị trí embed (từ 0). Bỏ trống thì trả về mọi embed dạng mảng JSON.                                                                                                                                                                                                 |
+| 4   | `property`   | enum    | Không    | Thuộc tính cần lấy. Bỏ trống thì trả về embed dạng JSON. Một trong: `title`, `titleURL`, `authorName`, `authorIcon`, `authorURL`, `footerText`, `footerIcon`, `image`, `thumbnail`, `description`, `timestamp`, `color`, `fieldName`, `fieldValue`, `fieldInline`. |
+| 5   | `fieldIndex` | số      | Không    | Vị trí field (từ 0) khi thuộc tính là `fieldName`, `fieldValue` hoặc `fieldInline`.                                                                                                                                                                                |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị của thuộc tính, object hoặc mảng JSON.
+
+**Ví dụ:**
+
+```
+$getEmbeds[;$get[id];0;title]
+```
+
+## $getMessage
+
+Lấy thông tin một tin nhắn: một thuộc tính hoặc toàn bộ dữ liệu.
+
+```
+$getMessage[channelID;messageID;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                                                                                                                                                                                        |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                    |
+| 3   | `property`  | enum    | Không    | Thuộc tính cần lấy. Bỏ trống thì trả về toàn bộ tin nhắn dạng JSON. Một trong: `id`, `content`, `type`, `flags`, `username`, `authorID`, `channelID`, `threadID`, `guildID`, `webhookID`, `interactionID`, `interactionType`, `timestamp`, `editTimestamp`, `hasSnapshots`, `hasThread`, `hasPoll`, `system`, `pinned`, `tts`, `url`, `attachments`, `stickers`, `embeds`, `crosspostable`, `deletable`, `editable`, `pinnable`. |
+| 4   | `separator` | văn bản | Không    | Ký tự ngăn cách khi thuộc tính là danh sách.                                                                                                                                                                                                                                                                                                                                                                                     |
+
+**Trả về:** Giá trị của thuộc tính hoặc object JSON.
+
+**Ví dụ:**
+
+```
+Tác giả: <@$getMessage[;$get[id];authorID]>
+```
+
+## $getMessageClientTheme
+
+Đọc giao diện client (client theme) được chia sẻ trong tin nhắn.
+
+```
+$getMessageClientTheme[channelID;messageID;property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                             |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                         |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                     |
+| 3   | `property`  | enum    | Có       | Thuộc tính cần lấy. Một trong: `baseMix`, `baseTheme`, `gradientAngle`, `colors`. |
+| 4   | `separator` | văn bản | Không    | Ký tự ngăn cách cho `colors`. Bỏ trống thì trả về mảng JSON.                      |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu tin nhắn không có theme.
+
+## $getMessageReactionCount
+
+Đếm số lượt thả một emoji trên tin nhắn.
+
+```
+$getMessageReactionCount[channelID;messageID;emoji;type?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                          |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                      |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                                  |
+| 3   | `emoji`     | văn bản | Có       | Emoji Unicode, `<:name:id>` hoặc ID emoji.                                                     |
+| 4   | `type`      | enum    | Không    | `normal` hoặc `burst` (super reaction). Bỏ trống thì đếm tất cả. Một trong: `normal`, `burst`. |
+
+**Trả về:** Một số nguyên, `0` nếu chưa ai thả emoji này.
+
+**Ví dụ:**
+
+```
+$getMessageReactionCount[;$get[id];👍]
+```
+
+## $getMessageReactions
+
+Liệt kê các reaction của tin nhắn (luôn đọc mới từ API).
+
+```
+$getMessageReactions
+$getMessageReactions[channelID?;messageID?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                            |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                        |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                                                                                    |
+| 3   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi reaction. Mặc định `emoji`. Một trong: `emoji`, `count`, `burstCount`, `normalCount`, `me`, `meBurst`, `burstColors`. |
+| 4   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.                                                                                                  |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị, mỗi phần tử ứng với một reaction.
+
+## $getMessageReactionUsers
+
+Liệt kê ID mọi người đã thả một emoji trên tin nhắn, đọc hết các trang của API.
+
+```
+$getMessageReactionUsers[channelID;messageID;emoji;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `emoji`     | văn bản | Có       | Emoji Unicode, `<:name:id>` hoặc `name:id`.                   |
+| 4   | `separator` | văn bản | Không    | Ký tự ngăn cách. Mặc định `, `.                               |
+
+**Trả về:** Danh sách ID người dùng.
+
+## $getPoll
+
+Đọc thông tin poll (bình chọn) của tin nhắn.
+
+```
+$getPoll
+$getPoll[channelID?;messageID?;property]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                   |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                               |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                                                                                                                                                           |
+| 3   | `property`  | enum    | Có       | Thuộc tính cần lấy. Gọi không có thuộc tính thì trả về toàn bộ poll dạng JSON. Một trong: `question`, `layoutType`, `answers`, `answerCount`, `totalVotes`, `expiresTimestamp`, `allowMultiselect`, `resultsFinalized`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị của thuộc tính, object JSON, hoặc rỗng nếu tin nhắn không có poll.
+
+**Ví dụ:**
+
+```
+Tổng số phiếu: $getPoll[;$get[id];totalVotes]
+```
+
+## $getSnapshots
+
+Đọc snapshot (nội dung gốc) của tin nhắn chuyển tiếp.
+
+```
+$getSnapshots
+$getSnapshots[channelID?;messageID?;index?;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                                                                                                                                                                                             |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                         |
+| 3   | `index`     | số      | Không    | Vị trí snapshot (từ 0). Bỏ trống thì trả về mọi snapshot dạng mảng JSON.                                                                                                                                                                                                                                                                                                                                                              |
+| 4   | `property`  | enum    | Không    | Thuộc tính cần lấy của snapshot. Bỏ trống thì trả về snapshot dạng JSON. Một trong: `id`, `content`, `type`, `flags`, `username`, `authorID`, `channelID`, `threadID`, `guildID`, `webhookID`, `interactionID`, `interactionType`, `timestamp`, `editTimestamp`, `hasSnapshots`, `hasThread`, `hasPoll`, `system`, `pinned`, `tts`, `url`, `attachments`, `stickers`, `embeds`, `crosspostable`, `deletable`, `editable`, `pinnable`. |
+| 5   | `separator` | văn bản | Không    | Ký tự ngăn cách khi thuộc tính là danh sách.                                                                                                                                                                                                                                                                                                                                                                                          |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giá trị của thuộc tính, object hoặc mảng JSON.
+
+## $hasComponents
+
+Kiểm tra tin nhắn có component (nút, menu...) hay không.
+
+```
+$hasComponents
+$hasComponents[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $hasEmbeds
+
+Kiểm tra tin nhắn có embed hay không.
+
+```
+$hasEmbeds
+$hasEmbeds[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $hasSnapshots
+
+Kiểm tra tin nhắn có phải tin chuyển tiếp (có snapshot) hay không.
+
+```
+$hasSnapshots
+$hasSnapshots[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $isPinned
+
+Kiểm tra tin nhắn có đang được ghim hay không.
+
+```
+$isPinned
+$isPinned[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $loadComponents
+
+Thêm component vào phản hồi từ JSON. Nhận một component, một mảng component (gom vào một hàng), một mảng hàng, hoặc component Components V2.
+
+```
+$loadComponents[json]
+```
+
+| #   | Tham số | Kiểu   | Bắt buộc | Mô tả                                       |
+| --- | ------- | ------ | -------- | ------------------------------------------- |
+| 1   | `json`  | bất kỳ | Có       | Chuỗi JSON hoặc giá trị JSON của component. |
+
+## $loadEmbeds
+
+Thêm embed vào phản hồi từ JSON (một object hoặc một mảng embed theo định dạng của Discord). Phần tử không phải object sẽ báo lỗi.
+
+```
+$loadEmbeds[json]
+```
+
+| #   | Tham số | Kiểu   | Bắt buộc | Mô tả                                   |
+| --- | ------- | ------ | -------- | --------------------------------------- |
+| 1   | `json`  | bất kỳ | Có       | Chuỗi JSON hoặc giá trị JSON của embed. |
+
+**Ví dụ:**
+
+```
+$loadEmbeds[{"title":"Xin chào","color":5793266}]
+```
+
+## $message
+
+Trả về các đối số của lệnh prefix (phần chữ sau tên lệnh), toàn bộ hoặc một từ theo vị trí.
+
+```
+$message
+$message[index;end?]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                                                |
+| --- | ------- | ---- | -------- | ---------------------------------------------------------------------------------------------------- |
+| 1   | `index` | số   | Có       | Vị trí từ cần lấy, bắt đầu từ 0. Gọi không có ngoặc thì trả về toàn bộ đối số.                       |
+| 2   | `end`   | số   | Không    | Vị trí kết thúc (không bao gồm). Có thì trả về các từ từ `index` tới trước `end`, nối bằng dấu cách. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chuỗi đối số hoặc một từ.
+
+**Ví dụ:**
+
+```
+$onlyIf[$argCount > 0;Cách dùng: !say <nội dung>]$message
+```
+
+## $messageAttachment
+
+Trả về URL một file đính kèm của tin nhắn.
+
+```
+$messageAttachment
+$messageAttachment[channelID?;messageID?;index]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `index`     | số      | Có       | Vị trí, bắt đầu từ 0. Số âm tính từ cuối. Mặc định 0.         |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL file, hoặc rỗng nếu không có file ở vị trí đó.
+
+**Ví dụ:**
+
+```
+$image[$messageAttachment[;;0]]
+```
+
+## $messageAttachmentCount
+
+Đếm số file đính kèm của tin nhắn.
+
+```
+$messageAttachmentCount
+$messageAttachmentCount[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $messageAttachmentFlags
+
+Liệt kê các cờ của một file đính kèm, ví dụ `IsRemix`.
+
+```
+$messageAttachmentFlags
+$messageAttachmentFlags[channelID?;messageID?;index;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `index`     | số      | Có       | Vị trí, bắt đầu từ 0. Số âm tính từ cuối. Mặc định 0.         |
+| 4   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.               |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách tên cờ.
+
+## $messageAttachments
+
+Liệt kê URL mọi file đính kèm của tin nhắn.
+
+```
+$messageAttachments
+$messageAttachments[channelID?;messageID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.               |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách URL.
+
+## $messageContent
+
+Trả về nội dung chữ của tin nhắn.
+
+```
+$messageContent
+$messageContent[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Nội dung tin nhắn.
+
+**Ví dụ:**
+
+```
+$messageContent[;123456789012345678]
+```
+
+## $messageCreatedAt
+
+Trả về thời điểm tin nhắn được gửi, tính từ ID tin nhắn.
+
+```
+$messageCreatedAt
+$messageCreatedAt[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây.
+
+## $messageEditedAt
+
+Trả về thời điểm tin nhắn được sửa lần cuối.
+
+```
+$messageEditedAt
+$messageEditedAt[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây, hoặc rỗng nếu tin chưa từng được sửa.
+
+## $messageEmojis
+
+Liệt kê các emoji trong nội dung tin nhắn, gồm emoji tùy chỉnh và emoji Unicode (giữ nguyên chuỗi emoji ghép như cờ, màu da).
+
+```
+$messageEmojis
+$messageEmojis[channelID?;messageID?;separator?;returnIDs?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                                            |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại.                        |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.                                      |
+| 4   | `returnIDs` | bool    | Không    | `true` để chỉ trả về ID của emoji tùy chỉnh (emoji Unicode bị bỏ). Mặc định `false`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách emoji hoặc ID emoji.
+
+## $messageExists
+
+Kiểm tra một tin nhắn có tồn tại và bot đọc được hay không (gọi API).
+
+```
+$messageExists[channelID;messageID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn cần kiểm tra.                 |
+
+**Trả về:** `true` hoặc `false`.
+
+## $messageFlags
+
+Liệt kê các cờ của tin nhắn, ví dụ `Ephemeral`, `SuppressEmbeds`.
+
+```
+$messageFlags
+$messageFlags[channelID?;messageID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.               |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách tên cờ.
+
+## $messageID
+
+Trả về ID tin nhắn của sự kiện hiện tại: tin nhắn gọi lệnh, tin nhắn chứa nút vừa bấm, hoặc tin trong sự kiện reaction và xóa, sửa tin.
+
+```
+$messageID
+```
+
+**Trả về:** ID tin nhắn, hoặc rỗng nếu sự kiện không gắn với tin nhắn.
+
+## $messageLink
+
+Trả về đường dẫn tới tin nhắn.
+
+```
+$messageLink
+$messageLink[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL dạng `https://discord.com/channels/<server>/<kênh>/<tin>`.
+
+## $messageRawData
+
+Trả về toàn bộ dữ liệu tin nhắn dạng JSON.
+
+```
+$messageRawData
+$messageRawData[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một object JSON.
+
+## $messageReferenceID
+
+Trả về ID tin nhắn mà tin này trả lời hoặc chuyển tiếp.
+
+```
+$messageReferenceID
+$messageReferenceID[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID tin nhắn, hoặc rỗng nếu không có.
+
+## $messageSlice
+
+Trả về một đoạn đối số của lệnh từ vị trí `start` tới trước `end`, nối bằng dấu cách.
+
+```
+$messageSlice
+$messageSlice[start?;end?]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                          |
+| --- | ------- | ---- | -------- | ------------------------------------------------------------------------------ |
+| 1   | `start` | số   | Không    | Vị trí bắt đầu (từ 0). Số âm tính từ cuối. Mặc định 0.                         |
+| 2   | `end`   | số   | Không    | Vị trí kết thúc (không bao gồm). Số âm tính từ cuối. Bỏ trống thì lấy tới hết. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chuỗi các từ đã cắt.
+
+**Ví dụ:**
+
+```
+$messageSlice[1]
+```
+
+## $messageSticker
+
+Trả về URL một sticker trong tin nhắn.
+
+```
+$messageSticker
+$messageSticker[channelID?;messageID?;index]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `index`     | số      | Có       | Vị trí, bắt đầu từ 0. Số âm tính từ cuối. Mặc định 0.         |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL sticker, hoặc rỗng nếu không có.
+
+## $messageStickerCount
+
+Đếm số sticker trong tin nhắn.
+
+```
+$messageStickerCount
+$messageStickerCount[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $messageStickers
+
+Liệt kê các sticker trong tin nhắn, dạng URL hoặc ID.
+
+```
+$messageStickers
+$messageStickers[channelID?;messageID?;separator?;type?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.               |
+| 4   | `type`      | enum    | Không    | `url` hoặc `id`. Mặc định `url`. Một trong: `id`, `url`.      |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách URL hoặc ID sticker.
+
+## $messageType
+
+Trả về loại tin nhắn.
+
+```
+$messageType
+$messageType[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên loại, ví dụ `Default`, `Reply`, `ChatInputCommand`.
+
+## $messageWebhookID
+
+Trả về ID webhook đã gửi tin nhắn.
+
+```
+$messageWebhookID
+$messageWebhookID[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID webhook, hoặc rỗng nếu tin không do webhook gửi.
+
+## $noMentionMessage
+
+Giống `$message` nhưng bỏ hết mention người dùng, role và kênh khỏi đối số trước khi tách từ.
+
+```
+$noMentionMessage
+$noMentionMessage[index;end?]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                   |
+| --- | ------- | ---- | -------- | ----------------------------------------------------------------------- |
+| 1   | `index` | số   | Có       | Vị trí từ cần lấy, bắt đầu từ 0. Gọi không có ngoặc thì trả về toàn bộ. |
+| 2   | `end`   | số   | Không    | Vị trí kết thúc (không bao gồm). Không bắt buộc.                        |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chuỗi đối số đã bỏ mention.
+
+**Ví dụ:**
+
+```
+Lý do: $noMentionMessage
+```
+
+## $pinMessage
+
+Ghim tin nhắn trong kênh.
+
+```
+$pinMessage
+$pinMessage[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+**Ví dụ:**
+
+```
+$pinMessage[;$get[id]]
+```
+
+## $publishMessage
+
+Đăng (crosspost) tin nhắn trong kênh thông báo tới các server đang theo dõi.
+
+```
+$publishMessage
+$publishMessage[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $removeAttachments
+
+Xóa mọi file đính kèm khỏi một tin nhắn của bot.
+
+```
+$removeAttachments
+$removeAttachments[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $reply
+
+Biến phản hồi của lệnh thành một tin trả lời (reply) cho tin nhắn.
+
+```
+$reply
+$reply[channelID?;messageID?;noPing?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                                  |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn được trả lời. Để trống thì trả lời tin nhắn hiện tại.          |
+| 3   | `noPing`    | bool    | Không    | `true` để không ping tác giả tin được trả lời. Mặc định `false` (có ping). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Ví dụ:**
+
+```
+$reply Đã nhận lệnh của bạn!
+```
+
+## $silent
+
+Gửi phản hồi ở chế độ im lặng (cờ SuppressNotifications): người được mention không nhận thông báo đẩy.
+
+```
+$silent
+```
+
+**Ví dụ:**
+
+```
+$silent<@$authorID> nhắc nhẹ thôi.
+```
+
+## $sticker
+
+Đính kèm một sticker vào phản hồi. Gọi nhiều lần để thêm nhiều sticker (Discord cho tối đa 3).
+
+```
+$sticker[stickerID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả       |
+| --- | ----------- | ------- | -------- | ----------- |
+| 1   | `stickerID` | văn bản | Có       | ID sticker. |
+
+## $suppressEmbeds
+
+Ẩn embed (bản xem trước link) của tin nhắn bằng cờ SuppressEmbeds.
+
+```
+$suppressEmbeds
+$suppressEmbeds[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $tts
+
+Gửi phản hồi dưới dạng tin nhắn đọc thành tiếng (text-to-speech).
+
+```
+$tts
+```
+
+## $unpinMessage
+
+Bỏ ghim tin nhắn.
+
+```
+$unpinMessage
+$unpinMessage[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $unsuppressEmbeds
+
+Hiện lại embed đã bị ẩn của tin nhắn.
+
+```
+$unsuppressEmbeds
+$unsuppressEmbeds[channelID?;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống thì dùng kênh hiện tại.                     |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Để trống thì dùng tin nhắn của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).

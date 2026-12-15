@@ -1,0 +1,128 @@
+---
+title: Lỗi
+description: "Ba loại lỗi trong DefeatScript: lỗi biên dịch, lỗi lúc chạy và thao tác Discord thất bại; bắt lỗi với $try, $# và $lastError, nhận lỗi với onError và event error."
+---
+
+DefeatScript phân biệt ba loại vấn đề. Mỗi loại được báo ở một chỗ khác nhau.
+
+| Loại              | Khi nào                                                                                   | Bạn thấy ở đâu                                                      |
+| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Lỗi biên dịch     | Hàm không tồn tại, sai số tham số, sai kiểu viết sẵn, ngoặc chưa đóng                     | Khi tạo client hoặc `login()`, và trong `defeat check`              |
+| Lỗi lúc chạy      | Tham số sai kiểu lúc chạy, JSON hỏng, vượt giới hạn, Discord từ chối một request bắt buộc | `onError` của client (mặc định in ra console), bắt được bằng `$try` |
+| Thao tác thất bại | `$ban`, `$kick`, `$memberAddRoles`… bị Discord từ chối                                    | Hàm trả về `false` hoặc rỗng, lý do nằm trong `$lastError`          |
+
+## Lỗi biên dịch
+
+Mọi lệnh được biên dịch trước khi bot online. Một lỗi là đủ để bot không khởi động, kèm vị trí chính xác:
+
+```text
+Error: commands/shop.ds: 2 error(s):
+Unknown function $getUservar, did you mean $getUserVar? (at 3:12)
+$addButton expects one of Primary, Secondary, Success, Danger, Link, Premium for argument 3, got "Blue" (at 7:1)
+```
+
+Chạy [`defeat check`](/defeatscript/cli#defeat-check) trong CI để bắt các lỗi này trước khi deploy. Cài [DefeatLSP](/defeat-lsp) để thấy chúng ngay khi gõ.
+
+## Lỗi lúc chạy
+
+Khi một hàm lỗi lúc chạy, lần chạy dừng lại, không gửi gì, và lỗi được chuyển tới `onError`:
+
+```ts
+new DefeatClient({
+  token,
+  onError: (error) => {
+    console.error("[bot]", error instanceof Error ? error.message : error);
+  },
+});
+```
+
+Không đặt `onError` thì lỗi được in bằng `console.error`. Lỗi của mã chạy nền (`$async`, hẹn giờ, websocket, collector) cũng tới đây.
+
+Thông báo lỗi có tên hàm và vị trí: `$sum expects a number for argument 1, got "abc" (at 2:5)`.
+
+### Lệnh xử lý lỗi
+
+Lệnh có `type: "error"` chạy mỗi khi có lỗi được báo. [`$error`](/defeatscript/reference/functions/core/control#error) trả về thông báo lỗi:
+
+```ts
+{
+  type: "error",
+  code: "$useChannel[123456789012345678]⚠️ Lỗi: `$error`",
+}
+```
+
+Lỗi xảy ra bên trong chính lệnh `error` chỉ được in ra console, không gọi lại lệnh `error`, nên không có vòng lặp vô tận.
+
+[`$disableConsoleErrors`](/defeatscript/reference/functions/core/control#disableconsoleerrors) tắt việc báo lỗi cho lần chạy hiện tại: lỗi sau đó bị bỏ qua hoàn toàn. [`$enableConsoleErrors`](/defeatscript/reference/functions/core/control#enableconsoleerrors) bật lại.
+
+## Bắt lỗi với $try
+
+`$try[mã;khi lỗi;tên biến?]` chạy `mã`. Nếu có lỗi, nó chạy `khi lỗi` thay vào. Thông báo lỗi nằm trong biến bạn đặt tên, và trong [`$error`](/defeatscript/reference/functions/core/control#error):
+
+```
+$try[
+  $let[data;$jsonParse[$message]]
+  Tên: $get[data].name;
+  JSON không hợp lệ: $get[loi];
+  loi
+]
+```
+
+- Không có `khi lỗi` thì lỗi bị bỏ qua và lệnh chạy tiếp.
+- Biến tạo trong phần `mã` trước khi lỗi xảy ra vẫn được giữ như bình thường, nhưng phạm vi biến được khôi phục về chỗ `$try`.
+- `$try` bắt lỗi của DefeatScript (hàm lỗi, giới hạn bước, request bị từ chối). Lỗi biên dịch thì không, vì chúng xảy ra trước khi chạy.
+
+```
+$try[$httpRequest[https://api.example.com/data;GET];Không gọi được API: $error]
+```
+
+## Dừng im lặng với $#
+
+Đặt `#` sau `$` để biến lỗi của một lệnh gọi thành dừng im lặng: lệnh kết thúc, không gửi gì, không báo `onError`.
+
+```
+$#jsonParse[$message]
+Dữ liệu hợp lệ!
+```
+
+Dùng khi lỗi chỉ có nghĩa là "đầu vào không dành cho lệnh này", ví dụ trong lệnh chạy với mọi tin nhắn.
+
+## Thao tác thất bại và $lastError
+
+Nhiều hàm thao tác trên Discord **không ném lỗi** khi Discord từ chối. Chúng trả về `false` (hoặc rỗng) để script tự xử lý. Ví dụ [`$ban`](/defeatscript/reference/functions/discord/member#ban), [`$kick`](/defeatscript/reference/functions/discord/member#kick), [`$timeout`](/defeatscript/reference/functions/discord/member#timeout), [`$memberAddRoles`](/defeatscript/reference/functions/discord/member#memberaddroles), [`$editMessage`](/defeatscript/reference/functions/discord/message#editmessage), [`$deleteMessage`](/defeatscript/reference/functions/discord/message#deletemessage)…
+
+[`$lastError`](/defeatscript/reference/functions/discord/extra#lasterror) cho biết lý do của lần thất bại gần nhất **trong cùng lần chạy**:
+
+```
+$if[$ban[$guildID;$mentioned[0];spam] == false;
+  Không ban được: $lastError (HTTP $lastError[status]);
+  Đã ban <@$mentioned[0]>.
+]
+```
+
+| Cách gọi                                | Trả về                                                       |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `$lastError` hoặc `$lastError[message]` | Thông báo lỗi                                                |
+| `$lastError[status]`                    | Mã HTTP, ví dụ `403`                                         |
+| `$lastError[code]`                      | Mã lỗi JSON của Discord, ví dụ `50013` (Missing Permissions) |
+| `$lastError[name]`                      | Tên loại lỗi                                                 |
+
+Rỗng nếu chưa có gì thất bại. [`$clearLastError`](/defeatscript/reference/functions/discord/extra#clearlasterror) xoá lỗi đã ghi, để kiểm tra riêng từng thao tác.
+
+Mỗi lần chạy có `$lastError` riêng: hai lệnh chạy cùng lúc không thấy lỗi của nhau.
+
+## Lỗi giới hạn của Discord
+
+DefeatScript kiểm tra giới hạn của Discord **trước khi gửi**: tin nhắn quá 2000 ký tự, embed quá 6000 ký tự, quá 25 field, quá 5 hàng component, nhãn nút quá 80 ký tự… Thay vì một lỗi HTTP 400 khó hiểu, bạn nhận lỗi nêu rõ phần nào vượt:
+
+```text
+embed 1 title is 300 long, the limit is 256
+```
+
+Xem bảng giới hạn ở [Component](/defeatscript/components#giới-hạn-được-kiểm-tra-trước).
+
+## Mẹo gỡ lỗi
+
+- [`$log`](/defeatscript/reference/functions/core/logging#log) in ra console của bot. [`$debug`](/defeatscript/reference/functions/core/control#debug) cho biết dữ liệu phụ của event (ví dụ ID lịch hẹn).
+- [`$executionTime`](/defeatscript/reference/functions/core/time#executiontime) đo thời gian chạy tới chỗ gọi.
+- `onRateLimit` của client báo mỗi lần Discord trả 429. Xem [Tuỳ chọn client](/defeatscript/client-options).

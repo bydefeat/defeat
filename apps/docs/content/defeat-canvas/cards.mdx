@@ -1,0 +1,128 @@
+---
+title: Card có sẵn
+description: "Rank card, welcome card và profile card trong một lệnh: mọi tuỳ chọn, cách đổi nền, màu nhấn, font, và vẽ thêm lên card."
+---
+
+DefeatCanvas có ba card dựng sẵn. Mỗi card là một hàm, nhận tuỳ chọn dạng `key=value` theo thứ tự bất kỳ, và mọi tuỳ chọn đều không bắt buộc.
+
+| Card           | Kích thước | Tên canvas mặc định |
+| -------------- | ---------- | ------------------- |
+| `$rankCard`    | 934×282    | `rankCard`          |
+| `$welcomeCard` | 1024×450   | `welcomeCard`       |
+| `$profileCard` | 800×500    | `profileCard`       |
+
+## Cách card hoạt động
+
+- Card **tạo một canvas** (đặt tên theo card, hoặc theo `name=`) và để nó là canvas hiện tại. Bạn đính kèm bằng `$attachCanvas`, hoặc vẽ thêm trước khi đính kèm.
+- Không có `user`, card vẽ cho **người dùng của tin nhắn hoặc sự kiện hiện tại**. Avatar và tên hiển thị được tự lấy từ Discord.
+- `username` và `avatar` ghi đè tên và ảnh lấy tự động. `avatar` nhận bất kỳ nguồn ảnh nào.
+- Tên người dùng, level và hạng được vẽ **nguyên văn**: markup trong tên người dùng không có tác dụng.
+- `background` và `banner` nhận một style (màu, gradient) hoặc một nguồn ảnh (vẽ kiểu `cover`).
+- `accent` là màu nhấn, nhận màu hoặc gradient.
+- `font` đổi họ font cho mọi chữ trên card.
+
+## $rankCard
+
+```text
+$rankCard[level=12;xp=340;needed=500;rank=3]
+$attachCanvas[rank.png]
+```
+
+| Tuỳ chọn     | Mặc định                | Ý nghĩa                                                                    |
+| ------------ | ----------------------- | -------------------------------------------------------------------------- |
+| `user`       | Người dùng hiện tại     | ID người dùng.                                                             |
+| `avatar`     | Avatar của `user`       | Nguồn ảnh avatar.                                                          |
+| `username`   | Tên hiển thị của `user` | Tên trên card.                                                             |
+| `level`      | `0`                     | Level.                                                                     |
+| `rank`       |                         | Hạng. Bỏ trống thì không hiện.                                             |
+| `xp`         | `0`                     | XP hiện tại.                                                               |
+| `needed`     | `100`                   | XP cần để lên level.                                                       |
+| `background` | `#1e1f22`               | Nền: style hoặc ảnh.                                                       |
+| `accent`     | `#5865f2`               | Màu viền avatar, thanh XP và chữ LEVEL (lấy màu đầu tiên nếu là gradient). |
+| `status`     |                         | Chấm trạng thái: `online`, `idle`, `dnd`, `offline`, hoặc một màu.         |
+| `font`       |                         | Họ font.                                                                   |
+| `name`       | `rankCard`              | Tên canvas.                                                                |
+
+Ví dụ đầy đủ với [DefeatDB](/defeat-db):
+
+```text
+$rankCard[user=$mentioned[0;true];level=$getUserVar[level;$mentioned[0;true]];xp=$getUserVar[xp;$mentioned[0;true]];needed=$math[$getUserVar[level;$mentioned[0;true]] * 100];rank=$getUserLeaderboardPosition[xp;desc;$mentioned[0;true]];background=https://example.com/rank-bg.jpg;accent=linear-gradient(90deg, #f7971e, #ffd200);status=online]
+$attachCanvas[rank.webp]
+```
+
+## $welcomeCard
+
+```text
+$welcomeCard[subtitle=Bạn là thành viên thứ **$guildMemberCount**]
+$attachCanvas[welcome.png]
+```
+
+| Tuỳ chọn     | Mặc định                                    | Ý nghĩa                                                 |
+| ------------ | ------------------------------------------- | ------------------------------------------------------- |
+| `user`       | Người dùng hiện tại                         | ID người dùng.                                          |
+| `avatar`     | Avatar của `user`                           | Nguồn ảnh avatar.                                       |
+| `username`   | Tên hiển thị của `user`                     | Tên dùng trong tiêu đề mặc định.                        |
+| `title`      | `**Welcome <tên>**`                         | Tiêu đề, hiểu markup. Tự thu nhỏ cho vừa một dòng.      |
+| `subtitle`   |                                             | Dòng phụ, hiểu markup, tối đa hai dòng.                 |
+| `background` | `linear-gradient(135deg, #5865f2, #eb459e)` | Nền. Nền là ảnh thì được phủ một lớp tối để chữ dễ đọc. |
+| `accent`     | `#ffffff`                                   | Màu viền avatar.                                        |
+| `font`       |                                             | Họ font.                                                |
+| `name`       | `welcomeCard`                               | Tên canvas.                                             |
+
+Dùng trong sự kiện thành viên mới:
+
+```ts
+{
+  type: "guildMemberAdd",
+  code: "$useChannel[123456789012345678]$welcomeCard[title=Chào mừng **$username**!;subtitle=Đến với <#ffd166>$guildName</>;background=backgrounds/welcome.png]$attachCanvas[welcome.webp]",
+}
+```
+
+<Callout type="info" title="Tên người dùng trong title">
+  Tiêu đề mặc định vẽ tên nguyên văn. Khi tự viết `title` có `$username`, tên được xử lý như markup: một tên chứa `*` hay `<` có thể đổi
+  kiểu chữ. Muốn chắc chắn, giữ tiêu đề mặc định và đặt lời chào vào `subtitle`.
+</Callout>
+
+## $profileCard
+
+```text
+$profileCard[bio=Thích mèo và Rust.;stats=Coin:$getUserVar[coins]|Level:$getUserVar[level]|Hạng:#$getUserLeaderboardPosition[coins]]
+$attachCanvas[profile.png]
+```
+
+| Tuỳ chọn     | Mặc định                       | Ý nghĩa                                                                       |
+| ------------ | ------------------------------ | ----------------------------------------------------------------------------- |
+| `user`       | Người dùng hiện tại            | ID người dùng.                                                                |
+| `avatar`     | Avatar của `user`              | Nguồn ảnh avatar.                                                             |
+| `username`   | Tên hiển thị của `user`        | Tên trên card.                                                                |
+| `bio`        |                                | Đoạn giới thiệu, hiểu markup, tự thu nhỏ cho vừa.                             |
+| `stats`      |                                | Các ô số liệu, dạng `Nhãn:Giá trị\|Nhãn:Giá trị`. Các ô chia đều chiều ngang. |
+| `banner`     | Gradient từ `accent` sang hồng | Dải trên cùng: style hoặc ảnh.                                                |
+| `background` | `#1e1f22`                      | Nền: style hoặc ảnh.                                                          |
+| `accent`     | `#5865f2`                      | Màu giá trị của các ô số liệu và của banner mặc định.                         |
+| `font`       |                                | Họ font.                                                                      |
+| `name`       | `profileCard`                  | Tên canvas.                                                                   |
+
+## Vẽ thêm lên card
+
+Card để canvas của nó là canvas hiện tại, nên mọi hàm vẽ sau đó vẽ lên card:
+
+```text
+$rankCard[level=$getUserVar[level];xp=$getUserVar[xp];needed=500]
+$drawRect[780;30;120;36;#f0b232;18]
+$textBox[**VIP**;780;36;120;size=22;align=center;color=black]
+$attachCanvas[rank.png]
+```
+
+Hai card trong cùng một lệnh: đặt `name=` khác nhau để chúng không ghi đè nhau.
+
+```text
+$rankCard[name=r1;user=$authorID]
+$rankCard[name=r2;user=$mentioned[0]]
+$attachCanvas[me.png;r1]
+$attachCanvas[them.png;r2]
+```
+
+## Khi nào nên tự vẽ
+
+Card có sẵn hợp cho phần lớn bot. Khi cần bố cục riêng, tự vẽ bằng `$createCanvas`, [`$layout`](/defeat-canvas/layout), `$avatarCircle`, `$textBox` và `$progressBar`. Ví dụ ở [Bắt đầu nhanh](/defeat-canvas/quick-start).

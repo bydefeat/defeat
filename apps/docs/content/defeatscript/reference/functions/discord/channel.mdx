@@ -1,0 +1,2227 @@
+---
+title: "Kênh"
+description: "Tạo, sửa, đọc kênh, thread và quyền. 119 hàm, module channel."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                                        | Mô tả                                                                                                                                                     |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$addChannelPerms`](#addchannelperms)                                     | Cho phép (allow) các quyền cho một role hoặc thành viên trong permission overwrite của kênh.                                                              |
+| [`$addPermissionOverwrite`](#addpermissionoverwrite)                       | Chuẩn bị một permission overwrite cho kênh sắp tạo bằng `$createChannel` trong cùng lần chạy.                                                             |
+| [`$addPostTags`](#addposttags)                                             | Gắn thêm tag cho một bài đăng forum, giữ các tag đang có.                                                                                                 |
+| [`$addThreadMember`](#addthreadmember)                                     | Thêm một thành viên vào thread.                                                                                                                           |
+| [`$archiveThread`](#archivethread)                                         | Lưu trữ (archive) một thread.                                                                                                                             |
+| [`$channelBitrate`](#channelbitrate)                                       | Trả về bitrate của kênh thoại.                                                                                                                            |
+| [`$channelCategoryID`](#channelcategoryid)                                 | Trả về ID danh mục chứa kênh (với thread là ID kênh cha).                                                                                                 |
+| [`$channelChildrenCount`](#channelchildrencount)                           | Đếm số kênh nằm trong một danh mục (theo cache).                                                                                                          |
+| [`$channelChildrenIDs`](#channelchildrenids)                               | Liệt kê ID các kênh nằm trong một danh mục (theo cache).                                                                                                  |
+| [`$channelCount`](#channelcount)                                           | Đếm số kênh trong cache của bot trên mọi server, có thể lọc theo loại.                                                                                    |
+| [`$channelCreatedAt`](#channelcreatedat)                                   | Trả về thời điểm kênh được tạo, tính từ ID kênh.                                                                                                          |
+| [`$channelDeletable`](#channeldeletable)                                   | Kiểm tra bot có xóa được kênh hay không: bot cần quyền View Channel và Manage Channels, và kênh không phải kênh nội quy hoặc kênh cập nhật cộng đồng.     |
+| [`$channelExists`](#channelexists)                                         | Kiểm tra kênh có ID này có trong cache của bot hay không.                                                                                                 |
+| [`$channelFlags`](#channelflags)                                           | Liệt kê các cờ đang bật của kênh, ví dụ `Pinned`, `RequireTag`.                                                                                           |
+| [`$channelFull`](#channelfull)                                             | Kiểm tra kênh thoại đã đủ người theo giới hạn hay chưa.                                                                                                   |
+| [`$channelGuildID`](#channelguildid)                                       | Trả về ID server chứa kênh.                                                                                                                               |
+| [`$channelHasAnyPerms`](#channelhasanyperms)                               | Kiểm tra một role hoặc thành viên có ít nhất một trong các quyền đã cho trong kênh hay không.                                                             |
+| [`$channelHasPerms`](#channelhasperms)                                     | Kiểm tra một role hoặc thành viên có đủ mọi quyền đã cho trong kênh hay không.                                                                            |
+| [`$channelID`](#channelid)                                                 | Trả về ID kênh hiện tại, hoặc ID kênh có tên bạn đưa vào.                                                                                                 |
+| [`$channelIDs`](#channelids)                                               | Liệt kê ID mọi kênh trong cache của bot.                                                                                                                  |
+| [`$channelIsChildrenOf`](#channelischildrenof)                             | Kiểm tra kênh có nằm trong một danh mục hay không.                                                                                                        |
+| [`$channelJoinable`](#channeljoinable)                                     | Kiểm tra bot có vào được kênh thoại hay không: cần quyền View Channel và Connect, và kênh chưa đầy (hoặc bot có quyền Move Members).                      |
+| [`$channelManageable`](#channelmanageable)                                 | Kiểm tra bot có quản lý được kênh hay không (View Channel, Manage Channels, và Connect với kênh thoại).                                                   |
+| [`$channelMembers`](#channelmembers)                                       | Liệt kê thành viên của kênh: người đang trong kênh thoại, thành viên của thread, hoặc với kênh chữ là những ai xem được kênh (trong 1000 thành viên đầu). |
+| [`$channelName`](#channelname)                                             | Trả về tên kênh.                                                                                                                                          |
+| [`$channelNames`](#channelnames)                                           | Liệt kê tên mọi kênh của một server.                                                                                                                      |
+| [`$channelNSFW`](#channelnsfw)                                             | Kiểm tra kênh có bật NSFW hay không.                                                                                                                      |
+| [`$channelPermissions`](#channelpermissions)                               | Đọc các permission overwrite của kênh: ID đối tượng, loại (`Role` hoặc `Member`), hoặc danh sách quyền allow hay deny của từng overwrite.                 |
+| [`$channelPermissionsFor`](#channelpermissionsfor)                         | Liệt kê mọi quyền thực tế của một role hoặc thành viên trong kênh, đã tính role và overwrite.                                                             |
+| [`$channelPermissionsOf`](#channelpermissionsof)                           | Liệt kê các quyền được allow hoặc deny trong overwrite của một role hoặc thành viên trên kênh.                                                            |
+| [`$channelPinnedMessages`](#channelpinnedmessages)                         | Liệt kê ID các tin nhắn đã ghim trong kênh (tối đa 50 tin mới nhất).                                                                                      |
+| [`$channelPosition`](#channelposition)                                     | Trả về vị trí của kênh trong danh sách kênh.                                                                                                              |
+| [`$channelRawData`](#channelrawdata)                                       | Trả về toàn bộ dữ liệu kênh dạng JSON.                                                                                                                    |
+| [`$channelSlowmode`](#channelslowmode)                                     | Trả về slowmode của kênh tính bằng giây.                                                                                                                  |
+| [`$channelTags`](#channeltags)                                             | Liệt kê ID các tag đang gắn cho một bài đăng forum.                                                                                                       |
+| [`$channelThreadIDs`](#channelthreadids)                                   | Liệt kê ID các thread của kênh có trong cache.                                                                                                            |
+| [`$channelTopic`](#channeltopic)                                           | Trả về chủ đề của kênh.                                                                                                                                   |
+| [`$channelType`](#channeltype)                                             | Trả về loại kênh.                                                                                                                                         |
+| [`$channelURL`](#channelurl)                                               | Trả về đường dẫn tới kênh.                                                                                                                                |
+| [`$channelUserLimit`](#channeluserlimit)                                   | Trả về giới hạn số người của kênh thoại.                                                                                                                  |
+| [`$channelVoiceMemberCount`](#channelvoicemembercount)                     | Đếm số người đang ở trong kênh thoại (theo voice state trong cache).                                                                                      |
+| [`$channelVoiceMemberIDs`](#channelvoicememberids)                         | Liệt kê ID những người đang ở trong kênh thoại (theo cache).                                                                                              |
+| [`$channelVoiceRegion`](#channelvoiceregion)                               | Trả về khu vực máy chủ thoại của kênh.                                                                                                                    |
+| [`$channelWebhooks`](#channelwebhooks)                                     | Lấy danh sách webhook của kênh.                                                                                                                           |
+| [`$clearChannelPerms`](#clearchannelperms)                                 | Xóa permission overwrite của một role hoặc thành viên khỏi kênh, hoặc xóa toàn bộ overwrite của kênh.                                                     |
+| [`$clearMessages`](#clearmessages)                                         | Xóa hàng loạt tin nhắn gần nhất trong kênh, mỗi lượt tối đa 100 tin.                                                                                      |
+| [`$clearUserMessages`](#clearusermessages)                                 | Xóa các tin nhắn của một người dùng trong số tin gần nhất của kênh.                                                                                       |
+| [`$cloneChannel`](#clonechannel)                                           | Tạo một kênh mới sao chép cài đặt của kênh có sẵn (loại, chủ đề, NSFW, bitrate, slowmode, danh mục, quyền, tag forum...).                                 |
+| [`$cloneChannelPerms`](#clonechannelperms)                                 | Chép toàn bộ permission overwrite của một kênh sang kênh khác, thay thế overwrite cũ của kênh đích.                                                       |
+| [`$createChannel`](#createchannel)                                         | Tạo kênh mới trong server.                                                                                                                                |
+| [`$createForumPost`](#createforumpost)                                     | Tạo bài đăng mới trong kênh forum hoặc media.                                                                                                             |
+| [`$createForumTag`](#createforumtag)                                       | Thêm một tag mới vào kênh forum.                                                                                                                          |
+| [`$createInvite`](#createinvite)                                           | Tạo một lời mời mới (luôn là mã mới) cho kênh.                                                                                                            |
+| [`$createStageInstance`](#createstageinstance)                             | Bắt đầu một phiên sân khấu (stage instance) trong kênh sân khấu.                                                                                          |
+| [`$createThread`](#createthread)                                           | Tạo thread trong kênh, từ một tin nhắn có sẵn hoặc là thread độc lập.                                                                                     |
+| [`$deleteChannelPerms`](#deletechannelperms)                               | Đưa các quyền về trạng thái kế thừa (không allow, không deny) trong permission overwrite của một role hoặc thành viên.                                    |
+| [`$deleteChannels`](#deletechannels)                                       | Xóa một hoặc nhiều kênh, lần lượt từng kênh.                                                                                                              |
+| [`$deleteForumTags`](#deleteforumtags)                                     | Xóa một hoặc nhiều tag khỏi kênh forum.                                                                                                                   |
+| [`$deleteStageInstance`](#deletestageinstance)                             | Kết thúc một phiên sân khấu.                                                                                                                              |
+| [`$deleteThread`](#deletethread)                                           | Xóa một thread.                                                                                                                                           |
+| [`$dmChannelID`](#dmchannelid)                                             | Mở (hoặc lấy) kênh DM giữa bot và một người dùng.                                                                                                         |
+| [`$editForumTag`](#editforumtag)                                           | Sửa tên, emoji hoặc trạng thái moderated của một tag forum.                                                                                               |
+| [`$editStageInstance`](#editstageinstance)                                 | Sửa chủ đề hoặc mức riêng tư của một phiên sân khấu đang diễn ra.                                                                                         |
+| [`$fetchChannels`](#fetchchannels)                                         | Tải kênh của server từ API và lưu vào cache, để các hàm đọc cache (như `$channelExists`, `$channelID`) thấy được.                                         |
+| [`$fetchThreads`](#fetchthreads)                                           | Tải các thread của server hoặc thread đã lưu trữ của một kênh vào cache.                                                                                  |
+| [`$firstMessageID`](#firstmessageid)                                       | Trả về ID tin nhắn đầu tiên của kênh.                                                                                                                     |
+| [`$followChannel`](#followchannel)                                         | Theo dõi một kênh thông báo (announcement) để tin đăng ở đó được chuyển sang kênh khác.                                                                   |
+| [`$forumDefaultLayout`](#forumdefaultlayout)                               | Trả về kiểu hiển thị mặc định của kênh forum.                                                                                                             |
+| [`$forumDefaultReactionEmoji`](#forumdefaultreactionemoji)                 | Trả về emoji reaction mặc định của kênh forum.                                                                                                            |
+| [`$forumDefaultSortOrder`](#forumdefaultsortorder)                         | Trả về thứ tự sắp xếp mặc định của kênh forum.                                                                                                            |
+| [`$forumDefaultThreadArchiveDuration`](#forumdefaultthreadarchiveduration) | Trả về thời gian tự lưu trữ mặc định cho thread mới trong kênh.                                                                                           |
+| [`$forumDefaultThreadSlowmode`](#forumdefaultthreadslowmode)               | Trả về slowmode mặc định cho thread mới trong kênh.                                                                                                       |
+| [`$forumTags`](#forumtags)                                                 | Liệt kê các tag có sẵn của kênh forum.                                                                                                                    |
+| [`$getForumTag`](#getforumtag)                                             | Lấy thông tin một tag của kênh forum.                                                                                                                     |
+| [`$getStageInstance`](#getstageinstance)                                   | Lấy thông tin phiên sân khấu đang diễn ra trong một kênh.                                                                                                 |
+| [`$getThreadMembers`](#getthreadmembers)                                   | Liệt kê ID các thành viên của thread (gọi API).                                                                                                           |
+| [`$guildChannelID`](#guildchannelid)                                       | Tìm ID kênh theo tên trong một server.                                                                                                                    |
+| [`$isThread`](#isthread)                                                   | Kiểm tra kênh có phải là thread hay không.                                                                                                                |
+| [`$isThreadOnly`](#isthreadonly)                                           | Kiểm tra kênh có phải kênh chỉ chứa bài đăng (forum hoặc media) hay không.                                                                                |
+| [`$lastMessageID`](#lastmessageid)                                         | Trả về ID tin nhắn mới nhất của kênh, hoặc tin mới nhất của một người dùng.                                                                               |
+| [`$lastPinTimestamp`](#lastpintimestamp)                                   | Trả về thời điểm tin nhắn gần nhất được ghim trong kênh.                                                                                                  |
+| [`$lockThread`](#lockthread)                                               | Khóa một thread để chỉ người có quyền Manage Threads mới mở lại được.                                                                                     |
+| [`$modifyChannelPerms`](#modifychannelperms)                               | Sửa nhiều quyền trong permission overwrite của một role hoặc thành viên cùng lúc: `+Tên` để cho phép, `-Tên` để chặn, `/Tên` để về kế thừa.               |
+| [`$modifyPostTags`](#modifyposttags)                                       | Đảo trạng thái các tag của bài đăng forum: tag đang có thì gỡ, tag chưa có thì gắn.                                                                       |
+| [`$randomChannelID`](#randomchannelid)                                     | Trả về ID một kênh ngẫu nhiên trong cache của bot, có thể lọc theo loại.                                                                                  |
+| [`$randomGuildChannelID`](#randomguildchannelid)                           | Trả về ID một kênh ngẫu nhiên của server, có thể lọc theo loại.                                                                                           |
+| [`$removeChannelPerms`](#removechannelperms)                               | Chặn (deny) các quyền của một role hoặc thành viên trong permission overwrite của kênh.                                                                   |
+| [`$removeThreadMember`](#removethreadmember)                               | Gỡ một thành viên khỏi thread.                                                                                                                            |
+| [`$sendMessage`](#sendmessage)                                             | Gửi một tin nhắn tới kênh ngay lập tức, kèm embed, component và file đã thêm trước đó trong code.                                                         |
+| [`$setChannelArchiveDuration`](#setchannelarchiveduration)                 | Đặt thời gian tự lưu trữ mặc định cho thread mới trong kênh.                                                                                              |
+| [`$setChannelCategory`](#setchannelcategory)                               | Chuyển kênh vào một danh mục, hoặc đưa ra khỏi danh mục.                                                                                                  |
+| [`$setChannelName`](#setchannelname)                                       | Đổi tên kênh.                                                                                                                                             |
+| [`$setChannelNSFW`](#setchannelnsfw)                                       | Bật hoặc tắt cờ NSFW (giới hạn độ tuổi) của kênh.                                                                                                         |
+| [`$setChannelSlowmode`](#setchannelslowmode)                               | Đặt chế độ chậm (slowmode) của kênh.                                                                                                                      |
+| [`$setChannelTopic`](#setchanneltopic)                                     | Đổi chủ đề của kênh.                                                                                                                                      |
+| [`$setDefaultForumLayout`](#setdefaultforumlayout)                         | Đặt kiểu hiển thị mặc định của kênh forum.                                                                                                                |
+| [`$setDefaultReactionEmoji`](#setdefaultreactionemoji)                     | Đặt emoji reaction mặc định cho bài đăng trong kênh forum.                                                                                                |
+| [`$setDefaultSortOrder`](#setdefaultsortorder)                             | Đặt thứ tự sắp xếp mặc định của bài đăng trong kênh forum.                                                                                                |
+| [`$setDefaultThreadArchiveDuration`](#setdefaultthreadarchiveduration)     | Đặt thời gian tự lưu trữ mặc định cho thread mới trong kênh.                                                                                              |
+| [`$setDefaultThreadSlowmode`](#setdefaultthreadslowmode)                   | Đặt slowmode mặc định cho thread mới tạo trong kênh.                                                                                                      |
+| [`$setPostTags`](#setposttags)                                             | Đặt lại toàn bộ tag của bài đăng forum, thay thế các tag cũ.                                                                                              |
+| [`$setThreadArchiveDuration`](#setthreadarchiveduration)                   | Đặt thời gian tự lưu trữ của một thread.                                                                                                                  |
+| [`$setVoiceBitrate`](#setvoicebitrate)                                     | Đặt bitrate của kênh thoại.                                                                                                                               |
+| [`$setVoiceDeaf`](#setvoicedeaf)                                           | Tắt âm thanh (server deafen) của một thành viên.                                                                                                          |
+| [`$setVoiceMute`](#setvoicemute)                                           | Tắt mic (server mute) của một thành viên.                                                                                                                 |
+| [`$setVoiceRegion`](#setvoiceregion)                                       | Đặt khu vực máy chủ thoại của kênh.                                                                                                                       |
+| [`$setVoiceUndeaf`](#setvoiceundeaf)                                       | Bỏ server deafen của một thành viên.                                                                                                                      |
+| [`$setVoiceUnmute`](#setvoiceunmute)                                       | Bỏ server mute của một thành viên.                                                                                                                        |
+| [`$setVoiceUserLimit`](#setvoiceuserlimit)                                 | Đặt số người tối đa trong kênh thoại.                                                                                                                     |
+| [`$setVoiceVideoQuality`](#setvoicevideoquality)                           | Đặt chất lượng video của kênh thoại.                                                                                                                      |
+| [`$startTyping`](#starttyping)                                             | Hiện trạng thái "đang nhập" của bot trong kênh khoảng 10 giây hoặc tới khi bot gửi tin.                                                                   |
+| [`$threadIsArchived`](#threadisarchived)                                   | Kiểm tra thread có đang bị lưu trữ hay không.                                                                                                             |
+| [`$threadIsLocked`](#threadislocked)                                       | Kiểm tra thread có đang bị khóa hay không.                                                                                                                |
+| [`$threadOwnerID`](#threadownerid)                                         | Trả về ID người tạo thread.                                                                                                                               |
+| [`$threadStarterMessageID`](#threadstartermessageid)                       | Trả về ID tin nhắn mở đầu thread (tin trong kênh cha có cùng ID với thread).                                                                              |
+| [`$threadTotalMessagesSent`](#threadtotalmessagessent)                     | Trả về tổng số tin nhắn đã gửi trong thread.                                                                                                              |
+| [`$transcript`](#transcript)                                               | Đọc mọi tin nhắn của kênh từ cũ đến mới (tối đa 100000 tin) và chạy một đoạn code cho từng tin, gom kết quả lại.                                          |
+| [`$unarchiveThread`](#unarchivethread)                                     | Mở lại một thread đã lưu trữ.                                                                                                                             |
+| [`$unlockThread`](#unlockthread)                                           | Mở khóa một thread.                                                                                                                                       |
+
+## $addChannelPerms
+
+Cho phép (allow) các quyền cho một role hoặc thành viên trong permission overwrite của kênh. Các quyền khác trong overwrite được giữ nguyên.
+
+```
+$addChannelPerms[channelID;targetID;...permissions]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản        | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 2   | `targetID`    | văn bản        | Có       | ID role hoặc ID thành viên.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 3   | `permissions` | enum (lặp lại) | Có       | Một hoặc nhiều quyền, ví dụ `SendMessages`, `ViewChannel`. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+**Ví dụ:**
+
+```
+$addChannelPerms[;$guildID;ViewChannel;SendMessages]
+```
+
+## $addPermissionOverwrite
+
+Chuẩn bị một permission overwrite cho kênh sắp tạo bằng `$createChannel` trong cùng lần chạy. Gọi nhiều lần để thêm nhiều overwrite.
+
+```
+$addPermissionOverwrite[targetID;...changes]
+```
+
+| #   | Tham số    | Kiểu              | Bắt buộc | Mô tả                                                                  |
+| --- | ---------- | ----------------- | -------- | ---------------------------------------------------------------------- |
+| 1   | `targetID` | văn bản           | Có       | ID role hoặc ID thành viên.                                            |
+| 2   | `changes`  | văn bản (lặp lại) | Có       | Mỗi phần tử là `+Tên` (cho phép), `-Tên` (chặn) hoặc `/Tên` (kế thừa). |
+
+**Ví dụ:**
+
+```
+$addPermissionOverwrite[$guildID;-ViewChannel]
+$addPermissionOverwrite[$authorID;+ViewChannel;+SendMessages]
+$createChannel[;ticket-$username;GuildText]
+```
+
+## $addPostTags
+
+Gắn thêm tag cho một bài đăng forum, giữ các tag đang có.
+
+```
+$addPostTags[postID;reason?;...tagIDs]
+```
+
+| #   | Tham số  | Kiểu              | Bắt buộc | Mô tả                                                                   |
+| --- | -------- | ----------------- | -------- | ----------------------------------------------------------------------- |
+| 1   | `postID` | văn bản           | Có       | ID bài đăng (thread) trong kênh forum. Để trống thì dùng kênh hiện tại. |
+| 2   | `reason` | văn bản           | Không    | Lý do ghi vào audit log. Không bắt buộc.                                |
+| 3   | `tagIDs` | văn bản (lặp lại) | Có       | Một hoặc nhiều ID tag của forum.                                        |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $addThreadMember
+
+Thêm một thành viên vào thread.
+
+```
+$addThreadMember[guildID;threadID;userID]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                             |
+| --- | ---------- | ------- | -------- | ------------------------------------------------- |
+| 1   | `guildID`  | văn bản | Có       | ID server. Hiện không được dùng, có thể để trống. |
+| 2   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại.       |
+| 3   | `userID`   | văn bản | Có       | ID người dùng cần thêm.                           |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $archiveThread
+
+Lưu trữ (archive) một thread.
+
+```
+$archiveThread
+$archiveThread[threadID;reason?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+| 2   | `reason`   | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.    |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công; `false` nếu kênh không phải thread hoặc Discord từ chối.
+
+## $channelBitrate
+
+Trả về bitrate của kênh thoại.
+
+```
+$channelBitrate
+$channelBitrate[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số bit/giây, `0` với kênh không phải kênh thoại.
+
+## $channelCategoryID
+
+Trả về ID danh mục chứa kênh (với thread là ID kênh cha).
+
+```
+$channelCategoryID
+$channelCategoryID[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu kênh không nằm trong danh mục.
+
+## $channelChildrenCount
+
+Đếm số kênh nằm trong một danh mục (theo cache).
+
+```
+$channelChildrenCount
+$channelChildrenCount[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên, hoặc rỗng nếu kênh không phải danh mục.
+
+## $channelChildrenIDs
+
+Liệt kê ID các kênh nằm trong một danh mục (theo cache).
+
+```
+$channelChildrenIDs
+$channelChildrenIDs[channelID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.       |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID kênh, hoặc rỗng nếu kênh không phải danh mục.
+
+## $channelCount
+
+Đếm số kênh trong cache của bot trên mọi server, có thể lọc theo loại.
+
+```
+$channelCount
+$channelCount[...types]
+```
+
+| #   | Tham số | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                      |
+| --- | ------- | -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `types` | enum (lặp lại) | Có       | Một hoặc nhiều loại kênh cần đếm. Bỏ trống thì đếm tất cả. Một trong: `GuildText`, `DM`, `GuildVoice`, `GroupDM`, `GuildCategory`, `GuildAnnouncement`, `AnnouncementThread`, `PublicThread`, `PrivateThread`, `GuildStageVoice`, `GuildDirectory`, `GuildForum`, `GuildMedia`, `GuildNews`, `GuildNewsThread`, `GuildPublicThread`, `GuildPrivateThread`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $channelCreatedAt
+
+Trả về thời điểm kênh được tạo, tính từ ID kênh.
+
+```
+$channelCreatedAt
+$channelCreatedAt[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây.
+
+## $channelDeletable
+
+Kiểm tra bot có xóa được kênh hay không: bot cần quyền View Channel và Manage Channels, và kênh không phải kênh nội quy hoặc kênh cập nhật cộng đồng.
+
+```
+$channelDeletable
+$channelDeletable[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $channelExists
+
+Kiểm tra kênh có ID này có trong cache của bot hay không.
+
+```
+$channelExists[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                 |
+| --- | ----------- | ------- | -------- | --------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $channelFlags
+
+Liệt kê các cờ đang bật của kênh, ví dụ `Pinned`, `RequireTag`.
+
+```
+$channelFlags
+$channelFlags[channelID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.       |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách tên cờ trong enum ChannelFlags.
+
+## $channelFull
+
+Kiểm tra kênh thoại đã đủ người theo giới hạn hay chưa.
+
+```
+$channelFull
+$channelFull[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu kênh có giới hạn người và đã đầy, còn lại `false`.
+
+## $channelGuildID
+
+Trả về ID server chứa kênh.
+
+```
+$channelGuildID
+$channelGuildID[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID server, hoặc rỗng với kênh DM.
+
+## $channelHasAnyPerms
+
+Kiểm tra một role hoặc thành viên có ít nhất một trong các quyền đã cho trong kênh hay không. Quyền được tính đủ: role, overwrite của kênh (thread dùng kênh cha), chủ server và Administrator.
+
+```
+$channelHasAnyPerms[channelID;targetID;...permissions]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản        | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2   | `targetID`    | văn bản        | Có       | ID role hoặc ID thành viên.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 3   | `permissions` | enum (lặp lại) | Có       | Một hoặc nhiều quyền cần kiểm tra. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` hoặc `false`, rỗng nếu không tìm thấy role hoặc thành viên.
+
+## $channelHasPerms
+
+Kiểm tra một role hoặc thành viên có đủ mọi quyền đã cho trong kênh hay không. Quyền được tính đủ: role, overwrite của kênh (thread dùng kênh cha), chủ server và Administrator.
+
+```
+$channelHasPerms[channelID;targetID;...permissions]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản        | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 2   | `targetID`    | văn bản        | Có       | ID role hoặc ID thành viên.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 3   | `permissions` | enum (lặp lại) | Có       | Một hoặc nhiều quyền cần kiểm tra. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` hoặc `false`, rỗng nếu không tìm thấy role hoặc thành viên.
+
+**Ví dụ:**
+
+```
+$onlyIf[$channelHasPerms[;$clientID;SendMessages;EmbedLinks];Bot thiếu quyền ở kênh này.]
+```
+
+## $channelID
+
+Trả về ID kênh hiện tại, hoặc ID kênh có tên bạn đưa vào.
+
+```
+$channelID
+$channelID[...name]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                                                                              |
+| --- | ------- | ----------------- | -------- | -------------------------------------------------------------------------------------------------- |
+| 1   | `name`  | văn bản (lặp lại) | Có       | Tên kênh cần tìm, so khớp chính xác trong cache của mọi server. Bỏ trống thì trả về kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu không tìm thấy.
+
+**Ví dụ:**
+
+```
+Bạn đang ở <#$channelID>
+```
+
+## $channelIDs
+
+Liệt kê ID mọi kênh trong cache của bot.
+
+```
+$channelIDs
+$channelIDs[separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID kênh.
+
+## $channelIsChildrenOf
+
+Kiểm tra kênh có nằm trong một danh mục hay không.
+
+```
+$channelIsChildrenOf[channelID;categoryID]
+```
+
+| #   | Tham số      | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ------------ | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID`  | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+| 2   | `categoryID` | văn bản | Có       | ID danh mục.                              |
+
+**Trả về:** `true` hoặc `false`.
+
+## $channelJoinable
+
+Kiểm tra bot có vào được kênh thoại hay không: cần quyền View Channel và Connect, và kênh chưa đầy (hoặc bot có quyền Move Members).
+
+```
+$channelJoinable
+$channelJoinable[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $channelManageable
+
+Kiểm tra bot có quản lý được kênh hay không (View Channel, Manage Channels, và Connect với kênh thoại).
+
+```
+$channelManageable
+$channelManageable[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $channelMembers
+
+Liệt kê thành viên của kênh: người đang trong kênh thoại, thành viên của thread, hoặc với kênh chữ là những ai xem được kênh (trong 1000 thành viên đầu).
+
+```
+$channelMembers
+$channelMembers[channelID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.       |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID người dùng, hoặc rỗng với kênh DM.
+
+## $channelName
+
+Trả về tên kênh.
+
+```
+$channelName
+$channelName[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên kênh, hoặc rỗng với kênh không có tên (DM).
+
+**Ví dụ:**
+
+```
+Kênh này là #$channelName
+```
+
+## $channelNames
+
+Liệt kê tên mọi kênh của một server.
+
+```
+$channelNames
+$channelNames[guildID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống thì dùng server hiện tại.   |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách tên kênh.
+
+## $channelNSFW
+
+Kiểm tra kênh có bật NSFW hay không.
+
+```
+$channelNSFW
+$channelNSFW[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $channelPermissions
+
+Đọc các permission overwrite của kênh: ID đối tượng, loại (`Role` hoặc `Member`), hoặc danh sách quyền allow hay deny của từng overwrite.
+
+```
+$channelPermissions[channelID;property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                          |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------ |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                      |
+| 2   | `property`  | enum    | Có       | Thông tin cần lấy của mỗi overwrite. Một trong: `id`, `type`, `allow`, `deny`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.                                |
+
+**Trả về:** Danh sách giá trị, mỗi phần tử ứng với một overwrite.
+
+## $channelPermissionsFor
+
+Liệt kê mọi quyền thực tế của một role hoặc thành viên trong kênh, đã tính role và overwrite.
+
+```
+$channelPermissionsFor[channelID;targetID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.       |
+| 2   | `targetID`  | văn bản | Có       | ID role hoặc ID thành viên.                     |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+**Trả về:** Danh sách tên quyền, hoặc rỗng nếu không tìm thấy role hoặc thành viên.
+
+**Ví dụ:**
+
+```
+$channelPermissionsFor[;$authorID;, ]
+```
+
+## $channelPermissionsOf
+
+Liệt kê các quyền được allow hoặc deny trong overwrite của một role hoặc thành viên trên kênh.
+
+```
+$channelPermissionsOf[channelID;targetID;state;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                            |
+| --- | ----------- | ------- | -------- | ------------------------------------------------ |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.        |
+| 2   | `targetID`  | văn bản | Có       | ID role hoặc ID thành viên.                      |
+| 3   | `state`     | enum    | Có       | `allow` hoặc `deny`. Một trong: `allow`, `deny`. |
+| 4   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.  |
+
+**Trả về:** Danh sách tên quyền, hoặc rỗng nếu kênh không có overwrite cho đối tượng này.
+
+## $channelPinnedMessages
+
+Liệt kê ID các tin nhắn đã ghim trong kênh (tối đa 50 tin mới nhất).
+
+```
+$channelPinnedMessages
+$channelPinnedMessages[channelID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.       |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID tin nhắn, hoặc rỗng nếu Discord từ chối.
+
+## $channelPosition
+
+Trả về vị trí của kênh trong danh sách kênh.
+
+```
+$channelPosition
+$channelPosition[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $channelRawData
+
+Trả về toàn bộ dữ liệu kênh dạng JSON.
+
+```
+$channelRawData
+$channelRawData[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một object JSON.
+
+## $channelSlowmode
+
+Trả về slowmode của kênh tính bằng giây.
+
+```
+$channelSlowmode
+$channelSlowmode[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số giây, `0` nếu tắt.
+
+## $channelTags
+
+Liệt kê ID các tag đang gắn cho một bài đăng forum.
+
+```
+$channelTags
+$channelTags[channelID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.       |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID tag.
+
+## $channelThreadIDs
+
+Liệt kê ID các thread của kênh có trong cache.
+
+```
+$channelThreadIDs
+$channelThreadIDs[channelID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.       |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID thread.
+
+## $channelTopic
+
+Trả về chủ đề của kênh.
+
+```
+$channelTopic
+$channelTopic[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chủ đề, hoặc rỗng nếu chưa đặt.
+
+## $channelType
+
+Trả về loại kênh.
+
+```
+$channelType
+$channelType[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên loại trong enum ChannelType, ví dụ `GuildText`, `GuildVoice`, `PublicThread`.
+
+## $channelURL
+
+Trả về đường dẫn tới kênh.
+
+```
+$channelURL
+$channelURL[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL dạng `https://discord.com/channels/<server>/<kênh>` (`@me` với DM).
+
+## $channelUserLimit
+
+Trả về giới hạn số người của kênh thoại.
+
+```
+$channelUserLimit
+$channelUserLimit[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên, `0` là không giới hạn.
+
+## $channelVoiceMemberCount
+
+Đếm số người đang ở trong kênh thoại (theo voice state trong cache).
+
+```
+$channelVoiceMemberCount
+$channelVoiceMemberCount[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên, hoặc rỗng nếu kênh không phải kênh thoại.
+
+## $channelVoiceMemberIDs
+
+Liệt kê ID những người đang ở trong kênh thoại (theo cache).
+
+```
+$channelVoiceMemberIDs
+$channelVoiceMemberIDs[channelID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.       |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách ID người dùng, hoặc rỗng nếu kênh không phải kênh thoại.
+
+## $channelVoiceRegion
+
+Trả về khu vực máy chủ thoại của kênh.
+
+```
+$channelVoiceRegion
+$channelVoiceRegion[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên khu vực, hoặc rỗng nếu để tự động.
+
+## $channelWebhooks
+
+Lấy danh sách webhook của kênh. Bot cần quyền Manage Webhooks.
+
+```
+$channelWebhooks
+$channelWebhooks[channelID;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                    |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi webhook. Bỏ trống thì trả về mảng JSON đầy đủ. Một trong: `id`, `name`, `type`, `avatar`, `ownerID`, `channelID`, `guildID`, `sourceChannelID`, `sourceGuildID`, `timestamp`, `token`, `url`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.                                                                                                                                                                          |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị, mảng JSON, hoặc rỗng nếu Discord từ chối.
+
+## $clearChannelPerms
+
+Xóa permission overwrite của một role hoặc thành viên khỏi kênh, hoặc xóa toàn bộ overwrite của kênh.
+
+```
+$clearChannelPerms[channelID;targetID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                             |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                         |
+| 2   | `targetID`  | văn bản | Không    | ID role hoặc thành viên. Bỏ trống thì xóa mọi overwrite của kênh. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $clearMessages
+
+Xóa hàng loạt tin nhắn gần nhất trong kênh, mỗi lượt tối đa 100 tin. Tin cũ hơn 14 ngày bị bỏ qua vì Discord không cho xóa hàng loạt.
+
+```
+$clearMessages[channelID;amount;deletePinned?;deleteBots?]
+```
+
+| #   | Tham số        | Kiểu    | Bắt buộc | Mô tả                                                                          |
+| --- | -------------- | ------- | -------- | ------------------------------------------------------------------------------ |
+| 1   | `channelID`    | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                      |
+| 2   | `amount`       | số      | Có       | Số tin nhắn gần nhất cần quét.                                                 |
+| 3   | `deletePinned` | bool    | Không    | Có xóa tin đã ghim hay không. Mặc định `true`; đặt `false` để giữ tin ghim.    |
+| 4   | `deleteBots`   | bool    | Không    | Có xóa tin của bot hay không. Mặc định `true`; đặt `false` để giữ tin của bot. |
+
+**Trả về:** Số tin nhắn đã xóa.
+
+**Ví dụ:**
+
+```
+Đã xóa $clearMessages[;50;false] tin nhắn.
+```
+
+## $clearUserMessages
+
+Xóa các tin nhắn của một người dùng trong số tin gần nhất của kênh. Tin cũ hơn 14 ngày bị bỏ qua.
+
+```
+$clearUserMessages[channelID;userID;amount;deletePinned?]
+```
+
+| #   | Tham số        | Kiểu    | Bắt buộc | Mô tả                                                        |
+| --- | -------------- | ------- | -------- | ------------------------------------------------------------ |
+| 1   | `channelID`    | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                    |
+| 2   | `userID`       | văn bản | Có       | ID người dùng có tin cần xóa.                                |
+| 3   | `amount`       | số      | Có       | Số tin nhắn gần nhất cần quét (không phải số tin sẽ bị xóa). |
+| 4   | `deletePinned` | bool    | Không    | Có xóa tin đã ghim hay không. Mặc định `true`.               |
+
+**Trả về:** Số tin nhắn đã xóa.
+
+## $cloneChannel
+
+Tạo một kênh mới sao chép cài đặt của kênh có sẵn (loại, chủ đề, NSFW, bitrate, slowmode, danh mục, quyền, tag forum...).
+
+```
+$cloneChannel[channelID;name?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | ----------- | ------- | -------- | --------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.     |
+| 2   | `name`      | văn bản | Không    | Tên kênh mới. Bỏ trống thì dùng tên kênh gốc. |
+
+**Trả về:** ID kênh mới, hoặc rỗng nếu Discord từ chối.
+
+## $cloneChannelPerms
+
+Chép toàn bộ permission overwrite của một kênh sang kênh khác, thay thế overwrite cũ của kênh đích.
+
+```
+$cloneChannelPerms[fromChannelID;toChannelID]
+```
+
+| #   | Tham số         | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | --------------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `fromChannelID` | văn bản | Có       | ID kênh nguồn. Để trống thì dùng kênh hiện tại. |
+| 2   | `toChannelID`   | văn bản | Có       | ID kênh đích.                                   |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $createChannel
+
+Tạo kênh mới trong server. Các overwrite đã chuẩn bị bằng `$addPermissionOverwrite` trong cùng lần chạy được áp dụng cho kênh này.
+
+```
+$createChannel[guildID;name;type;topic?;categoryID?]
+```
+
+| #   | Tham số      | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                      |
+| --- | ------------ | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`    | văn bản | Có       | ID server. Để trống thì dùng server hiện tại.                                                                                                                                                                                                                                                              |
+| 2   | `name`       | văn bản | Có       | Tên kênh.                                                                                                                                                                                                                                                                                                  |
+| 3   | `type`       | enum    | Có       | Loại kênh. Một trong: `GuildText`, `DM`, `GuildVoice`, `GroupDM`, `GuildCategory`, `GuildAnnouncement`, `AnnouncementThread`, `PublicThread`, `PrivateThread`, `GuildStageVoice`, `GuildDirectory`, `GuildForum`, `GuildMedia`, `GuildNews`, `GuildNewsThread`, `GuildPublicThread`, `GuildPrivateThread`. |
+| 4   | `topic`      | văn bản | Không    | Chủ đề kênh. Không bắt buộc.                                                                                                                                                                                                                                                                               |
+| 5   | `categoryID` | văn bản | Không    | ID danh mục chứa kênh. Không bắt buộc.                                                                                                                                                                                                                                                                     |
+
+**Trả về:** ID kênh mới, hoặc rỗng nếu Discord từ chối.
+
+**Ví dụ:**
+
+```
+$let[id;$createChannel[;thong-bao;GuildText;Kênh thông báo]]Đã tạo <#$get[id]>
+```
+
+## $createForumPost
+
+Tạo bài đăng mới trong kênh forum hoặc media. Embed, component và file đã thêm trước đó trong code sẽ đi kèm tin nhắn đầu tiên của bài.
+
+```
+$createForumPost[channelID;title;content?;...tagIDs?]
+```
+
+| #   | Tham số     | Kiểu              | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ----------------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản           | Có       | ID kênh forum. Để trống thì dùng kênh hiện tại. |
+| 2   | `title`     | văn bản           | Có       | Tiêu đề bài đăng.                               |
+| 3   | `content`   | văn bản           | Không    | Nội dung tin nhắn đầu tiên. Không bắt buộc.     |
+| 4   | `tagIDs`    | văn bản (lặp lại) | Không    | ID các tag forum gắn cho bài. Không bắt buộc.   |
+
+**Trả về:** ID bài đăng (thread) mới, hoặc rỗng nếu Discord từ chối.
+
+**Ví dụ:**
+
+```
+$createForumPost[123456789012345678;Báo lỗi #1;Mô tả lỗi ở đây;987654321098765432]
+```
+
+## $createForumTag
+
+Thêm một tag mới vào kênh forum.
+
+```
+$createForumTag[channelID;name;emoji?;moderated?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                     |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh forum. Để trống thì dùng kênh hiện tại.                           |
+| 2   | `name`      | văn bản | Có       | Tên tag.                                                                  |
+| 3   | `emoji`     | văn bản | Không    | Emoji của tag: emoji Unicode, `<:name:id>` hoặc ID emoji. Không bắt buộc. |
+| 4   | `moderated` | bool    | Không    | Chỉ người có quyền Manage Threads mới gắn được tag. Mặc định `false`.     |
+
+**Trả về:** ID tag mới, hoặc rỗng nếu Discord từ chối.
+
+## $createInvite
+
+Tạo một lời mời mới (luôn là mã mới) cho kênh.
+
+```
+$createInvite[channelID;maxUses?;maxAge?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                 |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                             |
+| 2   | `maxUses`   | số      | Không    | Số lượt dùng tối đa. Bỏ trống hoặc `0` là không giới hạn.                             |
+| 3   | `maxAge`    | số      | Không    | Thời hạn tính bằng giây, `0` là vĩnh viễn. Bỏ trống thì Discord dùng mặc định 24 giờ. |
+| 4   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                              |
+
+**Trả về:** Mã lời mời, hoặc rỗng nếu Discord từ chối.
+
+**Ví dụ:**
+
+```
+https://discord.gg/$createInvite[;10;3600]
+```
+
+## $createStageInstance
+
+Bắt đầu một phiên sân khấu (stage instance) trong kênh sân khấu.
+
+```
+$createStageInstance[channelID;topic;privacyLevel?;notify?;eventID?]
+```
+
+| #   | Tham số        | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | -------------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `channelID`    | văn bản | Có       | ID kênh sân khấu. Để trống thì dùng kênh hiện tại.                                  |
+| 2   | `topic`        | văn bản | Có       | Chủ đề của phiên.                                                                   |
+| 3   | `privacyLevel` | enum    | Không    | Mức riêng tư. Bỏ trống thì Discord dùng mặc định. Một trong: `Public`, `GuildOnly`. |
+| 4   | `notify`       | bool    | Không    | Gửi thông báo bắt đầu cho thành viên (cần quyền Mention Everyone). Không bắt buộc.  |
+| 5   | `eventID`      | văn bản | Không    | ID sự kiện đã lên lịch gắn với phiên. Không bắt buộc.                               |
+
+**Trả về:** ID phiên sân khấu, hoặc rỗng nếu Discord từ chối.
+
+## $createThread
+
+Tạo thread trong kênh, từ một tin nhắn có sẵn hoặc là thread độc lập.
+
+```
+$createThread[channelID?;name;messageID?;private?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                              |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh cha. Bỏ trống thì dùng kênh hiện tại.                                                      |
+| 2   | `name`      | văn bản | Có       | Tên thread.                                                                                        |
+| 3   | `messageID` | văn bản | Không    | ID tin nhắn để mở thread từ đó. Bỏ trống thì tạo thread không gắn tin nhắn.                        |
+| 4   | `private`   | bool    | Không    | Tạo thread riêng tư thay vì công khai. Chỉ có tác dụng khi không có `messageID`. Mặc định `false`. |
+| 5   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                           |
+
+**Trả về:** ID thread mới, hoặc rỗng nếu Discord từ chối.
+
+**Ví dụ:**
+
+```
+$createThread[;Thảo luận;$messageID]
+```
+
+## $deleteChannelPerms
+
+Đưa các quyền về trạng thái kế thừa (không allow, không deny) trong permission overwrite của một role hoặc thành viên.
+
+```
+$deleteChannelPerms[channelID;targetID;...permissions]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản        | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 2   | `targetID`    | văn bản        | Có       | ID role hoặc ID thành viên.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 3   | `permissions` | enum (lặp lại) | Có       | Một hoặc nhiều quyền, ví dụ `SendMessages`, `ViewChannel`. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $deleteChannels
+
+Xóa một hoặc nhiều kênh, lần lượt từng kênh.
+
+```
+$deleteChannels[...channelIDs]
+```
+
+| #   | Tham số      | Kiểu              | Bắt buộc | Mô tả                |
+| --- | ------------ | ----------------- | -------- | -------------------- |
+| 1   | `channelIDs` | văn bản (lặp lại) | Có       | ID các kênh cần xóa. |
+
+**Trả về:** Số kênh đã xóa thành công.
+
+## $deleteForumTags
+
+Xóa một hoặc nhiều tag khỏi kênh forum.
+
+```
+$deleteForumTags[channelID;...tagIDs]
+```
+
+| #   | Tham số     | Kiểu              | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ----------------- | -------- | ----------------------------------------------- |
+| 1   | `channelID` | văn bản           | Có       | ID kênh forum. Để trống thì dùng kênh hiện tại. |
+| 2   | `tagIDs`    | văn bản (lặp lại) | Có       | ID các tag cần xóa.                             |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $deleteStageInstance
+
+Kết thúc một phiên sân khấu.
+
+```
+$deleteStageInstance[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | ------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `id`    | văn bản | Có       | ID kênh sân khấu, hoặc ID phiên sân khấu có trong cache. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $deleteThread
+
+Xóa một thread.
+
+```
+$deleteThread[threadID;reason?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+| 2   | `reason`   | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.    |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $dmChannelID
+
+Mở (hoặc lấy) kênh DM giữa bot và một người dùng.
+
+```
+$dmChannelID
+$dmChannelID[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | -------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống thì dùng người dùng của sự kiện. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh DM, hoặc rỗng nếu thất bại.
+
+**Ví dụ:**
+
+```
+$sendMessage[$dmChannelID[$authorID];Xin chào!]
+```
+
+## $editForumTag
+
+Sửa tên, emoji hoặc trạng thái moderated của một tag forum. Báo lỗi nếu tag không tồn tại.
+
+```
+$editForumTag[channelID;tagID;name?;emoji?;moderated?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                              |
+| --- | ----------- | ------- | -------- | -------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh forum. Để trống thì dùng kênh hiện tại.    |
+| 2   | `tagID`     | văn bản | Có       | ID tag cần sửa.                                    |
+| 3   | `name`      | văn bản | Không    | Tên mới. Bỏ trống thì giữ tên cũ.                  |
+| 4   | `emoji`     | văn bản | Không    | Emoji mới. Bỏ trống thì giữ emoji cũ.              |
+| 5   | `moderated` | bool    | Không    | Trạng thái moderated mới. Bỏ trống thì giữ nguyên. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $editStageInstance
+
+Sửa chủ đề hoặc mức riêng tư của một phiên sân khấu đang diễn ra.
+
+```
+$editStageInstance[id;topic?;privacyLevel?]
+```
+
+| #   | Tham số        | Kiểu    | Bắt buộc | Mô tả                                                                        |
+| --- | -------------- | ------- | -------- | ---------------------------------------------------------------------------- |
+| 1   | `id`           | văn bản | Có       | ID kênh sân khấu, hoặc ID phiên sân khấu có trong cache.                     |
+| 2   | `topic`        | văn bản | Không    | Chủ đề mới. Bỏ trống thì giữ nguyên.                                         |
+| 3   | `privacyLevel` | enum    | Không    | Mức riêng tư mới. Bỏ trống thì giữ nguyên. Một trong: `Public`, `GuildOnly`. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $fetchChannels
+
+Tải kênh của server từ API và lưu vào cache, để các hàm đọc cache (như `$channelExists`, `$channelID`) thấy được. Kênh thuộc server khác sẽ báo lỗi.
+
+```
+$fetchChannels
+$fetchChannels[guildID;channelID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                      |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống thì dùng server hiện tại.              |
+| 2   | `channelID` | văn bản | Không    | ID một kênh cần tải. Bỏ trống thì tải mọi kênh của server. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $fetchThreads
+
+Tải các thread của server hoặc thread đã lưu trữ của một kênh vào cache.
+
+```
+$fetchThreads
+$fetchThreads[channelID;archived?;private?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                         |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                     |
+| 2   | `archived`  | bool    | Không    | `true` để tải thread đã lưu trữ của kênh này (đọc hết các trang). Mặc định `false`: tải mọi thread đang hoạt động của server. |
+| 3   | `private`   | bool    | Không    | Khi `archived` là `true`: tải thread riêng tư thay vì công khai. Mặc định `false`.                                            |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $firstMessageID
+
+Trả về ID tin nhắn đầu tiên của kênh.
+
+```
+$firstMessageID
+$firstMessageID[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID tin nhắn, hoặc rỗng nếu kênh trống hoặc bot không đọc được.
+
+## $followChannel
+
+Theo dõi một kênh thông báo (announcement) để tin đăng ở đó được chuyển sang kênh khác.
+
+```
+$followChannel[announcementChannelID;targetChannelID;reason?]
+```
+
+| #   | Tham số                 | Kiểu    | Bắt buộc | Mô tả                                    |
+| --- | ----------------------- | ------- | -------- | ---------------------------------------- |
+| 1   | `announcementChannelID` | văn bản | Có       | ID kênh thông báo nguồn.                 |
+| 2   | `targetChannelID`       | văn bản | Có       | ID kênh nhận tin.                        |
+| 3   | `reason`                | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc. |
+
+**Trả về:** ID webhook Discord tạo cho việc theo dõi, hoặc rỗng nếu thất bại.
+
+## $forumDefaultLayout
+
+Trả về kiểu hiển thị mặc định của kênh forum.
+
+```
+$forumDefaultLayout
+$forumDefaultLayout[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `NotSet`, `ListView` hoặc `GalleryView`, rỗng nếu không phải forum.
+
+## $forumDefaultReactionEmoji
+
+Trả về emoji reaction mặc định của kênh forum.
+
+```
+$forumDefaultReactionEmoji
+$forumDefaultReactionEmoji[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Emoji Unicode hoặc `<:name:id>`, rỗng nếu chưa đặt hoặc emoji không còn trong server.
+
+## $forumDefaultSortOrder
+
+Trả về thứ tự sắp xếp mặc định của kênh forum.
+
+```
+$forumDefaultSortOrder
+$forumDefaultSortOrder[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `LatestActivity` hoặc `CreationDate`, rỗng nếu chưa đặt.
+
+## $forumDefaultThreadArchiveDuration
+
+Trả về thời gian tự lưu trữ mặc định cho thread mới trong kênh.
+
+```
+$forumDefaultThreadArchiveDuration
+$forumDefaultThreadArchiveDuration[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `OneHour`, `OneDay`, `ThreeDays` hoặc `OneWeek`.
+
+## $forumDefaultThreadSlowmode
+
+Trả về slowmode mặc định cho thread mới trong kênh.
+
+```
+$forumDefaultThreadSlowmode
+$forumDefaultThreadSlowmode[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số giây, hoặc rỗng nếu chưa đặt.
+
+## $forumTags
+
+Liệt kê các tag có sẵn của kênh forum.
+
+```
+$forumTags[channelID;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh forum. Để trống thì dùng kênh hiện tại.                                                                      |
+| 2   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi tag. Bỏ trống thì trả về mảng JSON đầy đủ. Một trong: `emoji`, `id`, `moderated`, `name`. |
+| 3   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.                                                                      |
+
+**Trả về:** Danh sách giá trị, mảng JSON, hoặc rỗng nếu kênh không có tag.
+
+**Ví dụ:**
+
+```
+$forumTags[;name;, ]
+```
+
+## $getForumTag
+
+Lấy thông tin một tag của kênh forum. Báo lỗi nếu tag không tồn tại.
+
+```
+$getForumTag[channelID;tagID;property?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                 |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh forum. Để trống thì dùng kênh hiện tại.                                                       |
+| 2   | `tagID`     | văn bản | Có       | ID tag.                                                                                               |
+| 3   | `property`  | enum    | Không    | Thuộc tính cần lấy. Bỏ trống thì trả về tag dạng JSON. Một trong: `emoji`, `id`, `moderated`, `name`. |
+
+**Trả về:** Giá trị của thuộc tính hoặc object JSON.
+
+## $getStageInstance
+
+Lấy thông tin phiên sân khấu đang diễn ra trong một kênh.
+
+```
+$getStageInstance[id;property?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                |
+| --- | ---------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `id`       | văn bản | Có       | ID kênh sân khấu, hoặc ID phiên sân khấu có trong cache.                                                                                             |
+| 2   | `property` | enum    | Không    | Thuộc tính cần lấy. Bỏ trống thì trả về toàn bộ dạng JSON. Một trong: `channelID`, `id`, `topic`, `timestamp`, `guildID`, `privacyLevel`, `eventId`. |
+
+**Trả về:** Giá trị của thuộc tính hoặc object JSON.
+
+## $getThreadMembers
+
+Liệt kê ID các thành viên của thread (gọi API).
+
+```
+$getThreadMembers[threadID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `threadID`  | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại.     |
+| 2   | `separator` | văn bản | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+**Trả về:** Danh sách ID người dùng, hoặc rỗng nếu không có ai hoặc Discord từ chối.
+
+## $guildChannelID
+
+Tìm ID kênh theo tên trong một server.
+
+```
+$guildChannelID
+$guildChannelID[guildID;name]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | --------- | ------- | -------- | --------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống thì dùng server hiện tại. |
+| 2   | `name`    | văn bản | Có       | Tên kênh, so khớp chính xác.                  |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu không tìm thấy. Gọi không có ngoặc thì trả về kênh hiện tại.
+
+**Ví dụ:**
+
+```
+<#$guildChannelID[;chao-mung]>
+```
+
+## $isThread
+
+Kiểm tra kênh có phải là thread hay không.
+
+```
+$isThread
+$isThread[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $isThreadOnly
+
+Kiểm tra kênh có phải kênh chỉ chứa bài đăng (forum hoặc media) hay không.
+
+```
+$isThreadOnly
+$isThreadOnly[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $lastMessageID
+
+Trả về ID tin nhắn mới nhất của kênh, hoặc tin mới nhất của một người dùng.
+
+```
+$lastMessageID
+$lastMessageID[channelID;userID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                         |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                     |
+| 2   | `userID`    | văn bản | Không    | ID người dùng. Nếu có thì tìm trong 100 tin gần nhất. Bỏ trống thì lấy tin mới nhất của kênh. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID tin nhắn, hoặc rỗng nếu không tìm thấy.
+
+## $lastPinTimestamp
+
+Trả về thời điểm tin nhắn gần nhất được ghim trong kênh.
+
+```
+$lastPinTimestamp
+$lastPinTimestamp[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây, hoặc rỗng nếu kênh chưa ghim tin nào.
+
+## $lockThread
+
+Khóa một thread để chỉ người có quyền Manage Threads mới mở lại được.
+
+```
+$lockThread
+$lockThread[threadID;reason?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+| 2   | `reason`   | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.    |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công; `false` nếu kênh không phải thread hoặc Discord từ chối.
+
+## $modifyChannelPerms
+
+Sửa nhiều quyền trong permission overwrite của một role hoặc thành viên cùng lúc: `+Tên` để cho phép, `-Tên` để chặn, `/Tên` để về kế thừa.
+
+```
+$modifyChannelPerms[channelID;targetID;...changes]
+```
+
+| #   | Tham số     | Kiểu              | Bắt buộc | Mô tả                                                                                                    |
+| --- | ----------- | ----------------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản           | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                |
+| 2   | `targetID`  | văn bản           | Có       | ID role hoặc ID thành viên.                                                                              |
+| 3   | `changes`   | văn bản (lặp lại) | Có       | Mỗi phần tử là `+Tên`, `-Tên` hoặc `/Tên`, tên quyền không phân biệt hoa thường. Sai cú pháp sẽ báo lỗi. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+**Ví dụ:**
+
+```
+$modifyChannelPerms[;$authorID;+ViewChannel;+SendMessages;-AddReactions]
+```
+
+## $modifyPostTags
+
+Đảo trạng thái các tag của bài đăng forum: tag đang có thì gỡ, tag chưa có thì gắn.
+
+```
+$modifyPostTags[postID;reason?;...tagIDs]
+```
+
+| #   | Tham số  | Kiểu              | Bắt buộc | Mô tả                                                                   |
+| --- | -------- | ----------------- | -------- | ----------------------------------------------------------------------- |
+| 1   | `postID` | văn bản           | Có       | ID bài đăng (thread) trong kênh forum. Để trống thì dùng kênh hiện tại. |
+| 2   | `reason` | văn bản           | Không    | Lý do ghi vào audit log. Không bắt buộc.                                |
+| 3   | `tagIDs` | văn bản (lặp lại) | Có       | Một hoặc nhiều ID tag của forum.                                        |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $randomChannelID
+
+Trả về ID một kênh ngẫu nhiên trong cache của bot, có thể lọc theo loại.
+
+```
+$randomChannelID
+$randomChannelID[...types]
+```
+
+| #   | Tham số | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                       |
+| --- | ------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `types` | enum (lặp lại) | Có       | Một hoặc nhiều loại kênh. Bỏ trống thì chọn trong mọi kênh. Một trong: `GuildText`, `DM`, `GuildVoice`, `GroupDM`, `GuildCategory`, `GuildAnnouncement`, `AnnouncementThread`, `PublicThread`, `PrivateThread`, `GuildStageVoice`, `GuildDirectory`, `GuildForum`, `GuildMedia`, `GuildNews`, `GuildNewsThread`, `GuildPublicThread`, `GuildPrivateThread`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu không có kênh phù hợp.
+
+## $randomGuildChannelID
+
+Trả về ID một kênh ngẫu nhiên của server, có thể lọc theo loại.
+
+```
+$randomGuildChannelID
+$randomGuildChannelID[guildID;...types?]
+```
+
+| #   | Tham số   | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                       |
+| --- | --------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản        | Có       | ID server. Để trống thì dùng server hiện tại.                                                                                                                                                                                                                                                                                                               |
+| 2   | `types`   | enum (lặp lại) | Không    | Một hoặc nhiều loại kênh. Bỏ trống thì chọn trong mọi kênh. Một trong: `GuildText`, `DM`, `GuildVoice`, `GroupDM`, `GuildCategory`, `GuildAnnouncement`, `AnnouncementThread`, `PublicThread`, `PrivateThread`, `GuildStageVoice`, `GuildDirectory`, `GuildForum`, `GuildMedia`, `GuildNews`, `GuildNewsThread`, `GuildPublicThread`, `GuildPrivateThread`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID kênh, hoặc rỗng nếu không có kênh phù hợp.
+
+**Ví dụ:**
+
+```
+$randomGuildChannelID[;GuildText]
+```
+
+## $removeChannelPerms
+
+Chặn (deny) các quyền của một role hoặc thành viên trong permission overwrite của kênh. Các quyền khác được giữ nguyên.
+
+```
+$removeChannelPerms[channelID;targetID;...permissions]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --- | ------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID`   | văn bản        | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 2   | `targetID`    | văn bản        | Có       | ID role hoặc ID thành viên.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 3   | `permissions` | enum (lặp lại) | Có       | Một hoặc nhiều quyền, ví dụ `SendMessages`, `ViewChannel`. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+**Ví dụ:**
+
+```
+$removeChannelPerms[;$guildID;SendMessages]
+```
+
+## $removeThreadMember
+
+Gỡ một thành viên khỏi thread.
+
+```
+$removeThreadMember[guildID;threadID;userID]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                             |
+| --- | ---------- | ------- | -------- | ------------------------------------------------- |
+| 1   | `guildID`  | văn bản | Có       | ID server. Hiện không được dùng, có thể để trống. |
+| 2   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại.       |
+| 3   | `userID`   | văn bản | Có       | ID người dùng cần gỡ.                             |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $sendMessage
+
+Gửi một tin nhắn tới kênh ngay lập tức, kèm embed, component và file đã thêm trước đó trong code. Sau khi gửi, các phần đó được xóa khỏi phản hồi đang soạn.
+
+```
+$sendMessage[channelID;content?;returnID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh đã chọn bằng `$useChannel`, nếu không có thì kênh hiện tại. |
+| 2   | `content`   | văn bản | Không    | Nội dung tin nhắn. Không bắt buộc nếu đã có embed hoặc component.                           |
+| 3   | `returnID`  | bool    | Không    | Trả về ID tin nhắn vừa gửi. Mặc định `false`.                                               |
+
+**Trả về:** ID tin nhắn khi `returnID` là `true`, còn lại không trả về gì.
+
+**Ví dụ:**
+
+```
+$title[Thông báo]$description[Bảo trì lúc 22h]$sendMessage[123456789012345678;@everyone]
+```
+
+## $setChannelArchiveDuration
+
+Đặt thời gian tự lưu trữ mặc định cho thread mới trong kênh. Giống `$setDefaultThreadArchiveDuration`.
+
+```
+$setChannelArchiveDuration[channelID;duration;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                               |
+| 2   | `duration`  | enum    | Có       | Thời gian không hoạt động trước khi tự lưu trữ. Một trong: `OneHour`, `OneDay`, `ThreeDays`, `OneWeek`. |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                                |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setChannelCategory
+
+Chuyển kênh vào một danh mục, hoặc đưa ra khỏi danh mục.
+
+```
+$setChannelCategory[channelID;categoryID?]
+```
+
+| #   | Tham số      | Kiểu    | Bắt buộc | Mô tả                                                |
+| --- | ------------ | ------- | -------- | ---------------------------------------------------- |
+| 1   | `channelID`  | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.            |
+| 2   | `categoryID` | văn bản | Không    | ID danh mục. Bỏ trống thì đưa kênh ra khỏi danh mục. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setChannelName
+
+Đổi tên kênh.
+
+```
+$setChannelName[channelID;name]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+| 2   | `name`      | văn bản | Có       | Tên mới.                                  |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+**Ví dụ:**
+
+```
+$setChannelName[;chung-$guildMemberCount]
+```
+
+## $setChannelNSFW
+
+Bật hoặc tắt cờ NSFW (giới hạn độ tuổi) của kênh.
+
+```
+$setChannelNSFW[channelID;nsfw?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+| 2   | `nsfw`      | bool    | Không    | `true` để bật. Mặc định `false`.          |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setChannelSlowmode
+
+Đặt chế độ chậm (slowmode) của kênh.
+
+```
+$setChannelSlowmode[channelID;seconds?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                        |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                    |
+| 2   | `seconds`   | số      | Không    | Số giây giữa hai tin nhắn của một người, từ 0 đến 21600. Mặc định `0` (tắt). |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+**Ví dụ:**
+
+```
+$setChannelSlowmode[;10]
+```
+
+## $setChannelTopic
+
+Đổi chủ đề của kênh.
+
+```
+$setChannelTopic[channelID;topic?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+| 2   | `topic`     | văn bản | Không    | Chủ đề mới. Bỏ trống thì xóa chủ đề.      |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setDefaultForumLayout
+
+Đặt kiểu hiển thị mặc định của kênh forum.
+
+```
+$setDefaultForumLayout[channelID;layout;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                          |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                      |
+| 2   | `layout`    | enum    | Có       | Kiểu hiển thị. Một trong: `NotSet`, `ListView`, `GalleryView`. |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                       |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setDefaultReactionEmoji
+
+Đặt emoji reaction mặc định cho bài đăng trong kênh forum.
+
+```
+$setDefaultReactionEmoji[channelID;emoji?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                  |
+| 2   | `emoji`     | văn bản | Không    | Emoji Unicode, `<:name:id>` hoặc ID emoji. Bỏ trống thì gỡ emoji mặc định. |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                   |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setDefaultSortOrder
+
+Đặt thứ tự sắp xếp mặc định của bài đăng trong kênh forum.
+
+```
+$setDefaultSortOrder[channelID;order?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                 |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                             |
+| 2   | `order`     | enum    | Không    | Thứ tự sắp xếp. Bỏ trống thì gỡ cài đặt. Một trong: `LatestActivity`, `CreationDate`. |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                              |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setDefaultThreadArchiveDuration
+
+Đặt thời gian tự lưu trữ mặc định cho thread mới trong kênh.
+
+```
+$setDefaultThreadArchiveDuration[channelID;duration;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                               |
+| 2   | `duration`  | enum    | Có       | Thời gian không hoạt động trước khi tự lưu trữ. Một trong: `OneHour`, `OneDay`, `ThreeDays`, `OneWeek`. |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                                |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setDefaultThreadSlowmode
+
+Đặt slowmode mặc định cho thread mới tạo trong kênh.
+
+```
+$setDefaultThreadSlowmode[channelID;seconds;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+| 2   | `seconds`   | số      | Có       | Số giây, từ 0 đến 21600.                  |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.  |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setPostTags
+
+Đặt lại toàn bộ tag của bài đăng forum, thay thế các tag cũ.
+
+```
+$setPostTags[postID;reason?;...tagIDs?]
+```
+
+| #   | Tham số  | Kiểu              | Bắt buộc | Mô tả                                                                   |
+| --- | -------- | ----------------- | -------- | ----------------------------------------------------------------------- |
+| 1   | `postID` | văn bản           | Có       | ID bài đăng (thread) trong kênh forum. Để trống thì dùng kênh hiện tại. |
+| 2   | `reason` | văn bản           | Không    | Lý do ghi vào audit log. Không bắt buộc.                                |
+| 3   | `tagIDs` | văn bản (lặp lại) | Không    | ID các tag mới. Bỏ trống thì gỡ hết tag.                                |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setThreadArchiveDuration
+
+Đặt thời gian tự lưu trữ của một thread.
+
+```
+$setThreadArchiveDuration[threadID;duration;reason?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                   |
+| --- | ---------- | ------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại.                                                             |
+| 2   | `duration` | enum    | Có       | Thời gian không hoạt động trước khi tự lưu trữ. Một trong: `OneHour`, `OneDay`, `ThreeDays`, `OneWeek`. |
+| 3   | `reason`   | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                                |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setVoiceBitrate
+
+Đặt bitrate của kênh thoại.
+
+```
+$setVoiceBitrate[channelID;bitrate;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                       |
+| 2   | `bitrate`   | số      | Có       | Bitrate tính bằng bit/giây, từ 8000 đến mức tối đa theo cấp boost (xem `$guildMaximumBitrate`). |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                        |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setVoiceDeaf
+
+Tắt âm thanh (server deafen) của một thành viên. Thành viên phải đang ở trong kênh thoại.
+
+```
+$setVoiceDeaf[guildID;userID;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | --------- | ------- | -------- | --------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống thì dùng server hiện tại. |
+| 2   | `userID`  | văn bản | Có       | ID thành viên.                                |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.      |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setVoiceMute
+
+Tắt mic (server mute) của một thành viên. Thành viên phải đang ở trong kênh thoại.
+
+```
+$setVoiceMute[guildID;userID;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | --------- | ------- | -------- | --------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống thì dùng server hiện tại. |
+| 2   | `userID`  | văn bản | Có       | ID thành viên.                                |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.      |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setVoiceRegion
+
+Đặt khu vực máy chủ thoại của kênh.
+
+```
+$setVoiceRegion[channelID;region?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                         |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                                                                                                                                                                     |
+| 2   | `region`    | enum    | Không    | Khu vực. Bỏ trống thì để Discord chọn tự động. Một trong: `brazil`, `hongkong`, `india`, `japan`, `rotterdam`, `russia`, `singapore`, `south-korea`, `southafrica`, `sydney`, `us-central`, `us-east`, `us-south`, `us-west`. |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.                                                                                                                                                                                      |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setVoiceUndeaf
+
+Bỏ server deafen của một thành viên. Thành viên phải đang ở trong kênh thoại.
+
+```
+$setVoiceUndeaf[guildID;userID;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | --------- | ------- | -------- | --------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống thì dùng server hiện tại. |
+| 2   | `userID`  | văn bản | Có       | ID thành viên.                                |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.      |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setVoiceUnmute
+
+Bỏ server mute của một thành viên. Thành viên phải đang ở trong kênh thoại.
+
+```
+$setVoiceUnmute[guildID;userID;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | --------- | ------- | -------- | --------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống thì dùng server hiện tại. |
+| 2   | `userID`  | văn bản | Có       | ID thành viên.                                |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.      |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setVoiceUserLimit
+
+Đặt số người tối đa trong kênh thoại.
+
+```
+$setVoiceUserLimit[channelID;limit;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+| 2   | `limit`     | số      | Có       | Số người tối đa, `0` là không giới hạn.   |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.  |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $setVoiceVideoQuality
+
+Đặt chất lượng video của kênh thoại.
+
+```
+$setVoiceVideoQuality[channelID;quality;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                 |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại.             |
+| 2   | `quality`   | enum    | Có       | `Auto` hoặc `Full` (720p). Một trong: `Auto`, `Full`. |
+| 3   | `reason`    | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.              |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).
+
+## $startTyping
+
+Hiện trạng thái "đang nhập" của bot trong kênh khoảng 10 giây hoặc tới khi bot gửi tin. Lỗi được bỏ qua.
+
+```
+$startTyping
+$startTyping[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $threadIsArchived
+
+Kiểm tra thread có đang bị lưu trữ hay không.
+
+```
+$threadIsArchived
+$threadIsArchived[threadID]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $threadIsLocked
+
+Kiểm tra thread có đang bị khóa hay không.
+
+```
+$threadIsLocked
+$threadIsLocked[threadID]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $threadOwnerID
+
+Trả về ID người tạo thread.
+
+```
+$threadOwnerID
+$threadOwnerID[threadID]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID người dùng, hoặc rỗng nếu kênh không phải thread.
+
+## $threadStarterMessageID
+
+Trả về ID tin nhắn mở đầu thread (tin trong kênh cha có cùng ID với thread).
+
+```
+$threadStarterMessageID
+$threadStarterMessageID[threadID]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID tin nhắn, hoặc rỗng nếu thread không tạo từ tin nhắn hoặc tin đã bị xóa.
+
+## $threadTotalMessagesSent
+
+Trả về tổng số tin nhắn đã gửi trong thread.
+
+```
+$threadTotalMessagesSent
+$threadTotalMessagesSent[threadID]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Một số nguyên.
+
+## $transcript
+
+Đọc mọi tin nhắn của kênh từ cũ đến mới (tối đa 100000 tin) và chạy một đoạn code cho từng tin, gom kết quả lại. Trong code dùng được `$break`, `$continue` và `$return`.
+
+```
+$transcript[channelID;variable;code;separator?;full?]
+```
+
+| #   | Tham số     | Kiểu          | Bắt buộc | Mô tả                                                                            |
+| --- | ----------- | ------------- | -------- | -------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản       | Có       | ID kênh. Để trống thì dùng kênh hiện tại.                                        |
+| 2   | `variable`  | văn bản       | Có       | Tên biến chứa tin nhắn hiện tại, đọc bằng `$get`.                                |
+| 3   | `code`      | mã (chạy sau) | Có       | Code chạy cho mỗi tin nhắn. Kết quả của nó được gom vào danh sách trả về.        |
+| 4   | `separator` | văn bản       | Không    | Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON.                                  |
+| 5   | `full`      | bool          | Không    | `true` để biến chứa toàn bộ tin nhắn dạng JSON thay vì chỉ ID. Mặc định `false`. |
+
+**Trả về:** Kết quả của code cho mỗi tin nhắn, nối bằng ký tự ngăn cách hoặc dạng mảng JSON.
+
+**Ví dụ:**
+
+```
+$transcript[;m;$get[m].author.username: $get[m].content;
+;true]
+```
+
+## $unarchiveThread
+
+Mở lại một thread đã lưu trữ.
+
+```
+$unarchiveThread
+$unarchiveThread[threadID;reason?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+| 2   | `reason`   | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.    |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công; `false` nếu kênh không phải thread hoặc Discord từ chối.
+
+## $unlockThread
+
+Mở khóa một thread.
+
+```
+$unlockThread
+$unlockThread[threadID;reason?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ---------- | ------- | -------- | ------------------------------------------- |
+| 1   | `threadID` | văn bản | Có       | ID thread. Để trống thì dùng kênh hiện tại. |
+| 2   | `reason`   | văn bản | Không    | Lý do ghi vào audit log. Không bắt buộc.    |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công; `false` nếu kênh không phải thread hoặc Discord từ chối.

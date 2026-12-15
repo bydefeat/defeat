@@ -1,0 +1,153 @@
+---
+title: "Buffer"
+description: "Dữ liệu nhị phân. 9 hàm, module buffer."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                        | Mô tả                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| [`$bufferAlloc`](#bufferalloc)             | Tạo một vùng nhớ nhị phân (buffer) mới toàn byte 0 và đặt tên cho nó.                            |
+| [`$bufferAllocUnsafe`](#bufferallocunsafe) | Giống hệt `$bufferAlloc`: tạo buffer mới toàn byte 0.                                            |
+| [`$bufferLength`](#bufferlength)           | Trả về kích thước của buffer tính bằng byte.                                                     |
+| [`$bufferReadInt32`](#bufferreadint32)     | Đọc một số nguyên có dấu 32 bit (little-endian) tại vị trí byte cho trước.                       |
+| [`$bufferReadUtf8`](#bufferreadutf8)       | Đọc một đoạn byte của buffer và giải mã thành văn bản UTF-8.                                     |
+| [`$bufferResize`](#bufferresize)           | Đổi kích thước buffer, giữ lại dữ liệu cũ trong phạm vi kích thước mới; phần thêm vào là byte 0. |
+| [`$bufferToString`](#buffertostring)       | Chuyển toàn bộ buffer thành văn bản theo một bảng mã.                                            |
+| [`$bufferWriteInt32`](#bufferwriteint32)   | Ghi một số nguyên có dấu 32 bit (little-endian) vào buffer tại vị trí byte cho trước.            |
+| [`$bufferWriteUtf8`](#bufferwriteutf8)     | Ghi văn bản (mã hoá UTF-8) vào buffer từ vị trí cho trước.                                       |
+
+## $bufferAlloc
+
+Tạo một vùng nhớ nhị phân (buffer) mới toàn byte 0 và đặt tên cho nó. Buffer chỉ sống trong lần chạy hiện tại; mỗi buffer tối đa 16 MiB và cả lần chạy tối đa 64 MiB.
+
+```
+$bufferAlloc[name;bytes]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | ------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên buffer. Buffer cũ cùng tên bị thay thế.               |
+| 2   | `bytes` | số      | Có       | Kích thước tính bằng byte, số nguyên từ 0 đến 16 777 216. |
+
+**Ví dụ:**
+
+```
+$bufferAlloc[buf;8]
+$bufferWriteInt32[buf;0;42]
+$bufferReadInt32[buf;0] → 42
+```
+
+## $bufferAllocUnsafe
+
+Giống hệt `$bufferAlloc`: tạo buffer mới toàn byte 0. Giữ lại để tương thích với mã cũ.
+
+```
+$bufferAllocUnsafe[name;bytes]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên buffer.                                     |
+| 2   | `bytes` | số      | Có       | Kích thước tính bằng byte, từ 0 đến 16 777 216. |
+
+## $bufferLength
+
+Trả về kích thước của buffer tính bằng byte.
+
+```
+$bufferLength[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả       |
+| --- | ------- | ------- | -------- | ----------- |
+| 1   | `name`  | văn bản | Có       | Tên buffer. |
+
+**Trả về:** Số byte, hoặc rỗng nếu buffer không tồn tại.
+
+## $bufferReadInt32
+
+Đọc một số nguyên có dấu 32 bit (little-endian) tại vị trí byte cho trước.
+
+```
+$bufferReadInt32[name;offset]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                  |
+| --- | -------- | ------- | -------- | ------------------------------------------------------ |
+| 1   | `name`   | văn bản | Có       | Tên buffer.                                            |
+| 2   | `offset` | số      | Có       | Vị trí byte bắt đầu đọc, đếm từ 0. Phải còn đủ 4 byte. |
+
+**Trả về:** Số nguyên đọc được, hoặc `0` nếu buffer không tồn tại.
+
+## $bufferReadUtf8
+
+Đọc một đoạn byte của buffer và giải mã thành văn bản UTF-8.
+
+```
+$bufferReadUtf8[name;start;end?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | ------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên buffer.                                               |
+| 2   | `start` | số      | Có       | Vị trí byte bắt đầu.                                      |
+| 3   | `end`   | số      | Không    | Vị trí byte kết thúc (không lấy). Mặc định là hết buffer. |
+
+**Trả về:** Văn bản đọc được, hoặc rỗng nếu buffer không tồn tại.
+
+## $bufferResize
+
+Đổi kích thước buffer, giữ lại dữ liệu cũ trong phạm vi kích thước mới; phần thêm vào là byte 0.
+
+```
+$bufferResize[name;bytes]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ------- | ------- | -------- | ----------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên buffer.                               |
+| 2   | `bytes` | số      | Có       | Kích thước mới, từ 0 đến 16 777 216 byte. |
+
+## $bufferToString
+
+Chuyển toàn bộ buffer thành văn bản theo một bảng mã.
+
+```
+$bufferToString[name;encoding?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên buffer.                                                          |
+| 2   | `encoding` | văn bản | Không    | `utf8`, `hex`, `base64`, `base64url` hoặc `latin1`. Mặc định `utf8`. |
+
+**Trả về:** Văn bản đã mã hoá, hoặc rỗng nếu buffer không tồn tại.
+
+## $bufferWriteInt32
+
+Ghi một số nguyên có dấu 32 bit (little-endian) vào buffer tại vị trí byte cho trước.
+
+```
+$bufferWriteInt32[name;offset;value]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                              |
+| --- | -------- | ------- | -------- | ---------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên buffer.                        |
+| 2   | `offset` | số      | Có       | Vị trí byte bắt đầu ghi, đếm từ 0. |
+| 3   | `value`  | số      | Có       | Số nguyên cần ghi.                 |
+
+## $bufferWriteUtf8
+
+Ghi văn bản (mã hoá UTF-8) vào buffer từ vị trí cho trước. Phần không vừa buffer bị bỏ.
+
+```
+$bufferWriteUtf8[name;offset;text]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                    |
+| --- | -------- | ------- | -------- | ------------------------ |
+| 1   | `name`   | văn bản | Có       | Tên buffer.              |
+| 2   | `offset` | số      | Có       | Vị trí byte bắt đầu ghi. |
+| 3   | `text`   | văn bản | Có       | Văn bản cần ghi.         |

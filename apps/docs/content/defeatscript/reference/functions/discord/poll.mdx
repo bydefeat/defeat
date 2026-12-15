@@ -1,0 +1,174 @@
+---
+title: "Poll"
+description: "Tạo và đọc bình chọn. 10 hàm, module poll."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                            | Mô tả                                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| [`$poll`](#poll)                               | Gắn một cuộc bình chọn (poll) vào phản hồi của lệnh.                    |
+| [`$pollAnswer`](#pollanswer)                   | Thêm một lựa chọn vào poll đã tạo bằng `$poll`.                         |
+| [`$pollAnswerEmoji`](#pollansweremoji)         | Lấy emoji của lựa chọn vừa được bình chọn.                              |
+| [`$pollAnswerID`](#pollanswerid)               | Lấy ID (số thứ tự) của lựa chọn vừa được bình chọn hoặc bỏ bình chọn.   |
+| [`$pollAnswerMessageID`](#pollanswermessageid) | Lấy ID tin nhắn chứa poll vừa được bình chọn.                           |
+| [`$pollAnswers`](#pollanswers)                 | Thêm nhiều lựa chọn vào poll cùng lúc, theo từng cặp nội dung và emoji. |
+| [`$pollAnswerText`](#pollanswertext)           | Lấy nội dung của lựa chọn vừa được bình chọn.                           |
+| [`$pollAnswerVoteCount`](#pollanswervotecount) | Lấy số phiếu hiện tại của lựa chọn vừa được bình chọn.                  |
+| [`$pollAnswerVoterIDs`](#pollanswervoterids)   | Liệt kê ID mọi người đã chọn lựa chọn vừa được bình chọn.               |
+| [`$pollEnd`](#pollend)                         | Kết thúc sớm một poll do bot tạo, để công bố kết quả ngay.              |
+
+## $poll
+
+Gắn một cuộc bình chọn (poll) vào phản hồi của lệnh. Thêm lựa chọn bằng `$pollAnswer` hoặc `$pollAnswers` (tối đa 10).
+
+```
+$poll[question;duration;multiselect?;layout?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                                         |
+| --- | ------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | `question`    | văn bản | Có       | Câu hỏi, tối đa 300 ký tự.                                                                                    |
+| 2   | `duration`    | văn bản | Có       | Thời gian mở bình chọn, như `1h`, `1d`. Được làm tròn theo giờ, tối thiểu 1 giờ (Discord cho tối đa 32 ngày). |
+| 3   | `multiselect` | bool    | Không    | `true` để cho chọn nhiều đáp án. Mặc định `false`.                                                            |
+| 4   | `layout`      | enum    | Không    | Kiểu hiển thị, hiện chỉ có `Default`. Một trong: `Default`.                                                   |
+
+**Ví dụ:**
+
+```
+$poll[Tối nay chơi gì?;12h]$pollAnswers[Minecraft;⛏️;Valorant;🔫;Ngủ;😴]
+```
+
+## $pollAnswer
+
+Thêm một lựa chọn vào poll đã tạo bằng `$poll`. Báo lỗi nếu chưa gọi `$poll`.
+
+```
+$pollAnswer[text;emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                               |
+| --- | ------- | ------- | -------- | --------------------------------------------------- |
+| 1   | `text`  | văn bản | Có       | Nội dung lựa chọn, tối đa 55 ký tự.                 |
+| 2   | `emoji` | văn bản | Không    | Emoji đi kèm (Unicode hoặc &lt;:ten:id>), tùy chọn. |
+
+**Ví dụ:**
+
+```
+$poll[Bạn thích mùa nào?;1d]$pollAnswer[Xuân;🌸]$pollAnswer[Hạ;☀️]
+```
+
+## $pollAnswerEmoji
+
+Lấy emoji của lựa chọn vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`. Hàm tải lại tin nhắn chứa poll từ Discord.
+
+```
+$pollAnswerEmoji
+```
+
+**Trả về:** Emoji, hoặc rỗng nếu lựa chọn không có emoji.
+
+## $pollAnswerID
+
+Lấy ID (số thứ tự) của lựa chọn vừa được bình chọn hoặc bỏ bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`.
+
+```
+$pollAnswerID
+```
+
+**Trả về:** Số ID của lựa chọn, bắt đầu từ `1`.
+
+## $pollAnswerMessageID
+
+Lấy ID tin nhắn chứa poll vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`.
+
+```
+$pollAnswerMessageID
+```
+
+**Trả về:** ID tin nhắn.
+
+## $pollAnswers
+
+Thêm nhiều lựa chọn vào poll cùng lúc, theo từng cặp nội dung và emoji.
+
+```
+$pollAnswers[...answers]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                                                          |
+| --- | --------- | ----------------- | -------- | -------------------------------------------------------------- |
+| 1   | `answers` | văn bản (lặp lại) | Có       | Các cặp `nội dung;emoji` nối tiếp nhau. Emoji có thể để trống. |
+
+**Ví dụ:**
+
+```
+$pollAnswers[Có;✅;Không;❌]
+```
+
+## $pollAnswerText
+
+Lấy nội dung của lựa chọn vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`. Hàm tải lại tin nhắn chứa poll từ Discord.
+
+```
+$pollAnswerText
+```
+
+**Trả về:** Nội dung lựa chọn.
+
+**Ví dụ:**
+
+```
+<@$authorID> vừa chọn: $pollAnswerText
+```
+
+## $pollAnswerVoteCount
+
+Lấy số phiếu hiện tại của lựa chọn vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`. Hàm tải lại tin nhắn chứa poll từ Discord.
+
+```
+$pollAnswerVoteCount
+```
+
+**Trả về:** Số phiếu.
+
+## $pollAnswerVoterIDs
+
+Liệt kê ID mọi người đã chọn lựa chọn vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`.
+
+```
+$pollAnswerVoterIDs
+$pollAnswerVoterIDs[separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các ID người dùng.
+
+## $pollEnd
+
+Kết thúc sớm một poll do bot tạo, để công bố kết quả ngay.
+
+```
+$pollEnd
+$pollEnd[channelID;messageID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                      |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa poll. Để trống để dùng kênh hiện tại.         |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn chứa poll. Để trống để dùng tin nhắn của lệnh. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+**Ví dụ:**
+
+```
+$pollEnd[$channelID;123456789012345678]
+```

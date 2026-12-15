@@ -1,0 +1,567 @@
+---
+title: "Người dùng"
+description: "Thông tin người dùng Discord. 29 hàm, module user."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                              | Mô tả                                                                                                                                                       |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$authorID`](#authorid)                         | Lấy ID người dùng của sự kiện hiện tại: tác giả tin nhắn, người dùng lệnh slash hoặc người bấm nút.                                                         |
+| [`$deleteDM`](#deletedm)                         | Đóng kênh DM giữa bot và một người dùng.                                                                                                                    |
+| [`$discriminator`](#discriminator)               | Lấy discriminator (4 số sau dấu `#`) của người dùng.                                                                                                        |
+| [`$isBot`](#isbot)                               | Kiểm tra người dùng có phải là bot hay không.                                                                                                               |
+| [`$isBotVerified`](#isbotverified)               | Kiểm tra người dùng có phải bot đã được Discord xác minh hay không.                                                                                         |
+| [`$isUserDMEnabled`](#isuserdmenabled)           | Kiểm tra bot có thể nhắn DM cho người dùng hay không, bằng cách thử gửi một tin nhắn rỗng (Discord từ chối tin rỗng nhưng vẫn cho biết DM có mở hay không). |
+| [`$randomUserID`](#randomuserid)                 | Lấy ID một người dùng ngẫu nhiên trong bộ nhớ đệm của bot.                                                                                                  |
+| [`$sendDM`](#senddm)                             | Gửi tin nhắn riêng (DM) cho một người dùng.                                                                                                                 |
+| [`$userAccentColor`](#useraccentcolor)           | Lấy màu nhấn (accent color) trên hồ sơ người dùng.                                                                                                          |
+| [`$userAvatar`](#useravatar)                     | Lấy URL avatar tài khoản của người dùng, hoặc avatar mặc định nếu họ chưa đặt.                                                                              |
+| [`$userAvatarDecoration`](#useravatardecoration) | Lấy URL khung trang trí avatar (avatar decoration) của người dùng.                                                                                          |
+| [`$userBadges`](#userbadges)                     | Liệt kê các huy hiệu công khai trên hồ sơ người dùng, như `HypeSquadOnlineHouse1`, `ActiveDeveloper`, `VerifiedBot`.                                        |
+| [`$userBanner`](#userbanner)                     | Lấy URL banner hồ sơ của người dùng.                                                                                                                        |
+| [`$userCount`](#usercount)                       | Tính tổng số thành viên của mọi server bot đang ở (cộng `member_count` từng server, một người ở nhiều server được đếm nhiều lần).                           |
+| [`$userCreatedAt`](#usercreatedat)               | Lấy thời điểm tài khoản được tạo, dạng timestamp mili giây.                                                                                                 |
+| [`$userDefaultAvatar`](#userdefaultavatar)       | Lấy URL avatar mặc định Discord gán cho người dùng.                                                                                                         |
+| [`$userDisplayName`](#userdisplayname)           | Lấy tên hiển thị toàn cục của người dùng, hoặc username nếu họ chưa đặt.                                                                                    |
+| [`$userExists`](#userexists)                     | Kiểm tra một ID có phải người dùng Discord tồn tại hay không.                                                                                               |
+| [`$userGlobalName`](#userglobalname)             | Lấy tên hiển thị toàn cục (global name) của người dùng.                                                                                                     |
+| [`$userGuildBadge`](#userguildbadge)             | Lấy URL huy hiệu thẻ server (server tag) mà người dùng đang hiển thị cạnh tên.                                                                              |
+| [`$userGuildEnabled`](#userguildenabled)         | Kiểm tra người dùng có đang bật hiển thị thẻ server (server tag) hay không.                                                                                 |
+| [`$userGuildID`](#userguildid)                   | Lấy ID server của thẻ server (server tag) mà người dùng hiển thị.                                                                                           |
+| [`$userGuildTag`](#userguildtag)                 | Lấy chữ của thẻ server (server tag) mà người dùng hiển thị.                                                                                                 |
+| [`$userIDs`](#userids)                           | Liệt kê ID mọi người dùng bot biết trong bộ nhớ đệm.                                                                                                        |
+| [`$username`](#username)                         | Lấy username (tên đăng nhập) của một người dùng.                                                                                                            |
+| [`$userRawData`](#userrawdata)                   | Trả về toàn bộ dữ liệu người dùng Discord gửi về, dạng JSON.                                                                                                |
+| [`$userReferenceID`](#userreferenceid)           | Lấy ID tác giả của tin nhắn được trả lời (reply) bởi một tin nhắn.                                                                                          |
+| [`$userTag`](#usertag)                           | Lấy tag của người dùng: `username#1234` với tài khoản cũ, hoặc chỉ `username` với tài khoản mới.                                                            |
+| [`$userURL`](#userurl)                           | Lấy link hồ sơ Discord của người dùng.                                                                                                                      |
+
+## $authorID
+
+Lấy ID người dùng của sự kiện hiện tại: tác giả tin nhắn, người dùng lệnh slash hoặc người bấm nút.
+
+```
+$authorID
+```
+
+**Trả về:** ID người dùng. Báo lỗi nếu sự kiện không có người dùng.
+
+**Ví dụ:**
+
+```
+Xin chào <@$authorID>!
+```
+
+## $deleteDM
+
+Đóng kênh DM giữa bot và một người dùng. Tin nhắn cũ không bị xóa.
+
+```
+$deleteDM[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+**Trả về:** `true` nếu đóng được, `false` nếu thất bại.
+
+## $discriminator
+
+Lấy discriminator (4 số sau dấu `#`) của người dùng. Tài khoản đã đổi sang username mới có giá trị `0`.
+
+```
+$discriminator
+$discriminator[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Discriminator.
+
+## $isBot
+
+Kiểm tra người dùng có phải là bot hay không.
+
+```
+$isBot
+$isBot[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+**Ví dụ:**
+
+```
+$onlyIf[$isBot[$mentioned[0]] == false;Không thể chọn bot]
+```
+
+## $isBotVerified
+
+Kiểm tra người dùng có phải bot đã được Discord xác minh hay không.
+
+```
+$isBotVerified
+$isBotVerified[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $isUserDMEnabled
+
+Kiểm tra bot có thể nhắn DM cho người dùng hay không, bằng cách thử gửi một tin nhắn rỗng (Discord từ chối tin rỗng nhưng vẫn cho biết DM có mở hay không). Không có tin nhắn nào thật sự được gửi.
+
+```
+$isUserDMEnabled
+$isUserDMEnabled[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` nếu người dùng nhận được DM từ bot, ngược lại `false`.
+
+**Ví dụ:**
+
+```
+$if[$isUserDMEnabled[$authorID];$sendDM[$authorID;Chào bạn!];Bạn đang tắt DM]
+```
+
+## $randomUserID
+
+Lấy ID một người dùng ngẫu nhiên trong bộ nhớ đệm của bot.
+
+```
+$randomUserID
+```
+
+**Trả về:** ID người dùng, hoặc rỗng nếu bộ nhớ đệm trống.
+
+## $sendDM
+
+Gửi tin nhắn riêng (DM) cho một người dùng. Mọi thứ lệnh đã dựng đến lúc đó (embed, nút, file) được gửi kèm vào DM và không còn trong phản hồi của lệnh nữa.
+
+```
+$sendDM[userID;content?;returnID?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID`   | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+| 2   | `content`  | văn bản | Không    | Nội dung tin nhắn (tùy chọn nếu đã dựng embed hay component).                                |
+| 3   | `returnID` | bool    | Không    | `true` để trả về ID tin nhắn đã gửi. Mặc định `false`.                                       |
+
+**Trả về:** ID tin nhắn khi `returnID` là `true`. Báo lỗi nếu Discord từ chối (ví dụ người dùng tắt DM).
+
+**Ví dụ:**
+
+```
+$title[Cảnh báo]$description[Bạn đã bị cảnh cáo trong $guildName]$sendDM[$mentioned[0]]
+```
+
+## $userAccentColor
+
+Lấy màu nhấn (accent color) trên hồ sơ người dùng. Thường chỉ có khi hồ sơ được tải đầy đủ.
+
+```
+$userAccentColor
+$userAccentColor[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mã màu hex, hoặc rỗng nếu không có.
+
+## $userAvatar
+
+Lấy URL avatar tài khoản của người dùng, hoặc avatar mặc định nếu họ chưa đặt.
+
+```
+$userAvatar
+$userAvatar[userID;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------- |
+| 1   | `userID`    | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...).    |
+| 2   | `size`      | số      | Không    | Kích thước ảnh (lũy thừa của 2), mặc định `2048`.                                               |
+| 3   | `extension` | văn bản | Không    | Định dạng ảnh như `png`, `webp`, `jpg`, `gif`. Mặc định `gif` cho ảnh động, `png` cho ảnh tĩnh. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh avatar.
+
+**Ví dụ:**
+
+```
+$thumbnail[$userAvatar[$authorID;256]]
+```
+
+## $userAvatarDecoration
+
+Lấy URL khung trang trí avatar (avatar decoration) của người dùng.
+
+```
+$userAvatarDecoration
+$userAvatarDecoration[userID;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------- |
+| 1   | `userID`    | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...).    |
+| 2   | `size`      | số      | Không    | Kích thước ảnh (lũy thừa của 2), mặc định `2048`.                                               |
+| 3   | `extension` | văn bản | Không    | Định dạng ảnh như `png`, `webp`, `jpg`, `gif`. Mặc định `gif` cho ảnh động, `png` cho ảnh tĩnh. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh, hoặc rỗng nếu không có.
+
+## $userBadges
+
+Liệt kê các huy hiệu công khai trên hồ sơ người dùng, như `HypeSquadOnlineHouse1`, `ActiveDeveloper`, `VerifiedBot`.
+
+```
+$userBadges
+$userBadges[userID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID`    | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách các phần tử, mặc định `, `.                                                  |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên các huy hiệu, rỗng nếu không có.
+
+## $userBanner
+
+Lấy URL banner hồ sơ của người dùng. Hàm tự tải hồ sơ đầy đủ từ Discord khi cần.
+
+```
+$userBanner
+$userBanner[userID;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------- |
+| 1   | `userID`    | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...).    |
+| 2   | `size`      | số      | Không    | Kích thước ảnh (lũy thừa của 2), mặc định `2048`.                                               |
+| 3   | `extension` | văn bản | Không    | Định dạng ảnh như `png`, `webp`, `jpg`, `gif`. Mặc định `gif` cho ảnh động, `png` cho ảnh tĩnh. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh banner, hoặc rỗng nếu người dùng không có banner.
+
+## $userCount
+
+Tính tổng số thành viên của mọi server bot đang ở (cộng `member_count` từng server, một người ở nhiều server được đếm nhiều lần).
+
+```
+$userCount
+```
+
+**Trả về:** Tổng số thành viên.
+
+**Ví dụ:**
+
+```
+Đang phục vụ $userCount người dùng
+```
+
+## $userCreatedAt
+
+Lấy thời điểm tài khoản được tạo, dạng timestamp mili giây.
+
+```
+$userCreatedAt
+$userCreatedAt[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây.
+
+## $userDefaultAvatar
+
+Lấy URL avatar mặc định Discord gán cho người dùng.
+
+```
+$userDefaultAvatar
+$userDefaultAvatar[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh avatar mặc định.
+
+## $userDisplayName
+
+Lấy tên hiển thị toàn cục của người dùng, hoặc username nếu họ chưa đặt.
+
+```
+$userDisplayName
+$userDisplayName[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên hiển thị.
+
+**Ví dụ:**
+
+```
+Chào $userDisplayName!
+```
+
+## $userExists
+
+Kiểm tra một ID có phải người dùng Discord tồn tại hay không.
+
+```
+$userExists[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                               |
+| --- | -------- | ------- | -------- | ----------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID cần kiểm tra (16 đến 23 chữ số). |
+
+**Trả về:** `true` hoặc `false`.
+
+## $userGlobalName
+
+Lấy tên hiển thị toàn cục (global name) của người dùng.
+
+```
+$userGlobalName
+$userGlobalName[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên hiển thị, hoặc rỗng nếu chưa đặt.
+
+## $userGuildBadge
+
+Lấy URL huy hiệu thẻ server (server tag) mà người dùng đang hiển thị cạnh tên.
+
+```
+$userGuildBadge
+$userGuildBadge[userID;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------- |
+| 1   | `userID`    | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...).    |
+| 2   | `size`      | số      | Không    | Kích thước ảnh (tùy chọn). Bỏ trống để lấy kích thước gốc.                                      |
+| 3   | `extension` | văn bản | Không    | Định dạng ảnh như `png`, `webp`, `jpg`, `gif`. Mặc định `gif` cho ảnh động, `png` cho ảnh tĩnh. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh huy hiệu, hoặc rỗng nếu người dùng không gắn thẻ server.
+
+## $userGuildEnabled
+
+Kiểm tra người dùng có đang bật hiển thị thẻ server (server tag) hay không.
+
+```
+$userGuildEnabled
+$userGuildEnabled[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`, hoặc rỗng nếu không có thẻ.
+
+## $userGuildID
+
+Lấy ID server của thẻ server (server tag) mà người dùng hiển thị.
+
+```
+$userGuildID
+$userGuildID[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID server, hoặc rỗng nếu không có.
+
+## $userGuildTag
+
+Lấy chữ của thẻ server (server tag) mà người dùng hiển thị.
+
+```
+$userGuildTag
+$userGuildTag[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chữ của thẻ, hoặc rỗng nếu không có.
+
+## $userIDs
+
+Liệt kê ID mọi người dùng bot biết trong bộ nhớ đệm. Trong sandbox chỉ gồm thành viên của server hiện tại.
+
+```
+$userIDs
+$userIDs[separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ----------- | ------- | -------- | ------------------------------------------- |
+| 1   | `separator` | văn bản | Không    | Chuỗi ngăn cách các phần tử, mặc định `, `. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các ID nối bằng chuỗi ngăn cách.
+
+## $username
+
+Lấy username (tên đăng nhập) của một người dùng.
+
+```
+$username
+$username[userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Không    | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Username.
+
+**Ví dụ:**
+
+```
+Tên của bạn là $username
+```
+
+## $userRawData
+
+Trả về toàn bộ dữ liệu người dùng Discord gửi về, dạng JSON.
+
+```
+$userRawData
+$userRawData[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Đối tượng người dùng (JSON).
+
+## $userReferenceID
+
+Lấy ID tác giả của tin nhắn được trả lời (reply) bởi một tin nhắn.
+
+```
+$userReferenceID
+$userReferenceID[channelID;messageID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                         |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh chứa tin nhắn. Để trống để dùng kênh hiện tại.        |
+| 2   | `messageID` | văn bản | Có       | ID tin nhắn đang trả lời. Để trống để dùng tin nhắn của lệnh. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID người dùng, hoặc rỗng nếu tin nhắn không phải một reply.
+
+**Ví dụ:**
+
+```
+Bạn đang trả lời <@$userReferenceID>
+```
+
+## $userTag
+
+Lấy tag của người dùng: `username#1234` với tài khoản cũ, hoặc chỉ `username` với tài khoản mới.
+
+```
+$userTag
+$userTag[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tag người dùng.
+
+## $userURL
+
+Lấy link hồ sơ Discord của người dùng.
+
+```
+$userURL
+$userURL[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL hồ sơ, như `https://discord.com/users/123456789012345678`.

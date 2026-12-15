@@ -1,0 +1,221 @@
+{
+  "$findUser": {
+    "description": "Tìm người dùng từ ID, mention hoặc username (không phân biệt hoa thường). Username chỉ được tìm trong bộ nhớ đệm của bot.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID, mention <@id> hoặc username."
+      },
+      {
+        "name": "returnAuthor",
+        "description": "`true` để trả về ID người dùng của sự kiện khi không tìm thấy. Mặc định `false`."
+      }
+    ],
+    "returns": "ID người dùng, hoặc rỗng nếu không tìm thấy.",
+    "example": "$let[target;$findUser[$message;true]]Hồ sơ của <@$get[target]>"
+  },
+  "$findMember": {
+    "description": "Tìm thành viên trong server từ ID, mention, hoặc phần đầu của username hay biệt danh (dùng tìm kiếm thành viên của Discord).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "query",
+        "description": "ID, mention hoặc tên cần tìm."
+      },
+      {
+        "name": "returnAuthor",
+        "description": "`true` để trả về ID người dùng của sự kiện khi không tìm thấy. Mặc định `false`."
+      }
+    ],
+    "returns": "ID người dùng, hoặc rỗng nếu không tìm thấy.",
+    "example": "$findMember[$guildID;$message[1];true]"
+  },
+  "$findMembers": {
+    "description": "Tìm nhiều thành viên có username hoặc biệt danh bắt đầu bằng chuỗi đã cho, rồi trả về một thuộc tính của từng người.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "query",
+        "description": "Phần đầu username hoặc biệt danh."
+      },
+      {
+        "name": "limit",
+        "description": "Số kết quả tối đa (1 đến 1000), mặc định `10`."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính của mỗi thành viên, như `id` (mặc định), `displayName`, `mention`, `nickname`, `avatar`."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách các phần tử, mặc định `, `."
+      }
+    ],
+    "returns": "Danh sách giá trị, hoặc rỗng nếu Discord từ chối.",
+    "example": "$findMembers[$guildID;an;5;mention; ]"
+  },
+  "$findRole": {
+    "description": "Tìm role trong server từ ID, mention hoặc tên chính xác (không phân biệt hoa thường).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "query",
+        "description": "ID, mention <@&id> hoặc tên role."
+      }
+    ],
+    "returns": "ID role, hoặc rỗng nếu không tìm thấy.",
+    "example": "$memberAddRoles[$guildID;$authorID;$findRole[$guildID;member]]"
+  },
+  "$findRoles": {
+    "description": "Tìm các role có ID hoặc tên khớp với chuỗi đã cho, rồi trả về một thuộc tính của từng role.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "query",
+        "description": "Chuỗi cần tìm trong tên hoặc ID role."
+      },
+      {
+        "name": "limit",
+        "description": "Số kết quả tối đa, mặc định `10`."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính của mỗi role, như `id` (mặc định), `name`, `color`, `position`, `members`."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách các phần tử, mặc định `, `."
+      },
+      {
+        "name": "method",
+        "description": "Cách so khớp (phân biệt hoa thường): `includes` (chứa, mặc định), `startsWith` (bắt đầu bằng) hoặc `endsWith` (kết thúc bằng)."
+      }
+    ],
+    "returns": "Danh sách giá trị."
+  },
+  "$findChannel": {
+    "description": "Tìm kênh trong bộ nhớ đệm từ ID, mention hoặc tên chính xác (không phân biệt hoa thường), ở mọi server bot đang ở.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID, mention <#id> hoặc tên kênh."
+      },
+      {
+        "name": "returnCurrent",
+        "description": "`true` để trả về ID kênh hiện tại khi không tìm thấy. Mặc định `false`."
+      }
+    ],
+    "returns": "ID kênh, hoặc rỗng nếu không tìm thấy."
+  },
+  "$findGuildChannel": {
+    "description": "Tìm kênh trong một server từ ID, mention hoặc tên chính xác (không phân biệt hoa thường).",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "query",
+        "description": "ID, mention <#id> hoặc tên kênh."
+      },
+      {
+        "name": "returnCurrent",
+        "description": "`true` để trả về ID kênh hiện tại khi không tìm thấy. Mặc định `false`."
+      }
+    ],
+    "returns": "ID kênh, hoặc rỗng nếu không tìm thấy.",
+    "example": "$useChannel[$findGuildChannel[$guildID;general;true]]Xin chào!"
+  },
+  "$findChannels": {
+    "description": "Tìm các kênh của server có ID hoặc tên khớp với chuỗi đã cho, rồi trả về một thuộc tính của từng kênh.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "query",
+        "description": "Chuỗi cần tìm trong tên hoặc ID kênh."
+      },
+      {
+        "name": "limit",
+        "description": "Số kết quả tối đa, mặc định `10`."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính của mỗi kênh, như `id` (mặc định), `name`, `type`, `url`, `parentID`."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách các phần tử, mặc định `, `."
+      },
+      {
+        "name": "method",
+        "description": "Cách so khớp (phân biệt hoa thường): `includes` (chứa, mặc định), `startsWith` (bắt đầu bằng) hoặc `endsWith` (kết thúc bằng)."
+      }
+    ],
+    "returns": "Danh sách giá trị.",
+    "example": "$findChannels[$guildID;ticket-;25;name;, ;startsWith]"
+  },
+  "$findGuild": {
+    "description": "Tìm server bot đang ở theo ID hoặc tên chính xác.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID hoặc tên server."
+      },
+      {
+        "name": "returnCurrent",
+        "description": "`true` để trả về ID server hiện tại khi không tìm thấy. Mặc định `false`."
+      }
+    ],
+    "returns": "ID server, hoặc rỗng nếu không tìm thấy."
+  },
+  "$findGuildEmoji": {
+    "description": "Tìm emoji của một server theo ID, tên (không phân biệt hoa thường) hoặc dạng <:ten:id>.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống để dùng server của sự kiện hiện tại."
+      },
+      {
+        "name": "query",
+        "description": "ID, tên hoặc emoji cần tìm."
+      }
+    ],
+    "returns": "ID emoji, hoặc rỗng nếu không tìm thấy."
+  },
+  "$findApplicationEmoji": {
+    "description": "Tìm emoji của ứng dụng (application emojis) theo ID, tên (không phân biệt hoa thường) hoặc dạng <:ten:id>.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID, tên hoặc emoji cần tìm."
+      }
+    ],
+    "returns": "ID emoji, hoặc rỗng nếu không tìm thấy."
+  },
+  "$findEmoji": {
+    "description": "Tìm emoji theo ID, tên hoặc dạng <:ten:id>, trước trong mọi server bot đang ở rồi trong emoji của ứng dụng.",
+    "args": [
+      {
+        "name": "query",
+        "description": "ID, tên hoặc emoji cần tìm."
+      }
+    ],
+    "returns": "ID emoji, hoặc rỗng nếu không tìm thấy.",
+    "example": "<:pepe:$findEmoji[pepe]>"
+  }
+}

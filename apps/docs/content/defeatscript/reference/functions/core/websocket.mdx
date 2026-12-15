@@ -1,0 +1,93 @@
+---
+title: "WebSocket"
+description: "Kết nối WebSocket ra ngoài. 5 hàm, module websocket."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                    | Mô tả                                         |
+| ---------------------- | --------------------------------------------- |
+| [`$ws`](#ws)           | Mở một kết nối WebSocket và trả về ID của nó. |
+| [`$wsClose`](#wsclose) | Đóng một kết nối WebSocket.                   |
+| [`$wsOn`](#wson)       | Chạy mã mỗi khi socket phát ra một sự kiện.   |
+| [`$wsSend`](#wssend)   | Gửi dữ liệu qua socket.                       |
+| [`$wsState`](#wsstate) | Cho biết trạng thái hiện tại của socket.      |
+
+## $ws
+
+Mở một kết nối WebSocket và trả về ID của nó. Địa chỉ nội bộ bị chặn trừ khi bật `allowPrivateNetwork`; `ws://` chỉ được dùng với địa chỉ IP, tên miền phải dùng `wss://`. Mỗi client mở tối đa 50 socket cùng lúc.
+
+```
+$ws[url]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ------- | ------- | -------- | ------------------------------------------- |
+| 1   | `url`   | văn bản | Có       | Địa chỉ `wss://` (hoặc `ws://` tới một IP). |
+
+**Trả về:** ID của socket, dùng cho `$wsOn`, `$wsSend`, `$wsClose`, `$wsState`.
+
+**Ví dụ:**
+
+```
+$let[sock;$ws[wss://echo.example.com]]
+$wsOn[$get[sock];message;$log[Nhận: $get[data]];data]
+$wsOn[$get[sock];open;$wsSend[$get[sock];hello]]
+```
+
+## $wsClose
+
+Đóng một kết nối WebSocket.
+
+```
+$wsClose[id;code?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | ------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `id`    | văn bản | Có       | ID socket do `$ws` trả về.                                |
+| 2   | `code`  | số      | Không    | Mã đóng kết nối, ví dụ `1000`. Bỏ trống thì không gửi mã. |
+
+## $wsOn
+
+Chạy mã mỗi khi socket phát ra một sự kiện. Mã chạy ở chế độ nền, với biến của phạm vi lúc đăng ký. Mỗi socket nhận tối đa 50 trình nghe.
+
+```
+$wsOn[id;event;code;...names]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                                                                                                                                |
+| --- | ------- | ----------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `id`    | văn bản           | Có       | ID socket do `$ws` trả về.                                                                                                                           |
+| 2   | `event` | văn bản           | Có       | `open`, `message`, `close` hoặc `error`.                                                                                                             |
+| 3   | `code`  | mã (chạy sau)     | Có       | Mã chạy khi sự kiện xảy ra.                                                                                                                          |
+| 4   | `names` | văn bản (lặp lại) | Có       | Tên biến nhận dữ liệu sự kiện: với `message` là nội dung (JSON được đọc thành đối tượng); với `close` là mã rồi lý do; với `error` là thông báo lỗi. |
+
+## $wsSend
+
+Gửi dữ liệu qua socket. Giá trị không phải văn bản được gửi dưới dạng JSON.
+
+```
+$wsSend[id;data;callback?;variable?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                      |
+| --- | ---------- | ------------- | -------- | ---------------------------------------------------------- |
+| 1   | `id`       | văn bản       | Có       | ID socket do `$ws` trả về.                                 |
+| 2   | `data`     | bất kỳ        | Có       | Dữ liệu cần gửi.                                           |
+| 3   | `callback` | mã (chạy sau) | Không    | Mã chạy sau khi gửi (dù thành công hay lỗi).               |
+| 4   | `variable` | văn bản       | Không    | Tên biến nhận thông báo lỗi, hoặc rỗng nếu gửi thành công. |
+
+## $wsState
+
+Cho biết trạng thái hiện tại của socket.
+
+```
+$wsState[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                      |
+| --- | ------- | ------- | -------- | -------------------------- |
+| 1   | `id`    | văn bản | Có       | ID socket do `$ws` trả về. |
+
+**Trả về:** `Connecting`, `Open`, `Closing`, `Closed`, hoặc rỗng nếu không có socket đó.

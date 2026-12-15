@@ -1,0 +1,110 @@
+---
+title: Bảo mật
+description: "Cơ chế an toàn mặc định của DefeatScript: tier hàm, giới hạn bước, thời gian, bộ nhớ, kiểm tra mạng sau DNS, regex chạy trong worker và bảo vệ rate limit của Discord."
+---
+
+DefeatScript được thiết kế để chạy mã mà bạn không hoàn toàn tin, ví dụ mã người dùng nhập qua `$eval`, hay mã do các server tự viết khi bật [sandbox](/defeatscript/sandbox). Mọi cơ chế dưới đây bật sẵn.
+
+## Tier của hàm
+
+Mỗi hàm có một tier:
+
+| Tier     | Ý nghĩa                                                                      | Khi nào được dùng                                           |
+| -------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `safe`   | Không đụng tới máy chủ.                                                      | Luôn luôn.                                                  |
+| `unsafe` | Đọc ghi tệp, chạy tiến trình, `$exec`, `$eval` mã JavaScript, đọc token bot… | Chỉ khi `allowUnsafe: true`. Luôn bị từ chối trong sandbox. |
+| `admin`  | Tác động lên cả bot: hồ sơ, trạng thái, lệnh toàn cục, `$botDestroy`…        | Bị từ chối trong sandbox.                                   |
+
+Hàm bị cấm bị từ chối **lúc biên dịch**, không phải lúc chạy: bot không khởi động nếu một lệnh dùng hàm `unsafe` mà chưa bật `allowUnsafe`.
+
+```text
+$readFile is unsafe and disabled (enable allowUnsafe to use it)
+```
+
+Hàm `unsafe`: [`$exec`](/defeatscript/reference/functions/discord/unsafe#exec), [`$eval`](/defeatscript/reference/functions/discord/unsafe#eval), [`$djsEval`](/defeatscript/reference/functions/discord/unsafe#djseval), [`$readFile`](/defeatscript/reference/functions/core/file#readfile), [`$writeFile`](/defeatscript/reference/functions/core/file#writefile), [`$deleteFile`](/defeatscript/reference/functions/core/file#deletefile), [`$readDir`](/defeatscript/reference/functions/core/file#readdir), [`$pathResolve`](/defeatscript/reference/functions/core/file#pathresolve), [`$botToken`](/defeatscript/reference/functions/discord/bot#bottoken), [`$api`](/defeatscript/reference/functions/discord/unsafe#api)… Hàm `admin`: [`$setStatus`](/defeatscript/reference/functions/discord/bot#setstatus), [`$setBotName`](/defeatscript/reference/functions/discord/bot#setbotname), [`$setBotAvatar`](/defeatscript/reference/functions/discord/bot#setbotavatar), [`$botDestroy`](/defeatscript/reference/functions/discord/bot#botdestroy), [`$updateCommands`](/defeatscript/reference/functions/discord/bot#updatecommands), [`$updateApplicationCommands`](/defeatscript/reference/functions/discord/bot#updateapplicationcommands), [`$deleteGlobalApplicationCommands`](/defeatscript/reference/functions/discord/bot#deleteglobalapplicationcommands), [`$createGuild`](/defeatscript/reference/functions/discord/guild#createguild)… Trang tra cứu ghi tier của từng hàm.
+
+### $eval
+
+[`$eval`](/defeatscript/reference/functions/discord/unsafe#eval) biên dịch và chạy một đoạn DefeatScript lúc chạy. Bản thân `$eval` là `unsafe`. Đoạn mã nó chạy **luôn được biên dịch không có hàm unsafe**, kể cả khi `allowUnsafe` bật, vì đoạn mã đó thường là dữ liệu người dùng nhập (`$eval[$message]`).
+
+## Giới hạn
+
+Mỗi lần chạy script bị giới hạn để một đoạn mã lỗi hay cố ý phá không làm treo bot:
+
+| Giới hạn                     | Giá trị                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Số bước                      | 100 000 mỗi lần chạy. Mã `$async` dùng chung ngân sách này.                                                  |
+| Lồng lệnh gọi trong mã nguồn | 200 cấp.                                                                                                     |
+| Toán tử trong một điều kiện  | 1000.                                                                                                        |
+| Lời gọi lồng nhau lúc chạy   | 500 (`callLimits.frames`), nên đệ quy sâu dừng với lỗi rõ ràng trước khi tràn stack, trên Node cũng như Bun. |
+| Thời gian                    | Theo `timeout`, mặc định không giới hạn (60 giây trong sandbox). Kiểm tra ở mỗi bước.                        |
+| Chuỗi                        | 10 triệu ký tự. Kiểm tra trong lúc dựng, không phải sau đó.                                                  |
+| Mảng                         | 1 triệu phần tử, kể cả trong biến (`$textSplit`, `$arrayConcat`, `$arrayPush`…).                             |
+| Số nguyên lớn                | Khoảng 24 000 chữ số.                                                                                        |
+| Buffer                       | Tổng 64 MiB mỗi lần chạy, 16 MiB mỗi buffer.                                                                 |
+| Log                          | `$log`, `$chalkLog`, `$logger` ghi tối đa 4000 ký tự mỗi lần, bỏ ký tự điều khiển và mã escape của terminal. |
+
+Giới hạn tài nguyên của mỗi client (và mỗi server trong sandbox), trong `Resources.limits`:
+
+| Tài nguyên                              | Tối đa cùng lúc            |
+| --------------------------------------- | -------------------------- |
+| Hẹn giờ (`$setTimeout`, `$setInterval`) | 1000                       |
+| Websocket (`$ws`)                       | 50, tính từ lúc bắt đầu mở |
+| Listener mỗi websocket (`$wsOn`)        | 50                         |
+| Khối `$async` và `$wait` đang chờ       | 1000                       |
+| Collector và paginator                  | 100                        |
+
+Các con số này là thuộc tính của `Resources.limits` và `callLimits`, export từ `@bydefeat/defeatscript/core`. Bạn có thể chỉnh nếu thật sự cần.
+
+## Mạng
+
+Hàm truy cập mạng ([`$httpRequest`](/defeatscript/reference/functions/core/http#httprequest), [`$ws`](/defeatscript/reference/functions/core/websocket#ws), URL ảnh của DefeatCanvas, URL âm thanh, `$attachment`) đi qua cùng một bộ kiểm tra:
+
+- Mọi URL được kiểm tra **sau khi phân giải DNS**, và kiểm tra lại ở **mỗi lần chuyển hướng**.
+- Địa chỉ private, loopback, link-local (gồm `169.254.169.254` của cloud metadata), CGNAT… bị từ chối, trừ khi bật `allowPrivateNetwork`.
+- Với `http` thường, kết nối đi thẳng tới địa chỉ đã kiểm tra, nên một tên miền đổi câu trả lời DNS (DNS rebinding) không thể trỏ vào dịch vụ nội bộ. Với `https`, host như vậy sẽ hỏng xác thực chứng chỉ. Khi có `HTTP_PROXY`, proxy phân giải tên thay.
+- Chuyển hướng sang origin khác bỏ các header `Authorization`, `Cookie`, `Proxy-Authorization`.
+- Phản hồi tối đa 25 MiB, mỗi request tối đa 30 giây.
+- `$ws` phân giải lại tên khi kết nối, nên `ws://` thường chỉ được dùng với địa chỉ IP. Dùng `wss://` cho tên miền. `allowPrivateNetwork` bỏ giới hạn này.
+
+<Callout type="warn" title="allowPrivateNetwork">
+  Chỉ bật `allowPrivateNetwork` khi mọi script đều do bạn viết. Khi bật, một script có thể đọc dịch vụ trên chính máy chủ hoặc metadata của
+  cloud (chứa khoá truy cập).
+</Callout>
+
+## Regex
+
+Regex của JavaScript không thể ngắt giữa chừng. Mẫu như `(a+)+$`, `(a|a)*$` hay `\w*\w*\w*x` tốn thời gian hàm mũ trên chuỗi gần khớp, đủ làm treo cả bot.
+
+Vì vậy [`$replaceRegex`](/defeatscript/reference/functions/core/string#replaceregex) chạy trong **worker thread**:
+
+- mọi mẫu có thể backtrack (có `*`, `+`, `?`, `{` hoặc `|`), với chuỗi dài bao nhiêu cũng vậy;
+- mọi mẫu dài trên chuỗi dài (độ dài chuỗi nhân độ dài mẫu trên 10 triệu).
+
+Bot chờ worker tối đa `regexLimits.timeout` (250 ms, export từ `@bydefeat/defeatscript/core`) hoặc thời gian còn lại của lần chạy, rồi dừng worker và báo lỗi. Thời gian khởi động worker không bị tính. Ở môi trường không có worker thread, mẫu có quantifier lồng nhau bị từ chối.
+
+Chuỗi thay thế cũng bị kiểm tra trong lúc dựng: `$replaceRegex[...;$&$&$&...]` dừng ngay khi vượt giới hạn chuỗi.
+
+## Rate limit của Discord
+
+REST client tự bảo vệ bot khỏi bị Discord phạt:
+
+- Theo đúng bucket rate limit của Discord. Các route cùng bucket chờ nhau thay vì nhận 429.
+- Giữ cả bot dưới giới hạn chung 50 request mỗi giây (trừ callback interaction).
+- Đếm request bị từ chối (401, 403, 429) và tạm dừng trước mốc 10 000 lần trong 10 phút, mốc mà Discord chặn IP của bot một giờ.
+- Ngắt request bị treo, thử lại các request lặp lại an toàn (`GET`, `PUT`, `DELETE`…).
+
+Trong sandbox, mỗi server còn có hạn mức request và request bị từ chối riêng, để một server không đẩy cả bot tới gần lệnh chặn IP.
+
+## Nhắc tên
+
+Câu trả lời mặc định chỉ ping người dùng. `@everyone`, `@here` và role không ping trừ khi script bật rõ ràng ([`$enableAllMentions`](/defeatscript/reference/functions/discord/mention#enableallmentions), [`$enableRoleMentions`](/defeatscript/reference/functions/discord/mention#enablerolementions)). Người dùng không thể lợi dụng `$message` để ping cả server.
+
+## Danh sách kiểm tra
+
+- Giữ token trong biến môi trường, không commit.
+- Chỉ bật `allowUnsafe` khi mọi lệnh do bạn viết, và không bao giờ đưa dữ liệu người dùng vào `$exec`, `$readFile`…
+- Đặt `timeout` cho bot công khai.
+- Dùng `restrictions` cho bot riêng tư.
+- Bot chạy mã do server viết: bật `sandbox`. Xem [Sandbox](/defeatscript/sandbox).
+- Chạy `defeat check` trong CI.

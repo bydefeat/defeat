@@ -1,0 +1,1761 @@
+{
+  "$addChannelPerms": {
+    "description": "Cho phép (allow) các quyền cho một role hoặc thành viên trong permission overwrite của kênh. Các quyền khác trong overwrite được giữ nguyên.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "permissions",
+        "description": "Một hoặc nhiều quyền, ví dụ `SendMessages`, `ViewChannel`."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).",
+    "example": "$addChannelPerms[;$guildID;ViewChannel;SendMessages]"
+  },
+  "$removeChannelPerms": {
+    "description": "Chặn (deny) các quyền của một role hoặc thành viên trong permission overwrite của kênh. Các quyền khác được giữ nguyên.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "permissions",
+        "description": "Một hoặc nhiều quyền, ví dụ `SendMessages`, `ViewChannel`."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).",
+    "example": "$removeChannelPerms[;$guildID;SendMessages]"
+  },
+  "$deleteChannelPerms": {
+    "description": "Đưa các quyền về trạng thái kế thừa (không allow, không deny) trong permission overwrite của một role hoặc thành viên.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "permissions",
+        "description": "Một hoặc nhiều quyền, ví dụ `SendMessages`, `ViewChannel`."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$modifyChannelPerms": {
+    "description": "Sửa nhiều quyền trong permission overwrite của một role hoặc thành viên cùng lúc: `+Tên` để cho phép, `-Tên` để chặn, `/Tên` để về kế thừa.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "changes",
+        "description": "Mỗi phần tử là `+Tên`, `-Tên` hoặc `/Tên`, tên quyền không phân biệt hoa thường. Sai cú pháp sẽ báo lỗi."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).",
+    "example": "$modifyChannelPerms[;$authorID;+ViewChannel;+SendMessages;-AddReactions]"
+  },
+  "$addPermissionOverwrite": {
+    "description": "Chuẩn bị một permission overwrite cho kênh sắp tạo bằng `$createChannel` trong cùng lần chạy. Gọi nhiều lần để thêm nhiều overwrite.",
+    "args": [
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "changes",
+        "description": "Mỗi phần tử là `+Tên` (cho phép), `-Tên` (chặn) hoặc `/Tên` (kế thừa)."
+      }
+    ],
+    "example": "$addPermissionOverwrite[$guildID;-ViewChannel]\n$addPermissionOverwrite[$authorID;+ViewChannel;+SendMessages]\n$createChannel[;ticket-$username;GuildText]"
+  },
+  "$clearChannelPerms": {
+    "description": "Xóa permission overwrite của một role hoặc thành viên khỏi kênh, hoặc xóa toàn bộ overwrite của kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc thành viên. Bỏ trống thì xóa mọi overwrite của kênh."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$cloneChannelPerms": {
+    "description": "Chép toàn bộ permission overwrite của một kênh sang kênh khác, thay thế overwrite cũ của kênh đích.",
+    "args": [
+      {
+        "name": "fromChannelID",
+        "description": "ID kênh nguồn. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "toChannelID",
+        "description": "ID kênh đích."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$addPostTags": {
+    "description": "Gắn thêm tag cho một bài đăng forum, giữ các tag đang có.",
+    "args": [
+      {
+        "name": "postID",
+        "description": "ID bài đăng (thread) trong kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      },
+      {
+        "name": "tagIDs",
+        "description": "Một hoặc nhiều ID tag của forum."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$modifyPostTags": {
+    "description": "Đảo trạng thái các tag của bài đăng forum: tag đang có thì gỡ, tag chưa có thì gắn.",
+    "args": [
+      {
+        "name": "postID",
+        "description": "ID bài đăng (thread) trong kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      },
+      {
+        "name": "tagIDs",
+        "description": "Một hoặc nhiều ID tag của forum."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setPostTags": {
+    "description": "Đặt lại toàn bộ tag của bài đăng forum, thay thế các tag cũ.",
+    "args": [
+      {
+        "name": "postID",
+        "description": "ID bài đăng (thread) trong kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      },
+      {
+        "name": "tagIDs",
+        "description": "ID các tag mới. Bỏ trống thì gỡ hết tag."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$addThreadMember": {
+    "description": "Thêm một thành viên vào thread.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Hiện không được dùng, có thể để trống."
+      },
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng cần thêm."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$removeThreadMember": {
+    "description": "Gỡ một thành viên khỏi thread.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Hiện không được dùng, có thể để trống."
+      },
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng cần gỡ."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$archiveThread": {
+    "description": "Lưu trữ (archive) một thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công; `false` nếu kênh không phải thread hoặc Discord từ chối."
+  },
+  "$unarchiveThread": {
+    "description": "Mở lại một thread đã lưu trữ.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công; `false` nếu kênh không phải thread hoặc Discord từ chối."
+  },
+  "$lockThread": {
+    "description": "Khóa một thread để chỉ người có quyền Manage Threads mới mở lại được.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công; `false` nếu kênh không phải thread hoặc Discord từ chối."
+  },
+  "$unlockThread": {
+    "description": "Mở khóa một thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công; `false` nếu kênh không phải thread hoặc Discord từ chối."
+  },
+  "$clearMessages": {
+    "description": "Xóa hàng loạt tin nhắn gần nhất trong kênh, mỗi lượt tối đa 100 tin. Tin cũ hơn 14 ngày bị bỏ qua vì Discord không cho xóa hàng loạt.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "amount",
+        "description": "Số tin nhắn gần nhất cần quét."
+      },
+      {
+        "name": "deletePinned",
+        "description": "Có xóa tin đã ghim hay không. Mặc định `true`; đặt `false` để giữ tin ghim."
+      },
+      {
+        "name": "deleteBots",
+        "description": "Có xóa tin của bot hay không. Mặc định `true`; đặt `false` để giữ tin của bot."
+      }
+    ],
+    "returns": "Số tin nhắn đã xóa.",
+    "example": "Đã xóa $clearMessages[;50;false] tin nhắn."
+  },
+  "$clearUserMessages": {
+    "description": "Xóa các tin nhắn của một người dùng trong số tin gần nhất của kênh. Tin cũ hơn 14 ngày bị bỏ qua.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng có tin cần xóa."
+      },
+      {
+        "name": "amount",
+        "description": "Số tin nhắn gần nhất cần quét (không phải số tin sẽ bị xóa)."
+      },
+      {
+        "name": "deletePinned",
+        "description": "Có xóa tin đã ghim hay không. Mặc định `true`."
+      }
+    ],
+    "returns": "Số tin nhắn đã xóa."
+  },
+  "$cloneChannel": {
+    "description": "Tạo một kênh mới sao chép cài đặt của kênh có sẵn (loại, chủ đề, NSFW, bitrate, slowmode, danh mục, quyền, tag forum...).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "name",
+        "description": "Tên kênh mới. Bỏ trống thì dùng tên kênh gốc."
+      }
+    ],
+    "returns": "ID kênh mới, hoặc rỗng nếu Discord từ chối."
+  },
+  "$createChannel": {
+    "description": "Tạo kênh mới trong server. Các overwrite đã chuẩn bị bằng `$addPermissionOverwrite` trong cùng lần chạy được áp dụng cho kênh này.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "name",
+        "description": "Tên kênh."
+      },
+      {
+        "name": "type",
+        "description": "Loại kênh."
+      },
+      {
+        "name": "topic",
+        "description": "Chủ đề kênh. Không bắt buộc."
+      },
+      {
+        "name": "categoryID",
+        "description": "ID danh mục chứa kênh. Không bắt buộc."
+      }
+    ],
+    "returns": "ID kênh mới, hoặc rỗng nếu Discord từ chối.",
+    "example": "$let[id;$createChannel[;thong-bao;GuildText;Kênh thông báo]]Đã tạo <#$get[id]>"
+  },
+  "$createForumPost": {
+    "description": "Tạo bài đăng mới trong kênh forum hoặc media. Embed, component và file đã thêm trước đó trong code sẽ đi kèm tin nhắn đầu tiên của bài.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "title",
+        "description": "Tiêu đề bài đăng."
+      },
+      {
+        "name": "content",
+        "description": "Nội dung tin nhắn đầu tiên. Không bắt buộc."
+      },
+      {
+        "name": "tagIDs",
+        "description": "ID các tag forum gắn cho bài. Không bắt buộc."
+      }
+    ],
+    "returns": "ID bài đăng (thread) mới, hoặc rỗng nếu Discord từ chối.",
+    "example": "$createForumPost[123456789012345678;Báo lỗi #1;Mô tả lỗi ở đây;987654321098765432]"
+  },
+  "$createForumTag": {
+    "description": "Thêm một tag mới vào kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "name",
+        "description": "Tên tag."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji của tag: emoji Unicode, `<:name:id>` hoặc ID emoji. Không bắt buộc."
+      },
+      {
+        "name": "moderated",
+        "description": "Chỉ người có quyền Manage Threads mới gắn được tag. Mặc định `false`."
+      }
+    ],
+    "returns": "ID tag mới, hoặc rỗng nếu Discord từ chối."
+  },
+  "$editForumTag": {
+    "description": "Sửa tên, emoji hoặc trạng thái moderated của một tag forum. Báo lỗi nếu tag không tồn tại.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "tagID",
+        "description": "ID tag cần sửa."
+      },
+      {
+        "name": "name",
+        "description": "Tên mới. Bỏ trống thì giữ tên cũ."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji mới. Bỏ trống thì giữ emoji cũ."
+      },
+      {
+        "name": "moderated",
+        "description": "Trạng thái moderated mới. Bỏ trống thì giữ nguyên."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$deleteForumTags": {
+    "description": "Xóa một hoặc nhiều tag khỏi kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "tagIDs",
+        "description": "ID các tag cần xóa."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$createInvite": {
+    "description": "Tạo một lời mời mới (luôn là mã mới) cho kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "maxUses",
+        "description": "Số lượt dùng tối đa. Bỏ trống hoặc `0` là không giới hạn."
+      },
+      {
+        "name": "maxAge",
+        "description": "Thời hạn tính bằng giây, `0` là vĩnh viễn. Bỏ trống thì Discord dùng mặc định 24 giờ."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "Mã lời mời, hoặc rỗng nếu Discord từ chối.",
+    "example": "https://discord.gg/$createInvite[;10;3600]"
+  },
+  "$createStageInstance": {
+    "description": "Bắt đầu một phiên sân khấu (stage instance) trong kênh sân khấu.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh sân khấu. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "topic",
+        "description": "Chủ đề của phiên."
+      },
+      {
+        "name": "privacyLevel",
+        "description": "Mức riêng tư. Bỏ trống thì Discord dùng mặc định."
+      },
+      {
+        "name": "notify",
+        "description": "Gửi thông báo bắt đầu cho thành viên (cần quyền Mention Everyone). Không bắt buộc."
+      },
+      {
+        "name": "eventID",
+        "description": "ID sự kiện đã lên lịch gắn với phiên. Không bắt buộc."
+      }
+    ],
+    "returns": "ID phiên sân khấu, hoặc rỗng nếu Discord từ chối."
+  },
+  "$editStageInstance": {
+    "description": "Sửa chủ đề hoặc mức riêng tư của một phiên sân khấu đang diễn ra.",
+    "args": [
+      {
+        "name": "id",
+        "description": "ID kênh sân khấu, hoặc ID phiên sân khấu có trong cache."
+      },
+      {
+        "name": "topic",
+        "description": "Chủ đề mới. Bỏ trống thì giữ nguyên."
+      },
+      {
+        "name": "privacyLevel",
+        "description": "Mức riêng tư mới. Bỏ trống thì giữ nguyên."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$deleteStageInstance": {
+    "description": "Kết thúc một phiên sân khấu.",
+    "args": [
+      {
+        "name": "id",
+        "description": "ID kênh sân khấu, hoặc ID phiên sân khấu có trong cache."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$getStageInstance": {
+    "description": "Lấy thông tin phiên sân khấu đang diễn ra trong một kênh.",
+    "args": [
+      {
+        "name": "id",
+        "description": "ID kênh sân khấu, hoặc ID phiên sân khấu có trong cache."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính cần lấy. Bỏ trống thì trả về toàn bộ dạng JSON."
+      }
+    ],
+    "returns": "Giá trị của thuộc tính hoặc object JSON."
+  },
+  "$createThread": {
+    "description": "Tạo thread trong kênh, từ một tin nhắn có sẵn hoặc là thread độc lập.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh cha. Bỏ trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "name",
+        "description": "Tên thread."
+      },
+      {
+        "name": "messageID",
+        "description": "ID tin nhắn để mở thread từ đó. Bỏ trống thì tạo thread không gắn tin nhắn."
+      },
+      {
+        "name": "private",
+        "description": "Tạo thread riêng tư thay vì công khai. Chỉ có tác dụng khi không có `messageID`. Mặc định `false`."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "ID thread mới, hoặc rỗng nếu Discord từ chối.",
+    "example": "$createThread[;Thảo luận;$messageID]"
+  },
+  "$deleteThread": {
+    "description": "Xóa một thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$deleteChannels": {
+    "description": "Xóa một hoặc nhiều kênh, lần lượt từng kênh.",
+    "args": [
+      {
+        "name": "channelIDs",
+        "description": "ID các kênh cần xóa."
+      }
+    ],
+    "returns": "Số kênh đã xóa thành công."
+  },
+  "$fetchChannels": {
+    "description": "Tải kênh của server từ API và lưu vào cache, để các hàm đọc cache (như `$channelExists`, `$channelID`) thấy được. Kênh thuộc server khác sẽ báo lỗi.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "channelID",
+        "description": "ID một kênh cần tải. Bỏ trống thì tải mọi kênh của server."
+      }
+    ]
+  },
+  "$fetchThreads": {
+    "description": "Tải các thread của server hoặc thread đã lưu trữ của một kênh vào cache.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "archived",
+        "description": "`true` để tải thread đã lưu trữ của kênh này (đọc hết các trang). Mặc định `false`: tải mọi thread đang hoạt động của server."
+      },
+      {
+        "name": "private",
+        "description": "Khi `archived` là `true`: tải thread riêng tư thay vì công khai. Mặc định `false`."
+      }
+    ]
+  },
+  "$followChannel": {
+    "description": "Theo dõi một kênh thông báo (announcement) để tin đăng ở đó được chuyển sang kênh khác.",
+    "args": [
+      {
+        "name": "announcementChannelID",
+        "description": "ID kênh thông báo nguồn."
+      },
+      {
+        "name": "targetChannelID",
+        "description": "ID kênh nhận tin."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "ID webhook Discord tạo cho việc theo dõi, hoặc rỗng nếu thất bại."
+  },
+  "$sendMessage": {
+    "description": "Gửi một tin nhắn tới kênh ngay lập tức, kèm embed, component và file đã thêm trước đó trong code. Sau khi gửi, các phần đó được xóa khỏi phản hồi đang soạn.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh đã chọn bằng `$useChannel`, nếu không có thì kênh hiện tại."
+      },
+      {
+        "name": "content",
+        "description": "Nội dung tin nhắn. Không bắt buộc nếu đã có embed hoặc component."
+      },
+      {
+        "name": "returnID",
+        "description": "Trả về ID tin nhắn vừa gửi. Mặc định `false`."
+      }
+    ],
+    "returns": "ID tin nhắn khi `returnID` là `true`, còn lại không trả về gì.",
+    "example": "$title[Thông báo]$description[Bảo trì lúc 22h]$sendMessage[123456789012345678;@everyone]"
+  },
+  "$setChannelArchiveDuration": {
+    "description": "Đặt thời gian tự lưu trữ mặc định cho thread mới trong kênh. Giống `$setDefaultThreadArchiveDuration`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian không hoạt động trước khi tự lưu trữ."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setDefaultThreadArchiveDuration": {
+    "description": "Đặt thời gian tự lưu trữ mặc định cho thread mới trong kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian không hoạt động trước khi tự lưu trữ."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setThreadArchiveDuration": {
+    "description": "Đặt thời gian tự lưu trữ của một thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian không hoạt động trước khi tự lưu trữ."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setChannelCategory": {
+    "description": "Chuyển kênh vào một danh mục, hoặc đưa ra khỏi danh mục.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "categoryID",
+        "description": "ID danh mục. Bỏ trống thì đưa kênh ra khỏi danh mục."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setChannelNSFW": {
+    "description": "Bật hoặc tắt cờ NSFW (giới hạn độ tuổi) của kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "nsfw",
+        "description": "`true` để bật. Mặc định `false`."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setChannelName": {
+    "description": "Đổi tên kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "name",
+        "description": "Tên mới."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).",
+    "example": "$setChannelName[;chung-$guildMemberCount]"
+  },
+  "$setChannelSlowmode": {
+    "description": "Đặt chế độ chậm (slowmode) của kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "seconds",
+        "description": "Số giây giữa hai tin nhắn của một người, từ 0 đến 21600. Mặc định `0` (tắt)."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`).",
+    "example": "$setChannelSlowmode[;10]"
+  },
+  "$setChannelTopic": {
+    "description": "Đổi chủ đề của kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "topic",
+        "description": "Chủ đề mới. Bỏ trống thì xóa chủ đề."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setDefaultForumLayout": {
+    "description": "Đặt kiểu hiển thị mặc định của kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "layout",
+        "description": "Kiểu hiển thị."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setDefaultReactionEmoji": {
+    "description": "Đặt emoji reaction mặc định cho bài đăng trong kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji Unicode, `<:name:id>` hoặc ID emoji. Bỏ trống thì gỡ emoji mặc định."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setDefaultSortOrder": {
+    "description": "Đặt thứ tự sắp xếp mặc định của bài đăng trong kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "order",
+        "description": "Thứ tự sắp xếp. Bỏ trống thì gỡ cài đặt."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setDefaultThreadSlowmode": {
+    "description": "Đặt slowmode mặc định cho thread mới tạo trong kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "seconds",
+        "description": "Số giây, từ 0 đến 21600."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setVoiceBitrate": {
+    "description": "Đặt bitrate của kênh thoại.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "bitrate",
+        "description": "Bitrate tính bằng bit/giây, từ 8000 đến mức tối đa theo cấp boost (xem `$guildMaximumBitrate`)."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setVoiceRegion": {
+    "description": "Đặt khu vực máy chủ thoại của kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "region",
+        "description": "Khu vực. Bỏ trống thì để Discord chọn tự động."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setVoiceUserLimit": {
+    "description": "Đặt số người tối đa trong kênh thoại.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "limit",
+        "description": "Số người tối đa, `0` là không giới hạn."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setVoiceVideoQuality": {
+    "description": "Đặt chất lượng video của kênh thoại.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "quality",
+        "description": "`Auto` hoặc `Full` (720p)."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setVoiceDeaf": {
+    "description": "Tắt âm thanh (server deafen) của một thành viên. Thành viên phải đang ở trong kênh thoại.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID thành viên."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setVoiceUndeaf": {
+    "description": "Bỏ server deafen của một thành viên. Thành viên phải đang ở trong kênh thoại.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID thành viên."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setVoiceMute": {
+    "description": "Tắt mic (server mute) của một thành viên. Thành viên phải đang ở trong kênh thoại.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID thành viên."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$setVoiceUnmute": {
+    "description": "Bỏ server mute của một thành viên. Thành viên phải đang ở trong kênh thoại.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID thành viên."
+      },
+      {
+        "name": "reason",
+        "description": "Lý do ghi vào audit log. Không bắt buộc."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu Discord từ chối (xem lý do bằng `$lastError`)."
+  },
+  "$startTyping": {
+    "description": "Hiện trạng thái \"đang nhập\" của bot trong kênh khoảng 10 giây hoặc tới khi bot gửi tin. Lỗi được bỏ qua.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ]
+  },
+  "$transcript": {
+    "description": "Đọc mọi tin nhắn của kênh từ cũ đến mới (tối đa 100000 tin) và chạy một đoạn code cho từng tin, gom kết quả lại. Trong code dùng được `$break`, `$continue` và `$return`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "variable",
+        "description": "Tên biến chứa tin nhắn hiện tại, đọc bằng `$get`."
+      },
+      {
+        "name": "code",
+        "description": "Code chạy cho mỗi tin nhắn. Kết quả của nó được gom vào danh sách trả về."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      },
+      {
+        "name": "full",
+        "description": "`true` để biến chứa toàn bộ tin nhắn dạng JSON thay vì chỉ ID. Mặc định `false`."
+      }
+    ],
+    "returns": "Kết quả của code cho mỗi tin nhắn, nối bằng ký tự ngăn cách hoặc dạng mảng JSON.",
+    "example": "$transcript[;m;$get[m].author.username: $get[m].content;\n;true]"
+  },
+  "$channelBitrate": {
+    "description": "Trả về bitrate của kênh thoại.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Số bit/giây, `0` với kênh không phải kênh thoại."
+  },
+  "$channelCategoryID": {
+    "description": "Trả về ID danh mục chứa kênh (với thread là ID kênh cha).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "ID kênh, hoặc rỗng nếu kênh không nằm trong danh mục."
+  },
+  "$channelChildrenCount": {
+    "description": "Đếm số kênh nằm trong một danh mục (theo cache).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Một số nguyên, hoặc rỗng nếu kênh không phải danh mục."
+  },
+  "$channelChildrenIDs": {
+    "description": "Liệt kê ID các kênh nằm trong một danh mục (theo cache).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách ID kênh, hoặc rỗng nếu kênh không phải danh mục."
+  },
+  "$channelCount": {
+    "description": "Đếm số kênh trong cache của bot trên mọi server, có thể lọc theo loại.",
+    "args": [
+      {
+        "name": "types",
+        "description": "Một hoặc nhiều loại kênh cần đếm. Bỏ trống thì đếm tất cả."
+      }
+    ],
+    "returns": "Một số nguyên."
+  },
+  "$channelCreatedAt": {
+    "description": "Trả về thời điểm kênh được tạo, tính từ ID kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Timestamp mili giây."
+  },
+  "$channelDeletable": {
+    "description": "Kiểm tra bot có xóa được kênh hay không: bot cần quyền View Channel và Manage Channels, và kênh không phải kênh nội quy hoặc kênh cập nhật cộng đồng.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$channelExists": {
+    "description": "Kiểm tra kênh có ID này có trong cache của bot hay không.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh cần kiểm tra."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$channelFlags": {
+    "description": "Liệt kê các cờ đang bật của kênh, ví dụ `Pinned`, `RequireTag`.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách tên cờ trong enum ChannelFlags."
+  },
+  "$channelFull": {
+    "description": "Kiểm tra kênh thoại đã đủ người theo giới hạn hay chưa.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` nếu kênh có giới hạn người và đã đầy, còn lại `false`."
+  },
+  "$channelGuildID": {
+    "description": "Trả về ID server chứa kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "ID server, hoặc rỗng với kênh DM."
+  },
+  "$channelHasAnyPerms": {
+    "description": "Kiểm tra một role hoặc thành viên có ít nhất một trong các quyền đã cho trong kênh hay không. Quyền được tính đủ: role, overwrite của kênh (thread dùng kênh cha), chủ server và Administrator.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "permissions",
+        "description": "Một hoặc nhiều quyền cần kiểm tra."
+      }
+    ],
+    "returns": "`true` hoặc `false`, rỗng nếu không tìm thấy role hoặc thành viên."
+  },
+  "$channelHasPerms": {
+    "description": "Kiểm tra một role hoặc thành viên có đủ mọi quyền đã cho trong kênh hay không. Quyền được tính đủ: role, overwrite của kênh (thread dùng kênh cha), chủ server và Administrator.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "permissions",
+        "description": "Một hoặc nhiều quyền cần kiểm tra."
+      }
+    ],
+    "returns": "`true` hoặc `false`, rỗng nếu không tìm thấy role hoặc thành viên.",
+    "example": "$onlyIf[$channelHasPerms[;$clientID;SendMessages;EmbedLinks];Bot thiếu quyền ở kênh này.]"
+  },
+  "$channelID": {
+    "description": "Trả về ID kênh hiện tại, hoặc ID kênh có tên bạn đưa vào.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên kênh cần tìm, so khớp chính xác trong cache của mọi server. Bỏ trống thì trả về kênh hiện tại."
+      }
+    ],
+    "returns": "ID kênh, hoặc rỗng nếu không tìm thấy.",
+    "example": "Bạn đang ở <#$channelID>"
+  },
+  "$channelIDs": {
+    "description": "Liệt kê ID mọi kênh trong cache của bot.",
+    "args": [
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách ID kênh."
+  },
+  "$channelIsChildrenOf": {
+    "description": "Kiểm tra kênh có nằm trong một danh mục hay không.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "categoryID",
+        "description": "ID danh mục."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$channelJoinable": {
+    "description": "Kiểm tra bot có vào được kênh thoại hay không: cần quyền View Channel và Connect, và kênh chưa đầy (hoặc bot có quyền Move Members).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$channelManageable": {
+    "description": "Kiểm tra bot có quản lý được kênh hay không (View Channel, Manage Channels, và Connect với kênh thoại).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$channelMembers": {
+    "description": "Liệt kê thành viên của kênh: người đang trong kênh thoại, thành viên của thread, hoặc với kênh chữ là những ai xem được kênh (trong 1000 thành viên đầu).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách ID người dùng, hoặc rỗng với kênh DM."
+  },
+  "$channelNSFW": {
+    "description": "Kiểm tra kênh có bật NSFW hay không.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$channelName": {
+    "description": "Trả về tên kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Tên kênh, hoặc rỗng với kênh không có tên (DM).",
+    "example": "Kênh này là #$channelName"
+  },
+  "$channelNames": {
+    "description": "Liệt kê tên mọi kênh của một server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách tên kênh."
+  },
+  "$channelPermissions": {
+    "description": "Đọc các permission overwrite của kênh: ID đối tượng, loại (`Role` hoặc `Member`), hoặc danh sách quyền allow hay deny của từng overwrite.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "property",
+        "description": "Thông tin cần lấy của mỗi overwrite."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách giá trị, mỗi phần tử ứng với một overwrite."
+  },
+  "$channelPermissionsFor": {
+    "description": "Liệt kê mọi quyền thực tế của một role hoặc thành viên trong kênh, đã tính role và overwrite.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách tên quyền, hoặc rỗng nếu không tìm thấy role hoặc thành viên.",
+    "example": "$channelPermissionsFor[;$authorID;, ]"
+  },
+  "$channelPermissionsOf": {
+    "description": "Liệt kê các quyền được allow hoặc deny trong overwrite của một role hoặc thành viên trên kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "targetID",
+        "description": "ID role hoặc ID thành viên."
+      },
+      {
+        "name": "state",
+        "description": "`allow` hoặc `deny`."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách tên quyền, hoặc rỗng nếu kênh không có overwrite cho đối tượng này."
+  },
+  "$channelPinnedMessages": {
+    "description": "Liệt kê ID các tin nhắn đã ghim trong kênh (tối đa 50 tin mới nhất).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách ID tin nhắn, hoặc rỗng nếu Discord từ chối."
+  },
+  "$channelPosition": {
+    "description": "Trả về vị trí của kênh trong danh sách kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Một số nguyên."
+  },
+  "$channelRawData": {
+    "description": "Trả về toàn bộ dữ liệu kênh dạng JSON.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Một object JSON."
+  },
+  "$channelSlowmode": {
+    "description": "Trả về slowmode của kênh tính bằng giây.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Số giây, `0` nếu tắt."
+  },
+  "$channelTags": {
+    "description": "Liệt kê ID các tag đang gắn cho một bài đăng forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách ID tag."
+  },
+  "$channelThreadIDs": {
+    "description": "Liệt kê ID các thread của kênh có trong cache.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách ID thread."
+  },
+  "$channelTopic": {
+    "description": "Trả về chủ đề của kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Chủ đề, hoặc rỗng nếu chưa đặt."
+  },
+  "$channelType": {
+    "description": "Trả về loại kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Tên loại trong enum ChannelType, ví dụ `GuildText`, `GuildVoice`, `PublicThread`."
+  },
+  "$channelURL": {
+    "description": "Trả về đường dẫn tới kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "URL dạng `https://discord.com/channels/<server>/<kênh>` (`@me` với DM)."
+  },
+  "$channelUserLimit": {
+    "description": "Trả về giới hạn số người của kênh thoại.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Một số nguyên, `0` là không giới hạn."
+  },
+  "$channelVoiceMemberCount": {
+    "description": "Đếm số người đang ở trong kênh thoại (theo voice state trong cache).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Một số nguyên, hoặc rỗng nếu kênh không phải kênh thoại."
+  },
+  "$channelVoiceMemberIDs": {
+    "description": "Liệt kê ID những người đang ở trong kênh thoại (theo cache).",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách ID người dùng, hoặc rỗng nếu kênh không phải kênh thoại."
+  },
+  "$channelVoiceRegion": {
+    "description": "Trả về khu vực máy chủ thoại của kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Tên khu vực, hoặc rỗng nếu để tự động."
+  },
+  "$channelWebhooks": {
+    "description": "Lấy danh sách webhook của kênh. Bot cần quyền Manage Webhooks.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính cần lấy của mỗi webhook. Bỏ trống thì trả về mảng JSON đầy đủ."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách giá trị, mảng JSON, hoặc rỗng nếu Discord từ chối."
+  },
+  "$dmChannelID": {
+    "description": "Mở (hoặc lấy) kênh DM giữa bot và một người dùng.",
+    "args": [
+      {
+        "name": "userID",
+        "description": "ID người dùng. Để trống thì dùng người dùng của sự kiện."
+      }
+    ],
+    "returns": "ID kênh DM, hoặc rỗng nếu thất bại.",
+    "example": "$sendMessage[$dmChannelID[$authorID];Xin chào!]"
+  },
+  "$firstMessageID": {
+    "description": "Trả về ID tin nhắn đầu tiên của kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "ID tin nhắn, hoặc rỗng nếu kênh trống hoặc bot không đọc được."
+  },
+  "$forumDefaultLayout": {
+    "description": "Trả về kiểu hiển thị mặc định của kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`NotSet`, `ListView` hoặc `GalleryView`, rỗng nếu không phải forum."
+  },
+  "$forumDefaultReactionEmoji": {
+    "description": "Trả về emoji reaction mặc định của kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Emoji Unicode hoặc `<:name:id>`, rỗng nếu chưa đặt hoặc emoji không còn trong server."
+  },
+  "$forumDefaultSortOrder": {
+    "description": "Trả về thứ tự sắp xếp mặc định của kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`LatestActivity` hoặc `CreationDate`, rỗng nếu chưa đặt."
+  },
+  "$forumDefaultThreadArchiveDuration": {
+    "description": "Trả về thời gian tự lưu trữ mặc định cho thread mới trong kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`OneHour`, `OneDay`, `ThreeDays` hoặc `OneWeek`."
+  },
+  "$forumDefaultThreadSlowmode": {
+    "description": "Trả về slowmode mặc định cho thread mới trong kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Số giây, hoặc rỗng nếu chưa đặt."
+  },
+  "$forumTags": {
+    "description": "Liệt kê các tag có sẵn của kênh forum.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính cần lấy của mỗi tag. Bỏ trống thì trả về mảng JSON đầy đủ."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách giá trị, mảng JSON, hoặc rỗng nếu kênh không có tag.",
+    "example": "$forumTags[;name;, ]"
+  },
+  "$getForumTag": {
+    "description": "Lấy thông tin một tag của kênh forum. Báo lỗi nếu tag không tồn tại.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh forum. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "tagID",
+        "description": "ID tag."
+      },
+      {
+        "name": "property",
+        "description": "Thuộc tính cần lấy. Bỏ trống thì trả về tag dạng JSON."
+      }
+    ],
+    "returns": "Giá trị của thuộc tính hoặc object JSON."
+  },
+  "$getThreadMembers": {
+    "description": "Liệt kê ID các thành viên của thread (gọi API).",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "separator",
+        "description": "Ký tự ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Danh sách ID người dùng, hoặc rỗng nếu không có ai hoặc Discord từ chối."
+  },
+  "$guildChannelID": {
+    "description": "Tìm ID kênh theo tên trong một server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "name",
+        "description": "Tên kênh, so khớp chính xác."
+      }
+    ],
+    "returns": "ID kênh, hoặc rỗng nếu không tìm thấy. Gọi không có ngoặc thì trả về kênh hiện tại.",
+    "example": "<#$guildChannelID[;chao-mung]>"
+  },
+  "$isThread": {
+    "description": "Kiểm tra kênh có phải là thread hay không.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$isThreadOnly": {
+    "description": "Kiểm tra kênh có phải kênh chỉ chứa bài đăng (forum hoặc media) hay không.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$lastMessageID": {
+    "description": "Trả về ID tin nhắn mới nhất của kênh, hoặc tin mới nhất của một người dùng.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      },
+      {
+        "name": "userID",
+        "description": "ID người dùng. Nếu có thì tìm trong 100 tin gần nhất. Bỏ trống thì lấy tin mới nhất của kênh."
+      }
+    ],
+    "returns": "ID tin nhắn, hoặc rỗng nếu không tìm thấy."
+  },
+  "$lastPinTimestamp": {
+    "description": "Trả về thời điểm tin nhắn gần nhất được ghim trong kênh.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Timestamp mili giây, hoặc rỗng nếu kênh chưa ghim tin nào."
+  },
+  "$randomChannelID": {
+    "description": "Trả về ID một kênh ngẫu nhiên trong cache của bot, có thể lọc theo loại.",
+    "args": [
+      {
+        "name": "types",
+        "description": "Một hoặc nhiều loại kênh. Bỏ trống thì chọn trong mọi kênh."
+      }
+    ],
+    "returns": "ID kênh, hoặc rỗng nếu không có kênh phù hợp."
+  },
+  "$randomGuildChannelID": {
+    "description": "Trả về ID một kênh ngẫu nhiên của server, có thể lọc theo loại.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "ID server. Để trống thì dùng server hiện tại."
+      },
+      {
+        "name": "types",
+        "description": "Một hoặc nhiều loại kênh. Bỏ trống thì chọn trong mọi kênh."
+      }
+    ],
+    "returns": "ID kênh, hoặc rỗng nếu không có kênh phù hợp.",
+    "example": "$randomGuildChannelID[;GuildText]"
+  },
+  "$threadIsArchived": {
+    "description": "Kiểm tra thread có đang bị lưu trữ hay không.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$threadIsLocked": {
+    "description": "Kiểm tra thread có đang bị khóa hay không.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$threadOwnerID": {
+    "description": "Trả về ID người tạo thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "ID người dùng, hoặc rỗng nếu kênh không phải thread."
+  },
+  "$threadStarterMessageID": {
+    "description": "Trả về ID tin nhắn mở đầu thread (tin trong kênh cha có cùng ID với thread).",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "ID tin nhắn, hoặc rỗng nếu thread không tạo từ tin nhắn hoặc tin đã bị xóa."
+  },
+  "$threadTotalMessagesSent": {
+    "description": "Trả về tổng số tin nhắn đã gửi trong thread.",
+    "args": [
+      {
+        "name": "threadID",
+        "description": "ID thread. Để trống thì dùng kênh hiện tại."
+      }
+    ],
+    "returns": "Một số nguyên."
+  }
+}

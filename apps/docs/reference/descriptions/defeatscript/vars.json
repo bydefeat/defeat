@@ -1,0 +1,67 @@
+{
+  "$let": {
+    "description": "Gán giá trị cho một biến tạm, chỉ tồn tại trong lần chạy hiện tại. Muốn lưu lâu dài hãy dùng `$setUserVar`, `$setGuildVar` hoặc `$setGlobalVar`.",
+    "args": [
+      { "name": "name", "description": "Tên biến." },
+      { "name": "value", "description": "Giá trị cần gán." }
+    ],
+    "example": "$let[name;Alice]Chào $get[name]"
+  },
+  "$get": {
+    "description": "Đọc giá trị của một biến tạm đã gán bằng `$let` (hoặc do hàm khác tạo, như mảng, kết quả `$httpRequest`).",
+    "args": [{ "name": "name", "description": "Tên biến." }],
+    "returns": "Giá trị của biến, hoặc rỗng nếu chưa có.",
+    "example": "$let[n;5]$get[n] → 5"
+  },
+  "$has": {
+    "description": "Kiểm tra một biến tạm đã tồn tại chưa.",
+    "args": [{ "name": "name", "description": "Tên biến." }],
+    "returns": "`true` hoặc `false`."
+  },
+  "$delete": {
+    "description": "Xoá một biến tạm.",
+    "args": [{ "name": "name", "description": "Tên biến." }],
+    "returns": "`true` nếu đã xoá, `false` nếu biến không tồn tại."
+  },
+  "$letSum": {
+    "description": "Cộng một số vào biến tạm và lưu lại. Biến chưa có được coi là 0.",
+    "args": [
+      { "name": "name", "description": "Tên biến." },
+      { "name": "value", "description": "Số cần cộng." }
+    ],
+    "example": "$let[count;0]\n$loop[5;$letSum[count;2]]\n$get[count] → 10"
+  },
+  "$letSub": {
+    "description": "Trừ một số khỏi biến tạm và lưu lại. Biến chưa có được coi là 0.",
+    "args": [
+      { "name": "name", "description": "Tên biến." },
+      { "name": "value", "description": "Số cần trừ." }
+    ]
+  },
+  "$letMulti": {
+    "description": "Nhân biến tạm với một số và lưu lại. Biến chưa có được coi là 0.",
+    "args": [
+      { "name": "name", "description": "Tên biến." },
+      { "name": "value", "description": "Số cần nhân." }
+    ]
+  },
+  "$letDivide": {
+    "description": "Chia biến tạm cho một số và lưu lại. Biến chưa có được coi là 0.",
+    "args": [
+      { "name": "name", "description": "Tên biến." },
+      { "name": "value", "description": "Số chia." }
+    ]
+  },
+  "$env": {
+    "description": "Đọc một biến tạm rồi đi sâu vào các thuộc tính của nó theo thứ tự, hữu ích với biến chứa đối tượng JSON.",
+    "args": [{ "name": "path", "description": "Tên biến, rồi các khoá: `biến;khoá1;khoá2`." }],
+    "returns": "Giá trị tìm được, hoặc rỗng nếu không có.",
+    "example": "$jsonLoad[user;{\"profile\":{\"age\":20}}]\n$env[user;profile;age] → 20"
+  },
+  "$typeof": {
+    "description": "Đoán kiểu của một giá trị dạng văn bản: `boolean`, `number`, `bigint` (như `10n`), `object` (JSON hợp lệ), `undefined` hoặc `string`.",
+    "args": [{ "name": "value", "description": "Giá trị cần xem kiểu." }],
+    "returns": "Tên kiểu.",
+    "example": "$typeof[42] → number\n$typeof[hello] → string"
+  }
+}

@@ -1,0 +1,79 @@
+---
+title: Cài cho VS Code
+description: "Cài extension DefeatScript cho VS Code từ Marketplace hoặc tệp .vsix, và kiểm tra nó đã chạy."
+popular: true
+---
+
+Extension **DefeatScript** (`bydefeat.defeatscript`) đóng gói sẵn language server. Bạn không cần cài Node hay gói npm nào riêng cho nó.
+
+Yêu cầu: VS Code **1.90** trở lên. Các editor dựa trên VS Code (Cursor, VSCodium...) dùng được bản `.vsix`.
+
+## Cài từ Marketplace
+
+1. Mở VS Code, vào **Extensions** (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>, trên macOS <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd>).
+2. Tìm **DefeatScript**, chọn extension của nhà phát hành **bydefeat**, bấm **Install**.
+
+Hoặc mở trang [DefeatScript trên Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=bydefeat.defeatscript), hoặc chạy:
+
+```sh
+code --install-extension bydefeat.defeatscript
+```
+
+## Cài từ tệp .vsix
+
+Dùng cách này cho editor không kết nối Marketplace, hoặc để cài một bản cụ thể.
+
+1. Tải tệp `.vsix` đính kèm trong một bản phát hành ở [GitHub releases của DefeatLSP](https://github.com/bydefeat/DefeatLSP/releases).
+2. Trong VS Code, mở Command Palette (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>), chạy **Extensions: Install from VSIX...**, chọn tệp vừa tải.
+
+Hoặc từ terminal:
+
+```sh
+code --install-extension defeatscript-1.0.1.vsix
+```
+
+### Tự build .vsix
+
+```sh
+git clone https://github.com/bydefeat/DefeatLSP
+cd DefeatLSP
+bun install
+bun run build
+bun run --cwd vscode package
+```
+
+Bước `package` cần mạng để tải `vsce`. Muốn phát triển extension, mở thư mục `vscode/` trong VS Code và nhấn <kbd>F5</kbd>.
+
+## Kiểm tra
+
+1. Mở một tệp `.ds`, hoặc một tệp `.ts`/`.js` có `code: "..."`.
+2. Góc phải thanh trạng thái hiện **DefeatScript**. Rê chuột vào để thấy trạng thái server và số hàm nó biết.
+3. Gõ `$send`: danh sách gợi ý hiện ra các hàm như `$sendMessage`.
+4. Gõ một tên sai như `$sendMesage[hi]`: nó bị gạch chân, kèm quick fix.
+
+Nếu không có gì xảy ra, chạy **DefeatScript: Show Output** từ Command Palette để xem log của server.
+
+## Nhận diện hàm của DefeatDB, DefeatCanvas
+
+Mặc định server chỉ biết hàm có sẵn của DefeatScript. Hàm của extension như `$setUserVar` (DefeatDB) hay `$rankCard` (DefeatCanvas) bị cảnh báo `unknown-function` cho tới khi bạn khai báo chúng trong `.vscode/settings.json`:
+
+```json
+{
+  "defeatscript.extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.canvas"]
+}
+```
+
+Các gói phải được cài trong `node_modules` của dự án. Chi tiết ở [Hàm của extension](/defeat-lsp/extensions).
+
+<Callout type="info" title="Workspace chưa tin cậy">
+  Tải một extension là chạy code của nó. Trong workspace chưa được tin cậy (Restricted Mode), không extension nào được tải, kể cả từ cài đặt
+  người dùng. Bấm **Trust** để bật lại, server tự khởi động lại.
+</Callout>
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="Tính năng" href="/defeat-lsp/features" />
+  <Card title="Tính năng riêng của VS Code" href="/defeat-lsp/vscode-features" />
+  <Card title="Cài đặt" href="/defeat-lsp/settings" />
+</Cards>

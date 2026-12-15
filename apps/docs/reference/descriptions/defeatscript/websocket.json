@@ -1,0 +1,78 @@
+{
+  "$ws": {
+    "description": "Mở một kết nối WebSocket và trả về ID của nó. Địa chỉ nội bộ bị chặn trừ khi bật `allowPrivateNetwork`; `ws://` chỉ được dùng với địa chỉ IP, tên miền phải dùng `wss://`. Mỗi client mở tối đa 50 socket cùng lúc.",
+    "args": [
+      {
+        "name": "url",
+        "description": "Địa chỉ `wss://` (hoặc `ws://` tới một IP)."
+      }
+    ],
+    "returns": "ID của socket, dùng cho `$wsOn`, `$wsSend`, `$wsClose`, `$wsState`.",
+    "example": "$let[sock;$ws[wss://echo.example.com]]\n$wsOn[$get[sock];message;$log[Nhận: $get[data]];data]\n$wsOn[$get[sock];open;$wsSend[$get[sock];hello]]"
+  },
+  "$wsClose": {
+    "description": "Đóng một kết nối WebSocket.",
+    "args": [
+      {
+        "name": "id",
+        "description": "ID socket do `$ws` trả về."
+      },
+      {
+        "name": "code",
+        "description": "Mã đóng kết nối, ví dụ `1000`. Bỏ trống thì không gửi mã."
+      }
+    ]
+  },
+  "$wsOn": {
+    "description": "Chạy mã mỗi khi socket phát ra một sự kiện. Mã chạy ở chế độ nền, với biến của phạm vi lúc đăng ký. Mỗi socket nhận tối đa 50 trình nghe.",
+    "args": [
+      {
+        "name": "id",
+        "description": "ID socket do `$ws` trả về."
+      },
+      {
+        "name": "event",
+        "description": "`open`, `message`, `close` hoặc `error`."
+      },
+      {
+        "name": "code",
+        "description": "Mã chạy khi sự kiện xảy ra."
+      },
+      {
+        "name": "names",
+        "description": "Tên biến nhận dữ liệu sự kiện: với `message` là nội dung (JSON được đọc thành đối tượng); với `close` là mã rồi lý do; với `error` là thông báo lỗi."
+      }
+    ]
+  },
+  "$wsSend": {
+    "description": "Gửi dữ liệu qua socket. Giá trị không phải văn bản được gửi dưới dạng JSON.",
+    "args": [
+      {
+        "name": "id",
+        "description": "ID socket do `$ws` trả về."
+      },
+      {
+        "name": "data",
+        "description": "Dữ liệu cần gửi."
+      },
+      {
+        "name": "callback",
+        "description": "Mã chạy sau khi gửi (dù thành công hay lỗi)."
+      },
+      {
+        "name": "variable",
+        "description": "Tên biến nhận thông báo lỗi, hoặc rỗng nếu gửi thành công."
+      }
+    ]
+  },
+  "$wsState": {
+    "description": "Cho biết trạng thái hiện tại của socket.",
+    "args": [
+      {
+        "name": "id",
+        "description": "ID socket do `$ws` trả về."
+      }
+    ],
+    "returns": "`Connecting`, `Open`, `Closing`, `Closed`, hoặc rỗng nếu không có socket đó."
+  }
+}

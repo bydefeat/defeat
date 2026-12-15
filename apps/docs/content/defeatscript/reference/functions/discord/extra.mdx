@@ -1,0 +1,374 @@
+---
+title: "Khác"
+description: "Lịch hẹn, dữ liệu sự kiện và các hàm tiện ích. 19 hàm, module extra."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                      | Mô tả                                                                                                                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [`$authorIsBot`](#authorisbot)           | Kiểm tra tác giả của tin nhắn hiện tại có phải bot hay không.                                                                   |
+| [`$cancelSchedule`](#cancelschedule)     | Hủy một lịch hẹn đã tạo bằng `$schedule`.                                                                                       |
+| [`$channel`](#channel)                   | Trả về dữ liệu kênh dạng JSON, kèm các trường `mention` và `createdAt`.                                                         |
+| [`$clearLastError`](#clearlasterror)     | Xóa lỗi đã ghi nhận, để `$lastError` trả về rỗng cho đến lần thất bại tiếp theo.                                                |
+| [`$clientID`](#clientid)                 | Lấy ID người dùng của bot.                                                                                                      |
+| [`$dm`](#dm)                             | Gửi một tin nhắn văn bản riêng (DM) cho người dùng.                                                                             |
+| [`$event`](#event)                       | Trả về toàn bộ dữ liệu thô của sự kiện Discord đang chạy lệnh, dạng JSON.                                                       |
+| [`$guild`](#guild)                       | Trả về dữ liệu server dạng JSON, kèm các trường `iconURL`, `createdAt`, `memberCount`.                                          |
+| [`$lastError`](#lasterror)               | Cho biết vì sao hàm gần nhất trả về `false` hoặc rỗng (như `$ban`, `$kick`, `$memberAddRoles`) bị thất bại trong lần chạy này.  |
+| [`$member`](#member)                     | Trả về dữ liệu thành viên dạng JSON, kèm `id`, `user` (như `$user`), `displayName`, `mention`, `joinedAt`.                      |
+| [`$messageData`](#messagedata)           | Trả về toàn bộ dữ liệu tin nhắn đã kích hoạt lệnh, dạng JSON.                                                                   |
+| [`$react`](#react)                       | Thả một hoặc nhiều reaction vào tin nhắn của sự kiện, theo thứ tự.                                                              |
+| [`$removeRole`](#removerole)             | Gỡ một role khỏi thành viên trong server hiện tại.                                                                              |
+| [`$role`](#role)                         | Trả về dữ liệu role dạng JSON, kèm `mention` và `hexColor`.                                                                     |
+| [`$schedule`](#schedule)                 | Hẹn chạy một đoạn code sau một khoảng thời gian.                                                                                |
+| [`$scheduleTimeLeft`](#scheduletimeleft) | Cho biết còn bao lâu nữa một lịch hẹn sẽ chạy.                                                                                  |
+| [`$send`](#send)                         | Gửi ngay một tin nhắn văn bản vào kênh phản hồi (kênh hiện tại, hoặc kênh `$useChannel` đã chọn).                               |
+| [`$useChannel`](#usechannel)             | Đổi kênh nhận phản hồi của lệnh và của `$send`, `$sendMessage`.                                                                 |
+| [`$user`](#user)                         | Trả về dữ liệu người dùng dạng JSON, kèm các trường tiện dụng `mention`, `tag`, `displayName`, `avatarURL`, `createdAt`, `bot`. |
+
+## $authorIsBot
+
+Kiểm tra tác giả của tin nhắn hiện tại có phải bot hay không. Chỉ dùng được ở nơi có tin nhắn.
+
+```
+$authorIsBot
+```
+
+**Trả về:** `true` hoặc `false`.
+
+## $cancelSchedule
+
+Hủy một lịch hẹn đã tạo bằng `$schedule`. Không báo lỗi nếu lịch không tồn tại.
+
+```
+$cancelSchedule[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả         |
+| --- | ------- | ------- | -------- | ------------- |
+| 1   | `id`    | văn bản | Có       | Tên lịch hẹn. |
+
+**Ví dụ:**
+
+```
+$cancelSchedule[nhac-$authorID]Đã hủy lời nhắc
+```
+
+## $channel
+
+Trả về dữ liệu kênh dạng JSON, kèm các trường `mention` và `createdAt`.
+
+```
+$channel
+$channel[channelID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------- |
+| 1   | `channelID` | văn bản | Không    | ID kênh. Để trống để dùng kênh hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.
+
+**Ví dụ:**
+
+```
+$channel.name
+```
+
+## $clearLastError
+
+Xóa lỗi đã ghi nhận, để `$lastError` trả về rỗng cho đến lần thất bại tiếp theo.
+
+```
+$clearLastError
+```
+
+## $clientID
+
+Lấy ID người dùng của bot. Giống `$botID`.
+
+```
+$clientID
+```
+
+**Trả về:** ID của bot.
+
+## $dm
+
+Gửi một tin nhắn văn bản riêng (DM) cho người dùng. Báo lỗi nếu người dùng chặn DM từ bot.
+
+```
+$dm[userID;content]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả              |
+| --- | --------- | ------- | -------- | ------------------ |
+| 1   | `userID`  | văn bản | Có       | ID người nhận.     |
+| 2   | `content` | văn bản | Có       | Nội dung tin nhắn. |
+
+**Trả về:** ID tin nhắn đã gửi.
+
+**Ví dụ:**
+
+```
+$dm[$authorID;Cảm ơn bạn đã tham gia!]
+```
+
+## $event
+
+Trả về toàn bộ dữ liệu thô của sự kiện Discord đang chạy lệnh, dạng JSON.
+
+```
+$event
+```
+
+**Trả về:** Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm. Rỗng nếu không có sự kiện.
+
+**Ví dụ:**
+
+```
+$event.user.username
+```
+
+## $guild
+
+Trả về dữ liệu server dạng JSON, kèm các trường `iconURL`, `createdAt`, `memberCount`.
+
+```
+$guild
+$guild[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.
+
+**Ví dụ:**
+
+```
+Server có $guild.memberCount thành viên
+```
+
+## $lastError
+
+Cho biết vì sao hàm gần nhất trả về `false` hoặc rỗng (như `$ban`, `$kick`, `$memberAddRoles`) bị thất bại trong lần chạy này.
+
+```
+$lastError
+$lastError[property?]
+```
+
+| #   | Tham số    | Kiểu | Bắt buộc | Mô tả                                                                                                                          |
+| --- | ---------- | ---- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property` | enum | Không    | `message` (mặc định), `status` (mã HTTP), `code` (mã lỗi Discord) hoặc `name`. Một trong: `message`, `status`, `code`, `name`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Thông tin lỗi, hoặc rỗng nếu chưa có hàm nào thất bại.
+
+**Ví dụ:**
+
+```
+$if[$kick[$guildID;$mentioned[0]] == false;Lỗi $lastError[status]: $lastError;Đã kick]
+```
+
+## $member
+
+Trả về dữ liệu thành viên dạng JSON, kèm `id`, `user` (như `$user`), `displayName`, `mention`, `joinedAt`. Lưu ý thứ tự đối số: người dùng trước, server sau.
+
+```
+$member
+$member[userID?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | --------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `userID`  | văn bản | Không    | ID người dùng. Để trống để dùng người dùng của sự kiện. |
+| 2   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại.            |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.
+
+**Ví dụ:**
+
+```
+$member[$authorID].displayName
+```
+
+## $messageData
+
+Trả về toàn bộ dữ liệu tin nhắn đã kích hoạt lệnh, dạng JSON. Chỉ dùng được ở nơi có tin nhắn.
+
+```
+$messageData
+```
+
+**Trả về:** Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.
+
+## $react
+
+Thả một hoặc nhiều reaction vào tin nhắn của sự kiện, theo thứ tự. Chỉ dùng được ở nơi có tin nhắn.
+
+```
+$react[...emojis]
+```
+
+| #   | Tham số  | Kiểu              | Bắt buộc | Mô tả                                                        |
+| --- | -------- | ----------------- | -------- | ------------------------------------------------------------ |
+| 1   | `emojis` | văn bản (lặp lại) | Có       | Các emoji (Unicode hoặc &lt;:ten:id>), mỗi emoji một đối số. |
+
+**Ví dụ:**
+
+```
+$react[👍;👎]
+```
+
+## $removeRole
+
+Gỡ một role khỏi thành viên trong server hiện tại. Báo lỗi nếu Discord từ chối.
+
+```
+$removeRole[userID;roleID;reason?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | -------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện. |
+| 2   | `roleID` | văn bản | Có       | ID role cần gỡ.                                         |
+| 3   | `reason` | văn bản | Không    | Lý do ghi vào audit log (tùy chọn).                     |
+
+**Ví dụ:**
+
+```
+$removeRole[$authorID;123456789012345678]
+```
+
+## $role
+
+Trả về dữ liệu role dạng JSON, kèm `mention` và `hexColor`. Tìm theo ID hoặc tên chính xác; báo lỗi nếu không thấy.
+
+```
+$role[role;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `role`    | văn bản | Có       | ID hoặc tên role.                            |
+| 2   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+**Trả về:** Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.
+
+**Ví dụ:**
+
+```
+$role[Admin].mention
+```
+
+## $schedule
+
+Hẹn chạy một đoạn code sau một khoảng thời gian. Lịch hẹn được lưu trong `store` của client nên vẫn chạy sau khi bot khởi động lại (nếu store bền vững như `sqliteStore`). Code chạy trong kênh, server và người dùng của lúc hẹn.
+
+```
+$schedule[id;duration;code]
+```
+
+| #   | Tham số    | Kiểu     | Bắt buộc | Mô tả                                                                                                                                         |
+| --- | ---------- | -------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `id`       | văn bản  | Có       | Tên lịch hẹn, dùng để hủy hoặc xem thời gian còn lại. Hẹn lại với cùng tên sẽ thay thế lịch cũ.                                               |
+| 2   | `duration` | văn bản  | Có       | Thời gian chờ, như `30s`, `10m`, `2h`, `7d`.                                                                                                  |
+| 3   | `code`     | mã nguồn | Có       | Code DefeatScript sẽ chạy (tối đa 100 000 ký tự). Code được kiểm tra ngay lúc hẹn; biến `$let` của lần chạy hiện tại không còn khi code chạy. |
+
+**Ví dụ:**
+
+```
+$schedule[nhac-$authorID;1h;<@$authorID> đến giờ uống nước rồi!]Mình sẽ nhắc bạn sau 1 giờ
+```
+
+## $scheduleTimeLeft
+
+Cho biết còn bao lâu nữa một lịch hẹn sẽ chạy.
+
+```
+$scheduleTimeLeft[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả         |
+| --- | ------- | ------- | -------- | ------------- |
+| 1   | `id`    | văn bản | Có       | Tên lịch hẹn. |
+
+**Trả về:** Số mili giây còn lại, hoặc `-1` nếu không có lịch hẹn đó.
+
+**Ví dụ:**
+
+```
+Còn $parseMS[$scheduleTimeLeft[nhac-$authorID]]
+```
+
+## $send
+
+Gửi ngay một tin nhắn văn bản vào kênh phản hồi (kênh hiện tại, hoặc kênh `$useChannel` đã chọn). Tin nhắn chỉ ping người dùng, không ping role hay @everyone.
+
+```
+$send[content]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả              |
+| --- | --------- | ------- | -------- | ------------------ |
+| 1   | `content` | văn bản | Có       | Nội dung tin nhắn. |
+
+**Trả về:** ID tin nhắn đã gửi.
+
+**Ví dụ:**
+
+```
+$let[id;$send[Đang xử lý...]]
+```
+
+## $useChannel
+
+Đổi kênh nhận phản hồi của lệnh và của `$send`, `$sendMessage`. `$channelID` và các hàm đọc kênh của sự kiện vẫn dùng kênh gốc.
+
+```
+$useChannel[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                     |
+| --- | ----------- | ------- | -------- | ------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh sẽ nhận phản hồi. |
+
+**Ví dụ:**
+
+```
+$useChannel[123456789012345678]Chào mừng <@$authorID>!
+```
+
+## $user
+
+Trả về dữ liệu người dùng dạng JSON, kèm các trường tiện dụng `mention`, `tag`, `displayName`, `avatarURL`, `createdAt`, `bot`.
+
+```
+$user
+$user[userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | -------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `userID` | văn bản | Không    | ID người dùng. Để trống để dùng người dùng của sự kiện. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Đối tượng JSON, có thể đọc thuộc tính bằng dấu chấm.
+
+**Ví dụ:**
+
+```
+$user[$authorID].displayName
+```

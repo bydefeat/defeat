@@ -1,0 +1,213 @@
+---
+title: "Entitlement"
+description: "Gói trả phí, SKU và quyền lợi của ứng dụng. 16 hàm, module entitlement."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                                  | Mô tả                                                                                                                                                           |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$entitlementConsume`](#entitlementconsume)                         | Đánh dấu đã dùng (consume) một entitlement loại vật phẩm tiêu hao mà người dùng sở hữu.                                                                         |
+| [`$entitlementEndTimestamp`](#entitlementendtimestamp)               | Lấy thời điểm hết hạn (timestamp mili giây) của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.               |
+| [`$entitlementGuildID`](#entitlementguildid)                         | Lấy ID server sở hữu của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.                                      |
+| [`$entitlementID`](#entitlementid)                                   | Lấy ID của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.                                                    |
+| [`$entitlementIsActive`](#entitlementisactive)                       | Lấy trạng thái còn hiệu lực (chưa bị xóa và chưa hết hạn) của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`. |
+| [`$entitlementIsConsumed`](#entitlementisconsumed)                   | Lấy trạng thái đã được dùng (consume) hay chưa của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.            |
+| [`$entitlementIsDeleted`](#entitlementisdeleted)                     | Lấy trạng thái đã bị xóa (ví dụ do hoàn tiền) hay chưa của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.    |
+| [`$entitlementIsGuildSubscription`](#entitlementisguildsubscription) | Lấy việc entitlement thuộc về một server hay không của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.        |
+| [`$entitlementIsUserSubscription`](#entitlementisusersubscription)   | Lấy việc entitlement thuộc về một người dùng hay không của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.    |
+| [`$entitlementSkuID`](#entitlementskuid)                             | Lấy ID SKU (sản phẩm) của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.                                     |
+| [`$entitlementStartTimestamp`](#entitlementstarttimestamp)           | Lấy thời điểm bắt đầu (timestamp mili giây) của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.               |
+| [`$entitlementType`](#entitlementtype)                               | Lấy loại của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.                                                  |
+| [`$entitlementUserID`](#entitlementuserid)                           | Lấy ID người dùng sở hữu của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.                                  |
+| [`$hasAllEntitlements`](#hasallentitlements)                         | Kiểm tra người dùng có tất cả các entitlement (hoặc SKU) đã cho hay không.                                                                                      |
+| [`$hasAnyEntitlement`](#hasanyentitlement)                           | Kiểm tra người dùng có ít nhất một trong các entitlement (hoặc SKU) đã cho hay không.                                                                           |
+| [`$hasEntitlement`](#hasentitlement)                                 | Kiểm tra người dùng có một entitlement (hoặc đã mua một SKU) hay không.                                                                                         |
+
+## $entitlementConsume
+
+Đánh dấu đã dùng (consume) một entitlement loại vật phẩm tiêu hao mà người dùng sở hữu. Dựa trên danh sách entitlement Discord gửi kèm tương tác (slash command, nút...), nên chỉ đúng trong lệnh tương tác; nơi khác luôn là `false`.
+
+```
+$entitlementConsume[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                       |
+| --- | ------- | ------- | -------- | --------------------------- |
+| 1   | `id`    | văn bản | Có       | ID entitlement hoặc ID SKU. |
+
+**Trả về:** `true` nếu thành công, `false` nếu người dùng không có entitlement đó hoặc Discord từ chối.
+
+**Ví dụ:**
+
+```
+$if[$entitlementConsume[123456789012345678];Đã dùng 1 vật phẩm;Bạn không có vật phẩm này]
+```
+
+## $entitlementEndTimestamp
+
+Lấy thời điểm hết hạn (timestamp mili giây) của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementEndTimestamp
+```
+
+**Trả về:** Timestamp mili giây, hoặc rỗng nếu không hết hạn. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementGuildID
+
+Lấy ID server sở hữu của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementGuildID
+```
+
+**Trả về:** ID server, rỗng với entitlement của người dùng. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementID
+
+Lấy ID của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementID
+```
+
+**Trả về:** ID entitlement. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementIsActive
+
+Lấy trạng thái còn hiệu lực (chưa bị xóa và chưa hết hạn) của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementIsActive
+```
+
+**Trả về:** `true` hoặc `false`. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementIsConsumed
+
+Lấy trạng thái đã được dùng (consume) hay chưa của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementIsConsumed
+```
+
+**Trả về:** `true` hoặc `false`. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementIsDeleted
+
+Lấy trạng thái đã bị xóa (ví dụ do hoàn tiền) hay chưa của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementIsDeleted
+```
+
+**Trả về:** `true` hoặc `false`. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementIsGuildSubscription
+
+Lấy việc entitlement thuộc về một server hay không của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementIsGuildSubscription
+```
+
+**Trả về:** `true` hoặc `false`. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementIsUserSubscription
+
+Lấy việc entitlement thuộc về một người dùng hay không của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementIsUserSubscription
+```
+
+**Trả về:** `true` hoặc `false`. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementSkuID
+
+Lấy ID SKU (sản phẩm) của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementSkuID
+```
+
+**Trả về:** ID SKU. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementStartTimestamp
+
+Lấy thời điểm bắt đầu (timestamp mili giây) của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementStartTimestamp
+```
+
+**Trả về:** Timestamp mili giây, hoặc rỗng với entitlement thử nghiệm. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementType
+
+Lấy loại của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementType
+```
+
+**Trả về:** Tên loại như `ApplicationSubscription`, `Purchase`, `TestModePurchase`. Rỗng khi dùng ngoài các sự kiện này.
+
+## $entitlementUserID
+
+Lấy ID người dùng sở hữu của entitlement trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate` hoặc `entitlementDelete`.
+
+```
+$entitlementUserID
+```
+
+**Trả về:** ID người dùng. Rỗng khi dùng ngoài các sự kiện này.
+
+## $hasAllEntitlements
+
+Kiểm tra người dùng có tất cả các entitlement (hoặc SKU) đã cho hay không. Dựa trên danh sách entitlement Discord gửi kèm tương tác (slash command, nút...), nên chỉ đúng trong lệnh tương tác; nơi khác luôn là `false`.
+
+```
+$hasAllEntitlements[...ids]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                              |
+| --- | ------- | ----------------- | -------- | -------------------------------------------------- |
+| 1   | `ids`   | văn bản (lặp lại) | Có       | Các ID entitlement hoặc ID SKU, mỗi ID một đối số. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $hasAnyEntitlement
+
+Kiểm tra người dùng có ít nhất một trong các entitlement (hoặc SKU) đã cho hay không. Dựa trên danh sách entitlement Discord gửi kèm tương tác (slash command, nút...), nên chỉ đúng trong lệnh tương tác; nơi khác luôn là `false`.
+
+```
+$hasAnyEntitlement[...ids]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                              |
+| --- | ------- | ----------------- | -------- | -------------------------------------------------- |
+| 1   | `ids`   | văn bản (lặp lại) | Có       | Các ID entitlement hoặc ID SKU, mỗi ID một đối số. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $hasEntitlement
+
+Kiểm tra người dùng có một entitlement (hoặc đã mua một SKU) hay không. Dựa trên danh sách entitlement Discord gửi kèm tương tác (slash command, nút...), nên chỉ đúng trong lệnh tương tác; nơi khác luôn là `false`.
+
+```
+$hasEntitlement[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                       |
+| --- | ------- | ------- | -------- | --------------------------- |
+| 1   | `id`    | văn bản | Có       | ID entitlement hoặc ID SKU. |
+
+**Trả về:** `true` hoặc `false`.
+
+**Ví dụ:**
+
+```
+$onlyIf[$hasEntitlement[123456789012345678];Tính năng này dành cho gói Premium]
+```

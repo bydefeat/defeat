@@ -1,0 +1,139 @@
+---
+title: "Giới hạn"
+description: "Chặn lệnh theo điều kiện, quyền, kênh. 7 hàm, module limiter."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                        | Mô tả                                                                             |
+| ------------------------------------------ | --------------------------------------------------------------------------------- |
+| [`$callFunction`](#callfunction)           | Gọi một hàm theo tên lúc chạy, với các đối số dạng chữ.                           |
+| [`$onlyForCategories`](#onlyforcategories) | Chỉ cho lệnh chạy tiếp trong các kênh thuộc những danh mục (category) đã liệt kê. |
+| [`$onlyForChannels`](#onlyforchannels)     | Chỉ cho lệnh chạy tiếp trong các kênh đã liệt kê.                                 |
+| [`$onlyForGuilds`](#onlyforguilds)         | Chỉ cho lệnh chạy tiếp trong các server đã liệt kê.                               |
+| [`$onlyForRoles`](#onlyforroles)           | Chỉ cho lệnh chạy tiếp khi người dùng có ít nhất một trong các role đã liệt kê.   |
+| [`$onlyForUsers`](#onlyforusers)           | Chỉ cho các người dùng đã liệt kê chạy tiếp lệnh.                                 |
+| [`$onlyIf`](#onlyif)                       | Chỉ cho lệnh chạy tiếp khi điều kiện đúng.                                        |
+
+## $callFunction
+
+Gọi một hàm theo tên lúc chạy, với các đối số dạng chữ. Hàm `unsafe` và `admin` vẫn bị chặn như khi viết trực tiếp.
+
+```
+$callFunction[name;...args?]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                                                                            |
+| --- | ------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------ |
+| 1   | `name`  | văn bản           | Có       | Tên hàm, có hoặc không có `$`, như `toUpperCase`.                                                |
+| 2   | `args`  | văn bản (lặp lại) | Không    | Các đối số truyền cho hàm. Số, `true`/`false` và giá trị enum được chuyển đổi như khi biên dịch. |
+
+**Trả về:** Kết quả của hàm được gọi.
+
+**Ví dụ:**
+
+```
+$callFunction[toUpperCase;xin chào]
+```
+
+## $onlyForCategories
+
+Chỉ cho lệnh chạy tiếp trong các kênh thuộc những danh mục (category) đã liệt kê. Nếu không thỏa, lệnh dừng tại đó.
+
+```
+$onlyForCategories[code;...categoryIDs]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                                                                     |
+| --- | ------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `code`        | mã (chạy sau)     | Có       | Code chạy khi không thỏa điều kiện, thường là một thông báo; kết quả được gửi đi rồi lệnh dừng. Để trống để dừng im lặng. |
+| 2   | `categoryIDs` | văn bản (lặp lại) | Có       | Các ID danh mục được phép.                                                                                                |
+
+## $onlyForChannels
+
+Chỉ cho lệnh chạy tiếp trong các kênh đã liệt kê. Nếu không thỏa, lệnh dừng tại đó.
+
+```
+$onlyForChannels[code;...channelIDs]
+```
+
+| #   | Tham số      | Kiểu              | Bắt buộc | Mô tả                                                                                                                     |
+| --- | ------------ | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `code`       | mã (chạy sau)     | Có       | Code chạy khi không thỏa điều kiện, thường là một thông báo; kết quả được gửi đi rồi lệnh dừng. Để trống để dừng im lặng. |
+| 2   | `channelIDs` | văn bản (lặp lại) | Có       | Các ID kênh được phép.                                                                                                    |
+
+**Ví dụ:**
+
+```
+$onlyForChannels[Hãy dùng lệnh trong <#123456789012345678>;123456789012345678]
+```
+
+## $onlyForGuilds
+
+Chỉ cho lệnh chạy tiếp trong các server đã liệt kê. Trong DM lệnh luôn dừng. Nếu không thỏa, lệnh dừng tại đó.
+
+```
+$onlyForGuilds[code;...guildIDs]
+```
+
+| #   | Tham số    | Kiểu              | Bắt buộc | Mô tả                                                                                                                     |
+| --- | ---------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `code`     | mã (chạy sau)     | Có       | Code chạy khi không thỏa điều kiện, thường là một thông báo; kết quả được gửi đi rồi lệnh dừng. Để trống để dừng im lặng. |
+| 2   | `guildIDs` | văn bản (lặp lại) | Có       | Các ID server được phép.                                                                                                  |
+
+## $onlyForRoles
+
+Chỉ cho lệnh chạy tiếp khi người dùng có ít nhất một trong các role đã liệt kê. Trong DM lệnh luôn dừng. Nếu không thỏa, lệnh dừng tại đó.
+
+```
+$onlyForRoles[code;...roleIDs]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                                                                                                                     |
+| --- | --------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `code`    | mã (chạy sau)     | Có       | Code chạy khi không thỏa điều kiện, thường là một thông báo; kết quả được gửi đi rồi lệnh dừng. Để trống để dừng im lặng. |
+| 2   | `roleIDs` | văn bản (lặp lại) | Có       | Các ID role được phép.                                                                                                    |
+
+**Ví dụ:**
+
+```
+$onlyForRoles[Lệnh này chỉ dành cho Staff;123456789012345678]
+```
+
+## $onlyForUsers
+
+Chỉ cho các người dùng đã liệt kê chạy tiếp lệnh. Nếu không thỏa, lệnh dừng tại đó.
+
+```
+$onlyForUsers[code;...userIDs]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                                                                                                                     |
+| --- | --------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `code`    | mã (chạy sau)     | Có       | Code chạy khi không thỏa điều kiện, thường là một thông báo; kết quả được gửi đi rồi lệnh dừng. Để trống để dừng im lặng. |
+| 2   | `userIDs` | văn bản (lặp lại) | Có       | Các ID người dùng được phép, mỗi ID một đối số.                                                                           |
+
+**Ví dụ:**
+
+```
+$onlyForUsers[Bạn không có quyền dùng lệnh này;123456789012345678;234567890123456789]
+```
+
+## $onlyIf
+
+Chỉ cho lệnh chạy tiếp khi điều kiện đúng. Nếu không thỏa, lệnh dừng tại đó.
+
+```
+$onlyIf[condition;code?]
+```
+
+| #   | Tham số     | Kiểu          | Bắt buộc | Mô tả                                                                                                                     |
+| --- | ----------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `condition` | expr          | Có       | Điều kiện, hỗ trợ `==`, `!=`, &lt;, &lt;=, `>`, `>=`, `&&`, `\|\|`, `!` và ngoặc.                                         |
+| 2   | `code`      | mã (chạy sau) | Không    | Code chạy khi không thỏa điều kiện, thường là một thông báo; kết quả được gửi đi rồi lệnh dừng. Để trống để dừng im lặng. |
+
+**Ví dụ:**
+
+```
+$onlyIf[$argCount > 0;Cách dùng: !say <nội dung>]$message
+```

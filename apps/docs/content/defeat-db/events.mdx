@@ -1,0 +1,109 @@
+---
+title: Sự kiện thay đổi biến
+description: "Chạy code khi một biến được tạo, cập nhật hoặc xoá với các sự kiện variableCreate, variableUpdate, variableDelete."
+---
+
+DefeatDB thêm ba loại sự kiện vào DefeatScript. Chúng là **loại lệnh** bình thường: bạn khai báo chúng trong `commands` (hoặc thư mục lệnh) với trường `type`.
+
+| Sự kiện          | Khi nào                                        | Đọc dữ liệu bằng                       |
+| ---------------- | ---------------------------------------------- | -------------------------------------- |
+| `variableCreate` | Một biến chưa có giá trị được ghi lần đầu.     | `$data[field?]`                        |
+| `variableUpdate` | Một biến đang có giá trị được ghi giá trị mới. | `$newData[field?]`, `$oldData[field?]` |
+| `variableDelete` | Một biến bị xoá.                               | `$data[field?]`                        |
+
+Mỗi bản ghi có các trường:
+
+| Trường    | Ý nghĩa                                                                               |
+| --------- | ------------------------------------------------------------------------------------- |
+| `type`    | Phạm vi: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| `name`    | Tên biến.                                                                             |
+| `id`      | ID chủ của biến (người dùng, kênh...). Rỗng với `global`.                             |
+| `guildId` | Server của biến với `member`, `channel`, `role`. Rỗng với các phạm vi khác.           |
+| `value`   | Giá trị (mới, cũ, hoặc giá trị vừa bị xoá).                                           |
+
+Không truyền `field`, hàm trả cả bản ghi dạng JSON.
+
+## Ví dụ
+
+Ghi log mọi thay đổi:
+
+```ts
+commands: [
+  { type: "variableUpdate", code: "$log[$newData[name] ($newData[type] $newData[id]): $oldData[value] -> $newData[value]]" },
+  { type: "variableCreate", code: "$log[Tạo $data[name] = $data[value]]" },
+  { type: "variableDelete", code: "$log[Xoá $data[name] của $data[id]]" },
+];
+```
+
+Chúc mừng khi lên cấp:
+
+```ts
+{
+  type: "variableUpdate",
+  code: `
+$onlyIf[$newData[name]==level]
+$onlyIf[$newData[value]>$oldData[value]]
+$useChannel[123456789012345678]
+🎉 <@$newData[id]> vừa lên cấp $newData[value]!`,
+}
+```
+
+Thay `123456789012345678` bằng ID kênh thông báo.
+
+## Những gì phát sự kiện
+
+| Thao tác                              | Sự kiện                                              |
+| ------------------------------------- | ---------------------------------------------------- |
+| Các hàm `$set...Var`, `$setVar`       | `variableCreate` hoặc `variableUpdate`               |
+| `$incrementVar`                       | `variableCreate` hoặc `variableUpdate`               |
+| Các hàm `$delete...Var`, `$deleteVar` | `variableDelete` (chỉ khi thật sự có giá trị bị xoá) |
+| `$bulkSetVar`                         | Một sự kiện cho mỗi ID                               |
+| `$deleteRecords`                      | Một `variableDelete` cho mỗi bản ghi bị xoá          |
+| `$dbImport`                           | **Không** phát sự kiện                               |
+| `$wipeDB` (ngoài sandbox)             | **Không** phát sự kiện                               |
+| `$expireVar`, biến hết hạn            | **Không** phát sự kiện                               |
+
+## Thời điểm phát
+
+- Ngoài transaction: sự kiện phát ngay sau khi ghi xong.
+- Trong `$dbTransaction`: sự kiện chờ đến khi transaction **commit**. Transaction rollback thì sự kiện của nó bị bỏ. Xem [Transaction](/defeat-db/transactions).
+- Một handler ném lỗi được báo về `onError` của client. Thay đổi vẫn được giữ, và các handler khác vẫn chạy.
+
+<Callout type="warn" title="Coi chừng vòng lặp">
+  Handler `variableUpdate` ghi lại chính biến đó sẽ kích hoạt `variableUpdate` lần nữa, mãi mãi. Luôn lọc bằng `$onlyIf` trên
+  `$newData[name]` và chỉ ghi vào biến khác.
+</Callout>
+
+## Từ JavaScript
+
+Tự phát một sự kiện cho các handler DefeatScript:
+
+```ts
+client.emit("variableUpdate", {
+  event: { type: "user", name: "coins", id: userId, guildId: "", value: 600 },
+  old: { type: "user", name: "coins", id: userId, guildId: "", value: 500 },
+});
+```
+
+Hoặc nghe trực tiếp mọi thay đổi trong JavaScript:
+
+```ts
+const ext = defeatDB({ path: "bot.sqlite" });
+
+ext.db.listeners.add((event, data, old) => {
+  if (event === "variableUpdate" && data.name === "coins") {
+    console.log(`${data.id}: ${old?.value} -> ${data.value}`);
+  }
+});
+```
+
+Listener được gọi đồng bộ, theo thứ tự thay đổi. Lỗi trong listener được chuyển cho `ext.db.onError` (mặc định là `client.report` khi extension đã gắn vào client).
+
+## Dưới chế độ sandbox
+
+- Handler chạy với tư cách **server có script đã gây ra thay đổi**, không phải server mà các trường của bản ghi gợi ý.
+- Thay đổi do JavaScript của bot tạo ra (không thuộc server nào) chạy với tư cách server của bản ghi (`guildId`).
+- Thay đổi của biến không thuộc server nào (`user`, `global`, `custom`) do JavaScript tạo ra không chạy handler sandbox nào.
+- Với dữ liệu riêng của server (user, global, custom), `guildId` hiển thị rỗng.
+
+Xem thêm [Sandbox](/defeat-db/sandbox).

@@ -1,0 +1,214 @@
+---
+title: Hàm tự viết
+description: "Tạo hàm ngay trong script với $fn và $localFunction, hoặc viết hàm bằng JavaScript với defineFunction: kiểu tham số, tham số lazy, tier và lỗi."
+---
+
+Có hai cách thêm hàm cho DefeatScript:
+
+- **Hàm cục bộ** viết bằng DefeatScript, sống trong một lần chạy lệnh. Dùng để tránh lặp mã trong một lệnh.
+- **Hàm JavaScript** viết bằng `defineFunction`, dùng được ở mọi lệnh như hàm có sẵn, được kiểm tra kiểu lúc biên dịch.
+
+## Hàm cục bộ: $fn và $call
+
+`$fn[tên;mã;tham số...]` định nghĩa hàm. `$call[tên;giá trị...]` gọi nó.
+
+```
+$fn[cong;$return[$sum[$get[a];$get[b]]];a;b]
+2 + 3 = $call[cong;2;3]
+```
+
+→ `2 + 3 = 5`
+
+- Tham số được đặt thành biến cục bộ, đọc bằng `$get`.
+- Kết quả của hàm là văn bản nó tạo ra, hoặc giá trị của [`$return`](/defeatscript/reference/functions/core/control#return). `$return` giữ nguyên kiểu (số vẫn là số).
+- Hàm thấy biến tại nơi nó được định nghĩa. Tham số chỉ thuộc về lần gọi, không ghi đè biến cùng tên bên ngoài.
+- Hàm gọi đệ quy được, tối đa 100 cấp.
+
+```
+$fn[chao;Xin chào **$get[ten]**!;ten]
+$call[chao;An]
+$call[chao;Bình]
+```
+
+### $localFunction và $callLocalFunction
+
+[`$localFunction`](/defeatscript/reference/functions/core/control#localfunction) giống hệt [`$fn`](/defeatscript/reference/functions/core/control#fn). Khác biệt nằm ở lời gọi:
+
+- [`$call`](/defeatscript/reference/functions/core/control#call) cho phép thiếu tham số, tham số thiếu là rỗng.
+- [`$callLocalFunction`](/defeatscript/reference/functions/core/control#calllocalfunction) báo lỗi nếu truyền thiếu tham số.
+
+```
+$localFunction[thanhTien;$return[$multi[$get[gia];$get[sl]]];gia;sl]
+$callLocalFunction[thanhTien;25000;3]
+```
+
+### Ví dụ: đệ quy
+
+```
+$fn[giaiThua;
+  $if[$get[n] <= 1;$return[1]]
+  $return[$multi[$get[n];$call[giaiThua;$sub[$get[n];1]]]]
+;n]
+10! = $call[giaiThua;10]
+```
+
+→ `10! = 3628800`
+
+Hàm cục bộ chỉ tồn tại trong lần chạy hiện tại. Muốn dùng chung cho nhiều lệnh, viết hàm JavaScript.
+
+## Hàm JavaScript: defineFunction
+
+```ts
+import { arg, DefeatClient, defineFunction } from "@bydefeat/defeatscript";
+
+const shout = defineFunction({
+  name: "$shout",
+  description: "Viết hoa và thêm dấu chấm than",
+  args: [arg.string(), arg.number().optional()],
+  run: (_ctx, text, times) => text.toUpperCase() + "!".repeat(times ?? 1),
+});
+
+new DefeatClient({
+  token,
+  prefixes: ["!"],
+  functions: [shout],
+  commands: [{ name: "hi", code: "$shout[hello;3]" }],
+});
+// !hi → HELLO!!!
+```
+
+Trong TypeScript, kiểu của tham số `run` được suy ra từ `args`: `text` là `string`, `times` là `number | undefined`.
+
+### Các trường
+
+| Trường              | Ý nghĩa                                                                        |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `name`              | Tên hàm, bắt đầu bằng `$`, chỉ gồm chữ, số, `_`. Bắt buộc.                     |
+| `description`       | Mô tả, hiện trong `defeat docs` và trong editor (DefeatLSP).                   |
+| `args`              | Danh sách tham số, mỗi cái tạo bằng `arg.*`.                                   |
+| `run(ctx, ...args)` | Hàm chạy. Trả về giá trị, `undefined` (không xuất gì), hoặc Promise của chúng. |
+| `tier`              | `"safe"` (mặc định), `"unsafe"` hoặc `"admin"`. Xem dưới.                      |
+| `brackets`          | Đặt `false` để gọi được không cần ngoặc dù có tham số bắt buộc.                |
+| `ignoreArgs`        | Đặt `true` để nhận nguyên văn mã nguồn của lệnh gọi, không phân tích tham số.  |
+
+### Kiểu tham số
+
+| Kiểu              | Giá trị nhận được | Kiểm tra                                                                                            |
+| ----------------- | ----------------- | --------------------------------------------------------------------------------------------------- |
+| `arg.string()`    | `string`          | Mọi giá trị được đổi thành chữ.                                                                     |
+| `arg.number()`    | `number`          | `abc` báo lỗi. Viết sẵn thì báo lúc biên dịch.                                                      |
+| `arg.bool()`      | `boolean`         | Chỉ nhận `true` hoặc `false`.                                                                       |
+| `arg.any()`       | giá trị gốc       | Giữ nguyên kiểu (mảng, object…).                                                                    |
+| `arg.enum([...])` | `string`          | Một trong các giá trị cho trước, không phân biệt hoa thường. Trả về đúng cách viết trong danh sách. |
+| `arg.array()`     | mảng              | Nhận mảng, hoặc chữ JSON bắt đầu bằng `[`.                                                          |
+| `arg.lazy()`      | hàm               | Đoạn mã chưa chạy. Gọi `await code()` để chạy khi cần, như các nhánh của `$if`.                     |
+| `arg.expr()`      | `boolean`         | Một điều kiện, đã được đánh giá.                                                                    |
+| `arg.lazyExpr()`  | hàm               | Một điều kiện chưa đánh giá, gọi để lấy `boolean`.                                                  |
+| `arg.source()`    | `string`          | Nguyên văn mã nguồn của tham số, không chạy.                                                        |
+
+Hai bổ ngữ:
+
+- `.optional()`: tham số có thể bỏ trống. Giá trị là `undefined` khi bỏ trống.
+- `.rest()`: nhận mọi tham số còn lại thành mảng. Chỉ đặt được cho tham số cuối.
+
+```ts
+const roll = defineFunction({
+  name: "$roll",
+  args: [arg.enum(["d6", "d20"]), arg.number().optional()],
+  run: (_ctx, dice, count) => {
+    const sides = dice === "d6" ? 6 : 20;
+    return Array.from({ length: count ?? 1 }, () => 1 + Math.floor(Math.random() * sides)).join(", ");
+  },
+});
+// $roll[D20;3] → 4, 17, 9
+// $roll[d8]    → lỗi lúc biên dịch: $roll expects one of d6, d20 for argument 1, got "d8"
+```
+
+### Tham số lazy
+
+Tham số `lazy` cho bạn quyền chạy đoạn mã bao nhiêu lần tuỳ ý. Kết quả có thể là một **tín hiệu** (`Signal`) do `$stop`, `$return`, `$break` sinh ra. Hãy trả nó về nguyên vẹn để các hàm đó hoạt động đúng:
+
+```ts
+import { arg, defineFunction, Signal, stringify } from "@bydefeat/defeatscript";
+
+const lap = defineFunction({
+  name: "$lap",
+  args: [arg.number(), arg.lazy()],
+  run: async (_ctx, times, code) => {
+    let out = "";
+    for (let i = 0; i < times; i++) {
+      const r = await code();
+      if (r instanceof Signal) return r;
+      out += stringify(r);
+    }
+    return out;
+  },
+});
+// $lap[3;ha] → hahaha
+```
+
+### Dùng dữ liệu Discord
+
+`ctx.data` chứa dữ liệu của lần chạy. Hàm `discord(ctx)` trả về nó với kiểu đầy đủ: `client`, `message`, `event`, `interaction`, `args`, `command`.
+
+```ts
+import { arg, defineFunction, discord } from "@bydefeat/defeatscript";
+
+const level = defineFunction({
+  name: "$level",
+  args: [arg.string().optional()],
+  run: async (ctx, user) => {
+    const { client, message } = discord(ctx);
+    const id = user || message?.author.id;
+    const xp = Number((await client.store.get(`var:user:${id}:xp`)) ?? 0);
+    return Math.floor(Math.sqrt(xp / 100));
+  },
+});
+```
+
+`client.rest.request(method, path, body?)` gọi REST API của Discord qua cùng bộ quản lý rate limit với bot, và tuân theo sandbox khi bật.
+
+### Báo lỗi
+
+Ném `DefeatError` để báo một lỗi rõ ràng cho người viết script. Lỗi khác được bọc lại với tên hàm ở đầu.
+
+```ts
+import { DefeatError, defineFunction } from "@bydefeat/defeatscript";
+
+const fail = defineFunction({
+  name: "$requireVip",
+  run: () => {
+    throw new DefeatError("Lệnh này chỉ dành cho VIP");
+  },
+});
+```
+
+Script bắt được lỗi bằng `$try`, như mọi hàm khác. Xem [Lỗi](/defeatscript/errors).
+
+### Tier
+
+`tier` cho DefeatScript biết hàm nguy hiểm tới đâu:
+
+- `"safe"`: dùng được ở mọi nơi.
+- `"unsafe"`: đụng tới máy chủ (tệp, tiến trình, mạng nội bộ…). Bị từ chối lúc biên dịch nếu client không bật `allowUnsafe`, và luôn bị từ chối trong sandbox.
+- `"admin"`: tác động lên cả bot (hồ sơ bot, trạng thái, lệnh toàn cục…). Bị từ chối lúc biên dịch trong sandbox.
+
+Hãy đặt tier đúng cho hàm của bạn, nhất là khi bot chạy mã do người khác viết. Xem [Bảo mật](/defeatscript/security).
+
+## Nhóm hàm thành module
+
+`defineModule` gom nhiều hàm dưới một tên module. Truyền module vào `functions` như một hàm:
+
+```ts
+import { defineModule } from "@bydefeat/defeatscript";
+
+export const game = defineModule({ name: "game", functions: [roll, lap, level] });
+
+new DefeatClient({ token, functions: [game, shout] });
+```
+
+Tên hàm phải là duy nhất. Hàm trong `functions` trùng tên với hàm có sẵn hoặc với nhau sẽ báo `Function $x is already defined` khi tạo client. Chỉ [extension](/defeatscript/extensions) mới thay thế được hàm có sẵn.
+
+## Hàm trong editor
+
+[DefeatLSP](/defeat-lsp) đọc được hàm tự viết: thêm đường dẫn tệp vào cài đặt `defeatscript.extensions` (ví dụ `"./src/functions.js"`) để editor kiểm tra, gợi ý và hiện mô tả cho chúng như hàm có sẵn.

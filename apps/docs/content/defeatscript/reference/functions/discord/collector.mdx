@@ -1,0 +1,134 @@
+---
+title: "Collector"
+description: "Thu thập tin nhắn, click và phân trang. 7 hàm, module collector."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                      | Mô tả                                                                                                                                               |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$collectedCount`](#collectedcount)                     | Lấy số sự kiện collector đã thu được.                                                                                                               |
+| [`$collectorEndReason`](#collectorendreason)             | Cho biết vì sao collector dừng, dùng trong code kết thúc.                                                                                           |
+| [`$collectorID`](#collectorid)                           | Lấy ID của collector đang chạy code.                                                                                                                |
+| [`$createComponentCollector`](#createcomponentcollector) | Chạy code cho mỗi lần người dùng bấm nút hoặc chọn menu trên một tin nhắn, trong một khoảng thời gian, mà không cần lệnh `interactionCreate` riêng. |
+| [`$createMessageCollector`](#createmessagecollector)     | Chạy code cho mỗi tin nhắn mới trong một kênh, trong một khoảng thời gian.                                                                          |
+| [`$paginate`](#paginate)                                 | Gửi một tin nhắn nhiều trang với các nút ⏮ ◀ `1/n` ▶ ⏭ để lật trang trong một khoảng thời gian.                                                     |
+| [`$stopCollector`](#stopcollector)                       | Dừng ngay một collector hoặc paginator; code kết thúc của nó vẫn chạy với lý do `stopped`.                                                          |
+
+## $collectedCount
+
+Lấy số sự kiện collector đã thu được. Chỉ có giá trị trong code hoặc code kết thúc của một collector.
+
+```
+$collectedCount
+```
+
+**Trả về:** Số sự kiện, `0` ngoài collector.
+
+## $collectorEndReason
+
+Cho biết vì sao collector dừng, dùng trong code kết thúc. Chỉ có giá trị trong code hoặc code kết thúc của một collector.
+
+```
+$collectorEndReason
+```
+
+**Trả về:** `time` (hết giờ), `limit` (đủ số `max`) hoặc `stopped` (bị `$stopCollector` dừng).
+
+## $collectorID
+
+Lấy ID của collector đang chạy code. Chỉ có giá trị trong code hoặc code kết thúc của một collector.
+
+```
+$collectorID
+```
+
+**Trả về:** ID collector, hoặc rỗng.
+
+## $createComponentCollector
+
+Chạy code cho mỗi lần người dùng bấm nút hoặc chọn menu trên một tin nhắn, trong một khoảng thời gian, mà không cần lệnh `interactionCreate` riêng. Lượt bấm mà code không trả lời (hoặc code lỗi) được tự xác nhận, nên không bao giờ hiện "This interaction failed". Mỗi client (trong sandbox là mỗi server) chạy tối đa 100 collector và paginator cùng lúc.
+
+```
+$createComponentCollector[messageID;filter?;code;time;max?;end?]
+```
+
+| #   | Tham số     | Kiểu          | Bắt buộc | Mô tả                                                                                                                                      |
+| --- | ----------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `messageID` | văn bản       | Có       | ID tin nhắn có các component.                                                                                                              |
+| 2   | `filter`    | điều kiện     | Không    | Điều kiện kiểm tra với mỗi sự kiện, trong ngữ cảnh của sự kiện đó (`$customID`, `$authorID`, `$message`...). Để trống để nhận mọi sự kiện. |
+| 3   | `code`      | mã (chạy sau) | Có       | Code chạy cho mỗi lượt bấm, như một lệnh riêng: kết quả của nó là câu trả lời cho lượt bấm. Code thấy các biến ở nơi tạo collector.        |
+| 4   | `time`      | văn bản       | Có       | Thời gian chạy, như `30s`, `5m` (tối đa khoảng 24,8 ngày).                                                                                 |
+| 5   | `max`       | số            | Không    | Số sự kiện tối đa cần thu; đủ số này thì collector dừng (tùy chọn).                                                                        |
+| 6   | `end`       | mã (chạy sau) | Không    | Code chạy một lần khi collector dừng (tùy chọn). Dùng `$collectedCount` và `$collectorEndReason` trong code này.                           |
+
+**Trả về:** ID của collector, dùng với `$stopCollector`.
+
+**Ví dụ:**
+
+```
+$addActionRow$addButton[vote;Bình chọn;Primary]Bình chọn mở trong 1 phút
+$let[id;$createComponentCollector[$messageID;$customID == vote;$interactionReply[Đã ghi nhận!]$ephemeral;1m;;Tổng: $collectedCount phiếu]]
+```
+
+## $createMessageCollector
+
+Chạy code cho mỗi tin nhắn mới trong một kênh, trong một khoảng thời gian. Tin nhắn của chính bot không bao giờ được thu, và các tin nhắn được xử lý lần lượt theo thứ tự. Mỗi client (trong sandbox là mỗi server) chạy tối đa 100 collector và paginator cùng lúc.
+
+```
+$createMessageCollector[channelID;filter?;code;time;max?;end?]
+```
+
+| #   | Tham số     | Kiểu          | Bắt buộc | Mô tả                                                                                                                                      |
+| --- | ----------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `channelID` | văn bản       | Có       | ID kênh cần theo dõi.                                                                                                                      |
+| 2   | `filter`    | điều kiện     | Không    | Điều kiện kiểm tra với mỗi sự kiện, trong ngữ cảnh của sự kiện đó (`$customID`, `$authorID`, `$message`...). Để trống để nhận mọi sự kiện. |
+| 3   | `code`      | mã (chạy sau) | Có       | Code chạy cho mỗi tin nhắn, như một lệnh riêng: kết quả của nó được gửi vào kênh.                                                          |
+| 4   | `time`      | văn bản       | Có       | Thời gian chạy, như `30s`, `5m` (tối đa khoảng 24,8 ngày).                                                                                 |
+| 5   | `max`       | số            | Không    | Số sự kiện tối đa cần thu; đủ số này thì collector dừng (tùy chọn).                                                                        |
+| 6   | `end`       | mã (chạy sau) | Không    | Code chạy một lần khi collector dừng (tùy chọn). Dùng `$collectedCount` và `$collectorEndReason` trong code này.                           |
+
+**Trả về:** ID của collector, dùng với `$stopCollector`.
+
+**Ví dụ:**
+
+```
+Đoán số từ 1 đến 10 trong 30 giây!
+$let[n;$randomNumber[1;11]]$createMessageCollector[$channelID;$message == $get[n];<@$authorID> đoán đúng!;30s;1;$if[$collectorEndReason == time;Hết giờ! Số là $get[n];]]
+```
+
+## $paginate
+
+Gửi một tin nhắn nhiều trang với các nút ⏮ ◀ `1/n` ▶ ⏭ để lật trang trong một khoảng thời gian. Chỉ người chạy lệnh mới lật được trang; hết giờ thì các nút chuyển xám. Mỗi client (trong sandbox là mỗi server) chạy tối đa 100 collector và paginator cùng lúc.
+
+```
+$paginate[time;...pages]
+```
+
+| #   | Tham số | Kiểu                    | Bắt buộc | Mô tả                                                                                            |
+| --- | ------- | ----------------------- | -------- | ------------------------------------------------------------------------------------------------ |
+| 1   | `time`  | văn bản                 | Có       | Thời gian các nút còn hoạt động, như `5m`.                                                       |
+| 2   | `pages` | mã (chạy sau) (lặp lại) | Có       | Các trang, mỗi trang một đối số. Mỗi trang là code nên có thể đặt embed, field, component riêng. |
+
+**Ví dụ:**
+
+```
+$paginate[5m;
+  $title[Nội quy 1/2]$description[Tôn trọng mọi người];
+  $title[Nội quy 2/2]$description[Không spam]
+]
+```
+
+## $stopCollector
+
+Dừng ngay một collector hoặc paginator; code kết thúc của nó vẫn chạy với lý do `stopped`.
+
+```
+$stopCollector[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `id`    | văn bản | Có       | ID collector, do `$createComponentCollector` hoặc `$createMessageCollector` trả về. |
+
+**Trả về:** `true` nếu đã dừng, `false` nếu không có collector đó.

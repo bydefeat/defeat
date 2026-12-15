@@ -1,0 +1,111 @@
+---
+title: Bắt đầu nhanh
+description: "Làm bot có coin, daily, chuyển tiền và bảng xếp hạng với DefeatDB trong vài phút."
+popular: true
+---
+
+Bài này dựng một bot kinh tế nhỏ: nhận coin mỗi ngày, xem số dư, chuyển coin cho người khác và xem bảng xếp hạng. Dữ liệu lưu trong tệp SQLite, khởi động lại bot vẫn còn.
+
+Trước khi bắt đầu, cài gói như ở [Cài đặt](/defeat-db/installation).
+
+## 1. Khai báo biến
+
+Tạo `index.ts`:
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const db = defeatDB({
+  path: "data/bot.sqlite",
+  variables: {
+    coins: 0,
+    premium: false,
+    profile: { type: "json", default: { bio: "" } },
+    joined: { type: "number", default: () => Date.now() },
+  },
+});
+```
+
+- `coins: 0` khai báo biến kiểu số, mặc định `0`. Kiểu được suy ra từ giá trị mặc định.
+- `premium: false` là kiểu `bool`.
+- `profile` là object JSON.
+- `joined` có mặc định là một hàm, được gọi mỗi lần đọc biến chưa có giá trị.
+
+Khai báo không bắt buộc, nhưng nên có: giá trị ghi vào biến đã khai báo được ép đúng kiểu (`"5"` thành `5`) hoặc bị từ chối. Chi tiết ở [Biến và kiểu dữ liệu](/defeat-db/variables).
+
+## 2. Viết lệnh
+
+```ts
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [db],
+  commands: [
+    {
+      name: "daily",
+      code: "$userCooldown[daily;1d;Quay lại sau $parseMS[$get[cooldown]] nhé.]Bạn nhận 100 coin, giờ có $incrementVar[user;coins;100] coin.",
+    },
+    {
+      name: "balance",
+      code: "$username[$mentioned[0;true]] có $getUserVar[coins;$mentioned[0;true]] coin.",
+    },
+    {
+      name: "give",
+      code: `
+$onlyIf[$mentionedUserCount>0;Cách dùng: !give @người 50]
+$onlyIf[$message[1]>0;Số coin phải lớn hơn 0]
+$onlyIf[$getUserVar[coins]>=$message[1];Bạn không đủ coin]
+$!dbTransaction[
+  $incrementVar[user;coins;-$message[1]]
+  $incrementVar[user;coins;$message[1];$mentioned[0]]
+]
+Đã chuyển $message[1] coin cho <@$mentioned[0]>.`,
+    },
+    {
+      name: "top",
+      code: "$userLeaderboard[coins;desc;10;$default[$message[0];1]]",
+    },
+  ],
+});
+
+await client.login();
+```
+
+Từng lệnh làm gì:
+
+- `!daily`: `$userCooldown` chặn người dùng trong 1 ngày. Khi còn cooldown, nó gửi câu nhắc (trong đó `$get[cooldown]` là số mili giây còn lại) và dừng lệnh. `$incrementVar` cộng 100 coin trong một câu lệnh nguyên tử và trả về số dư mới.
+- `!balance`: đọc biến `coins` của người được nhắc, hoặc của chính bạn.
+- `!give @ai 50`: kiểm tra số dư, rồi trừ và cộng trong một `$dbTransaction`. Nếu một trong hai bước lỗi, cả hai được huỷ. Dấu `$!` chạy transaction nhưng không in kết quả của nó ra tin nhắn.
+- `!top` và `!top 2`: in 10 người nhiều coin nhất, theo trang.
+
+## 3. Chạy
+
+```sh
+bun index.ts
+```
+
+Gõ `!daily` hai lần. Lần đầu nhận coin, lần hai thấy thời gian chờ. Tắt bot, bật lại, gõ `!balance`: số dư vẫn còn, vì nằm trong `data/bot.sqlite`.
+
+<Callout type="info" title="Thư mục data phải tồn tại">
+  SQLite tạo tệp nhưng không tạo thư mục. Tạo thư mục `data/` trước, hoặc dùng `path: "bot.sqlite"`.
+</Callout>
+
+## 4. Theo dõi thay đổi
+
+Thêm một lệnh kiểu sự kiện để ghi log mỗi khi biến đổi giá trị:
+
+```ts
+{ type: "variableUpdate", code: "$log[$newData[name] của $newData[id]: $oldData[value] -> $newData[value]]" }
+```
+
+Xem thêm ở [Sự kiện thay đổi biến](/defeat-db/events).
+
+## Bước tiếp theo
+
+<Cards>
+  <Card title="Biến và kiểu dữ liệu" href="/defeat-db/variables" />
+  <Card title="Bảng xếp hạng" href="/defeat-db/leaderboards" />
+  <Card title="Transaction" href="/defeat-db/transactions" />
+  <Card title="Chọn database" href="/defeat-db/backends" />
+</Cards>

@@ -1,0 +1,690 @@
+---
+title: "Trạng thái chạy"
+description: "Thông tin về lần chạy hiện tại: tác giả, kênh, tham số. 38 hàm, module state."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                        | Mô tả                                                                                                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$auditLog`](#auditlog)                   | Đọc một thuộc tính của mục audit log vừa được tạo, trong lệnh sự kiện `guildAuditLogEntryCreate`.                                                                                     |
+| [`$bulk`](#bulk)                           | Đọc thông tin các tin nhắn bị xóa hàng loạt, trong lệnh sự kiện `messageDeleteBulk`.                                                                                                  |
+| [`$effect`](#effect)                       | Đọc thông tin hiệu ứng (emoji, âm thanh soundboard) vừa được gửi trong kênh thoại, trong lệnh sự kiện `voiceChannelEffectSend`.                                                       |
+| [`$newAutomodRule`](#newautomodrule)       | Đọc một thuộc tính của luật AutoMod sau khi thay đổi, trong lệnh sự kiện `autoModerationRuleCreate`, `autoModerationRuleUpdate`, `autoModerationRuleDelete`.                          |
+| [`$newChannel`](#newchannel)               | Đọc một thuộc tính của kênh sau khi thay đổi, trong lệnh sự kiện `channelCreate`, `channelUpdate`, `channelDelete` (và các sự kiện thread).                                           |
+| [`$newEmoji`](#newemoji)                   | Đọc một thuộc tính của emoji sau khi thay đổi, trong lệnh sự kiện `emojiCreate`, `emojiUpdate`, `emojiDelete`.                                                                        |
+| [`$newEntitlement`](#newentitlement)       | Đọc một thuộc tính của entitlement (quyền lợi mua hàng) sau khi thay đổi, trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate`, `entitlementDelete`.                           |
+| [`$newGuild`](#newguild)                   | Đọc một thuộc tính của server sau khi thay đổi, trong lệnh sự kiện `guildCreate`, `guildUpdate`, `guildDelete`.                                                                       |
+| [`$newInvite`](#newinvite)                 | Đọc một thuộc tính của lời mời sau khi thay đổi, trong lệnh sự kiện `inviteCreate`, `inviteDelete`.                                                                                   |
+| [`$newMember`](#newmember)                 | Đọc một thuộc tính của thành viên sau khi thay đổi, trong lệnh sự kiện `guildMemberAdd`, `guildMemberUpdate`, `guildMemberRemove`.                                                    |
+| [`$newMessage`](#newmessage)               | Đọc một thuộc tính của tin nhắn sau khi thay đổi, trong lệnh sự kiện `messageCreate`, `messageUpdate`, `messageDelete`.                                                               |
+| [`$newPresence`](#newpresence)             | Đọc một thuộc tính của presence (trạng thái online) sau khi thay đổi, trong lệnh sự kiện `presenceUpdate`.                                                                            |
+| [`$newRole`](#newrole)                     | Đọc một thuộc tính của role sau khi thay đổi, trong lệnh sự kiện `roleCreate`, `roleUpdate` hoặc `roleDelete`.                                                                        |
+| [`$newScheduledEvent`](#newscheduledevent) | Đọc một thuộc tính của sự kiện server (scheduled event) sau khi thay đổi, trong lệnh sự kiện `guildScheduledEventCreate`, `guildScheduledEventUpdate`, `guildScheduledEventDelete`.   |
+| [`$newSound`](#newsound)                   | Đọc một thuộc tính của âm thanh soundboard sau khi thay đổi, trong lệnh sự kiện `guildSoundboardSoundCreate`, `guildSoundboardSoundUpdate`, `guildSoundboardSoundDelete`.             |
+| [`$newStage`](#newstage)                   | Đọc một thuộc tính của stage instance sau khi thay đổi, trong lệnh sự kiện `stageInstanceCreate`, `stageInstanceUpdate`, `stageInstanceDelete`.                                       |
+| [`$newState`](#newstate)                   | Đọc một thuộc tính của trạng thái thoại sau khi thay đổi, trong lệnh sự kiện `voiceStateUpdate`.                                                                                      |
+| [`$newSticker`](#newsticker)               | Đọc một thuộc tính của sticker sau khi thay đổi, trong lệnh sự kiện `stickerCreate`, `stickerUpdate`, `stickerDelete`.                                                                |
+| [`$newSubscription`](#newsubscription)     | Đọc một thuộc tính của gói đăng ký (subscription) sau khi thay đổi, trong lệnh sự kiện `subscriptionCreate`, `subscriptionUpdate`, `subscriptionDelete`.                              |
+| [`$newUser`](#newuser)                     | Đọc một thuộc tính của người dùng sau khi thay đổi, trong lệnh sự kiện `userUpdate` và các sự kiện có kèm người dùng (như `guildMemberUpdate`).                                       |
+| [`$oldAutomodRule`](#oldautomodrule)       | Đọc một thuộc tính của luật AutoMod trước khi thay đổi, trong lệnh sự kiện `autoModerationRuleCreate`, `autoModerationRuleUpdate`, `autoModerationRuleDelete`.                        |
+| [`$oldChannel`](#oldchannel)               | Đọc một thuộc tính của kênh trước khi thay đổi, trong lệnh sự kiện `channelCreate`, `channelUpdate`, `channelDelete` (và các sự kiện thread).                                         |
+| [`$oldEmoji`](#oldemoji)                   | Đọc một thuộc tính của emoji trước khi thay đổi, trong lệnh sự kiện `emojiCreate`, `emojiUpdate`, `emojiDelete`.                                                                      |
+| [`$oldEntitlement`](#oldentitlement)       | Đọc một thuộc tính của entitlement (quyền lợi mua hàng) trước khi thay đổi, trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate`, `entitlementDelete`.                         |
+| [`$oldGuild`](#oldguild)                   | Đọc một thuộc tính của server trước khi thay đổi, trong lệnh sự kiện `guildCreate`, `guildUpdate`, `guildDelete`.                                                                     |
+| [`$oldInvite`](#oldinvite)                 | Đọc một thuộc tính của lời mời trước khi thay đổi, trong lệnh sự kiện `inviteCreate`, `inviteDelete`.                                                                                 |
+| [`$oldMember`](#oldmember)                 | Đọc một thuộc tính của thành viên trước khi thay đổi, trong lệnh sự kiện `guildMemberAdd`, `guildMemberUpdate`, `guildMemberRemove`.                                                  |
+| [`$oldMessage`](#oldmessage)               | Đọc một thuộc tính của tin nhắn trước khi thay đổi, trong lệnh sự kiện `messageCreate`, `messageUpdate`, `messageDelete`.                                                             |
+| [`$oldPresence`](#oldpresence)             | Đọc một thuộc tính của presence (trạng thái online) trước khi thay đổi, trong lệnh sự kiện `presenceUpdate`.                                                                          |
+| [`$oldRole`](#oldrole)                     | Đọc một thuộc tính của role trước khi thay đổi, trong lệnh sự kiện `roleUpdate` hoặc `roleDelete`.                                                                                    |
+| [`$oldScheduledEvent`](#oldscheduledevent) | Đọc một thuộc tính của sự kiện server (scheduled event) trước khi thay đổi, trong lệnh sự kiện `guildScheduledEventCreate`, `guildScheduledEventUpdate`, `guildScheduledEventDelete`. |
+| [`$oldSound`](#oldsound)                   | Đọc một thuộc tính của âm thanh soundboard trước khi thay đổi, trong lệnh sự kiện `guildSoundboardSoundCreate`, `guildSoundboardSoundUpdate`, `guildSoundboardSoundDelete`.           |
+| [`$oldStage`](#oldstage)                   | Đọc một thuộc tính của stage instance trước khi thay đổi, trong lệnh sự kiện `stageInstanceCreate`, `stageInstanceUpdate`, `stageInstanceDelete`.                                     |
+| [`$oldState`](#oldstate)                   | Đọc một thuộc tính của trạng thái thoại trước khi thay đổi, trong lệnh sự kiện `voiceStateUpdate`.                                                                                    |
+| [`$oldSticker`](#oldsticker)               | Đọc một thuộc tính của sticker trước khi thay đổi, trong lệnh sự kiện `stickerCreate`, `stickerUpdate`, `stickerDelete`.                                                              |
+| [`$oldSubscription`](#oldsubscription)     | Đọc một thuộc tính của gói đăng ký (subscription) trước khi thay đổi, trong lệnh sự kiện `subscriptionCreate`, `subscriptionUpdate`, `subscriptionDelete`.                            |
+| [`$oldUser`](#olduser)                     | Đọc một thuộc tính của người dùng trước khi thay đổi, trong lệnh sự kiện `userUpdate` và các sự kiện có kèm người dùng (như `guildMemberUpdate`).                                     |
+| [`$voiceServer`](#voiceserver)             | Đọc thông tin máy chủ thoại Discord gửi về, trong lệnh sự kiện `voiceServerUpdate`.                                                                                                   |
+
+## $auditLog
+
+Đọc một thuộc tính của mục audit log vừa được tạo, trong lệnh sự kiện `guildAuditLogEntryCreate`.
+
+```
+$auditLog[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                          |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `action`, `executorID`, `targetID`, `reason`, `changes`. Một trong: `id`, `targetID`, `timestamp`, `reason`, `executorID`, `actionType`, `targetType`, `action`, `changes`, `extra`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách (các thuộc tính hiện có không dùng đến).                                                                                                                                                       |
+
+**Trả về:** Giá trị của thuộc tính. `actionType` là `Create`, `Delete`, `Update` hoặc `All`; `changes` là mảng JSON.
+
+**Ví dụ:**
+
+```
+$useChannel[123456789012345678]<@$auditLog[executorID]> vừa làm $auditLog[action]
+```
+
+## $bulk
+
+Đọc thông tin các tin nhắn bị xóa hàng loạt, trong lệnh sự kiện `messageDeleteBulk`. Nội dung, tác giả, file chỉ có với tin nhắn bot còn giữ trong bộ nhớ đệm.
+
+```
+$bulk
+$bulk[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property`  | enum    | Có       | `messages` (ID), `contents`, `timestamps`, `attachments`, `stickers`, `users` hoặc `count`. Bỏ trống để lấy toàn bộ dữ liệu dạng JSON. Một trong: `messages`, `contents`, `timestamps`, `attachments`, `stickers`, `users`, `count`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                    |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị, hoặc số tin nhắn với `count`.
+
+**Ví dụ:**
+
+```
+Đã xóa $bulk[count] tin nhắn
+```
+
+## $effect
+
+Đọc thông tin hiệu ứng (emoji, âm thanh soundboard) vừa được gửi trong kênh thoại, trong lệnh sự kiện `voiceChannelEffectSend`.
+
+```
+$effect[property]
+```
+
+| #   | Tham số    | Kiểu | Bắt buộc | Mô tả                                                                                                                                                                                                                |
+| --- | ---------- | ---- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property` | enum | Có       | Thuộc tính cần đọc, ví dụ `emoji`, `userID`, `channelID`, `soundID`, `soundVolume`, `animationType`. Một trong: `emoji`, `channelID`, `guildID`, `userID`, `soundID`, `soundVolume`, `animationID`, `animationType`. |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newAutomodRule
+
+Đọc một thuộc tính của luật AutoMod sau khi thay đổi, trong lệnh sự kiện `autoModerationRuleCreate`, `autoModerationRuleUpdate`, `autoModerationRuleDelete`. Với sự kiện tạo, đây là luật AutoMod vừa tạo.
+
+```
+$newAutomodRule[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `enabled`, `triggerType`, `keywordFilter`. Một trong: `id`, `name`, `authorID`, `enabled`, `eventType`, `triggerType`, `triggerMetadata`, `exemptRoles`, `exemptChannels`, `actions`, `keywordFilter`, `regexPatterns`, `presets`, `allowList`, `mentionTotalLimit`, `mentionRaidProtectionEnabled`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                      |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newChannel
+
+Đọc một thuộc tính của kênh sau khi thay đổi, trong lệnh sự kiện `channelCreate`, `channelUpdate`, `channelDelete` (và các sự kiện thread). Với sự kiện tạo, đây là kênh vừa tạo.
+
+```
+$newChannel[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                            |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `topic`, `slowmode`, `parentID`. Một trong: `id`, `name`, `type`, `topic`, `bitrate`, `members`, `timestamp`, `url`, `nsfw`, `flags`, `parentID`, `position`, `rawPosition`, `slowmode`, `appliedTags`, `availableTags`, `archived`, `locked`, `deletable`, `manageable`, `lastMessageID`, `lastPinTimestamp`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Tên mới: $newChannel[name]
+```
+
+## $newEmoji
+
+Đọc một thuộc tính của emoji sau khi thay đổi, trong lệnh sự kiện `emojiCreate`, `emojiUpdate`, `emojiDelete`. Với sự kiện tạo, đây là emoji vừa tạo.
+
+```
+$newEmoji[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                  |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `id`, `url`, `format`. Một trong: `guildID`, `name`, `id`, `authorID`, `identifier`, `requiresColons`, `roles`, `managed`, `timestamp`, `animated`, `url`, `format`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                      |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newEntitlement
+
+Đọc một thuộc tính của entitlement (quyền lợi mua hàng) sau khi thay đổi, trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate`, `entitlementDelete`. Với sự kiện tạo, đây là entitlement (quyền lợi mua hàng) vừa tạo.
+
+```
+$newEntitlement[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `skuID`, `userID`, `active`, `endTimestamp`. Một trong: `userID`, `consumed`, `guildId`, `id`, `skuID`, `type`, `endTimestamp`, `startTimestamp`, `active`, `test`, `guildSubscription`, `userSubscription`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                      |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newGuild
+
+Đọc một thuộc tính của server sau khi thay đổi, trong lệnh sự kiện `guildCreate`, `guildUpdate`, `guildDelete`. Với sự kiện tạo, đây là server vừa tạo.
+
+```
+$newGuild[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `icon`, `memberCount`, `boostLevel`. Một trong: `id`, `ownerID`, `name`, `nameAcronym`, `description`, `timestamp`, `features`, `icon`, `banner`, `splash`, `discoverySplash`, `afkTimeout`, `afkChannelID`, `systemChannelID`, `systemChannelFlags`, `publicUpdatesChannelID`, `safetyAlertsChannelID`, `rulesChannelID`, `widgetChannelID`, `widgetEnabled`, `bans`, `roles`, `emojis`, `stickers`, `channels`, `soundboardSounds`, `autoModerationRules`, `memberCount`, `boostCount`, `boostLevel`, `mfaLevel`, `nsfwLevel`, `verificationLevel`, `preferredLocale`, `large`, `verified`, `partnered`, `maximumMembers`, `maximumStageBitrate`, `approximateMemberCount`, `approximatePresenceCount`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newInvite
+
+Đọc một thuộc tính của lời mời sau khi thay đổi, trong lệnh sự kiện `inviteCreate`, `inviteDelete`. Với sự kiện tạo, đây là lời mời vừa tạo.
+
+```
+$newInvite[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `code`, `url`, `authorID`, `maxUses`. Một trong: `authorID`, `channelID`, `guildID`, `uses`, `maxUses`, `maxAge`, `timestamp`, `code`, `url`, `type`, `expiresTimestamp`, `temporary`, `deletable`, `memberCount`, `presenceCount`, `targetType`, `targetUser`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                         |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newMember
+
+Đọc một thuộc tính của thành viên sau khi thay đổi, trong lệnh sự kiện `guildMemberAdd`, `guildMemberUpdate`, `guildMemberRemove`. Với sự kiện tạo, đây là thành viên vừa tạo.
+
+```
+$newMember[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `nickname`, `displayName`, `roles`, `addedRoles`, `removedRoles`. Một trong: `nickname`, `displayName`, `displayColor`, `roles`, `flags`, `mention`, `avatar`, `banner`, `bannable`, `kickable`, `guildID`, `id`, `manageable`, `moderatable`, `timeout`, `timedOutUntil`, `status`, `addedRoles`, `roleCount`, `removedRoles`, `platform`, `timestamp`, `boosting`, `boostingSince`, `permissions`, `avatarDecoration`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                                                                                                                  |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Role mới: $newMember[addedRoles;, ]
+```
+
+## $newMessage
+
+Đọc một thuộc tính của tin nhắn sau khi thay đổi, trong lệnh sự kiện `messageCreate`, `messageUpdate`, `messageDelete`. Với sự kiện tạo, đây là tin nhắn vừa tạo.
+
+```
+$newMessage[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `content`, `authorID`, `attachments`, `url`. Một trong: `id`, `content`, `type`, `flags`, `username`, `authorID`, `channelID`, `threadID`, `guildID`, `webhookID`, `interactionID`, `interactionType`, `timestamp`, `editTimestamp`, `hasSnapshots`, `hasThread`, `hasPoll`, `system`, `pinned`, `tts`, `url`, `attachments`, `stickers`, `embeds`, `crosspostable`, `deletable`, `editable`, `pinnable`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                                                                                                   |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Sau khi sửa: $newMessage[content]
+```
+
+## $newPresence
+
+Đọc một thuộc tính của presence (trạng thái online) sau khi thay đổi, trong lệnh sự kiện `presenceUpdate`. Với sự kiện tạo, đây là presence (trạng thái online) vừa tạo.
+
+```
+$newPresence[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `status`, `platform`, `id`. Một trong: `id`, `guildID`, `status`, `platform`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.       |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newRole
+
+Đọc một thuộc tính của role sau khi thay đổi, trong lệnh sự kiện `roleCreate`, `roleUpdate` hoặc `roleDelete`. Với `roleDelete`, hàm đọc dữ liệu role đã lưu trước khi bị xóa.
+
+```
+$newRole[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                             |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `color`, `permissions`, `position`. Một trong: `id`, `name`, `icon`, `color`, `hoisted`, `managed`, `mentionable`, `rawPosition`, `position`, `timestamp`, `permissions`, `tags`, `members`, `unicodeEmoji`, `secondaryColor`, `tertiaryColor`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                 |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Role mới: $newRole[name] ($newRole[color])
+```
+
+## $newScheduledEvent
+
+Đọc một thuộc tính của sự kiện server (scheduled event) sau khi thay đổi, trong lệnh sự kiện `guildScheduledEventCreate`, `guildScheduledEventUpdate`, `guildScheduledEventDelete`. Với sự kiện tạo, đây là sự kiện server (scheduled event) vừa tạo.
+
+```
+$newScheduledEvent[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                      |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `status`, `startTimestamp`, `url`. Một trong: `id`, `userID`, `guildID`, `channelID`, `name`, `userCount`, `description`, `startTimestamp`, `endTimestamp`, `timestamp`, `url`, `cover`, `entityID`, `location`, `entityType`, `privacyLevel`, `status`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                          |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newSound
+
+Đọc một thuộc tính của âm thanh soundboard sau khi thay đổi, trong lệnh sự kiện `guildSoundboardSoundCreate`, `guildSoundboardSoundUpdate`, `guildSoundboardSoundDelete`. Với sự kiện tạo, đây là âm thanh soundboard vừa tạo.
+
+```
+$newSound[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                      |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `id`, `volume`, `url`. Một trong: `name`, `id`, `guildID`, `userID`, `emoji`, `volume`, `timestamp`, `available`, `url`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                          |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newStage
+
+Đọc một thuộc tính của stage instance sau khi thay đổi, trong lệnh sự kiện `stageInstanceCreate`, `stageInstanceUpdate`, `stageInstanceDelete`. Với sự kiện tạo, đây là stage instance vừa tạo.
+
+```
+$newStage[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                     |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `topic`, `channelID`, `privacyLevel`. Một trong: `channelID`, `id`, `topic`, `timestamp`, `guildID`, `privacyLevel`, `eventId`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                         |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newState
+
+Đọc một thuộc tính của trạng thái thoại sau khi thay đổi, trong lệnh sự kiện `voiceStateUpdate`. Với sự kiện tạo, đây là trạng thái thoại vừa tạo.
+
+```
+$newState[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                             |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `channelID`, `authorID`, `muted`, `streaming`. Một trong: `channelID`, `guildID`, `authorID`, `deaf`, `selfDeaf`, `guildDeaf`, `muted`, `selfMuted`, `guildMuted`, `timestamp`, `selfVideo`, `streaming`, `suppressed`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                 |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Vào kênh: $newState[channelID]
+```
+
+## $newSticker
+
+Đọc một thuộc tính của sticker sau khi thay đổi, trong lệnh sự kiện `stickerCreate`, `stickerUpdate`, `stickerDelete`. Với sự kiện tạo, đây là sticker vừa tạo.
+
+```
+$newSticker[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                             |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `id`, `url`, `format`. Một trong: `id`, `name`, `guildID`, `authorID`, `timestamp`, `url`, `format`, `available`, `tags`, `sortValue`, `packID`, `description`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                 |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newSubscription
+
+Đọc một thuộc tính của gói đăng ký (subscription) sau khi thay đổi, trong lệnh sự kiện `subscriptionCreate`, `subscriptionUpdate`, `subscriptionDelete`. Với sự kiện tạo, đây là gói đăng ký (subscription) vừa tạo.
+
+```
+$newSubscription[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                         |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `status`, `userID`, `skuIDs`, `periodEndTimestamp`. Một trong: `id`, `userID`, `status`, `country`, `skuIDs`, `renewalSkuIDs`, `entitlementIDs`, `canceledTimestamp`, `periodEndTimestamp`, `periodStartTimestamp`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                             |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $newUser
+
+Đọc một thuộc tính của người dùng sau khi thay đổi, trong lệnh sự kiện `userUpdate` và các sự kiện có kèm người dùng (như `guildMemberUpdate`). Với sự kiện tạo, đây là người dùng vừa tạo.
+
+```
+$newUser[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `username`, `displayName`, `avatar`, `badges`. Một trong: `id`, `tag`, `username`, `displayName`, `globalName`, `discriminator`, `timestamp`, `bot`, `badges`, `banner`, `avatar`, `avatarDecoration`, `defaultAvatar`, `accentColor`, `dmChannelID`, `primaryGuildTag`, `primaryGuildBadge`, `primaryGuildEnabled`, `primaryGuildID`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                                |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldAutomodRule
+
+Đọc một thuộc tính của luật AutoMod trước khi thay đổi, trong lệnh sự kiện `autoModerationRuleCreate`, `autoModerationRuleUpdate`, `autoModerationRuleDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết luật AutoMod trước đó.
+
+```
+$oldAutomodRule[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `enabled`, `triggerType`, `keywordFilter`. Một trong: `id`, `name`, `authorID`, `enabled`, `eventType`, `triggerType`, `triggerMetadata`, `exemptRoles`, `exemptChannels`, `actions`, `keywordFilter`, `regexPatterns`, `presets`, `allowList`, `mentionTotalLimit`, `mentionRaidProtectionEnabled`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                      |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldChannel
+
+Đọc một thuộc tính của kênh trước khi thay đổi, trong lệnh sự kiện `channelCreate`, `channelUpdate`, `channelDelete` (và các sự kiện thread). Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết kênh trước đó.
+
+```
+$oldChannel[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                            |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `topic`, `slowmode`, `parentID`. Một trong: `id`, `name`, `type`, `topic`, `bitrate`, `members`, `timestamp`, `url`, `nsfw`, `flags`, `parentID`, `position`, `rawPosition`, `slowmode`, `appliedTags`, `availableTags`, `archived`, `locked`, `deletable`, `manageable`, `lastMessageID`, `lastPinTimestamp`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Tên cũ: $oldChannel[name]
+```
+
+## $oldEmoji
+
+Đọc một thuộc tính của emoji trước khi thay đổi, trong lệnh sự kiện `emojiCreate`, `emojiUpdate`, `emojiDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết emoji trước đó.
+
+```
+$oldEmoji[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                  |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `id`, `url`, `format`. Một trong: `guildID`, `name`, `id`, `authorID`, `identifier`, `requiresColons`, `roles`, `managed`, `timestamp`, `animated`, `url`, `format`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                      |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldEntitlement
+
+Đọc một thuộc tính của entitlement (quyền lợi mua hàng) trước khi thay đổi, trong lệnh sự kiện `entitlementCreate`, `entitlementUpdate`, `entitlementDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết entitlement (quyền lợi mua hàng) trước đó.
+
+```
+$oldEntitlement[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `skuID`, `userID`, `active`, `endTimestamp`. Một trong: `userID`, `consumed`, `guildId`, `id`, `skuID`, `type`, `endTimestamp`, `startTimestamp`, `active`, `test`, `guildSubscription`, `userSubscription`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                      |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldGuild
+
+Đọc một thuộc tính của server trước khi thay đổi, trong lệnh sự kiện `guildCreate`, `guildUpdate`, `guildDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết server trước đó.
+
+```
+$oldGuild[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `icon`, `memberCount`, `boostLevel`. Một trong: `id`, `ownerID`, `name`, `nameAcronym`, `description`, `timestamp`, `features`, `icon`, `banner`, `splash`, `discoverySplash`, `afkTimeout`, `afkChannelID`, `systemChannelID`, `systemChannelFlags`, `publicUpdatesChannelID`, `safetyAlertsChannelID`, `rulesChannelID`, `widgetChannelID`, `widgetEnabled`, `bans`, `roles`, `emojis`, `stickers`, `channels`, `soundboardSounds`, `autoModerationRules`, `memberCount`, `boostCount`, `boostLevel`, `mfaLevel`, `nsfwLevel`, `verificationLevel`, `preferredLocale`, `large`, `verified`, `partnered`, `maximumMembers`, `maximumStageBitrate`, `approximateMemberCount`, `approximatePresenceCount`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldInvite
+
+Đọc một thuộc tính của lời mời trước khi thay đổi, trong lệnh sự kiện `inviteCreate`, `inviteDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết lời mời trước đó.
+
+```
+$oldInvite[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `code`, `url`, `authorID`, `maxUses`. Một trong: `authorID`, `channelID`, `guildID`, `uses`, `maxUses`, `maxAge`, `timestamp`, `code`, `url`, `type`, `expiresTimestamp`, `temporary`, `deletable`, `memberCount`, `presenceCount`, `targetType`, `targetUser`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                         |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldMember
+
+Đọc một thuộc tính của thành viên trước khi thay đổi, trong lệnh sự kiện `guildMemberAdd`, `guildMemberUpdate`, `guildMemberRemove`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết thành viên trước đó.
+
+```
+$oldMember[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `nickname`, `displayName`, `roles`, `addedRoles`, `removedRoles`. Một trong: `nickname`, `displayName`, `displayColor`, `roles`, `flags`, `mention`, `avatar`, `banner`, `bannable`, `kickable`, `guildID`, `id`, `manageable`, `moderatable`, `timeout`, `timedOutUntil`, `status`, `addedRoles`, `roleCount`, `removedRoles`, `platform`, `timestamp`, `boosting`, `boostingSince`, `permissions`, `avatarDecoration`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                                                                                                                  |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Biệt danh cũ: $oldMember[nickname]
+```
+
+## $oldMessage
+
+Đọc một thuộc tính của tin nhắn trước khi thay đổi, trong lệnh sự kiện `messageCreate`, `messageUpdate`, `messageDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết tin nhắn trước đó.
+
+```
+$oldMessage[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `content`, `authorID`, `attachments`, `url`. Một trong: `id`, `content`, `type`, `flags`, `username`, `authorID`, `channelID`, `threadID`, `guildID`, `webhookID`, `interactionID`, `interactionType`, `timestamp`, `editTimestamp`, `hasSnapshots`, `hasThread`, `hasPoll`, `system`, `pinned`, `tts`, `url`, `attachments`, `stickers`, `embeds`, `crosspostable`, `deletable`, `editable`, `pinnable`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                                                                                                   |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Trước khi sửa: $oldMessage[content]
+```
+
+## $oldPresence
+
+Đọc một thuộc tính của presence (trạng thái online) trước khi thay đổi, trong lệnh sự kiện `presenceUpdate`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết presence (trạng thái online) trước đó.
+
+```
+$oldPresence[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `status`, `platform`, `id`. Một trong: `id`, `guildID`, `status`, `platform`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.       |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldRole
+
+Đọc một thuộc tính của role trước khi thay đổi, trong lệnh sự kiện `roleUpdate` hoặc `roleDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm.
+
+```
+$oldRole[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                            |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `color`, `permissions`, `hoisted`. Một trong: `id`, `name`, `icon`, `color`, `hoisted`, `managed`, `mentionable`, `rawPosition`, `position`, `timestamp`, `permissions`, `tags`, `members`, `unicodeEmoji`, `secondaryColor`, `tertiaryColor`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Tên cũ: $oldRole[name]
+```
+
+## $oldScheduledEvent
+
+Đọc một thuộc tính của sự kiện server (scheduled event) trước khi thay đổi, trong lệnh sự kiện `guildScheduledEventCreate`, `guildScheduledEventUpdate`, `guildScheduledEventDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết sự kiện server (scheduled event) trước đó.
+
+```
+$oldScheduledEvent[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                      |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `status`, `startTimestamp`, `url`. Một trong: `id`, `userID`, `guildID`, `channelID`, `name`, `userCount`, `description`, `startTimestamp`, `endTimestamp`, `timestamp`, `url`, `cover`, `entityID`, `location`, `entityType`, `privacyLevel`, `status`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                          |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldSound
+
+Đọc một thuộc tính của âm thanh soundboard trước khi thay đổi, trong lệnh sự kiện `guildSoundboardSoundCreate`, `guildSoundboardSoundUpdate`, `guildSoundboardSoundDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết âm thanh soundboard trước đó.
+
+```
+$oldSound[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                      |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `id`, `volume`, `url`. Một trong: `name`, `id`, `guildID`, `userID`, `emoji`, `volume`, `timestamp`, `available`, `url`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                          |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldStage
+
+Đọc một thuộc tính của stage instance trước khi thay đổi, trong lệnh sự kiện `stageInstanceCreate`, `stageInstanceUpdate`, `stageInstanceDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết stage instance trước đó.
+
+```
+$oldStage[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                     |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `topic`, `channelID`, `privacyLevel`. Một trong: `channelID`, `id`, `topic`, `timestamp`, `guildID`, `privacyLevel`, `eventId`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                         |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldState
+
+Đọc một thuộc tính của trạng thái thoại trước khi thay đổi, trong lệnh sự kiện `voiceStateUpdate`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết trạng thái thoại trước đó.
+
+```
+$oldState[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                             |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `channelID`, `authorID`, `muted`, `streaming`. Một trong: `channelID`, `guildID`, `authorID`, `deaf`, `selfDeaf`, `guildDeaf`, `muted`, `selfMuted`, `guildMuted`, `timestamp`, `selfVideo`, `streaming`, `suppressed`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                 |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+**Ví dụ:**
+
+```
+Rời kênh: $oldState[channelID]
+```
+
+## $oldSticker
+
+Đọc một thuộc tính của sticker trước khi thay đổi, trong lệnh sự kiện `stickerCreate`, `stickerUpdate`, `stickerDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết sticker trước đó.
+
+```
+$oldSticker[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                             |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `name`, `id`, `url`, `format`. Một trong: `id`, `name`, `guildID`, `authorID`, `timestamp`, `url`, `format`, `available`, `tags`, `sortValue`, `packID`, `description`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                 |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldSubscription
+
+Đọc một thuộc tính của gói đăng ký (subscription) trước khi thay đổi, trong lệnh sự kiện `subscriptionCreate`, `subscriptionUpdate`, `subscriptionDelete`. Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết gói đăng ký (subscription) trước đó.
+
+```
+$oldSubscription[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                         |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `status`, `userID`, `skuIDs`, `periodEndTimestamp`. Một trong: `id`, `userID`, `status`, `country`, `skuIDs`, `renewalSkuIDs`, `entitlementIDs`, `canceledTimestamp`, `periodEndTimestamp`, `periodStartTimestamp`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                             |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $oldUser
+
+Đọc một thuộc tính của người dùng trước khi thay đổi, trong lệnh sự kiện `userUpdate` và các sự kiện có kèm người dùng (như `guildMemberUpdate`). Dữ liệu cũ lấy từ bộ nhớ đệm, nên rỗng nếu bot chưa biết người dùng trước đó.
+
+```
+$oldUser[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | Thuộc tính cần đọc, ví dụ `username`, `displayName`, `avatar`, `badges`. Một trong: `id`, `tag`, `username`, `displayName`, `globalName`, `discriminator`, `timestamp`, `bot`, `badges`, `banner`, `avatar`, `avatarDecoration`, `defaultAvatar`, `accentColor`, `dmChannelID`, `primaryGuildTag`, `primaryGuildBadge`, `primaryGuildEnabled`, `primaryGuildID`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho thuộc tính dạng danh sách. Bỏ trống thì danh sách được trả về dạng mảng JSON.                                                                                                                                                                                                                                                                |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.
+
+## $voiceServer
+
+Đọc thông tin máy chủ thoại Discord gửi về, trong lệnh sự kiện `voiceServerUpdate`.
+
+```
+$voiceServer[property]
+```
+
+| #   | Tham số    | Kiểu | Bắt buộc | Mô tả                                                                          |
+| --- | ---------- | ---- | -------- | ------------------------------------------------------------------------------ |
+| 1   | `property` | enum | Có       | `guildID`, `endpoint` hoặc `token`. Một trong: `guildID`, `endpoint`, `token`. |
+
+**Trả về:** Giá trị của thuộc tính, hoặc rỗng nếu sự kiện không có dữ liệu đó.

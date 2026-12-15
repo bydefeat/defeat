@@ -1,0 +1,165 @@
+{
+  "$jsonParse": {
+    "description": "Đọc văn bản JSON thành giá trị JSON. Số nguyên quá lớn (như ID Discord) được giữ đúng từng chữ số dưới dạng văn bản. Báo lỗi `Invalid JSON` nếu văn bản sai.",
+    "args": [
+      {
+        "name": "text",
+        "description": "Văn bản JSON."
+      }
+    ],
+    "returns": "Giá trị JSON; có thể đọc thuộc tính ngay như `$jsonParse[...].user.name`.",
+    "example": "$jsonParse[{\"user\":{\"name\":\"An\"}}].user.name → An"
+  },
+  "$isJSON": {
+    "description": "Kiểm tra văn bản có phải JSON hợp lệ không.",
+    "args": [
+      {
+        "name": "text",
+        "description": "Văn bản cần kiểm tra."
+      }
+    ],
+    "returns": "`true` hoặc `false`."
+  },
+  "$jsonGet": {
+    "description": "Lấy giá trị tại một đường dẫn trong một đối tượng hoặc mảng JSON. Các khoá trong đường dẫn cách nhau bằng dấu chấm.",
+    "args": [
+      {
+        "name": "json",
+        "description": "Đối tượng, mảng hoặc văn bản JSON."
+      },
+      {
+        "name": "path",
+        "description": "Đường dẫn như `user.name` hoặc `items.0.id`."
+      }
+    ],
+    "returns": "Giá trị tìm được, hoặc rỗng nếu không có.",
+    "example": "$jsonGet[$get[profile];stats.level]"
+  },
+  "$jsonLoad": {
+    "description": "Lưu một giá trị JSON vào biến để dùng với `$jsonSet`, `$jsonKeys`... Văn bản JSON hợp lệ được đọc thành đối tượng, còn lại giữ nguyên.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên biến."
+      },
+      {
+        "name": "json",
+        "description": "Văn bản JSON hoặc giá trị."
+      }
+    ],
+    "example": "$jsonLoad[user;{\"name\":\"An\",\"coins\":10}]"
+  },
+  "$jsonStringify": {
+    "description": "Chuyển giá trị trong một biến thành văn bản JSON.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên biến."
+      },
+      {
+        "name": "indent",
+        "description": "Số khoảng trắng thụt lề cho dễ đọc. Mặc định 0 (một dòng)."
+      }
+    ],
+    "returns": "Văn bản JSON.",
+    "example": "$codeBlock[$jsonStringify[user;2];json]"
+  },
+  "$jsonSet": {
+    "description": "Đặt giá trị tại một đường dẫn trong biến JSON. Tham số đầu là tên biến, các tham số giữa là các khoá, tham số cuối là giá trị (đọc như JSON nếu được). Đối tượng cha của khoá cuối phải có sẵn; chỉ truyền tên biến và giá trị thì gán cả biến.",
+    "args": [
+      {
+        "name": "path",
+        "description": "Tên biến, các khoá, rồi giá trị: `biến;khoá1;khoá2;giá trị`."
+      }
+    ],
+    "returns": "`true` nếu đặt được, `false` nếu phần cha không tồn tại hoặc không phải đối tượng hay mảng.",
+    "example": "$jsonLoad[user;{\"stats\":{}}]\n$!jsonSet[user;stats;level;5]\n$jsonStringify[user] → {\"stats\":{\"level\":5}}"
+  },
+  "$jsonDelete": {
+    "description": "Xoá khoá tại một đường dẫn trong biến JSON. Chỉ truyền tên biến thì xoá cả biến.",
+    "args": [
+      {
+        "name": "path",
+        "description": "Tên biến rồi các khoá dẫn tới khoá cần xoá."
+      }
+    ],
+    "returns": "`true` nếu đã xoá, `false` nếu không tìm thấy."
+  },
+  "$jsonHas": {
+    "description": "Kiểm tra đối tượng trong biến có khoá cấp đầu tiên cho trước không.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên biến chứa đối tượng."
+      },
+      {
+        "name": "key",
+        "description": "Khoá cần kiểm tra."
+      }
+    ],
+    "returns": "`true`, `false`, hoặc rỗng nếu biến không phải đối tượng."
+  },
+  "$jsonKeys": {
+    "description": "Lấy danh sách các khoá cấp đầu tiên của đối tượng trong biến.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên biến chứa đối tượng."
+      }
+    ],
+    "returns": "Mảng các khoá."
+  },
+  "$jsonValues": {
+    "description": "Lấy các giá trị cấp đầu tiên của đối tượng trong biến, nối thành văn bản.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên biến chứa đối tượng."
+      },
+      {
+        "name": "separator",
+        "description": "Chuỗi đặt giữa hai giá trị. Mặc định `, `."
+      }
+    ],
+    "returns": "Các giá trị đã nối."
+  },
+  "$jsonEntries": {
+    "description": "Chuyển đối tượng trong biến thành mảng các cặp `[khoá, giá trị]`.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên biến chứa đối tượng."
+      }
+    ],
+    "returns": "Mảng các cặp."
+  },
+  "$jsonFromEntries": {
+    "description": "Tạo đối tượng từ một biến chứa mảng các cặp `[khoá, giá trị]`, ngược với `$jsonEntries`.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên biến chứa mảng các cặp."
+      }
+    ],
+    "returns": "Đối tượng mới, hoặc rỗng nếu biến không đúng dạng."
+  },
+  "$jsonAssign": {
+    "description": "Gộp các đối tượng JSON vào đối tượng trong biến; khoá trùng lấy giá trị của đối tượng sau.",
+    "args": [
+      {
+        "name": "name",
+        "description": "Tên biến chứa đối tượng gốc. Biến này không bị sửa."
+      },
+      {
+        "name": "output",
+        "description": "Tên biến nhận kết quả. Bỏ trống để trả về kết quả."
+      },
+      {
+        "name": "objects",
+        "description": "Các đối tượng JSON cần gộp vào."
+      }
+    ],
+    "returns": "Đối tượng đã gộp khi không có `output`.",
+    "example": "$jsonAssign[settings;settings;{\"lang\":\"vi\"}]"
+  }
+}

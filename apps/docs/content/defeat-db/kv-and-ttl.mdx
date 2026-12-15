@@ -1,0 +1,106 @@
+---
+title: Key-value và TTL
+description: "Cho biến tự hết hạn bằng $expireVar, đọc thời gian còn lại, và dùng kho key-value của DefeatDB từ JavaScript."
+---
+
+DefeatDB lưu dữ liệu trong hai bảng (hoặc hai collection trên MongoDB):
+
+| Bảng   | Chứa gì                                                                                                           |
+| ------ | ----------------------------------------------------------------------------------------------------------------- |
+| `vars` | Biến: mỗi hàng có `type`, `name`, `guild`, `id`, giá trị và thời điểm hết hạn.                                    |
+| `kv`   | Cặp khoá và giá trị tự do: cooldown, lịch `$schedule`, các khoá khác của store, và những gì bạn ghi bằng `kvSet`. |
+
+Hàng nào cũng có thể có thời hạn (TTL). Bài này nói cách dùng TTL cho biến và cách dùng bảng `kv`.
+
+## Biến tự hết hạn
+
+`$expireVar[type;name;duration;id?;guild?]` đặt thời hạn cho một biến đang có giá trị:
+
+```text
+$setUserVar[boost;2]
+$expireVar[user;boost;1h]
+Bạn được nhân đôi coin trong 1 giờ.
+```
+
+- `duration` viết như `30s`, `10m`, `1h30m`, `1d`, hoặc số mili giây.
+- `0` bỏ thời hạn, biến sống mãi.
+- Trả `true` nếu biến tồn tại và được đặt hạn, `false` nếu không có biến nào.
+
+Đọc thời gian còn lại bằng `$getVarExpiry[type;name;id?;guild?]`. Kết quả là số mili giây, `0` nếu biến không có hạn hoặc không tồn tại:
+
+```text
+$if[$getVarExpiry[user;boost]>0;Boost còn $parseMS[$getVarExpiry[user;boost]];Bạn không có boost]
+```
+
+## Hết hạn hoạt động thế nào
+
+- Biến quá hạn **biến mất ngay** với mọi hàm: `get` trả mặc định, `$hasVar` trả `false`, bảng xếp hạng và `$searchDB` bỏ qua nó.
+- Hàng quá hạn được xoá hẳn khỏi database lúc khởi động và sau đó mỗi 60 giây.
+- Ghi lại bằng `$setUserVar` (và các hàm `set` khác) **xoá thời hạn cũ**: giá trị mới không có hạn. Muốn giữ hạn, gọi lại `$expireVar` sau khi ghi.
+- `$incrementVar` **giữ** thời hạn của biến đang sống. Nếu biến đã quá hạn, nó bắt đầu lại từ mặc định và không có hạn.
+- Thời hạn quá lớn để lưu được cắt ở 2^53 mili giây, tức là coi như không bao giờ hết.
+
+<Callout type="info" title="Đồng hồ của máy chạy bot">
+  Thời điểm hết hạn được tính bằng đồng hồ của tiến trình bot, không phải của server database. Nhiều máy dùng chung database thì nên đồng bộ
+  giờ (NTP).
+</Callout>
+
+## Ví dụ: mã mời có hạn
+
+```text
+$c[!invitecode: tạo mã dùng được 10 phút]
+$let[code;$randomString[8]]
+$setVar[invite;$get[code];$authorID]
+$expireVar[custom;invite;10m;$get[code]]
+Mã của bạn: `$get[code]` (hết hạn sau 10 phút)
+```
+
+```text
+$c[!redeem <mã>]
+$onlyIf[$hasVar[custom;invite;$message[0]];Mã không tồn tại hoặc đã hết hạn]
+Mã của <@$getVar[invite;$message[0]]> hợp lệ.
+$!deleteVar[invite;$message[0]]
+```
+
+## Kho key-value từ JavaScript
+
+Bảng `kv` không có hàm DefeatScript riêng, nhưng bạn dùng được từ JavaScript qua `db.db`:
+
+```ts
+const { db } = defeatDB({ path: "bot.sqlite" });
+
+await db.kvSet("maintenance", true); // không hạn
+await db.kvSet("otp:123456", "user-id", 300_000); // hết hạn sau 5 phút
+const v = await db.kvGet("otp:123456"); // undefined nếu không có hoặc đã hết hạn
+await db.kvDelete("otp:123456"); // true nếu có xoá
+const all = await db.kvList("otp:"); // [[khoá, giá trị], ...] theo tiền tố
+```
+
+| Phương thức               | Ý nghĩa                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| `kvGet(key)`              | Giá trị, hoặc `undefined`.                                      |
+| `kvSet(key, value, ttl?)` | Ghi, `ttl` tính bằng mili giây, `0` hoặc bỏ trống là không hạn. |
+| `kvDelete(key)`           | Xoá, trả `true` nếu có một giá trị còn sống bị xoá.             |
+| `kvList(prefix)`          | Mọi cặp còn sống có khoá bắt đầu bằng `prefix`.                 |
+
+Biến cũng nhận TTL khi ghi từ JavaScript:
+
+```ts
+await db.set("user", "boost", userId, 2, "", 3_600_000); // hết hạn sau 1 giờ
+await db.expire("user", "boost", userId, 0); // bỏ thời hạn
+const left = await db.ttl("user", "boost", userId); // ms còn lại
+```
+
+## DefeatDB là store của client
+
+Khi bạn thêm DefeatDB mà không tự truyền `store`, DefeatDB trở thành store của `DefeatClient`. Mọi thứ trong core dùng store đều lưu vào database:
+
+- Khoá dạng `var:user:<id>:<tên>`, `var:guild:<id>:<tên>` và `var:global:...` mà core dùng cho biến được chuyển sang bảng `vars`, nên dùng chung dữ liệu với `$getUserVar`, `$getGuildVar`, `$getGlobalVar`.
+- Mọi khoá khác (cooldown của `$cooldown`, lịch `$schedule`...) nằm trong bảng `kv`.
+
+Nhờ vậy, lịch hẹn và cooldown của core sống sót qua lần khởi động lại.
+
+<Callout type="warn" title="Đừng tự ghi đè khoá của hệ thống">
+  Khoá bắt đầu bằng `cd:` là cooldown của DefeatDB, khoá `tenant:` là dữ liệu sandbox của từng server. Đặt tiền tố riêng cho khoá của bạn
+  (ví dụ `myapp:`) để không đụng chúng.
+</Callout>

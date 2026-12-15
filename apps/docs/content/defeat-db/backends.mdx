@@ -1,0 +1,152 @@
+---
+title: Chọn database
+description: "Dùng SQLite trên Bun, Node, Deno, hoặc PostgreSQL, MySQL, MongoDB qua URL, hoặc tự viết backend."
+---
+
+Mọi hàm DefeatDB chạy giống nhau trên mọi database. Bạn chọn database bằng một tuỳ chọn của `defeatDB()`, code DefeatScript không đổi.
+
+| Database   | Cách chọn                         | Đồng bộ?    | Phù hợp                                                         |
+| ---------- | --------------------------------- | ----------- | --------------------------------------------------------------- |
+| SQLite     | `path` (mặc định) hoặc `database` | Đồng bộ     | Bot một tiến trình, một máy. Nhanh nhất, không cần dựng server. |
+| PostgreSQL | `url: "postgres://..."`           | Bất đồng bộ | Nhiều tiến trình hoặc nhiều máy dùng chung dữ liệu.             |
+| MySQL      | `url: "mysql://..."`              | Bất đồng bộ | Khi hạ tầng sẵn có MySQL/MariaDB.                               |
+| MongoDB    | `url: "mongodb://..."`            | Bất đồng bộ | Khi hạ tầng sẵn có MongoDB.                                     |
+| Tự viết    | `backend: new MyBackend()`        | Tuỳ bạn     | Lưu vào hệ thống khác.                                          |
+
+## SQLite
+
+```ts
+defeatDB({ path: "data/bot.sqlite" });
+```
+
+- Trên Bun dùng `bun:sqlite`, trên Node 22.13+ và Deno 2 dùng `node:sqlite`. Không cần cài gì thêm.
+- Không có `path`, tệp là `defeatdb.sqlite` ở thư mục đang chạy. `path: ":memory:"` chạy trong bộ nhớ, hợp cho test.
+- Database chạy ở chế độ WAL, `synchronous = NORMAL`, chờ khoá tối đa 5 giây (`busy_timeout`). Đọc không chặn ghi, và vài tiến trình đọc cùng tệp được.
+- Bảng `vars` (biến) và `kv` (cooldown, lịch hẹn, khoá store) được tạo khi mở lần đầu.
+- Mọi phương thức trả kết quả ngay, không qua Promise. Một card bảng xếp hạng hay một lần đọc biến không phải chờ.
+
+### Tự mở driver SQLite
+
+Muốn tự chỉnh cách mở tệp, truyền driver qua `database`. Driver phải có `exec(sql)`, `prepare(sql)` trả `{ get, all, run }`, và `close()`, đúng dạng của `bun:sqlite` và `node:sqlite`:
+
+```ts
+import { Database } from "bun:sqlite";
+import { defeatDB } from "@bydefeat/defeat.db";
+
+const sqlite = new Database("data/bot.sqlite", { create: true, strict: true });
+const db = defeatDB({ database: sqlite });
+```
+
+Trên Node:
+
+```ts
+import { DatabaseSync } from "node:sqlite";
+
+const db = defeatDB({ database: new DatabaseSync("data/bot.sqlite") });
+```
+
+## PostgreSQL
+
+```ts
+defeatDB({ url: "postgres://user:pass@localhost:5432/bot" });
+```
+
+- Scheme `postgres://` hoặc `postgresql://`.
+- Trên Bun dùng `Bun.SQL` có sẵn. Trên Node và Deno cần cài `postgres` (bản 3 trở lên).
+- Bảng `vars`, `kv` và index `vars_rank` được tạo khi dùng lần đầu. User trong URL cần quyền tạo bảng.
+- Tên và ID dùng collation `"C"`, nên so sánh phân biệt hoa thường và đúng từng byte.
+
+## MySQL
+
+```ts
+defeatDB({ url: "mysql://user:pass@localhost:3306/bot" });
+```
+
+- Trên Bun dùng `Bun.SQL` có sẵn. Trên Node và Deno cần cài `mysql2` (bản 3 trở lên).
+- Bảng dùng `utf8mb4` với collation `utf8mb4_bin`.
+
+<Callout type="warn" title="Giới hạn riêng của MySQL">
+  Tên biến và ID dài tối đa 255 ký tự, khoá của bảng `kv` tối đa 512 ký tự. Collation `utf8mb4_bin` bỏ qua dấu cách ở cuối khi so sánh, nên
+  `"a"` và `"a "` là cùng một biến hoặc cùng một khoá. Đừng dựa vào dấu cách cuối để phân biệt tên.
+</Callout>
+
+## MongoDB
+
+```ts
+defeatDB({ url: "mongodb://localhost:27017/bot" });
+defeatDB({ url: "mongodb+srv://user:pass@cluster0.example.net/bot" });
+```
+
+- Luôn cần gói `mongodb` (bản 6 trở lên), kể cả trên Bun.
+- Tên database lấy từ đường dẫn của URL (`/bot`). Không có, database tên là `defeatdb`.
+- Dữ liệu nằm trong hai collection `vars` và `kv`. Index được tạo khi kết nối.
+- **Transaction cần replica set** (hoặc cluster sharded qua `mongos`). Trên server đơn lẻ, `$dbTransaction` vẫn chạy code nhưng không rollback được. Xem [Transaction](/defeat-db/transactions#mongodb).
+
+Muốn thử transaction trên máy, chạy MongoDB một node dưới dạng replica set:
+
+```sh
+docker run -d -p 27017:27017 mongo:8 --replSet rs0
+docker exec -it $(docker ps -q -f ancestor=mongo:8) mongosh --eval "rs.initiate()"
+```
+
+## Đồng bộ và bất đồng bộ
+
+SQLite trả kết quả đồng bộ. PostgreSQL, MySQL và MongoDB trả Promise. DefeatScript xử lý cả hai trong suốt, nên code `$...` không phải đổi gì.
+
+Trong JavaScript, `db.db` có cùng các phương thức trên mọi database. Trên SQLite chúng trả kết quả ngay, trên database khác trả Promise. `await` dùng được cho cả hai:
+
+```ts
+const coins = await db.db.get("user", "coins", userId);
+await db.db.set("user", "coins", userId, 500);
+```
+
+## Nhiều tiến trình dùng chung database
+
+Mọi lần ghi là một câu upsert nguyên tử, và `$incrementVar` là một câu lệnh duy nhất, nên nhiều tiến trình (shard, cluster) cộng cùng một biến vẫn đúng.
+
+Có hai thứ chỉ được bảo vệ **trong một tiến trình**:
+
+- **Cooldown**: việc "kiểm tra rồi đặt" cooldown được xếp hàng theo khoá trong tiến trình. Hai tiến trình chạy cùng lúc trên cùng database có thể cùng thấy "chưa có cooldown".
+- **Đọc rồi ghi trong transaction**: transaction dùng mức cô lập mặc định của database. Cần cộng trừ thì dùng `$incrementVar`, đừng đọc giá trị rồi ghi lại.
+
+## Tự viết backend
+
+Backend là đối tượng cài đặt interface `Backend` mà gói export. Truyền nó qua `backend`:
+
+```ts
+import { type Backend, defeatDB } from "@bydefeat/defeat.db";
+
+class MyBackend implements Backend {
+  // row, put, remove, increment, expire, leaderboard, rank, count,
+  // find, deleteWhere, wipe, kvGet, kvPut, kvDelete, kvList, sweep,
+  // transaction, close
+}
+
+const db = defeatDB({ backend: new MyBackend() });
+```
+
+Các phương thức cần có:
+
+| Nhóm       | Phương thức                                                                                                          |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| Biến       | `row(key, now)`, `put(row)`, `remove(key, now)`, `increment(key, initial, amount, now)`, `expire(key, expires, now)` |
+| Xếp hạng   | `leaderboard(scope, desc, limit, offset, now)`, `rank(scope, id, value, desc, now)`, `count(scope, now)`             |
+| Tìm và xoá | `find(filter, now)`, `deleteWhere(filter, now)`, `wipe()`                                                            |
+| Key-value  | `kvGet(key, now)`, `kvPut(row)`, `kvDelete(key)`, `kvList(prefix, now)`                                              |
+| Khác       | `sweep(now)`, `transaction(fn, outcome?)`, `close()`                                                                 |
+
+- `key` là `[type, name, guild, id]`, `scope` là `[type, name, guild]`.
+- Mỗi phương thức có thể trả giá trị ngay hoặc trả Promise.
+- Hàng có `expires` khác `0` và nhỏ hơn hoặc bằng `now` coi như không tồn tại: không đọc được, không xếp hạng, không xoá được.
+- `remove` chỉ xoá hàng còn sống. `increment` trả `undefined` khi giá trị hiện có không phải số.
+- `transaction` lồng được trong transaction đang chạy. Khi `fn` lỗi mà các lần ghi không được huỷ, đặt `outcome.rolledBack = false` để sự kiện của chúng vẫn được phát.
+
+Gói cũng export sẵn `SqliteBackend`, `SqlBackend` và `MongoBackend`. Đọc mã nguồn của chúng trong tệp `src/backends.ts` của [kho DefeatDB](https://github.com/bydefeat/DefeatDB) trước khi viết backend mới.
+
+## Đóng kết nối
+
+```ts
+await db.db.close();
+```
+
+`close()` dừng việc dọn dữ liệu hết hạn định kỳ và đóng kết nối. Gọi khi tắt bot một cách chủ động.

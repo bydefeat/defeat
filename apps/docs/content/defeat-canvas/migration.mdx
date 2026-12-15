@@ -1,0 +1,69 @@
+---
+title: Chuyển từ extension canvas cũ
+description: "Bảng đối chiếu từ extension canvas của cú pháp cũ sang DefeatCanvas, và những điểm cần sửa khi chuyển."
+---
+
+Nếu bot của bạn dùng extension canvas của cú pháp cũ, phần lớn tên hàm vẫn giữ nguyên. Khác biệt lớn nhất là **canvas hiện tại**: bạn không phải truyền tên canvas vào mọi lệnh nữa.
+
+## Những thay đổi chính
+
+1. **Canvas hiện tại.** `$createCanvas` đặt canvas làm hiện tại, mọi lệnh vẽ sau dùng nó. Bỏ tham số tên canvas ở đầu các lệnh vẽ.
+2. **Gradient là một chuỗi CSS.** Thay chuỗi lệnh tạo gradient, thêm điểm màu, đặt tên gradient bằng `linear-gradient(...)` viết thẳng vào chỗ cần style.
+3. **Góc tính bằng độ**, không phải radian.
+4. **Định dạng theo tên tệp.** `$attachCanvas[card.webp]` xuất WebP, không cần tham số định dạng riêng.
+5. **GIF là canvas.** Không còn đối tượng encoder: vẽ, `$addFrame`, đính kèm.
+6. **Lỗi rõ ràng.** Màu sai, font sai, tuỳ chọn sai là lỗi, không lặng lẽ vẽ màu đen hay font mặc định.
+
+Ví dụ trước và sau với gradient:
+
+```text
+$c[Cũ: tạo gradient có tên rồi dùng]
+$createCanvas[c;400;200]
+$newLinearGradient[g;0;0;400;0]
+$addColorStop[g;0;red]
+$addColorStop[g;1;blue]
+$drawRect[c;0;0;400;200;g]
+```
+
+```text
+$c[Mới: một chuỗi CSS]
+$createCanvas[c;400;200]
+$drawRect[0;0;400;200;linear-gradient(to right, red, blue)]
+```
+
+Đoạn "cũ" chỉ để minh hoạ cách viết trước đây, tên hàm cụ thể có thể khác trong bot của bạn.
+
+## Bảng đối chiếu
+
+| Tính năng                                                  | DefeatCanvas                                                                                       | Cải tiến                                                                                                                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tạo, xoá, kích thước, đổi cỡ, cắt canvas                   | `$createCanvas` `$deleteCanvas` `$canvasSize` `$resizeCanvas` `$trimCanvas`                        | Canvas hiện tại, không nhắc tên ở mọi lệnh. Có nền khi tạo. Đổi cỡ có thể co giãn hình. Giữ được canvas qua các lần chạy.                                                |
+| Đính kèm, buffer, data URL, lưu tệp                        | `$attachCanvas` `$canvasBase64` `$canvasDataUrl` `$saveCanvas`                                     | Định dạng theo tên tệp, dùng canvas hiện tại, có AVIF, mã hoá đồng bộ, ghi tệp cần `allowUnsafe`.                                                                        |
+| drawRect, drawText, drawImage, drawImageArea, putPixels    | Giữ nguyên tên                                                                                     | Gradient co theo hình, `cover`/`contain`, bo tròn `circle`, viền có độ dày riêng, không rò rỉ style sang lệnh sau.                                                       |
+| Path, đường, đường cong                                    | Giữ nguyên tên, thêm `$drawPath` (SVG), `$drawPolygon`, `$drawLine`, `$drawCircle`, `$drawEllipse` | Góc bằng độ, path SVG dạng chuỗi.                                                                                                                                        |
+| Gradient (tạo gradient, thêm điểm màu)                     | `linear-gradient(...)`, `radial-gradient(...)`, `conic-gradient(...)` ở mọi chỗ nhận style         | Một chuỗi thay vì bốn lệnh và một gradient có tên.                                                                                                                       |
+| Pattern                                                    | `pattern(source, repeat)`                                                                          | Mọi nguồn ảnh, kể cả canvas khác.                                                                                                                                        |
+| Bộ lọc                                                     | `$filter` `$addFilter` `$removeFilter` `$clearFilter` `$getFilter` và `$applyFilter`               | Lọc được cả những gì đã vẽ.                                                                                                                                              |
+| Composite, độ mờ, bóng, save/restore, biến đổi             | Giữ nguyên tên, thêm `$blendMode`, `$clearShadow`                                                  | Tâm xoay của `$rotate` tuỳ chọn.                                                                                                                                         |
+| Chữ: font, căn lề, baseline, khoảng cách, caps, đo         | Giữ nguyên tên                                                                                     | `$font[32]` giữ họ font, `$measureText` trả mọi chỉ số.                                                                                                                  |
+| Xuống dòng, emoji                                          | `$textBox`                                                                                         | Dấu ba chấm ở dòng cuối, thu nhỏ cho vừa, căn dọc, chiều cao dòng, đậm/nghiêng/màu, emoji Unicode có ảnh, emoji tuỳ chỉnh.                                               |
+| registerFont, fontFamilies                                 | `$registerFont` `$fontFamilies` `$fontExists`                                                      | Font từ URL, có giới hạn.                                                                                                                                                |
+| loadImage, preloadImage, imageSize, deleteImage, xoá cache | Giữ nguyên tên                                                                                     | Cache LRU dùng chung có TTL và giới hạn byte, gộp lượt tải trùng, timeout, kiểm tra kích thước và loại nội dung, chặn bom giải nén từ header, avatar theo ID người dùng. |
+| Thanh tiến độ                                              | `$progressBar`                                                                                     | `value`/`max`, dọc, nền `none`.                                                                                                                                          |
+| Hỗ trợ căn lề, baseline cho hình chữ nhật                  | `$layout` `$box`                                                                                   | Hàng, cột với kích thước px, `%` và `fr`.                                                                                                                                |
+| Thành phần canvas                                          | Card có sẵn và `$layout`                                                                           | Rank, welcome, profile card dựng sẵn.                                                                                                                                    |
+| GIF encoder (đối tượng encoder, khung, bảng màu, lặp)      | `$addFrame` `$attachGif` `$gifLoops` `$deleteFrame` `$frameCount`                                  | Canvas chính là encoder: vẽ, `$addFrame`, đính kèm.                                                                                                                      |
+| GIF decoder (đối tượng decoder, đọc khung kế tiếp)         | `$gifInfo` `$gifFrameDelay` `frame:N:source`                                                       | Truy cập ngẫu nhiên tới khung đã ghép hoàn chỉnh.                                                                                                                        |
+| NeuQuant, bảng màu                                         | Xử lý bên trong bộ mã hoá GIF                                                                      | Không phải quản lý gì.                                                                                                                                                   |
+| Lottie                                                     | `$drawLottie` `$lottieInfo`                                                                        |                                                                                                                                                                          |
+| Chuyển hex, rgb                                            | `$parseColor` và bốn hàm `$hexToRgb` `$hexToRgba` `$rgbToHex` `$rgbaToHex`                         | Tên màu, hsl, số màu Discord. Màu sai là lỗi.                                                                                                                            |
+| getPixels                                                  | `$getPixel` `$getPixels`                                                                           | Đọc một điểm ở mọi định dạng màu.                                                                                                                                        |
+
+## Các bước chuyển
+
+1. Cài `@bydefeat/defeat.canvas` và thêm `defeatCanvas()` vào `extensions`. Xem [Cài đặt](/defeat-canvas/installation).
+2. Mở dự án với [extension VS Code](/defeat-lsp/vscode), thêm `@bydefeat/defeat.canvas` vào `defeatscript.extensions` (xem [Extension trong DefeatLSP](/defeat-lsp/extensions)) để thấy mọi lệnh sai tên hoặc sai số đối số ngay trong editor.
+3. Bỏ tham số tên canvas ở đầu các lệnh vẽ. Giữ `$useCanvas` khi thật sự làm việc với nhiều canvas.
+4. Thay gradient có tên bằng chuỗi CSS. Đổi góc từ radian sang độ.
+5. Thay khối encoder GIF bằng `$addFrame` và `$attachGif`.
+6. Thay các card tự ghép bằng `$rankCard`, `$welcomeCard`, `$profileCard` nếu phù hợp.

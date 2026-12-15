@@ -1,0 +1,99 @@
+{
+  "$poll": {
+    "description": "Gắn một cuộc bình chọn (poll) vào phản hồi của lệnh. Thêm lựa chọn bằng `$pollAnswer` hoặc `$pollAnswers` (tối đa 10).",
+    "args": [
+      {
+        "name": "question",
+        "description": "Câu hỏi, tối đa 300 ký tự."
+      },
+      {
+        "name": "duration",
+        "description": "Thời gian mở bình chọn, như `1h`, `1d`. Được làm tròn theo giờ, tối thiểu 1 giờ (Discord cho tối đa 32 ngày)."
+      },
+      {
+        "name": "multiselect",
+        "description": "`true` để cho chọn nhiều đáp án. Mặc định `false`."
+      },
+      {
+        "name": "layout",
+        "description": "Kiểu hiển thị, hiện chỉ có `Default`."
+      }
+    ],
+    "example": "$poll[Tối nay chơi gì?;12h]$pollAnswers[Minecraft;⛏️;Valorant;🔫;Ngủ;😴]"
+  },
+  "$pollAnswer": {
+    "description": "Thêm một lựa chọn vào poll đã tạo bằng `$poll`. Báo lỗi nếu chưa gọi `$poll`.",
+    "args": [
+      {
+        "name": "text",
+        "description": "Nội dung lựa chọn, tối đa 55 ký tự."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji đi kèm (Unicode hoặc <:ten:id>), tùy chọn."
+      }
+    ],
+    "example": "$poll[Bạn thích mùa nào?;1d]$pollAnswer[Xuân;🌸]$pollAnswer[Hạ;☀️]"
+  },
+  "$pollAnswers": {
+    "description": "Thêm nhiều lựa chọn vào poll cùng lúc, theo từng cặp nội dung và emoji.",
+    "args": [
+      {
+        "name": "answers",
+        "description": "Các cặp `nội dung;emoji` nối tiếp nhau. Emoji có thể để trống."
+      }
+    ],
+    "example": "$pollAnswers[Có;✅;Không;❌]"
+  },
+  "$pollAnswerID": {
+    "description": "Lấy ID (số thứ tự) của lựa chọn vừa được bình chọn hoặc bỏ bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`.",
+    "args": [],
+    "returns": "Số ID của lựa chọn, bắt đầu từ `1`."
+  },
+  "$pollAnswerMessageID": {
+    "description": "Lấy ID tin nhắn chứa poll vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`.",
+    "args": [],
+    "returns": "ID tin nhắn."
+  },
+  "$pollAnswerText": {
+    "description": "Lấy nội dung của lựa chọn vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`. Hàm tải lại tin nhắn chứa poll từ Discord.",
+    "args": [],
+    "returns": "Nội dung lựa chọn.",
+    "example": "<@$authorID> vừa chọn: $pollAnswerText"
+  },
+  "$pollAnswerEmoji": {
+    "description": "Lấy emoji của lựa chọn vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`. Hàm tải lại tin nhắn chứa poll từ Discord.",
+    "args": [],
+    "returns": "Emoji, hoặc rỗng nếu lựa chọn không có emoji."
+  },
+  "$pollAnswerVoteCount": {
+    "description": "Lấy số phiếu hiện tại của lựa chọn vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`. Hàm tải lại tin nhắn chứa poll từ Discord.",
+    "args": [],
+    "returns": "Số phiếu."
+  },
+  "$pollAnswerVoterIDs": {
+    "description": "Liệt kê ID mọi người đã chọn lựa chọn vừa được bình chọn. Chỉ dùng được trong lệnh sự kiện `messagePollVoteAdd` hoặc `messagePollVoteRemove`.",
+    "args": [
+      {
+        "name": "separator",
+        "description": "Chuỗi ngăn cách. Bỏ trống thì trả về mảng JSON."
+      }
+    ],
+    "returns": "Các ID người dùng."
+  },
+  "$pollEnd": {
+    "description": "Kết thúc sớm một poll do bot tạo, để công bố kết quả ngay.",
+    "args": [
+      {
+        "name": "channelID",
+        "description": "ID kênh chứa poll. Để trống để dùng kênh hiện tại."
+      },
+      {
+        "name": "messageID",
+        "description": "ID tin nhắn chứa poll. Để trống để dùng tin nhắn của lệnh."
+      }
+    ],
+    "returns": "`true` nếu thành công, `false` nếu thất bại.",
+    "example": "$pollEnd[$channelID;123456789012345678]"
+  }
+}

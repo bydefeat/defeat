@@ -1,0 +1,159 @@
+---
+title: Luồng chạy
+description: "Vòng lặp $loop và $while, thoát bằng $break, $continue, $return, $stop; chạy nền với $async, tạm dừng với $wait, hẹn giờ với $setTimeout và $setInterval."
+---
+
+Một script chạy từ trái sang phải, từ trên xuống dưới. Trang này nói về các hàm thay đổi thứ tự đó: lặp, thoát sớm, chạy nền và hẹn giờ. Điều kiện ($if, $onlyIf) ở trang [Điều kiện](/defeatscript/conditions), bắt lỗi ($try) ở trang [Lỗi](/defeatscript/errors).
+
+## $loop
+
+`$loop[số lần;mã;tên biến?;tăng dần?]` chạy `mã` nhiều lần và ghép kết quả các lần lại.
+
+```
+$loop[3;$get[i] ;i]              → 3 2 1
+$loop[3;$get[i] ;i;true]         → 1 2 3
+$loop[5;⭐]                       → ⭐⭐⭐⭐⭐
+```
+
+- Biến đếm (tham số thứ ba) mặc định **đếm ngược** từ số lần về 1. Đặt tham số thứ tư là `true` để đếm từ 1 lên.
+- Số lần `-1` nghĩa là lặp mãi cho tới khi gặp `$break`, `$return`, `$stop` hoặc chạm giới hạn bước. Khi đó biến đếm tăng dần.
+- Mỗi vòng có phạm vi biến riêng: biến **mới** tạo bằng `$let` trong vòng lặp không còn sau vòng lặp. Biến đã có từ trước thì được cập nhật bình thường.
+
+```
+$let[tong;0]
+$loop[10;$letSum[tong;$get[i]];i]
+Tổng 1..10 = $get[tong]
+```
+
+→ `Tổng 1..10 = 55`
+
+## $while
+
+`$while[điều kiện;mã]` lặp khi điều kiện còn đúng.
+
+```
+$let[n;1]
+$while[$get[n] < 100;$letMulti[n;2]]
+$get[n]
+```
+
+→ `128`
+
+Mỗi vòng tốn bước trong giới hạn 100 000 bước của một lần chạy. Vòng lặp vô tận sẽ dừng với lỗi `Step limit of 100000 exceeded` thay vì làm treo bot.
+
+## $break, $continue
+
+Trong `$loop`, `$while` và các hàm duyệt mảng:
+
+- [`$break`](/defeatscript/reference/functions/core/control#break) thoát khỏi vòng lặp.
+- [`$continue`](/defeatscript/reference/functions/core/control#continue) bỏ phần còn lại của vòng này, sang vòng tiếp theo.
+
+```
+$loop[10;$if[$modulo[$get[i];2] == 0;$continue]$get[i] ;i;true]
+```
+
+→ `1 3 5 7 9`
+
+## $return và $stop
+
+- [`$return`](/defeatscript/reference/functions/core/control#return)`[giá trị]` kết thúc lần chạy hiện tại và trả về `giá trị`. Trong một [hàm cục bộ](/defeatscript/custom-functions), nó chỉ kết thúc hàm đó.
+- [`$stop`](/defeatscript/reference/functions/core/control#stop) dừng cả lệnh. Không có gì được gửi, kể cả văn bản đã tạo trước đó.
+
+```
+$if[$argCount == 0;$return[Bạn chưa nhập gì.]]
+Bạn nhập: $message
+```
+
+```
+$if[$isBot[$authorID];$stop]
+Xin chào!
+```
+
+`$return` ở cấp ngoài cùng thay thế toàn bộ kết quả, kể cả văn bản đứng trước nó.
+
+## $scope
+
+[`$scope`](/defeatscript/reference/functions/core/control#scope)`[mã]` chạy mã trên một bản sao của biến hiện tại. Biến tạo hay sửa bên trong không ảnh hưởng ra ngoài:
+
+```
+$let[x;1]
+$scope[$let[x;2]$let[y;3]]
+x=$get[x] y=$get[y]
+```
+
+→ `x=1 y=`
+
+## $async: chạy nền
+
+[`$async`](/defeatscript/reference/functions/core/control#async)`[mã]` chạy mã ở nền. Lệnh tiếp tục ngay, không chờ. Kết quả của mã chạy nền không được ghép vào câu trả lời, nên bên trong phải tự gửi tin nhắn.
+
+```
+$async[
+  $wait[10s]
+  $sendMessage[$channelID;10 giây đã trôi qua!]
+]
+Đã đặt hẹn 10 giây.
+```
+
+- Mã nền thấy biến tại nơi nó được tạo.
+- Nó dùng chung ngân sách bước với lần chạy gốc, nên vòng lặp tạo `$async` không nhân được giới hạn bước.
+- Mỗi client có tối đa 1000 khối `$async` và `$wait` đang chờ cùng lúc.
+- Lỗi trong mã nền được chuyển tới `onError` của client.
+
+## $wait: tạm dừng
+
+[`$wait`](/defeatscript/reference/functions/core/time#wait)`[thời gian]` tạm dừng lần chạy, rồi tiếp tục:
+
+```
+Đếm ngược...
+$!sendMessage[$channelID;3]$wait[1s]
+$!sendMessage[$channelID;2]$wait[1s]
+$!sendMessage[$channelID;1]$wait[1s]
+Bắt đầu!
+```
+
+Thời gian viết bằng số mili giây (`1500`) hoặc có đơn vị, ghép được nhiều đơn vị: `500ms`, `10s`, `5m`, `2h`, `1d`, `1w`, `1M` (30 ngày), `1y` (360 ngày), `1h30m`. Một lần chờ tối đa khoảng 24,8 ngày.
+
+<Callout type="info" title="Thời gian chạy">
+  `$wait` tính vào thời gian chạy của lệnh. Nếu client đặt `timeout` (mặc định 60 giây trong sandbox), lệnh chờ quá lâu sẽ bị dừng. Việc cần
+  chờ lâu, hãy dùng `$setTimeout` hoặc `$schedule`.
+</Callout>
+
+## $setTimeout và $setInterval
+
+Hẹn giờ chạy mã sau một khoảng thời gian, hoặc lặp lại theo chu kỳ:
+
+```
+$setTimeout[$sendMessage[$channelID;Hết giờ!];5m;hen-gio]
+$setInterval[$sendMessage[123456789012345678;Nhắc uống nước 💧];1h;nhac-nuoc]
+```
+
+`$setTimeout[mã;thời gian;tên?]` và `$setInterval[mã;thời gian;tên?]`:
+
+- Mã chạy trong một lần chạy mới, có ngân sách bước và thời gian riêng, thấy biến tại nơi hẹn giờ (kể cả biến của `$loop`).
+- Kết quả không được gửi tự động. Dùng `$sendMessage` để gửi.
+- Đặt tên để huỷ bằng [`$clearTimeout`](/defeatscript/reference/functions/core/time#cleartimeout)`[tên]` hoặc [`$clearInterval`](/defeatscript/reference/functions/core/time#clearinterval)`[tên]`. Hẹn giờ cùng tên thay thế cái cũ.
+- Interval bỏ qua một nhịp nếu nhịp trước còn đang chạy, nên các nhịp không chồng lên nhau.
+- Mỗi client (và mỗi server trong sandbox) có tối đa 1000 hẹn giờ cùng lúc.
+- Hẹn giờ mất khi bot tắt. Việc phải còn sau khi khởi động lại, dùng [`$schedule`](/defeatscript/reference/functions/discord/extra#schedule) (xem [Lịch hẹn và cooldown](/defeatscript/schedules-and-cooldowns)).
+
+## Đo thời gian
+
+- [`$executionTime`](/defeatscript/reference/functions/core/time#executiontime) trả về số mili giây lần chạy đã tốn.
+- [`$now`](/defeatscript/reference/functions/core/time#now) trả về thời điểm hiện tại (mili giây từ 1970).
+
+```
+$!httpRequest[https://api.github.com;GET]
+Request mất $executionTime ms
+```
+
+## Giới hạn của một lần chạy
+
+| Giới hạn                   | Mặc định                               | Khi vượt                                  |
+| -------------------------- | -------------------------------------- | ----------------------------------------- |
+| Số bước                    | 100 000 mỗi lần chạy                   | Lỗi `Step limit of 100000 exceeded`       |
+| Lời gọi lồng nhau lúc chạy | 500                                    | Lỗi `Calls are nested more than 500 deep` |
+| Độ sâu hàm cục bộ          | 100                                    | Lỗi `Call depth limit of 100 exceeded`    |
+| Thời gian                  | không giới hạn (60 giây trong sandbox) | Lỗi `Run aborted: over its time limit`    |
+
+Thời gian chạy đặt bằng tuỳ chọn `timeout` của client. Xem [Bảo mật](/defeatscript/security#giới-hạn).

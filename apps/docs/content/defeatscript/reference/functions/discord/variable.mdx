@@ -1,0 +1,180 @@
+---
+title: "Biến lưu trữ"
+description: "Biến người dùng, máy chủ, kênh lưu trong store. 9 hàm, module variable."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                    | Mô tả                                                           |
+| -------------------------------------- | --------------------------------------------------------------- |
+| [`$deleteGlobalVar`](#deleteglobalvar) | Xóa một biến toàn cục.                                          |
+| [`$deleteGuildVar`](#deleteguildvar)   | Xóa biến riêng của một server.                                  |
+| [`$deleteUserVar`](#deleteuservar)     | Xóa biến riêng của một người dùng.                              |
+| [`$getGlobalVar`](#getglobalvar)       | Đọc một biến toàn cục.                                          |
+| [`$getGuildVar`](#getguildvar)         | Đọc biến riêng của một server.                                  |
+| [`$getUserVar`](#getuservar)           | Đọc biến riêng của một người dùng.                              |
+| [`$setGlobalVar`](#setglobalvar)       | Lưu một biến toàn cục, dùng chung cho cả bot.                   |
+| [`$setGuildVar`](#setguildvar)         | Lưu một biến riêng cho một server.                              |
+| [`$setUserVar`](#setuservar)           | Lưu một biến riêng cho một người dùng, dùng chung ở mọi server. |
+
+## $deleteGlobalVar
+
+Xóa một biến toàn cục.
+
+```
+$deleteGlobalVar[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả     |
+| --- | ------- | ------- | -------- | --------- |
+| 1   | `name`  | văn bản | Có       | Tên biến. |
+
+## $deleteGuildVar
+
+Xóa biến riêng của một server.
+
+```
+$deleteGuildVar[name;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                            |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                        |
+| 2   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại; trong DM, biến thuộc về kênh DM đó. |
+
+## $deleteUserVar
+
+Xóa biến riêng của một người dùng.
+
+```
+$deleteUserVar[name;userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | -------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.                                               |
+| 2   | `userID` | văn bản | Không    | ID người dùng. Để trống để dùng người dùng của sự kiện. |
+
+## $getGlobalVar
+
+Đọc một biến toàn cục.
+
+```
+$getGlobalVar[name;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                 |
+| --- | --------- | ------- | -------- | ----------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                             |
+| 2   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa được đặt. Mặc định rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định.
+
+**Ví dụ:**
+
+```
+Bot đã chạy $getGlobalVar[totalCommands;0] lệnh
+```
+
+## $getGuildVar
+
+Đọc biến riêng của một server.
+
+```
+$getGuildVar[name;guildID?;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                            |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                        |
+| 2   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại; trong DM, biến thuộc về kênh DM đó. |
+| 3   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa được đặt. Mặc định rỗng.                            |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định.
+
+**Ví dụ:**
+
+```
+Prefix hiện tại: $getGuildVar[prefix;;!]
+```
+
+## $getUserVar
+
+Đọc biến riêng của một người dùng.
+
+```
+$getUserVar[name;userID?;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | --------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                               |
+| 2   | `userID`  | văn bản | Không    | ID người dùng. Để trống để dùng người dùng của sự kiện. |
+| 3   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa được đặt. Mặc định rỗng.   |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định.
+
+**Ví dụ:**
+
+```
+Bạn có $getUserVar[coins;;0] xu
+```
+
+## $setGlobalVar
+
+Lưu một biến toàn cục, dùng chung cho cả bot. Biến được lưu trong `store` của client (mặc định `memoryStore()` mất khi khởi động lại; dùng `sqliteStore()` hoặc DefeatDB để lưu lâu dài).
+
+```
+$setGlobalVar[name;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                  |
+| --- | ------- | ------- | -------- | ------------------------------------------------------ |
+| 1   | `name`  | văn bản | Có       | Tên biến.                                              |
+| 2   | `value` | bất kỳ  | Có       | Giá trị cần lưu: chữ, số, hoặc JSON (mảng, đối tượng). |
+
+**Ví dụ:**
+
+```
+$setGlobalVar[totalCommands;$math[$getGlobalVar[totalCommands;0] + 1]]
+```
+
+## $setGuildVar
+
+Lưu một biến riêng cho một server. Trong sandbox, mỗi server chỉ đọc và ghi biến của chính nó. Biến được lưu trong `store` của client (mặc định `memoryStore()` mất khi khởi động lại; dùng `sqliteStore()` hoặc DefeatDB để lưu lâu dài).
+
+```
+$setGuildVar[name;value;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                            |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                        |
+| 2   | `value`   | bất kỳ  | Có       | Giá trị cần lưu: chữ, số, hoặc JSON (mảng, đối tượng).                           |
+| 3   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại; trong DM, biến thuộc về kênh DM đó. |
+
+**Ví dụ:**
+
+```
+$setGuildVar[prefix;?]Đã đổi prefix thành ?
+```
+
+## $setUserVar
+
+Lưu một biến riêng cho một người dùng, dùng chung ở mọi server. Biến được lưu trong `store` của client (mặc định `memoryStore()` mất khi khởi động lại; dùng `sqliteStore()` hoặc DefeatDB để lưu lâu dài).
+
+```
+$setUserVar[name;value;userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | -------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.                                               |
+| 2   | `value`  | bất kỳ  | Có       | Giá trị cần lưu: chữ, số, hoặc JSON (mảng, đối tượng).  |
+| 3   | `userID` | văn bản | Không    | ID người dùng. Để trống để dùng người dùng của sự kiện. |
+
+**Ví dụ:**
+
+```
+$setUserVar[coins;$math[$getUserVar[coins;;0] + 10]]Bạn nhận được 10 xu
+```

@@ -1,0 +1,181 @@
+---
+title: Cú pháp
+description: "Quy tắc của ngôn ngữ DefeatScript: văn bản và lệnh gọi hàm, tham số, ngoặc tuỳ chọn, đọc thuộc tính, $! và $#, escape, chú thích."
+---
+
+Một script DefeatScript là văn bản có xen lệnh gọi hàm. Văn bản được giữ nguyên, mỗi lệnh gọi được thay bằng kết quả của nó. Kết quả cuối cùng là câu trả lời của lệnh.
+
+```
+Xin chào $username, hôm nay là $day/$month/$year.
+```
+
+→ `Xin chào An, hôm nay là 15/12/2026.`
+
+## Tóm tắt
+
+| Cú pháp                     | Ý nghĩa                                                               |
+| --------------------------- | --------------------------------------------------------------------- |
+| `văn bản $fn[a;b] văn bản`  | Văn bản giữ nguyên, lệnh gọi được thay bằng kết quả.                  |
+| `$fn`                       | Gọi không có tham số. Ngoặc là tuỳ chọn khi mọi tham số đều tuỳ chọn. |
+| `$jsonParse[...].user.name` | Đọc thuộc tính của kết quả.                                           |
+| `$!fn[...]`                 | Chạy lệnh gọi nhưng không xuất gì.                                    |
+| `$#fn[...]`                 | Nếu lệnh gọi lỗi, dừng lệnh một cách im lặng thay vì báo lỗi.         |
+| `\;` `\]` `\[` `\$` `\\`    | Escape. Ký tự sau `\` là chữ thường.                                  |
+| `$c[...]`                   | Chú thích, không chạy và không xuất gì.                               |
+
+## Gọi hàm
+
+Tên hàm bắt đầu bằng `$`, theo sau là chữ cái hoặc `_`, rồi chữ, số hoặc `_`. Tham số nằm trong `[...]`, cách nhau bằng `;`.
+
+```
+$sum[1;2]                → 3
+$toUpperCase[xin chào]   → XIN CHÀO
+$replace[a-b-c;-;+]      → a+b+c
+```
+
+**Tên hàm phân biệt hoa thường.** `$authorID` đúng, `$authorid` là hàm không tồn tại và bị báo lỗi lúc biên dịch (kèm gợi ý tên đúng). Nếu bạn chuyển từ framework khác, [`defeat migrate`](/defeatscript/cli#defeat-migrate) sửa chữ hoa thường cho bạn.
+
+### Lồng hàm
+
+Tham số có thể chứa lệnh gọi khác. Hàm trong cùng được chạy trước:
+
+```
+$toUpperCase[$username]                      → AN
+$sum[$multi[2;3];$divide[10;2]]              → 11
+```
+
+Ngoặc `[` `]` lồng bên trong tham số được ghép cặp, nên `$jsonParse[[1,2,3]]` truyền nguyên `[1,2,3]`.
+
+### Ngoặc tuỳ chọn
+
+Hàm không có tham số, hoặc mọi tham số đều tuỳ chọn, gọi được không cần ngoặc:
+
+```
+$authorID        $username        $message        $timestamp
+```
+
+`$username` là tên người gọi, `$username[123456789012345678]` là tên người có ID đó. `$fn[]` (ngoặc rỗng) cũng hợp lệ.
+
+### Tham số rỗng và tham số bị bỏ qua
+
+Để trống một tham số tuỳ chọn ở giữa, viết hai dấu `;` liền nhau:
+
+```
+$getUserVar[coins;;0]      → biến coins của người gọi, mặc định 0
+```
+
+Tham số thứ hai (ID người dùng) để trống nên dùng giá trị mặc định là người gọi lệnh.
+
+## Kiểu tham số được kiểm tra trước
+
+Mỗi tham số có một kiểu: `string`, `number`, `bool`, enum, mảng, điều kiện hoặc đoạn mã. Khi bạn viết sẵn giá trị, DefeatScript kiểm tra ngay lúc biên dịch:
+
+```
+$sum[a;2]                  → lỗi: $sum expects a number for argument 1, got "a"
+$addButton[x;Bấm;Blue]     → lỗi: $addButton expects one of Primary, Secondary, Success, Danger, Link, Premium …
+```
+
+Giá trị enum không phân biệt hoa thường: `primary` và `Primary` như nhau. Khi giá trị đến từ một lệnh gọi khác, nó được kiểm tra lúc chạy.
+
+Xem kiểu tham số của từng hàm trong [Tra cứu hàm](/defeatscript/reference/functions/core/control).
+
+## Đọc thuộc tính
+
+Thêm `.tên` sau lệnh gọi để đọc thuộc tính của object mà nó trả về:
+
+```
+$jsonParse[{"user":{"name":"An"}}].user.name    → An
+$event.user.username                             → tên người vừa vào server (trong guildMemberAdd)
+$user[$authorID].avatarURL                       → link avatar
+```
+
+Thuộc tính không tồn tại cho kết quả rỗng. Khi kết quả là chữ, số hoặc boolean, phần `.tên` được giữ nguyên là chữ:
+
+```
+$let[file;baocao]$get[file].txt     → baocao.txt
+https://$get[domain].com            → https://example.com
+```
+
+## $! và $#
+
+`$!` chạy hàm nhưng bỏ kết quả. Dùng khi bạn chỉ cần tác dụng phụ:
+
+```
+$!sendMessage[123456789012345678;Đã ghi log;true]Xong!
+```
+
+Không có `$!`, ID tin nhắn vừa gửi sẽ lẫn vào câu trả lời.
+
+`$#` biến lỗi của lệnh gọi thành dừng im lặng: lệnh kết thúc ngay, không gửi gì, không báo lỗi.
+
+```
+$#jsonParse[$message]Dữ liệu hợp lệ.
+```
+
+Nếu người dùng gửi JSON sai, lệnh dừng và không trả lời. Muốn trả lời lỗi, dùng [`$try`](/defeatscript/reference/functions/core/control#try) (xem [Lỗi](/defeatscript/errors)).
+
+## Escape
+
+Năm ký tự sau có nghĩa đặc biệt và được escape bằng `\`:
+
+| Viết | Được hiểu là             |
+| ---- | ------------------------ |
+| `\;` | `;` (không tách tham số) |
+| `\]` | `]` (không đóng ngoặc)   |
+| `\[` | `[`                      |
+| `\$` | `$` (không gọi hàm)      |
+| `\\` | `\`                      |
+
+```
+$title[Giá: 10\$ \; giảm 20%]    → tiêu đề "Giá: 10$ ; giảm 20%"
+```
+
+Ký tự `$` không theo sau bởi chữ cái (ví dụ `10$`, `$ 5`) vẫn là chữ thường, không cần escape. Ký tự `;` và `]` ngoài mọi lệnh gọi cũng là chữ thường.
+
+Muốn lấy nguyên văn một đoạn mã mà không chạy nó, dùng [`$escapeCode`](/defeatscript/reference/functions/core/control#escapecode):
+
+```
+$escapeCode[$sum[1;2]]    → $sum[1;2]
+```
+
+## Văn bản và khoảng trắng
+
+Mọi thứ ngoài lệnh gọi, kể cả xuống dòng và thụt lề, đều là văn bản của kết quả:
+
+```
+$let[n;5]
+$if[$get[n] > 3;lớn;nhỏ]
+```
+
+→ kết quả là một dòng trống rồi `lớn`. Discord bỏ khoảng trắng ở đầu và cuối tin nhắn, nên bạn thoải mái xuống dòng giữa các hàm. Nhưng xuống dòng **giữa** hai đoạn có chữ thì vẫn hiện trong tin nhắn.
+
+Một số hàm như [`$ifx`](/defeatscript/reference/functions/core/control#ifx) và [`$switch`](/defeatscript/reference/functions/core/control#switch) tự cắt khoảng trắng ở đầu và cuối kết quả của chúng.
+
+## Chú thích
+
+[`$c`](/defeatscript/reference/functions/core/control#c) là chú thích. Nội dung bên trong không được chạy, không được kiểm tra, không xuất gì:
+
+```
+$c[Lệnh này cộng coin hằng ngày. Sửa giá trị 100 nếu muốn.]
+$setUserVar[coins;$sum[$getUserVar[coins;;0];100]]
+```
+
+## Giá trị và kiểu
+
+Kết quả của hàm có thể là chữ, số, boolean, rỗng (`null`), mảng hoặc object. Khi ghép vào văn bản:
+
+- Số và boolean thành chữ: `3`, `true`.
+- Rỗng thành chuỗi rỗng.
+- Mảng và object thành JSON.
+
+Trong biến, giá trị giữ nguyên kiểu, nên `$let[ds;$array[1;2;3]]` lưu một mảng thật, đọc được bằng các hàm mảng. Số nguyên quá lớn cho JavaScript (như ID Discord trong JSON) được giữ nguyên chữ số, dạng chuỗi.
+
+[`$typeof`](/defeatscript/reference/functions/core/vars#typeof) cho biết một giá trị trông như kiểu gì: `number`, `boolean`, `bigint`, `object`, `string`.
+
+## Giới hạn cú pháp
+
+- Lệnh gọi lồng nhau tối đa 200 cấp trong mã nguồn.
+- Một điều kiện có tối đa 1000 toán tử.
+- Kết quả của một lệnh gọi và văn bản ghép lại không vượt 10 triệu ký tự, mảng không vượt 1 triệu phần tử.
+
+Xem đầy đủ ở [Bảo mật](/defeatscript/security#giới-hạn).

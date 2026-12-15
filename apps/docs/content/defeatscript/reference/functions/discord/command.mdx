@@ -1,0 +1,104 @@
+---
+title: "Lệnh"
+description: "Slash command và lệnh của ứng dụng. 5 hàm, module command."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                | Mô tả                                                                                                                            |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| [`$commandCount`](#commandcount)   | Đếm số lệnh đã nạp vào client, có thể lọc theo loại.                                                                             |
+| [`$commandInfo`](#commandinfo)     | Đọc thông tin một lệnh đã nạp (theo tên hoặc alias), như `code`, `aliases`, hoặc bất kỳ trường nào bạn đặt trong đối tượng lệnh. |
+| [`$commandName`](#commandname)     | Lấy tên lệnh đang chạy, hoặc tên slash command của tương tác.                                                                    |
+| [`$commandNames`](#commandnames)   | Liệt kê tên các lệnh thuộc một loại, ví dụ để làm lệnh help.                                                                     |
+| [`$deleteCommand`](#deletecommand) | Xóa tin nhắn đã kích hoạt lệnh.                                                                                                  |
+
+## $commandCount
+
+Đếm số lệnh đã nạp vào client, có thể lọc theo loại.
+
+```
+$commandCount
+$commandCount[...types]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                                               |
+| --- | ------- | ----------------- | -------- | ------------------------------------------------------------------- |
+| 1   | `types` | văn bản (lặp lại) | Có       | Các loại lệnh cần đếm, như `messageCreate`. Bỏ trống để đếm tất cả. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số lệnh.
+
+## $commandInfo
+
+Đọc thông tin một lệnh đã nạp (theo tên hoặc alias), như `code`, `aliases`, hoặc bất kỳ trường nào bạn đặt trong đối tượng lệnh.
+
+```
+$commandInfo[type;name;...path?]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                                                                                            |
+| --- | ------- | ----------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`  | văn bản           | Có       | Loại lệnh (giá trị `type` của lệnh), như `messageCreate` cho lệnh prefix, `interactionCreate`, `guildMemberAdd`. |
+| 2   | `name`  | văn bản           | Có       | Tên hoặc alias của lệnh.                                                                                         |
+| 3   | `path`  | văn bản (lặp lại) | Không    | Đường dẫn tới trường cần đọc, mỗi cấp một đối số, như `aliases`. Bỏ trống để lấy cả đối tượng lệnh.              |
+
+**Trả về:** Giá trị của trường (JSON nếu là đối tượng), hoặc rỗng nếu không tìm thấy.
+
+**Ví dụ:**
+
+```
+Alias: $commandInfo[messageCreate;say;aliases]
+```
+
+## $commandName
+
+Lấy tên lệnh đang chạy, hoặc tên slash command của tương tác.
+
+```
+$commandName
+```
+
+**Trả về:** Tên lệnh, hoặc rỗng nếu lệnh không có tên.
+
+**Ví dụ:**
+
+```
+Bạn vừa dùng lệnh $commandName
+```
+
+## $commandNames
+
+Liệt kê tên các lệnh thuộc một loại, ví dụ để làm lệnh help.
+
+```
+$commandNames[type;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                            |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`      | văn bản | Có       | Loại lệnh (giá trị `type` của lệnh), như `messageCreate` cho lệnh prefix, `interactionCreate`, `guildMemberAdd`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách, mặc định `, `.                                                                                  |
+
+**Trả về:** Tên các lệnh nối bằng chuỗi ngăn cách.
+
+**Ví dụ:**
+
+```
+Các lệnh: $commandNames[messageCreate;, ]
+```
+
+## $deleteCommand
+
+Xóa tin nhắn đã kích hoạt lệnh. Không làm gì nếu lệnh không đến từ tin nhắn; lỗi được ghi lại cho `$lastError`.
+
+```
+$deleteCommand
+```
+
+**Ví dụ:**
+
+```
+$deleteCommand$message
+```

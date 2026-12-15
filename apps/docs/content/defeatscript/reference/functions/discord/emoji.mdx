@@ -1,0 +1,525 @@
+---
+title: "Emoji"
+description: "Emoji của máy chủ và của ứng dụng. 28 hàm, module emoji."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                            | Mô tả                                                                                                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [`$addApplicationEmoji`](#addapplicationemoji)                 | Tải một emoji mới lên emoji của ứng dụng.                                                                    |
+| [`$addEmoji`](#addemoji)                                       | Tải một emoji mới lên server, có thể giới hạn chỉ một số role được dùng.                                     |
+| [`$deleteApplicationEmojis`](#deleteapplicationemojis)         | Xóa một hoặc nhiều emoji của ứng dụng.                                                                       |
+| [`$deleteEmojiMessageReactions`](#deleteemojimessagereactions) | Xóa mọi reaction của một hoặc nhiều emoji khỏi một tin nhắn.                                                 |
+| [`$deleteEmojis`](#deleteemojis)                               | Xóa một hoặc nhiều emoji khỏi server.                                                                        |
+| [`$editApplicationEmoji`](#editapplicationemoji)               | Đổi tên một emoji của ứng dụng.                                                                              |
+| [`$editEmoji`](#editemoji)                                     | Đổi tên hoặc danh sách role được dùng một emoji của server.                                                  |
+| [`$emoji`](#emoji)                                             | Trả về emoji ở dạng có thể gửi vào tin nhắn, như &lt;:pepe:123...>.                                          |
+| [`$emojiAnimated`](#emojianimated)                             | Kiểm tra emoji có phải emoji động (GIF) hay không.                                                           |
+| [`$emojiAuthorID`](#emojiauthorid)                             | Lấy ID người đã tải emoji lên.                                                                               |
+| [`$emojiCount`](#emojicount)                                   | Đếm số emoji trong mọi server bot đang ở (theo bộ nhớ đệm).                                                  |
+| [`$emojiCreatedAt`](#emojicreatedat)                           | Lấy thời điểm emoji được tạo, dạng timestamp mili giây.                                                      |
+| [`$emojiExists`](#emojiexists)                                 | Kiểm tra một ID emoji có tồn tại trong các server bot đang ở hoặc trong emoji của ứng dụng hay không.        |
+| [`$emojiGuildID`](#emojiguildid)                               | Lấy ID server sở hữu emoji.                                                                                  |
+| [`$emojiID`](#emojiid)                                         | Tìm ID emoji theo tên chính xác, trong các server bot đang ở rồi trong emoji của ứng dụng.                   |
+| [`$emojiIdentifier`](#emojiidentifier)                         | Lấy định danh của emoji dùng cho API reaction, dạng `ten:id` (hoặc `a:ten:id` với emoji động).               |
+| [`$emojiIDs`](#emojiids)                                       | Liệt kê ID mọi emoji trong các server bot đang ở.                                                            |
+| [`$emojiName`](#emojiname)                                     | Lấy tên của emoji.                                                                                           |
+| [`$emojiNames`](#emojinames)                                   | Liệt kê emoji của một server ở dạng gửi được vào tin nhắn (&lt;:ten:id>).                                    |
+| [`$emojiRawData`](#emojirawdata)                               | Trả về toàn bộ dữ liệu của emoji dạng JSON.                                                                  |
+| [`$emojiRequiresColons`](#emojirequirescolons)                 | Kiểm tra emoji có cần bọc trong dấu hai chấm khi gõ hay không.                                               |
+| [`$emojiRoles`](#emojiroles)                                   | Liệt kê ID các role được phép dùng emoji.                                                                    |
+| [`$emojiURL`](#emojiurl)                                       | Lấy URL ảnh của emoji tùy chỉnh.                                                                             |
+| [`$fetchApplicationEmojis`](#fetchapplicationemojis)           | Tải lại danh sách emoji của ứng dụng từ Discord.                                                             |
+| [`$getApplicationEmojis`](#getapplicationemojis)               | Lấy danh sách emoji của ứng dụng (application emojis), toàn bộ dạng JSON hoặc một thuộc tính của từng emoji. |
+| [`$randomApplicationEmojiID`](#randomapplicationemojiid)       | Lấy ID một emoji ngẫu nhiên trong emoji của ứng dụng (application emojis).                                   |
+| [`$randomEmojiID`](#randomemojiid)                             | Lấy ID một emoji ngẫu nhiên trong các server bot đang ở.                                                     |
+| [`$randomGuildEmojiID`](#randomguildemojiid)                   | Lấy ID một emoji ngẫu nhiên của một server.                                                                  |
+
+## $addApplicationEmoji
+
+Tải một emoji mới lên emoji của ứng dụng. Emoji ứng dụng dùng được ở mọi server bot có mặt.
+
+```
+$addApplicationEmoji[name;image;returnID?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                           |
+| --- | ---------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên emoji (2 đến 32 ký tự, chữ, số và `_`).                                                                     |
+| 2   | `image`    | văn bản | Có       | Ảnh emoji: URL http(s) hoặc data URI (tối đa 256 KB theo Discord). Đường dẫn file cục bộ cần bật `allowUnsafe`. |
+| 3   | `returnID` | bool    | Không    | `false` để không trả về ID. Mặc định `true`.                                                                    |
+
+**Trả về:** ID emoji vừa tạo, hoặc rỗng nếu thất bại.
+
+## $addEmoji
+
+Tải một emoji mới lên server, có thể giới hạn chỉ một số role được dùng.
+
+```
+$addEmoji[guildID;name;image;returnID?;...roleIDs?]
+```
+
+| #   | Tham số    | Kiểu              | Bắt buộc | Mô tả                                                                                                           |
+| --- | ---------- | ----------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản           | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                        |
+| 2   | `name`     | văn bản           | Có       | Tên emoji (2 đến 32 ký tự, chữ, số và `_`).                                                                     |
+| 3   | `image`    | văn bản           | Có       | Ảnh emoji: URL http(s) hoặc data URI (tối đa 256 KB theo Discord). Đường dẫn file cục bộ cần bật `allowUnsafe`. |
+| 4   | `returnID` | bool              | Không    | `true` để trả về ID emoji vừa tạo. Mặc định `false`.                                                            |
+| 5   | `roleIDs`  | văn bản (lặp lại) | Không    | Các ID role được dùng emoji (tùy chọn). Bỏ trống để mọi người dùng được.                                        |
+
+**Trả về:** ID emoji khi `returnID` là `true`; rỗng nếu thất bại.
+
+**Ví dụ:**
+
+```
+$addEmoji[$guildID;pepe;https://example.com/pepe.png;true]
+```
+
+## $deleteApplicationEmojis
+
+Xóa một hoặc nhiều emoji của ứng dụng.
+
+```
+$deleteApplicationEmojis[...emojis]
+```
+
+| #   | Tham số  | Kiểu              | Bắt buộc | Mô tả                                                                |
+| --- | -------- | ----------------- | -------- | -------------------------------------------------------------------- |
+| 1   | `emojis` | văn bản (lặp lại) | Có       | Các emoji cần xóa (ID hoặc dạng &lt;:ten:id>), mỗi emoji một đối số. |
+
+**Trả về:** Số emoji đã xóa thành công.
+
+## $deleteEmojiMessageReactions
+
+Xóa mọi reaction của một hoặc nhiều emoji khỏi một tin nhắn. Bot cần quyền `ManageMessages`.
+
+```
+$deleteEmojiMessageReactions[channelID;messageID;...emojis]
+```
+
+| #   | Tham số     | Kiểu              | Bắt buộc | Mô tả                                                                             |
+| --- | ----------- | ----------------- | -------- | --------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản           | Có       | ID kênh chứa tin nhắn. Để trống để dùng kênh hiện tại.                            |
+| 2   | `messageID` | văn bản           | Có       | ID tin nhắn. Để trống để dùng tin nhắn của sự kiện.                               |
+| 3   | `emojis`    | văn bản (lặp lại) | Có       | Các emoji cần xóa reaction (Unicode, ID hoặc &lt;:ten:id>), mỗi emoji một đối số. |
+
+**Trả về:** Số emoji đã xóa reaction thành công.
+
+**Ví dụ:**
+
+```
+$deleteEmojiMessageReactions[$channelID;$messageID;👍;👎]
+```
+
+## $deleteEmojis
+
+Xóa một hoặc nhiều emoji khỏi server.
+
+```
+$deleteEmojis[guildID;...emojis]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                                                                |
+| --- | --------- | ----------------- | -------- | -------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản           | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.             |
+| 2   | `emojis`  | văn bản (lặp lại) | Có       | Các emoji cần xóa (ID hoặc dạng &lt;:ten:id>), mỗi emoji một đối số. |
+
+**Trả về:** Số emoji đã xóa thành công.
+
+## $editApplicationEmoji
+
+Đổi tên một emoji của ứng dụng.
+
+```
+$editApplicationEmoji[emoji;name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                             |
+| --- | ------- | ------- | -------- | --------------------------------- |
+| 1   | `emoji` | văn bản | Có       | ID emoji, hoặc dạng &lt;:ten:id>. |
+| 2   | `name`  | văn bản | Có       | Tên mới.                          |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $editEmoji
+
+Đổi tên hoặc danh sách role được dùng một emoji của server.
+
+```
+$editEmoji[guildID;emoji;name?;reason?;...roleIDs?]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ----------------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản           | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `emoji`   | văn bản           | Có       | ID emoji, hoặc dạng &lt;:ten:id>.                        |
+| 3   | `name`    | văn bản           | Không    | Tên mới. Để trống để giữ tên cũ.                         |
+| 4   | `reason`  | văn bản           | Không    | Lý do ghi vào audit log (tùy chọn).                      |
+| 5   | `roleIDs` | văn bản (lặp lại) | Không    | Các ID role được dùng emoji. Bỏ trống để giữ nguyên.     |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $emoji
+
+Trả về emoji ở dạng có thể gửi vào tin nhắn, như &lt;:pepe:123...>. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emoji
+$emoji[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chuỗi emoji, hoặc tên emoji Unicode.
+
+**Ví dụ:**
+
+```
+Phản hồi của bạn: $emoji[123456789012345678]
+```
+
+## $emojiAnimated
+
+Kiểm tra emoji có phải emoji động (GIF) hay không. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiAnimated
+$emojiAnimated[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $emojiAuthorID
+
+Lấy ID người đã tải emoji lên. Với emoji server, hàm hỏi thêm Discord khi cần (bot cần quyền quản lý emoji). Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiAuthorID
+$emojiAuthorID[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID người dùng, hoặc rỗng nếu không biết.
+
+## $emojiCount
+
+Đếm số emoji trong mọi server bot đang ở (theo bộ nhớ đệm).
+
+```
+$emojiCount
+$emojiCount[type?]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                                                                      |
+| --- | ------- | ---- | -------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`  | enum | Không    | `normal` để chỉ đếm emoji tĩnh, `animated` để chỉ đếm emoji động. Bỏ trống để đếm tất cả. Một trong: `normal`, `animated`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số emoji.
+
+## $emojiCreatedAt
+
+Lấy thời điểm emoji được tạo, dạng timestamp mili giây. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiCreatedAt
+$emojiCreatedAt[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây, rỗng với emoji Unicode.
+
+## $emojiExists
+
+Kiểm tra một ID emoji có tồn tại trong các server bot đang ở hoặc trong emoji của ứng dụng hay không.
+
+```
+$emojiExists[emojiID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                  |
+| --- | --------- | ------- | -------- | ---------------------- |
+| 1   | `emojiID` | văn bản | Có       | ID emoji cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $emojiGuildID
+
+Lấy ID server sở hữu emoji. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiGuildID
+$emojiGuildID[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID server, hoặc rỗng với emoji ứng dụng hay Unicode.
+
+## $emojiID
+
+Tìm ID emoji theo tên chính xác, trong các server bot đang ở rồi trong emoji của ứng dụng. Không truyền tên thì trả về ID emoji của sự kiện.
+
+```
+$emojiID
+$emojiID[name?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                  |
+| --- | ------- | ------- | -------- | ---------------------- |
+| 1   | `name`  | văn bản | Không    | Tên emoji, như `pepe`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID emoji, hoặc rỗng nếu không tìm thấy.
+
+**Ví dụ:**
+
+```
+<:pepe:$emojiID[pepe]>
+```
+
+## $emojiIdentifier
+
+Lấy định danh của emoji dùng cho API reaction, dạng `ten:id` (hoặc `a:ten:id` với emoji động). Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiIdentifier
+$emojiIdentifier[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Định danh emoji.
+
+## $emojiIDs
+
+Liệt kê ID mọi emoji trong các server bot đang ở.
+
+```
+$emojiIDs
+$emojiIDs[separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                           |
+| --- | ----------- | ------- | -------- | ----------------------------------------------- |
+| 1   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì trả về mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các ID emoji, dạng chuỗi hoặc mảng JSON.
+
+## $emojiName
+
+Lấy tên của emoji. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiName
+$emojiName[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên emoji.
+
+## $emojiNames
+
+Liệt kê emoji của một server ở dạng gửi được vào tin nhắn (&lt;:ten:id>).
+
+```
+$emojiNames
+$emojiNames[guildID?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Không    | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì trả về mảng JSON.          |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các emoji, dạng chuỗi hoặc mảng JSON.
+
+**Ví dụ:**
+
+```
+Emoji của server: $emojiNames[; ]
+```
+
+## $emojiRawData
+
+Trả về toàn bộ dữ liệu của emoji dạng JSON. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiRawData
+$emojiRawData[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Đối tượng emoji (JSON).
+
+## $emojiRequiresColons
+
+Kiểm tra emoji có cần bọc trong dấu hai chấm khi gõ hay không. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiRequiresColons
+$emojiRequiresColons[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`, rỗng nếu không rõ.
+
+## $emojiRoles
+
+Liệt kê ID các role được phép dùng emoji. Rỗng nghĩa là mọi người đều dùng được. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiRoles
+$emojiRoles[emoji?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji`     | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì trả về mảng JSON.                                                                          |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các ID role, dạng chuỗi hoặc mảng JSON.
+
+## $emojiURL
+
+Lấy URL ảnh của emoji tùy chỉnh. Hàm tìm emoji trong các server bot đang ở, rồi trong emoji của ứng dụng.
+
+```
+$emojiURL
+$emojiURL[emoji?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                    |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `emoji` | văn bản | Không    | Emoji cần đọc: ID, hoặc dạng &lt;:ten:id>. Để trống để dùng emoji của sự kiện (như `emojiCreate`, `messageReactionAdd`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh (`.gif` cho emoji động, `.png` cho emoji tĩnh), hoặc rỗng với emoji Unicode.
+
+**Ví dụ:**
+
+```
+$image[$emojiURL[123456789012345678]]
+```
+
+## $fetchApplicationEmojis
+
+Tải lại danh sách emoji của ứng dụng từ Discord. Danh sách được lưu đệm sau lần đọc đầu tiên, nên gọi hàm này khi bạn sửa emoji ở Developer Portal.
+
+```
+$fetchApplicationEmojis
+```
+
+## $getApplicationEmojis
+
+Lấy danh sách emoji của ứng dụng (application emojis), toàn bộ dạng JSON hoặc một thuộc tính của từng emoji.
+
+```
+$getApplicationEmojis
+$getApplicationEmojis[property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                            |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `property`  | enum    | Không    | Thuộc tính cần lấy của mỗi emoji, như `id`, `name`, `url`, `format`, `animated`. Bỏ trống để lấy toàn bộ dữ liệu JSON. Một trong: `authorID`, `name`, `id`, `identifier`, `requiresColons`, `managed`, `timestamp`, `animated`, `url`, `format`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì trả về mảng JSON.                                                                                                                                                                                                  |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mảng JSON các emoji, hoặc danh sách giá trị của thuộc tính.
+
+**Ví dụ:**
+
+```
+$getApplicationEmojis[format; ]
+```
+
+## $randomApplicationEmojiID
+
+Lấy ID một emoji ngẫu nhiên trong emoji của ứng dụng (application emojis).
+
+```
+$randomApplicationEmojiID
+```
+
+**Trả về:** ID emoji, hoặc rỗng nếu ứng dụng không có emoji.
+
+## $randomEmojiID
+
+Lấy ID một emoji ngẫu nhiên trong các server bot đang ở.
+
+```
+$randomEmojiID
+```
+
+**Trả về:** ID emoji, hoặc rỗng nếu không có emoji nào.
+
+## $randomGuildEmojiID
+
+Lấy ID một emoji ngẫu nhiên của một server.
+
+```
+$randomGuildEmojiID
+$randomGuildEmojiID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID emoji, hoặc rỗng nếu server không có emoji.

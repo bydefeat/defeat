@@ -1,0 +1,136 @@
+---
+title: Chữ và font
+description: "Viết chữ một dòng với $drawText, khối chữ tự xuống dòng với $textBox (markup, emoji, thu nhỏ cho vừa), đo chữ và đăng ký font."
+---
+
+DefeatCanvas có hai cách viết chữ:
+
+- `$drawText`: một dòng, nhanh, giống `fillText` của Canvas API.
+- `$textBox`: khối chữ trong một vùng. Tự xuống dòng, căn lề, giới hạn số dòng, thu nhỏ cho vừa, hiểu markup và emoji. Dùng cho mọi chữ do người dùng nhập.
+
+## $drawText
+
+```text
+$drawText[text;x;y;style?;font?;maxWidth?;fill|stroke?;lineWidth?]
+```
+
+```text
+$createCanvas[t;600;200;#1e1f22]
+$textAlign[center]
+$drawText[Xin chào;300;100;white;bold 48px sans-serif]
+$drawText[Viền chữ;300;160;#5865f2;32px sans-serif;;stroke;2]
+```
+
+- `font` theo cú pháp CSS: `bold 24px Inter`, `italic 600 18px "Noto Sans"`. Bỏ trống thì dùng font đang đặt.
+- `maxWidth` ép chữ hẹp lại cho vừa độ rộng.
+- Gradient trong `style` trải theo đúng độ rộng của dòng chữ.
+
+### Thiết lập chữ
+
+| Hàm                                     | Giá trị                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `$font[css]`                            | Font cho các lệnh sau. Chỉ truyền một số (`$font[32]`) thì đổi cỡ, giữ họ font. Font sai là lỗi. |
+| `$textAlign[...]`                       | `left`, `center`, `right`, `start`, `end`.                                                       |
+| `$textBaseline[...]`                    | `top`, `hanging`, `middle`, `alphabetic`, `ideographic`, `bottom`.                               |
+| `$letterSpacing[n]` / `$wordSpacing[n]` | Khoảng cách chữ, từ (px).                                                                        |
+| `$fontVariantCaps[...]`                 | Ví dụ `small-caps`.                                                                              |
+
+Font mặc định của canvas mới là `10px sans-serif`.
+
+## $measureText
+
+```text
+$measureText[text;font?;property?]
+```
+
+Trả độ rộng (px) của chữ, hoặc bất kỳ chỉ số nào của TextMetrics: `actualBoundingBoxAscent`, `actualBoundingBoxDescent`, `actualBoundingBoxLeft`, `actualBoundingBoxRight`, `fontBoundingBoxAscent`, `fontBoundingBoxDescent`, `alphabeticBaseline`, `emHeightAscent`, `emHeightDescent`.
+
+```text
+Tên của bạn rộng $measureText[$username;bold 32px sans-serif] px
+```
+
+## $textBox
+
+```text
+$textBox[text;x;y;width;options...?]
+```
+
+`x`, `y` là góc trên trái của khối, `width` là độ rộng tối đa. Các tuỳ chọn viết dạng `key=value`, thứ tự bất kỳ:
+
+| Tuỳ chọn     | Mặc định                | Ý nghĩa                                                          |
+| ------------ | ----------------------- | ---------------------------------------------------------------- |
+| `size`       | Cỡ của `$font` hiện tại | Cỡ chữ (px), tối đa 2048.                                        |
+| `font`       | Họ font hiện tại        | Họ font, hoặc danh sách dự phòng `Inter, Noto Sans, sans-serif`. |
+| `weight`     |                         | Độ đậm, ví dụ `bold`, `600`.                                     |
+| `color`      | Style tô hiện tại       | Màu hoặc gradient cho cả khối.                                   |
+| `align`      | `left`                  | `left`, `center`, `right`.                                       |
+| `valign`     | `top`                   | `top`, `middle`, `bottom`, cần `height`.                         |
+| `height`     |                         | Chiều cao vùng. Chữ vượt quá bị cắt bớt dòng.                    |
+| `lineHeight` | `1.2`                   | Chiều cao dòng, tính theo cỡ chữ.                                |
+| `maxLines`   |                         | Số dòng tối đa. Dòng cuối có dấu ba chấm nếu bị cắt.             |
+| `ellipsis`   | `…`                     | Chuỗi thay cho dấu ba chấm, tối đa 32 ký tự.                     |
+| `fit`        |                         | `true` để thu nhỏ chữ cho vừa `height` và `maxLines`.            |
+| `minSize`    | `8` khi `fit=true`      | Cỡ nhỏ nhất khi thu nhỏ.                                         |
+
+```text
+$createCanvas[q;800;400;#2b2d31]
+$textBox[$message;40;40;720;height=320;size=48;fit=true;minSize=16;valign=middle;align=center;color=white]
+$attachCanvas[quote.png]
+```
+
+Văn bản dài tối đa 20 000 ký tự (giới hạn chung cho `$textBox`, `$drawText` và `$measureText`). Font, độ đậm hoặc cỡ chữ không hợp lệ là lỗi.
+
+### Markup
+
+| Viết                                  | Hiển thị                       |
+| ------------------------------------- | ------------------------------ |
+| `**đậm**`                             | **đậm**                        |
+| `*nghiêng*`                           | _nghiêng_                      |
+| `<#ffd166>vàng</>`                    | chữ màu `#ffd166`              |
+| `<red>đỏ</>`, `<rgb(0 200 0)>xanh</>` | tên màu, hàm màu               |
+| `\*`, `\<`, `\\`                      | ký tự `*`, `<`, `\` nguyên văn |
+
+- Thẻ màu nhận tên màu, `#hex` hoặc hàm kiểu `rgb(...)`. Thẻ chỉ có số như `<100>` được giữ nguyên là chữ.
+- Tên người dùng, level và hạng trong các card được vẽ **nguyên văn**, không hiểu markup. Một người đặt tên `**hack**` sẽ thấy đúng như vậy.
+
+```text
+$textBox[**$username** đạt <#57f287>**Lv. $getUserVar[level]**</> *(top $getUserLeaderboardPosition[xp])*;40;40;720;size=36;color=white]
+```
+
+<Callout type="warn" title="Chữ do người dùng nhập">
+  Chèn thẳng `$message` vào `$textBox` thì người dùng dùng được markup. Muốn vẽ nguyên văn, thêm `\` trước `*`, `<` và `\`, hoặc dùng
+  `$drawText` (không có markup).
+</Callout>
+
+### Emoji
+
+- **Emoji Discord tuỳ chỉnh** (`<:name:id>`, `<a:name:id>`) được vẽ thành ảnh, lấy từ CDN của Discord.
+- **Emoji Unicode** (😀, 🇻🇳, 👍🏽) được vẽ thành ảnh màu Twemoji (mặc định từ jsDelivr, đổi bằng tuỳ chọn `emoji`).
+- Mỗi text box tải ảnh cho tối đa 64 emoji khác nhau. Emoji thừa ra, và emoji có ảnh tải lỗi trong một phút qua, được vẽ bằng font.
+- Đặt `emoji: false` trong tuỳ chọn extension để luôn vẽ emoji bằng font.
+
+## Font riêng
+
+| Hàm                            | Làm gì                                                 |
+| ------------------------------ | ------------------------------------------------------ |
+| `$registerFont[source;family]` | Đăng ký font từ URL, data URI hoặc tệp trong `assets`. |
+| `$fontFamilies`                | Danh sách họ font dùng được.                           |
+| `$fontExists[family]`          | `true` nếu họ font dùng được.                          |
+
+```text
+$registerFont[fonts/Inter-Bold.ttf;Inter Bot]
+$createCanvas[f;600;150;white]
+$textBox[Font riêng;20;40;560;font=Inter Bot;size=48;color=black]
+```
+
+Quy tắc:
+
+- Font dùng chung cho **cả tiến trình** và ở lại tới khi tắt bot. Đăng ký một lần (ví dụ trong sự kiện `clientReady`) là đủ.
+- `family` phải là **tên mới**. Họ font chung và font hệ thống phổ biến (`sans-serif`, `serif`, `Arial`...) bị từ chối, và tên họ font bên trong tệp font cũng phải mới. Đặt tên riêng, ví dụ `Inter Bot`.
+- Chỉ người đã đăng ký một họ font mới đăng ký lại được họ đó (dưới `sandbox`: cùng server).
+- Tối đa 64 font cho mỗi engine (`maxFonts`).
+
+### Dưới chế độ sandbox
+
+- `$fontFamilies` và `$fontExists` chỉ thấy font của hệ thống, của bot và của chính server, không thấy font server khác đăng ký.
+- Dùng họ font của server khác là lỗi ở mọi nơi: `$font`, `$drawText`, `$measureText`, `$textBox`, tuỳ chọn `font` của card, font và lớp chữ của Lottie, và chữ trong ảnh SVG (`font-family`, `font`, `<style>`).

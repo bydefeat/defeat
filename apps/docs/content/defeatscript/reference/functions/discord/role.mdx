@@ -1,0 +1,712 @@
+---
+title: "Role"
+description: "Tạo, sửa, xoá và đọc role. 36 hàm, module role."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                              | Mô tả                                                                                                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$addRole`](#addrole)                           | Tạo một role mới trong server với tên, màu, biểu tượng, quyền và vị trí tùy chọn.                                                                        |
+| [`$cloneRole`](#clonerole)                       | Tạo bản sao của một role với cùng màu, biểu tượng, quyền và cài đặt.                                                                                     |
+| [`$deleteRoles`](#deleteroles)                   | Xóa một hoặc nhiều role khỏi server.                                                                                                                     |
+| [`$editRole`](#editrole)                         | Sửa nhiều thuộc tính của role cùng lúc.                                                                                                                  |
+| [`$editRoleColors`](#editrolecolors)             | Đặt màu cho role, gồm cả màu phụ để tạo role chuyển màu (gradient) hoặc ánh kim (holographic) nếu server hỗ trợ.                                         |
+| [`$editRoleIcon`](#editroleicon)                 | Đổi hoặc xóa biểu tượng ảnh của role.                                                                                                                    |
+| [`$editRoleName`](#editrolename)                 | Đổi tên một role.                                                                                                                                        |
+| [`$editRolePerms`](#editroleperms)               | Đặt lại toàn bộ quyền của role.                                                                                                                          |
+| [`$editRolePosition`](#editroleposition)         | Đổi vị trí của role trong danh sách role.                                                                                                                |
+| [`$editRoleUnicodeEmoji`](#editroleunicodeemoji) | Đặt emoji Unicode làm biểu tượng của role, thay cho ảnh.                                                                                                 |
+| [`$fetchRoles`](#fetchroles)                     | Tải lại danh sách role của server từ Discord và cập nhật bộ nhớ đệm.                                                                                     |
+| [`$randomRoleID`](#randomroleid)                 | Lấy ID một role ngẫu nhiên trong server (có thể là role @everyone).                                                                                      |
+| [`$roleColor`](#rolecolor)                       | Lấy màu của role dạng hex.                                                                                                                               |
+| [`$roleCount`](#rolecount)                       | Đếm tổng số role trong mọi server có trong bộ nhớ đệm của bot.                                                                                           |
+| [`$roleCreatedAt`](#rolecreatedat)               | Lấy thời điểm role được tạo, dạng timestamp mili giây.                                                                                                   |
+| [`$roleEditable`](#roleeditable)                 | Kiểm tra bot có sửa được role này không: role không do bot hay tích hợp quản lý, bot có quyền `ManageRoles` và role cao nhất của bot đứng trên role này. |
+| [`$roleExists`](#roleexists)                     | Kiểm tra một role có tồn tại trong server hay không.                                                                                                     |
+| [`$roleFlags`](#roleflags)                       | Liệt kê các cờ (flags) của role, như `InPrompt`.                                                                                                         |
+| [`$roleHasAnyPerms`](#rolehasanyperms)           | Kiểm tra role có ít nhất một trong các quyền đã cho hay không.                                                                                           |
+| [`$roleHasPerms`](#rolehasperms)                 | Kiểm tra role có tất cả các quyền đã cho hay không.                                                                                                      |
+| [`$roleHoisted`](#rolehoisted)                   | Kiểm tra role có được hiển thị tách riêng trong danh sách thành viên không.                                                                              |
+| [`$roleIcon`](#roleicon)                         | Lấy URL biểu tượng ảnh của role.                                                                                                                         |
+| [`$roleID`](#roleid)                             | Tìm ID role theo tên chính xác (phân biệt hoa thường).                                                                                                   |
+| [`$roleIntColor`](#roleintcolor)                 | Lấy màu của role dạng số nguyên.                                                                                                                         |
+| [`$roleManageable`](#rolemanageable)             | Kiểm tra bot có quản lý được role này không.                                                                                                             |
+| [`$roleManaged`](#rolemanaged)                   | Kiểm tra role có do một bot hay tích hợp (integration) quản lý không.                                                                                    |
+| [`$roleMembers`](#rolemembers)                   | Liệt kê ID các thành viên có role này.                                                                                                                   |
+| [`$roleMentionable`](#rolementionable)           | Kiểm tra mọi người có thể nhắc (mention) role này không.                                                                                                 |
+| [`$roleName`](#rolename)                         | Lấy tên của role.                                                                                                                                        |
+| [`$roleNames`](#rolenames)                       | Liệt kê tên mọi role trong server, không gồm @everyone.                                                                                                  |
+| [`$rolePerms`](#roleperms)                       | Liệt kê các quyền được bật trên role.                                                                                                                    |
+| [`$rolePosition`](#roleposition)                 | Lấy thứ hạng của role trong server theo thứ tự hiển thị.                                                                                                 |
+| [`$roleRawData`](#rolerawdata)                   | Trả về toàn bộ dữ liệu role mà Discord gửi về, dạng JSON.                                                                                                |
+| [`$roleRawPosition`](#rolerawposition)           | Lấy giá trị `position` gốc của role do Discord trả về.                                                                                                   |
+| [`$roleTags`](#roletags)                         | Liệt kê các thẻ (tags) Discord gắn cho role, như `botId`, `integrationId`, `premiumSubscriberRole`.                                                      |
+| [`$roleUnicodeEmoji`](#roleunicodeemoji)         | Lấy emoji Unicode dùng làm biểu tượng của role.                                                                                                          |
+
+## $addRole
+
+Tạo một role mới trong server với tên, màu, biểu tượng, quyền và vị trí tùy chọn.
+
+```
+$addRole[guildID;name;color?;icon?;hoist?;mentionable?;position?;...permissions?]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --- | ------------- | -------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản        | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2   | `name`        | văn bản        | Có       | Tên role.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 3   | `color`       | văn bản        | Không    | Màu role (tùy chọn). Màu dạng hex (`#5865F2`, `#fff`), số nguyên, hoặc tên màu như `Blue`, `Green`, `Red`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 4   | `icon`        | văn bản        | Không    | Biểu tượng role (tùy chọn, server cần boost cấp 2). URL ảnh http(s) hoặc data URI. Đường dẫn file cục bộ cần bật `allowUnsafe`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 5   | `hoist`       | bool           | Không    | `true` để hiển thị thành viên của role tách riêng trong danh sách. Mặc định `false`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 6   | `mentionable` | bool           | Không    | `true` để mọi người có thể nhắc (mention) role. Mặc định `false`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 7   | `position`    | số             | Không    | Vị trí của role sau khi tạo (tùy chọn). Bỏ trống để Discord đặt ở dưới cùng.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 8   | `permissions` | enum (lặp lại) | Không    | Tên các quyền của role, như `SendMessages`, `KickMembers`. Mặc định không có quyền nào. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** ID role vừa tạo, hoặc rỗng nếu Discord từ chối.
+
+**Ví dụ:**
+
+```
+$let[id;$addRole[$guildID;VIP;#f1c40f;;true;true;;SendMessages;AttachFiles]]Đã tạo <@&$get[id]>
+```
+
+## $cloneRole
+
+Tạo bản sao của một role với cùng màu, biểu tượng, quyền và cài đặt.
+
+```
+$cloneRole[guildID;roleID;name?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `roleID`  | văn bản | Có       | ID role cần sao chép. Để trống để dùng role của sự kiện. |
+| 3   | `name`    | văn bản | Không    | Tên cho role mới. Mặc định giữ tên role gốc.             |
+
+**Trả về:** ID role mới, hoặc rỗng nếu thất bại.
+
+## $deleteRoles
+
+Xóa một hoặc nhiều role khỏi server.
+
+```
+$deleteRoles[guildID;...roleIDs]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ----------------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản           | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `roleIDs` | văn bản (lặp lại) | Có       | Các ID role cần xóa, mỗi role một đối số.                |
+
+**Trả về:** Số role đã xóa thành công.
+
+**Ví dụ:**
+
+```
+Đã xóa $deleteRoles[$guildID;123456789012345678;234567890123456789] role
+```
+
+## $editRole
+
+Sửa nhiều thuộc tính của role cùng lúc. Đối số để trống thì giữ nguyên giá trị cũ.
+
+```
+$editRole[guildID;roleID;name?;color?;icon?;hoist?;mentionable?;...permissions?]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --- | ------------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `guildID`     | văn bản        | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 2   | `roleID`      | văn bản        | Có       | ID role cần sửa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 3   | `name`        | văn bản        | Không    | Tên mới (tùy chọn).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 4   | `color`       | văn bản        | Không    | Màu mới (tùy chọn). Màu dạng hex (`#5865F2`, `#fff`), số nguyên, hoặc tên màu như `Blue`, `Green`, `Red`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 5   | `icon`        | văn bản        | Không    | Biểu tượng mới (tùy chọn). URL ảnh http(s) hoặc data URI. Đường dẫn file cục bộ cần bật `allowUnsafe`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 6   | `hoist`       | bool           | Không    | `true` hoặc `false` để bật hoặc tắt hiển thị tách riêng (tùy chọn).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 7   | `mentionable` | bool           | Không    | `true` hoặc `false` để cho phép nhắc role (tùy chọn).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 8   | `permissions` | enum (lặp lại) | Không    | Danh sách quyền mới, thay thế toàn bộ quyền cũ. Bỏ trống để giữ nguyên quyền. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+**Ví dụ:**
+
+```
+$editRole[$guildID;123456789012345678;Thành viên VIP;#e91e63]
+```
+
+## $editRoleColors
+
+Đặt màu cho role, gồm cả màu phụ để tạo role chuyển màu (gradient) hoặc ánh kim (holographic) nếu server hỗ trợ.
+
+```
+$editRoleColors[guildID;roleID;primary;secondary?;tertiary?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                             |
+| 2   | `roleID`    | văn bản | Có       | ID role cần sửa.                                                                                                     |
+| 3   | `primary`   | văn bản | Có       | Màu chính. Màu dạng hex (`#5865F2`, `#fff`), số nguyên, hoặc tên màu như `Blue`, `Green`, `Red`. Để trống để bỏ màu. |
+| 4   | `secondary` | văn bản | Không    | Màu thứ hai (tùy chọn), tạo hiệu ứng gradient.                                                                       |
+| 5   | `tertiary`  | văn bản | Không    | Màu thứ ba (tùy chọn), dùng cho kiểu holographic.                                                                    |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editRoleIcon
+
+Đổi hoặc xóa biểu tượng ảnh của role. Server cần boost cấp 2.
+
+```
+$editRoleIcon[guildID;roleID;icon?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                            |
+| --- | --------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                         |
+| 2   | `roleID`  | văn bản | Có       | ID role cần sửa.                                                                                                 |
+| 3   | `icon`    | văn bản | Không    | Ảnh mới. URL ảnh http(s) hoặc data URI. Đường dẫn file cục bộ cần bật `allowUnsafe`. Để trống để xóa biểu tượng. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editRoleName
+
+Đổi tên một role.
+
+```
+$editRoleName[guildID;roleID;name]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `roleID`  | văn bản | Có       | ID role cần sửa.                                         |
+| 3   | `name`    | văn bản | Có       | Tên mới.                                                 |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+**Ví dụ:**
+
+```
+$editRoleName[$guildID;123456789012345678;Moderator]
+```
+
+## $editRolePerms
+
+Đặt lại toàn bộ quyền của role. Quyền không có trong danh sách sẽ bị gỡ; bỏ trống để gỡ hết quyền.
+
+```
+$editRolePerms[guildID;roleID;...permissions?]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản        | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2   | `roleID`      | văn bản        | Có       | ID role cần sửa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 3   | `permissions` | enum (lặp lại) | Không    | Tên các quyền Discord, như `SendMessages`, `ManageMessages`, mỗi quyền một đối số. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editRolePosition
+
+Đổi vị trí của role trong danh sách role. Bot chỉ di chuyển được role thấp hơn role cao nhất của nó.
+
+```
+$editRolePosition[guildID;roleID;position]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID`  | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `roleID`   | văn bản | Có       | ID role cần sửa.                                         |
+| 3   | `position` | số      | Có       | Vị trí mới (`1` là ngay trên @everyone).                 |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $editRoleUnicodeEmoji
+
+Đặt emoji Unicode làm biểu tượng của role, thay cho ảnh. Server cần boost cấp 2.
+
+```
+$editRoleUnicodeEmoji[guildID;roleID;emoji?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `roleID`  | văn bản | Có       | ID role cần sửa.                                         |
+| 3   | `emoji`   | văn bản | Không    | Emoji Unicode như `⭐`. Để trống để xóa.                 |
+
+**Trả về:** `true` nếu thành công, `false` nếu Discord từ chối (xem `$lastError`).
+
+## $fetchRoles
+
+Tải lại danh sách role của server từ Discord và cập nhật bộ nhớ đệm.
+
+```
+$fetchRoles
+$fetchRoles[guildID;roleID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `roleID`  | văn bản | Không    | Không dùng đến; hàm luôn tải toàn bộ role.               |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+## $randomRoleID
+
+Lấy ID một role ngẫu nhiên trong server (có thể là role @everyone).
+
+```
+$randomRoleID
+$randomRoleID[guildID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID role.
+
+## $roleColor
+
+Lấy màu của role dạng hex.
+
+```
+$roleColor
+$roleColor[guildID;roleID;which?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                           |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                        |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`).                                            |
+| 3   | `which`   | enum    | Không    | Màu cần đọc: `Primary` (mặc định), `Secondary` hoặc `Tertiary` (role nhiều màu). Một trong: `Primary`, `Secondary`, `Tertiary`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mã màu như `#5865f2`. Role không màu trả về `#000000`; màu phụ không có thì rỗng.
+
+## $roleCount
+
+Đếm tổng số role trong mọi server có trong bộ nhớ đệm của bot.
+
+```
+$roleCount
+```
+
+**Trả về:** Tổng số role.
+
+## $roleCreatedAt
+
+Lấy thời điểm role được tạo, dạng timestamp mili giây.
+
+```
+$roleCreatedAt
+$roleCreatedAt[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây.
+
+## $roleEditable
+
+Kiểm tra bot có sửa được role này không: role không do bot hay tích hợp quản lý, bot có quyền `ManageRoles` và role cao nhất của bot đứng trên role này.
+
+```
+$roleEditable
+$roleEditable[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $roleExists
+
+Kiểm tra một role có tồn tại trong server hay không.
+
+```
+$roleExists[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `roleID`  | văn bản | Có       | ID role cần kiểm tra.                                    |
+
+**Trả về:** `true` hoặc `false`.
+
+## $roleFlags
+
+Liệt kê các cờ (flags) của role, như `InPrompt`.
+
+```
+$roleFlags
+$roleFlags[guildID;roleID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`    | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+| 3   | `separator` | văn bản | Không    | Chuỗi ngăn cách các phần tử, mặc định `, `.                                          |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên các cờ, rỗng nếu không có.
+
+## $roleHasAnyPerms
+
+Kiểm tra role có ít nhất một trong các quyền đã cho hay không. Role có `Administrator` luôn được tính là có quyền.
+
+```
+$roleHasAnyPerms[guildID;roleID;...permissions]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản        | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2   | `roleID`      | văn bản        | Có       | ID role. Để trống để dùng role của sự kiện.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 3   | `permissions` | enum (lặp lại) | Có       | Tên các quyền Discord, như `SendMessages`, `ManageMessages`, mỗi quyền một đối số. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $roleHasPerms
+
+Kiểm tra role có tất cả các quyền đã cho hay không. Role có `Administrator` luôn được tính là đủ quyền.
+
+```
+$roleHasPerms[guildID;roleID;...permissions]
+```
+
+| #   | Tham số       | Kiểu           | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------- | -------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản        | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 2   | `roleID`      | văn bản        | Có       | ID role. Để trống để dùng role của sự kiện.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 3   | `permissions` | enum (lặp lại) | Có       | Tên các quyền Discord, như `SendMessages`, `ManageMessages`, mỗi quyền một đối số. Một trong: `CreateInstantInvite`, `KickMembers`, `BanMembers`, `Administrator`, `ManageChannels`, `ManageGuild`, `AddReactions`, `ViewAuditLog`, `PrioritySpeaker`, `Stream`, `ViewChannel`, `SendMessages`, `SendTTSMessages`, `ManageMessages`, `EmbedLinks`, `AttachFiles`, `ReadMessageHistory`, `MentionEveryone`, `UseExternalEmojis`, `ViewGuildInsights`, `Connect`, `Speak`, `MuteMembers`, `DeafenMembers`, `MoveMembers`, `UseVAD`, `ChangeNickname`, `ManageNicknames`, `ManageRoles`, `ManageWebhooks`, `ManageEmojisAndStickers`, `ManageGuildExpressions`, `UseApplicationCommands`, `RequestToSpeak`, `ManageEvents`, `ManageThreads`, `CreatePublicThreads`, `CreatePrivateThreads`, `UseExternalStickers`, `SendMessagesInThreads`, `UseEmbeddedActivities`, `ModerateMembers`, `ViewCreatorMonetizationAnalytics`, `UseSoundboard`, `CreateGuildExpressions`, `CreateEvents`, `UseExternalSounds`, `SendVoiceMessages`, `SetVoiceChannelStatus`, `SendPolls`, `UseExternalApps`, `PinMessages`, `BypassSlowmode`. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $roleHoisted
+
+Kiểm tra role có được hiển thị tách riêng trong danh sách thành viên không.
+
+```
+$roleHoisted
+$roleHoisted[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $roleIcon
+
+Lấy URL biểu tượng ảnh của role.
+
+```
+$roleIcon
+$roleIcon[guildID;roleID;size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`    | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+| 3   | `size`      | số      | Không    | Kích thước ảnh, mặc định `2048`.                                                     |
+| 4   | `extension` | văn bản | Không    | Định dạng ảnh như `png`, `webp`. Mặc định `png`.                                     |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh, hoặc rỗng nếu role không có biểu tượng ảnh.
+
+## $roleID
+
+Tìm ID role theo tên chính xác (phân biệt hoa thường). Không truyền tên thì trả về ID role của sự kiện.
+
+```
+$roleID
+$roleID[guildID;...name]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                                                           |
+| --- | --------- | ----------------- | -------- | --------------------------------------------------------------- |
+| 1   | `guildID` | văn bản           | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.        |
+| 2   | `name`    | văn bản (lặp lại) | Có       | Tên role. Nếu tên chứa dấu `;`, các phần được nối lại bằng `;`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID role, hoặc rỗng nếu không tìm thấy.
+
+**Ví dụ:**
+
+```
+$memberAddRoles[$guildID;$authorID;$roleID[$guildID;Member]]
+```
+
+## $roleIntColor
+
+Lấy màu của role dạng số nguyên.
+
+```
+$roleIntColor
+$roleIntColor[guildID;roleID;which?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                           |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                        |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`).                                            |
+| 3   | `which`   | enum    | Không    | Màu cần đọc: `Primary` (mặc định), `Secondary` hoặc `Tertiary` (role nhiều màu). Một trong: `Primary`, `Secondary`, `Tertiary`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số nguyên màu (`0` khi không màu), hoặc rỗng nếu màu phụ không có.
+
+## $roleManageable
+
+Kiểm tra bot có quản lý được role này không. Giống hệt `$roleEditable`.
+
+```
+$roleManageable
+$roleManageable[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $roleManaged
+
+Kiểm tra role có do một bot hay tích hợp (integration) quản lý không. Role được quản lý không thể gán tay.
+
+```
+$roleManaged
+$roleManaged[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $roleMembers
+
+Liệt kê ID các thành viên có role này. Hàm đọc toàn bộ danh sách thành viên nên cần intent Guild Members.
+
+```
+$roleMembers
+$roleMembers[guildID;roleID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`    | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+| 3   | `separator` | văn bản | Không    | Chuỗi ngăn cách các phần tử, mặc định `, `.                                          |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các ID người dùng nối bằng chuỗi ngăn cách.
+
+## $roleMentionable
+
+Kiểm tra mọi người có thể nhắc (mention) role này không.
+
+```
+$roleMentionable
+$roleMentionable[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`.
+
+## $roleName
+
+Lấy tên của role.
+
+```
+$roleName
+$roleName[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên role.
+
+**Ví dụ:**
+
+```
+Role: $roleName[$guildID;123456789012345678]
+```
+
+## $roleNames
+
+Liệt kê tên mọi role trong server, không gồm @everyone.
+
+```
+$roleNames
+$roleNames[guildID;separator]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `separator` | văn bản | Có       | Chuỗi ngăn cách các phần tử, mặc định `, `.              |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên các role nối bằng chuỗi ngăn cách.
+
+## $rolePerms
+
+Liệt kê các quyền được bật trên role.
+
+```
+$rolePerms
+$rolePerms[guildID;roleID;separator?;asInteger?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`    | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+| 3   | `separator` | văn bản | Không    | Chuỗi ngăn cách các phần tử, mặc định `, `.                                          |
+| 4   | `asInteger` | bool    | Không    | `true` để trả về số bitfield quyền. Mặc định `false`.                                |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên các quyền, hoặc số bitfield.
+
+## $rolePosition
+
+Lấy thứ hạng của role trong server theo thứ tự hiển thị.
+
+```
+$rolePosition
+$rolePosition[guildID;roleID;fromTop?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                 |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`).                     |
+| 3   | `fromTop` | bool    | Không    | `true` để đếm từ trên xuống (`1` là role cao nhất). Mặc định `false`: đếm từ dưới lên, @everyone là `0`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số thứ hạng.
+
+## $roleRawData
+
+Trả về toàn bộ dữ liệu role mà Discord gửi về, dạng JSON.
+
+```
+$roleRawData
+$roleRawData[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Đối tượng role (JSON).
+
+## $roleRawPosition
+
+Lấy giá trị `position` gốc của role do Discord trả về. Các role có thể trùng giá trị này.
+
+```
+$roleRawPosition
+$roleRawPosition[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số vị trí.
+
+## $roleTags
+
+Liệt kê các thẻ (tags) Discord gắn cho role, như `botId`, `integrationId`, `premiumSubscriberRole`.
+
+```
+$roleTags
+$roleTags[guildID;roleID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`    | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+| 3   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì trả về mảng JSON.                                      |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên các thẻ, rỗng nếu role thường.
+
+## $roleUnicodeEmoji
+
+Lấy emoji Unicode dùng làm biểu tượng của role.
+
+```
+$roleUnicodeEmoji
+$roleUnicodeEmoji[guildID;roleID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                             |
+| 2   | `roleID`  | văn bản | Có       | ID role. Để trống để dùng role của sự kiện (ví dụ trong `roleCreate`, `roleUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Emoji, hoặc rỗng nếu không có.

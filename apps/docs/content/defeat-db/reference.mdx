@@ -1,0 +1,1687 @@
+---
+title: "Tra cứu hàm"
+description: "Mọi hàm DefeatDB thêm vào DefeatScript. 92 hàm."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                                | Mô tả                                                                                                                                                 |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$bulkSetVar`](#bulksetvar)                                       | Ghi một biến cho nhiều ID cùng lúc trong một giao dịch, nhanh hơn nhiều so với gọi từng lần.                                                          |
+| [`$channelCooldown`](#channelcooldown)                             | Đặt thời gian hồi lệnh cho từng kênh, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại.                                                  |
+| [`$channelLeaderboard`](#channelleaderboard)                       | Tạo bảng xếp hạng kênh trong một máy chủ theo giá trị số của một biến.                                                                                |
+| [`$clearDB`](#cleardb)                                             | Tên khác của `$wipeDB`: xoá sạch cơ sở dữ liệu.                                                                                                       |
+| [`$data`](#data)                                                   | Đọc bản ghi của event biến hiện tại: bản ghi vừa tạo trong `variableCreate`, vừa xoá trong `variableDelete`, hoặc giá trị mới trong `variableUpdate`. |
+| [`$dbExport`](#dbexport)                                           | Xuất toàn bộ cơ sở dữ liệu (biến và khoá như thời gian hồi) thành bản sao lưu JSON.                                                                   |
+| [`$dbImport`](#dbimport)                                           | Nạp lại dữ liệu từ bản sao lưu do `$dbExport` tạo, trong một giao dịch.                                                                               |
+| [`$dbLatency`](#dblatency)                                         | Tên khác của `$dbPing`: đo thời gian một truy vấn nhỏ tới cơ sở dữ liệu.                                                                              |
+| [`$dbPing`](#dbping)                                               | Đo thời gian một truy vấn nhỏ tới cơ sở dữ liệu.                                                                                                      |
+| [`$dbTransaction`](#dbtransaction)                                 | Chạy mã trong một giao dịch: mọi thao tác ghi bên trong cùng được lưu, hoặc cùng bị huỷ nếu có lỗi.                                                   |
+| [`$deleteChannelCooldown`](#deletechannelcooldown)                 | Xoá thời gian hồi cho từng kênh, để lệnh dùng lại được ngay.                                                                                          |
+| [`$deleteChannelVar`](#deletechannelvar)                           | Xoá một biến của một kênh khỏi cơ sở dữ liệu và phát event `variableDelete`.                                                                          |
+| [`$deleteDB`](#deletedb)                                           | Tên khác của `$wipeDB`: xoá sạch cơ sở dữ liệu.                                                                                                       |
+| [`$deleteGlobalCooldown`](#deleteglobalcooldown)                   | Xoá thời gian hồi toàn bot, để lệnh dùng lại được ngay.                                                                                               |
+| [`$deleteGlobalVar`](#deleteglobalvar)                             | Xoá một biến toàn cục.                                                                                                                                |
+| [`$deleteGuildCooldown`](#deleteguildcooldown)                     | Xoá thời gian hồi cho từng máy chủ, để lệnh dùng lại được ngay.                                                                                       |
+| [`$deleteGuildVar`](#deleteguildvar)                               | Xoá một biến của một máy chủ khỏi cơ sở dữ liệu và phát event `variableDelete`.                                                                       |
+| [`$deleteMemberCooldown`](#deletemembercooldown)                   | Xoá thời gian hồi cho từng thành viên trong một máy chủ, để lệnh dùng lại được ngay.                                                                  |
+| [`$deleteMemberVar`](#deletemembervar)                             | Xoá một biến của một thành viên trong một máy chủ (mỗi máy chủ một giá trị riêng) khỏi cơ sở dữ liệu và phát event `variableDelete`.                  |
+| [`$deleteMessageVar`](#deletemessagevar)                           | Xoá một biến của một tin nhắn khỏi cơ sở dữ liệu và phát event `variableDelete`.                                                                      |
+| [`$deleteRecords`](#deleterecords)                                 | Xoá hàng loạt các biến khớp bộ lọc (cách khớp giống `$searchDB`).                                                                                     |
+| [`$deleteRoleVar`](#deleterolevar)                                 | Xoá một biến gắn với một vai trò trong máy chủ hiện tại.                                                                                              |
+| [`$deleteServerVar`](#deleteservervar)                             | Xoá một biến của một máy chủ (tên khác của nhóm hàm Guild, cùng dữ liệu) khỏi cơ sở dữ liệu và phát event `variableDelete`.                           |
+| [`$deleteUserCooldown`](#deleteusercooldown)                       | Xoá thời gian hồi cho từng người dùng, để lệnh dùng lại được ngay.                                                                                    |
+| [`$deleteUserVar`](#deleteuservar)                                 | Xoá một biến của một người dùng, dùng chung trên mọi máy chủ khỏi cơ sở dữ liệu và phát event `variableDelete`.                                       |
+| [`$deleteVar`](#deletevar)                                         | Xoá một biến kiểu `custom` theo ID tự đặt.                                                                                                            |
+| [`$deleteVariables`](#deletevariables)                             | Tên khác của `$deleteRecords`: xoá hàng loạt các biến khớp bộ lọc.                                                                                    |
+| [`$deleteVars`](#deletevars)                                       | Tên khác của `$deleteRecords`: xoá hàng loạt các biến khớp bộ lọc.                                                                                    |
+| [`$expireVar`](#expirevar)                                         | Đặt thời hạn cho một biến đã có: hết hạn thì biến tự biến mất.                                                                                        |
+| [`$getChannelCooldownTime`](#getchannelcooldowntime)               | Cho biết thời gian hồi cho từng kênh còn bao lâu.                                                                                                     |
+| [`$getChannelLeaderboardID`](#getchannelleaderboardid)             | Lấy ID của kênh trong một máy chủ ở một thứ hạng trên bảng xếp hạng của biến.                                                                         |
+| [`$getChannelLeaderboardLength`](#getchannelleaderboardlength)     | Đếm số trang của bảng xếp hạng kênh trong một máy chủ, hoặc số bản ghi có giá trị khi không chia trang.                                               |
+| [`$getChannelLeaderboardPosition`](#getchannelleaderboardposition) | Cho biết thứ hạng của một kênh trong một máy chủ trên bảng xếp hạng của biến.                                                                         |
+| [`$getChannelLeaderboardValue`](#getchannelleaderboardvalue)       | Cho biết thứ hạng của một kênh trong một máy chủ trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng).                                  |
+| [`$getChannelVar`](#getchannelvar)                                 | Đọc giá trị một biến của một kênh từ cơ sở dữ liệu.                                                                                                   |
+| [`$getDataBase`](#getdatabase)                                     | Tên khác của `$getDB`: lấy toàn bộ biến trong cơ sở dữ liệu.                                                                                          |
+| [`$getDB`](#getdb)                                                 | Lấy toàn bộ biến đang còn hiệu lực trong cơ sở dữ liệu (dưới `sandbox` chỉ của máy chủ hiện tại).                                                     |
+| [`$getGlobalCooldownTime`](#getglobalcooldowntime)                 | Cho biết thời gian hồi toàn bot còn bao lâu.                                                                                                          |
+| [`$getGlobalVar`](#getglobalvar)                                   | Đọc giá trị một biến toàn cục.                                                                                                                        |
+| [`$getGuildCooldownTime`](#getguildcooldowntime)                   | Cho biết thời gian hồi cho từng máy chủ còn bao lâu.                                                                                                  |
+| [`$getGuildLeaderboardID`](#getguildleaderboardid)                 | Lấy ID của máy chủ ở một thứ hạng trên bảng xếp hạng của biến.                                                                                        |
+| [`$getGuildLeaderboardLength`](#getguildleaderboardlength)         | Đếm số trang của bảng xếp hạng máy chủ, hoặc số bản ghi có giá trị khi không chia trang.                                                              |
+| [`$getGuildLeaderboardPosition`](#getguildleaderboardposition)     | Cho biết thứ hạng của một máy chủ trên bảng xếp hạng của biến.                                                                                        |
+| [`$getGuildLeaderboardValue`](#getguildleaderboardvalue)           | Cho biết thứ hạng của một máy chủ trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng).                                                 |
+| [`$getGuildVar`](#getguildvar)                                     | Đọc giá trị một biến của một máy chủ từ cơ sở dữ liệu.                                                                                                |
+| [`$getMemberCooldownTime`](#getmembercooldowntime)                 | Cho biết thời gian hồi cho từng thành viên trong một máy chủ còn bao lâu.                                                                             |
+| [`$getMemberLeaderboardID`](#getmemberleaderboardid)               | Lấy ID của thành viên trong một máy chủ ở một thứ hạng trên bảng xếp hạng của biến.                                                                   |
+| [`$getMemberLeaderboardLength`](#getmemberleaderboardlength)       | Đếm số trang của bảng xếp hạng thành viên trong một máy chủ, hoặc số bản ghi có giá trị khi không chia trang.                                         |
+| [`$getMemberLeaderboardPosition`](#getmemberleaderboardposition)   | Cho biết thứ hạng của một thành viên trong một máy chủ trên bảng xếp hạng của biến.                                                                   |
+| [`$getMemberLeaderboardValue`](#getmemberleaderboardvalue)         | Cho biết thứ hạng của một thành viên trong một máy chủ trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng).                            |
+| [`$getMemberVar`](#getmembervar)                                   | Đọc giá trị một biến của một thành viên trong một máy chủ (mỗi máy chủ một giá trị riêng) từ cơ sở dữ liệu.                                           |
+| [`$getMessageVar`](#getmessagevar)                                 | Đọc giá trị một biến của một tin nhắn từ cơ sở dữ liệu.                                                                                               |
+| [`$getRecords`](#getrecords)                                       | Tên khác của `$getDB`: lấy toàn bộ biến trong cơ sở dữ liệu.                                                                                          |
+| [`$getRoleVar`](#getrolevar)                                       | Đọc giá trị một biến gắn với một vai trò trong máy chủ hiện tại.                                                                                      |
+| [`$getServerLeaderboardID`](#getserverleaderboardid)               | Lấy ID của máy chủ ở một thứ hạng trên bảng xếp hạng của biến.                                                                                        |
+| [`$getServerLeaderboardLength`](#getserverleaderboardlength)       | Đếm số trang của bảng xếp hạng máy chủ, hoặc số bản ghi có giá trị khi không chia trang.                                                              |
+| [`$getServerLeaderboardPosition`](#getserverleaderboardposition)   | Cho biết thứ hạng của một máy chủ trên bảng xếp hạng của biến.                                                                                        |
+| [`$getServerLeaderboardValue`](#getserverleaderboardvalue)         | Cho biết thứ hạng của một máy chủ trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng).                                                 |
+| [`$getServerVar`](#getservervar)                                   | Đọc giá trị một biến của một máy chủ (tên khác của nhóm hàm Guild, cùng dữ liệu) từ cơ sở dữ liệu.                                                    |
+| [`$getUserCooldownTime`](#getusercooldowntime)                     | Cho biết thời gian hồi cho từng người dùng còn bao lâu.                                                                                               |
+| [`$getUserLeaderboardID`](#getuserleaderboardid)                   | Lấy ID của người dùng ở một thứ hạng trên bảng xếp hạng của biến.                                                                                     |
+| [`$getUserLeaderboardLength`](#getuserleaderboardlength)           | Đếm số trang của bảng xếp hạng người dùng, hoặc số bản ghi có giá trị khi không chia trang.                                                           |
+| [`$getUserLeaderboardPosition`](#getuserleaderboardposition)       | Cho biết thứ hạng của một người dùng trên bảng xếp hạng của biến.                                                                                     |
+| [`$getUserLeaderboardValue`](#getuserleaderboardvalue)             | Cho biết thứ hạng của một người dùng trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng).                                              |
+| [`$getUserVar`](#getuservar)                                       | Đọc giá trị một biến của một người dùng, dùng chung trên mọi máy chủ từ cơ sở dữ liệu.                                                                |
+| [`$getVar`](#getvar)                                               | Đọc giá trị một biến kiểu `custom` theo ID tự đặt.                                                                                                    |
+| [`$getVarExpiry`](#getvarexpiry)                                   | Cho biết biến còn bao lâu thì hết hạn.                                                                                                                |
+| [`$globalCooldown`](#globalcooldown)                               | Đặt thời gian hồi lệnh toàn bot, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại.                                                       |
+| [`$guildCooldown`](#guildcooldown)                                 | Đặt thời gian hồi lệnh cho từng máy chủ, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại.                                               |
+| [`$guildLeaderboard`](#guildleaderboard)                           | Tạo bảng xếp hạng máy chủ theo giá trị số của một biến.                                                                                               |
+| [`$hasVar`](#hasvar)                                               | Kiểm tra một biến có giá trị đang còn hiệu lực (đã lưu và chưa hết hạn) không.                                                                        |
+| [`$incrementVar`](#incrementvar)                                   | Cộng một số vào biến một cách nguyên tử (một câu lệnh SQL, an toàn khi nhiều lệnh chạy cùng lúc).                                                     |
+| [`$memberCooldown`](#membercooldown)                               | Đặt thời gian hồi lệnh cho từng thành viên trong một máy chủ, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại.                          |
+| [`$memberLeaderboard`](#memberleaderboard)                         | Tạo bảng xếp hạng thành viên trong một máy chủ theo giá trị số của một biến.                                                                          |
+| [`$newData`](#newdata)                                             | Đọc bản ghi sau khi thay đổi trong event `variableUpdate` (cũng dùng được trong `variableCreate` và `variableDelete`, giống `$data`).                 |
+| [`$oldData`](#olddata)                                             | Đọc bản ghi trước khi thay đổi trong event `variableUpdate`.                                                                                          |
+| [`$searchDataBase`](#searchdatabase)                               | Tên khác của `$searchDB`: tìm biến theo tên, ID, loại, giá trị và máy chủ.                                                                            |
+| [`$searchDB`](#searchdb)                                           | Tìm các biến trong cơ sở dữ liệu theo tên, ID, loại, giá trị và máy chủ.                                                                              |
+| [`$searchRecords`](#searchrecords)                                 | Tên khác của `$searchDB`: tìm biến theo tên, ID, loại, giá trị và máy chủ.                                                                            |
+| [`$serverLeaderboard`](#serverleaderboard)                         | Tạo bảng xếp hạng máy chủ (tên khác của nhóm Guild) theo giá trị số của một biến.                                                                     |
+| [`$setChannelVar`](#setchannelvar)                                 | Lưu giá trị của một biến của một kênh vào cơ sở dữ liệu.                                                                                              |
+| [`$setGlobalVar`](#setglobalvar)                                   | Lưu giá trị của một biến toàn cục, dùng chung cho cả bot (dưới `sandbox` thì mỗi máy chủ có bản riêng).                                               |
+| [`$setGuildVar`](#setguildvar)                                     | Lưu giá trị của một biến của một máy chủ vào cơ sở dữ liệu.                                                                                           |
+| [`$setMemberVar`](#setmembervar)                                   | Lưu giá trị của một biến của một thành viên trong một máy chủ (mỗi máy chủ một giá trị riêng) vào cơ sở dữ liệu.                                      |
+| [`$setMessageVar`](#setmessagevar)                                 | Lưu giá trị của một biến của một tin nhắn vào cơ sở dữ liệu.                                                                                          |
+| [`$setRoleVar`](#setrolevar)                                       | Lưu giá trị của một biến gắn với một vai trò trong máy chủ hiện tại.                                                                                  |
+| [`$setServerVar`](#setservervar)                                   | Lưu giá trị của một biến của một máy chủ (tên khác của nhóm hàm Guild, cùng dữ liệu) vào cơ sở dữ liệu.                                               |
+| [`$setUserVar`](#setuservar)                                       | Lưu giá trị của một biến của một người dùng, dùng chung trên mọi máy chủ vào cơ sở dữ liệu.                                                           |
+| [`$setVar`](#setvar)                                               | Lưu giá trị một biến kiểu `custom` với ID tự đặt, khi các loại có sẵn (user, guild...) không phù hợp.                                                 |
+| [`$userCooldown`](#usercooldown)                                   | Đặt thời gian hồi lệnh cho từng người dùng, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại.                                            |
+| [`$userLeaderboard`](#userleaderboard)                             | Tạo bảng xếp hạng người dùng theo giá trị số của một biến.                                                                                            |
+| [`$wipeDB`](#wipedb)                                               | Xoá sạch toàn bộ biến và thời gian hồi trong cơ sở dữ liệu (dưới `sandbox` chỉ dữ liệu của máy chủ hiện tại).                                         |
+
+## $bulkSetVar
+
+Ghi một biến cho nhiều ID cùng lúc trong một giao dịch, nhanh hơn nhiều so với gọi từng lần. Không dùng cho `global` vì loại này không có ID.
+
+```
+$bulkSetVar[type;name;json;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`    | enum    | Có       | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 2   | `name`    | văn bản | Có       | Tên biến.                                                                                                                                                                           |
+| 3   | `json`    | văn bản | Có       | Đối tượng JSON dạng `{"id": giá trị, ...}`.                                                                                                                                         |
+| 4   | `guildID` | văn bản | Không    | ID máy chủ cho loại `member`, `channel`, `role`. Mặc định là máy chủ hiện tại.                                                                                                      |
+
+**Trả về:** Số bản ghi đã ghi.
+
+**Ví dụ:**
+
+```
+$bulkSetVar[user;coins;{"111":100,"222":250}]
+```
+
+## $channelCooldown
+
+Đặt thời gian hồi lệnh cho từng kênh, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại. Nếu còn đang hồi, lệnh dừng tại đây; nếu không, thời gian hồi bắt đầu và lệnh chạy tiếp.
+
+```
+$channelCooldown[name;duration;code?;channelID?]
+```
+
+| #   | Tham số     | Kiểu          | Bắt buộc | Mô tả                                                                                                       |
+| --- | ----------- | ------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| 1   | `name`      | văn bản       | Có       | Tên thời gian hồi, thường là tên lệnh.                                                                      |
+| 2   | `duration`  | văn bản       | Có       | Thời gian hồi như `10s`, `1h`, `1d`, hoặc số mili giây.                                                     |
+| 3   | `code`      | mã (chạy sau) | Không    | Mã gửi thay cho lệnh khi đang hồi; `$get[cooldown]` là số mili giây còn lại. Bỏ trống để dừng lệnh im lặng. |
+| 4   | `channelID` | văn bản       | Không    | ID kênh. Mặc định là kênh hiện tại.                                                                         |
+
+## $channelLeaderboard
+
+Tạo bảng xếp hạng kênh trong một máy chủ theo giá trị số của một biến. Mỗi dòng mặc định có dạng `1. tên kênh ~ giá trị`; chỉ giá trị là số mới được xếp, bằng điểm thì xếp theo ID.
+
+```
+$channelLeaderboard[name;guildID?;sort?;max?;page?;separator?;rowVariable?;positionVariable?;code?]
+```
+
+| #   | Tham số            | Kiểu          | Bắt buộc | Mô tả                                                                                                                                            |
+| --- | ------------------ | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `name`             | văn bản       | Có       | Tên biến.                                                                                                                                        |
+| 2   | `guildID`          | văn bản       | Không    | ID máy chủ của bảng xếp hạng. Mặc định là máy chủ hiện tại.                                                                                      |
+| 3   | `sort`             | enum          | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`.                                                              |
+| 4   | `max`              | số            | Không    | Số dòng mỗi trang. Mặc định 10.                                                                                                                  |
+| 5   | `page`             | số            | Không    | Số trang, bắt đầu từ 1. Mặc định 1.                                                                                                              |
+| 6   | `separator`        | văn bản       | Không    | Chuỗi nối các dòng. Mặc định là xuống dòng.                                                                                                      |
+| 7   | `rowVariable`      | văn bản       | Không    | Tên biến giữ dòng hiện tại khi có `code`. Mặc định `row`.                                                                                        |
+| 8   | `positionVariable` | văn bản       | Không    | Tên biến giữ thứ hạng hiện tại khi có `code`. Mặc định `position`.                                                                               |
+| 9   | `code`             | mã (chạy sau) | Không    | Mã định dạng từng dòng. Đọc `$env[row;id]`, `$env[row;value]`, `$env[row;label]` và `$get[position]`; kết quả (hoặc `$return`) là nội dung dòng. |
+
+**Trả về:** Các dòng của trang đã chọn, nối bằng `separator`.
+
+## $clearDB
+
+Tên khác của `$wipeDB`: xoá sạch cơ sở dữ liệu.
+
+```
+$clearDB
+```
+
+## $data
+
+Đọc bản ghi của event biến hiện tại: bản ghi vừa tạo trong `variableCreate`, vừa xoá trong `variableDelete`, hoặc giá trị mới trong `variableUpdate`.
+
+```
+$data[field?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                               |
+| --- | ------- | ------- | -------- | --------------------------------------------------------------------------------------------------- |
+| 1   | `field` | văn bản | Không    | Trường cần đọc: `type`, `name`, `id`, `guildId` hoặc `value`. Bỏ trống để lấy cả bản ghi dạng JSON. |
+
+**Trả về:** Giá trị của trường, cả bản ghi, hoặc rỗng ngoài các event biến.
+
+**Ví dụ:**
+
+```
+$log[Biến $data[name] của $data[id] được tạo: $data[value]]
+```
+
+## $dbExport
+
+Xuất toàn bộ cơ sở dữ liệu (biến và khoá như thời gian hồi) thành bản sao lưu JSON. Bị từ chối dưới `sandbox`.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$dbExport
+```
+
+**Trả về:** Đối tượng JSON sao lưu, dùng được với `$dbImport`.
+
+**Ví dụ:**
+
+```
+$writeFile[backup.json;$dbExport]
+```
+
+## $dbImport
+
+Nạp lại dữ liệu từ bản sao lưu do `$dbExport` tạo, trong một giao dịch. Không phát event biến; bị từ chối dưới `sandbox`.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$dbImport[json;clear?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `json`  | văn bản | Có       | Văn bản JSON của bản sao lưu.                                                               |
+| 2   | `clear` | bool    | Không    | `true` để xoá sạch dữ liệu hiện có trước khi nạp. Mặc định `false` (ghi đè lên dữ liệu cũ). |
+
+**Trả về:** Số bản ghi đã nạp.
+
+**Ví dụ:**
+
+```
+$dbImport[$readFile[backup.json];true]
+```
+
+## $dbLatency
+
+Tên khác của `$dbPing`: đo thời gian một truy vấn nhỏ tới cơ sở dữ liệu.
+
+```
+$dbLatency[full?]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                    |
+| --- | ------- | ---- | -------- | ------------------------------------------------------------------------ |
+| 1   | `full`  | bool | Không    | `true` để giữ đủ chữ số thập phân. Mặc định `false` (làm tròn 2 chữ số). |
+
+**Trả về:** Số mili giây.
+
+## $dbPing
+
+Đo thời gian một truy vấn nhỏ tới cơ sở dữ liệu.
+
+```
+$dbPing[full?]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                                                    |
+| --- | ------- | ---- | -------- | ------------------------------------------------------------------------ |
+| 1   | `full`  | bool | Không    | `true` để giữ đủ chữ số thập phân. Mặc định `false` (làm tròn 2 chữ số). |
+
+**Trả về:** Số mili giây.
+
+**Ví dụ:**
+
+```
+DB: $dbPing ms
+```
+
+## $dbTransaction
+
+Chạy mã trong một giao dịch: mọi thao tác ghi bên trong cùng được lưu, hoặc cùng bị huỷ nếu có lỗi. Event biến chỉ phát sau khi giao dịch thành công. Trên SQLite mã bên trong phải đồng bộ (không `$wait`).
+
+```
+$dbTransaction[code]
+```
+
+| #   | Tham số | Kiểu          | Bắt buộc | Mô tả                     |
+| --- | ------- | ------------- | -------- | ------------------------- |
+| 1   | `code`  | mã (chạy sau) | Có       | Mã chứa các thao tác ghi. |
+
+**Trả về:** Kết quả của mã.
+
+**Ví dụ:**
+
+```
+$dbTransaction[
+  $incrementVar[user;coins;-100]
+  $incrementVar[user;coins;100;$mentioned[0]]
+]
+```
+
+## $deleteChannelCooldown
+
+Xoá thời gian hồi cho từng kênh, để lệnh dùng lại được ngay.
+
+```
+$deleteChannelCooldown[name;channelID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh. |
+| 2   | `channelID` | văn bản | Không    | ID kênh. Mặc định là kênh hiện tại.    |
+
+**Trả về:** `true` nếu có thời gian hồi bị xoá, ngược lại `false`.
+
+## $deleteChannelVar
+
+Xoá một biến của một kênh khỏi cơ sở dữ liệu và phát event `variableDelete`.
+
+```
+$deleteChannelVar[name;channelID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                               |
+| --- | ----------- | ------- | -------- | ----------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên biến.                           |
+| 2   | `channelID` | văn bản | Không    | ID kênh. Mặc định là kênh hiện tại. |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteDB
+
+Tên khác của `$wipeDB`: xoá sạch cơ sở dữ liệu.
+
+```
+$deleteDB
+```
+
+## $deleteGlobalCooldown
+
+Xoá thời gian hồi toàn bot, để lệnh dùng lại được ngay.
+
+```
+$deleteGlobalCooldown[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                  |
+| --- | ------- | ------- | -------- | -------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh. |
+
+**Trả về:** `true` nếu có thời gian hồi bị xoá, ngược lại `false`.
+
+## $deleteGlobalVar
+
+Xoá một biến toàn cục.
+
+```
+$deleteGlobalVar[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả     |
+| --- | ------- | ------- | -------- | --------- |
+| 1   | `name`  | văn bản | Có       | Tên biến. |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteGuildCooldown
+
+Xoá thời gian hồi cho từng máy chủ, để lệnh dùng lại được ngay.
+
+```
+$deleteGuildCooldown[name;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | --------- | ------- | -------- | ----------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh.    |
+| 2   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại. |
+
+**Trả về:** `true` nếu có thời gian hồi bị xoá, ngược lại `false`.
+
+## $deleteGuildVar
+
+Xoá một biến của một máy chủ khỏi cơ sở dữ liệu và phát event `variableDelete`.
+
+```
+$deleteGuildVar[name;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | --------- | ------- | -------- | ----------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                 |
+| 2   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại. |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteMemberCooldown
+
+Xoá thời gian hồi cho từng thành viên trong một máy chủ, để lệnh dùng lại được ngay.
+
+```
+$deleteMemberCooldown[name;userID?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                              |
+| --- | --------- | ------- | -------- | -------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh.             |
+| 2   | `userID`  | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.          |
+
+**Trả về:** `true` nếu có thời gian hồi bị xoá, ngược lại `false`.
+
+## $deleteMemberVar
+
+Xoá một biến của một thành viên trong một máy chủ (mỗi máy chủ một giá trị riêng) khỏi cơ sở dữ liệu và phát event `variableDelete`.
+
+```
+$deleteMemberVar[name;userID?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                              |
+| --- | --------- | ------- | -------- | -------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                          |
+| 2   | `userID`  | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.          |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteMessageVar
+
+Xoá một biến của một tin nhắn khỏi cơ sở dữ liệu và phát event `variableDelete`.
+
+```
+$deleteMessageVar[name;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                       |
+| --- | ----------- | ------- | -------- | ------------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên biến.                                   |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Mặc định là tin nhắn hiện tại. |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteRecords
+
+Xoá hàng loạt các biến khớp bộ lọc (cách khớp giống `$searchDB`). Phải có ít nhất một bộ lọc; muốn xoá hết hãy dùng `$wipeDB`.
+
+```
+$deleteRecords[name?;id?;type?;value?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Không    | Tên biến. Khớp chính xác, hoặc theo mẫu SQL `LIKE` khi có `%` (như `coins%`).                                                                                                       |
+| 2   | `id`      | văn bản | Không    | ID của bản ghi, khớp chính xác.                                                                                                                                                     |
+| 3   | `type`    | enum    | Không    | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 4   | `value`   | văn bản | Không    | Giá trị. Khớp chính xác hoặc theo mẫu `LIKE` khi có `%`; viết như số (`0.5`) thì so theo giá trị số.                                                                                |
+| 5   | `guildID` | văn bản | Không    | ID máy chủ của bản ghi.                                                                                                                                                             |
+
+**Trả về:** Số bản ghi đã xoá.
+
+**Ví dụ:**
+
+```
+$deleteRecords[;;member;;$guildID]
+```
+
+## $deleteRoleVar
+
+Xoá một biến gắn với một vai trò trong máy chủ hiện tại.
+
+```
+$deleteRoleVar[name;roleID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                  |
+| --- | -------- | ------- | -------- | ---------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.              |
+| 2   | `roleID` | văn bản | Có       | ID vai trò (bắt buộc). |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteServerVar
+
+Xoá một biến của một máy chủ (tên khác của nhóm hàm Guild, cùng dữ liệu) khỏi cơ sở dữ liệu và phát event `variableDelete`.
+
+```
+$deleteServerVar[name;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | --------- | ------- | -------- | ----------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                 |
+| 2   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại. |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteUserCooldown
+
+Xoá thời gian hồi cho từng người dùng, để lệnh dùng lại được ngay.
+
+```
+$deleteUserCooldown[name;userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                              |
+| --- | -------- | ------- | -------- | -------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh.             |
+| 2   | `userID` | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện. |
+
+**Trả về:** `true` nếu có thời gian hồi bị xoá, ngược lại `false`.
+
+## $deleteUserVar
+
+Xoá một biến của một người dùng, dùng chung trên mọi máy chủ khỏi cơ sở dữ liệu và phát event `variableDelete`.
+
+```
+$deleteUserVar[name;userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                 |
+| --- | -------- | ------- | -------- | --------------------------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.                                                             |
+| 2   | `userID` | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện (tác giả tin nhắn). |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteVar
+
+Xoá một biến kiểu `custom` theo ID tự đặt.
+
+```
+$deleteVar[name;id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                      |
+| --- | ------- | ------- | -------- | ---------------------------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên biến.                                                  |
+| 2   | `id`    | văn bản | Có       | ID tự đặt bất kỳ, ví dụ mã đơn hàng hoặc `guildID-userID`. |
+
+**Trả về:** `true` nếu đã xoá, `false` nếu biến không tồn tại.
+
+## $deleteVariables
+
+Tên khác của `$deleteRecords`: xoá hàng loạt các biến khớp bộ lọc.
+
+```
+$deleteVariables[name?;id?;type?;value?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Không    | Tên biến. Khớp chính xác, hoặc theo mẫu SQL `LIKE` khi có `%` (như `coins%`).                                                                                                       |
+| 2   | `id`      | văn bản | Không    | ID của bản ghi, khớp chính xác.                                                                                                                                                     |
+| 3   | `type`    | enum    | Không    | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 4   | `value`   | văn bản | Không    | Giá trị. Khớp chính xác hoặc theo mẫu `LIKE` khi có `%`; viết như số (`0.5`) thì so theo giá trị số.                                                                                |
+| 5   | `guildID` | văn bản | Không    | ID máy chủ của bản ghi.                                                                                                                                                             |
+
+**Trả về:** Số bản ghi đã xoá.
+
+## $deleteVars
+
+Tên khác của `$deleteRecords`: xoá hàng loạt các biến khớp bộ lọc.
+
+```
+$deleteVars[name?;id?;type?;value?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Không    | Tên biến. Khớp chính xác, hoặc theo mẫu SQL `LIKE` khi có `%` (như `coins%`).                                                                                                       |
+| 2   | `id`      | văn bản | Không    | ID của bản ghi, khớp chính xác.                                                                                                                                                     |
+| 3   | `type`    | enum    | Không    | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 4   | `value`   | văn bản | Không    | Giá trị. Khớp chính xác hoặc theo mẫu `LIKE` khi có `%`; viết như số (`0.5`) thì so theo giá trị số.                                                                                |
+| 5   | `guildID` | văn bản | Không    | ID máy chủ của bản ghi.                                                                                                                                                             |
+
+**Trả về:** Số bản ghi đã xoá.
+
+## $expireVar
+
+Đặt thời hạn cho một biến đã có: hết hạn thì biến tự biến mất. Dùng `0` để bỏ thời hạn.
+
+```
+$expireVar[type;name;duration;id?;guildID?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | ---------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`     | enum    | Có       | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 2   | `name`     | văn bản | Có       | Tên biến.                                                                                                                                                                           |
+| 3   | `duration` | văn bản | Có       | Thời hạn tính từ bây giờ, như `30s`, `1h30m`, `7d`, hoặc số mili giây. `0` để bỏ thời hạn.                                                                                          |
+| 4   | `id`       | văn bản | Không    | ID của đối tượng (người dùng, kênh, vai trò...). Mặc định lấy từ sự kiện hiện tại; bắt buộc với `role` và `custom`, bỏ qua với `global`.                                            |
+| 5   | `guildID`  | văn bản | Không    | ID máy chủ cho loại `member`, `channel`, `role`. Mặc định là máy chủ hiện tại.                                                                                                      |
+
+**Trả về:** `true` nếu biến tồn tại và đã được đặt hạn, ngược lại `false`.
+
+**Ví dụ:**
+
+```
+$setUserVar[boost;2]
+$expireVar[user;boost;1h]
+```
+
+## $getChannelCooldownTime
+
+Cho biết thời gian hồi cho từng kênh còn bao lâu.
+
+```
+$getChannelCooldownTime[name;channelID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                  |
+| --- | ----------- | ------- | -------- | -------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh. |
+| 2   | `channelID` | văn bản | Không    | ID kênh. Mặc định là kênh hiện tại.    |
+
+**Trả về:** Số mili giây còn lại, `0` nếu không đang hồi.
+
+## $getChannelLeaderboardID
+
+Lấy ID của kênh trong một máy chủ ở một thứ hạng trên bảng xếp hạng của biến.
+
+```
+$getChannelLeaderboardID[name;sort?;position]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ---------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`     | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `position` | số      | Có       | Thứ hạng cần lấy, bắt đầu từ 1.                                                     |
+
+**Trả về:** ID ở thứ hạng đó, hoặc rỗng nếu không có.
+
+## $getChannelLeaderboardLength
+
+Đếm số trang của bảng xếp hạng kênh trong một máy chủ, hoặc số bản ghi có giá trị khi không chia trang.
+
+```
+$getChannelLeaderboardLength[name;guildID?;perPage?;decimals?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                            |
+| 2   | `guildID`  | văn bản | Không    | ID máy chủ của bảng xếp hạng. Mặc định là máy chủ hiện tại.          |
+| 3   | `perPage`  | số      | Không    | Số dòng mỗi trang. Mặc định 1 (khi đó kết quả là số bản ghi).        |
+| 4   | `decimals` | bool    | Không    | `true` để giữ phần thập phân thay vì làm tròn lên. Mặc định `false`. |
+
+**Trả về:** Số trang (làm tròn lên).
+
+## $getChannelLeaderboardPosition
+
+Cho biết thứ hạng của một kênh trong một máy chủ trên bảng xếp hạng của biến.
+
+```
+$getChannelLeaderboardPosition[name;sort?;channelID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`      | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `channelID` | văn bản | Không    | ID kênh. Mặc định là kênh hiện tại.                                                 |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getChannelLeaderboardValue
+
+Cho biết thứ hạng của một kênh trong một máy chủ trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng). Giống hệt `$getChannelLeaderboardPosition`.
+
+```
+$getChannelLeaderboardValue[name;sort?;channelID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`      | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `channelID` | văn bản | Không    | ID kênh. Mặc định là kênh hiện tại.                                                 |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getChannelVar
+
+Đọc giá trị một biến của một kênh từ cơ sở dữ liệu.
+
+```
+$getChannelVar[name;channelID?;default?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `channelID` | văn bản | Không    | ID kênh. Mặc định là kênh hiện tại.                                                         |
+| 3   | `default`   | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getDataBase
+
+Tên khác của `$getDB`: lấy toàn bộ biến trong cơ sở dữ liệu.
+
+```
+$getDataBase
+```
+
+**Trả về:** Mảng JSON các bản ghi, mỗi bản ghi có `type`, `name`, `id`, `guildId`, `value`, `expires`.
+
+## $getDB
+
+Lấy toàn bộ biến đang còn hiệu lực trong cơ sở dữ liệu (dưới `sandbox` chỉ của máy chủ hiện tại). Cẩn thận với cơ sở dữ liệu lớn.
+
+```
+$getDB
+```
+
+**Trả về:** Mảng JSON các bản ghi, mỗi bản ghi có `type`, `name`, `id`, `guildId`, `value`, `expires`.
+
+## $getGlobalCooldownTime
+
+Cho biết thời gian hồi toàn bot còn bao lâu.
+
+```
+$getGlobalCooldownTime[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                  |
+| --- | ------- | ------- | -------- | -------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh. |
+
+**Trả về:** Số mili giây còn lại, `0` nếu không đang hồi.
+
+## $getGlobalVar
+
+Đọc giá trị một biến toàn cục.
+
+```
+$getGlobalVar[name;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getGuildCooldownTime
+
+Cho biết thời gian hồi cho từng máy chủ còn bao lâu.
+
+```
+$getGuildCooldownTime[name;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | --------- | ------- | -------- | ----------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh.    |
+| 2   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại. |
+
+**Trả về:** Số mili giây còn lại, `0` nếu không đang hồi.
+
+## $getGuildLeaderboardID
+
+Lấy ID của máy chủ ở một thứ hạng trên bảng xếp hạng của biến.
+
+```
+$getGuildLeaderboardID[name;sort?;position]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ---------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`     | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `position` | số      | Có       | Thứ hạng cần lấy, bắt đầu từ 1.                                                     |
+
+**Trả về:** ID ở thứ hạng đó, hoặc rỗng nếu không có.
+
+## $getGuildLeaderboardLength
+
+Đếm số trang của bảng xếp hạng máy chủ, hoặc số bản ghi có giá trị khi không chia trang.
+
+```
+$getGuildLeaderboardLength[name;perPage?;decimals?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                            |
+| 2   | `perPage`  | số      | Không    | Số dòng mỗi trang. Mặc định 1 (khi đó kết quả là số bản ghi).        |
+| 3   | `decimals` | bool    | Không    | `true` để giữ phần thập phân thay vì làm tròn lên. Mặc định `false`. |
+
+**Trả về:** Số trang (làm tròn lên).
+
+## $getGuildLeaderboardPosition
+
+Cho biết thứ hạng của một máy chủ trên bảng xếp hạng của biến.
+
+```
+$getGuildLeaderboardPosition[name;sort?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`    | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                           |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getGuildLeaderboardValue
+
+Cho biết thứ hạng của một máy chủ trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng). Giống hệt `$getGuildLeaderboardPosition`.
+
+```
+$getGuildLeaderboardValue[name;sort?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`    | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                           |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getGuildVar
+
+Đọc giá trị một biến của một máy chủ từ cơ sở dữ liệu.
+
+```
+$getGuildVar[name;guildID?;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                                   |
+| 3   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getMemberCooldownTime
+
+Cho biết thời gian hồi cho từng thành viên trong một máy chủ còn bao lâu.
+
+```
+$getMemberCooldownTime[name;userID?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                              |
+| --- | --------- | ------- | -------- | -------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh.             |
+| 2   | `userID`  | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.          |
+
+**Trả về:** Số mili giây còn lại, `0` nếu không đang hồi.
+
+## $getMemberLeaderboardID
+
+Lấy ID của thành viên trong một máy chủ ở một thứ hạng trên bảng xếp hạng của biến.
+
+```
+$getMemberLeaderboardID[name;sort?;position;guildID?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ---------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`     | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `position` | số      | Có       | Thứ hạng cần lấy, bắt đầu từ 1.                                                     |
+| 4   | `guildID`  | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                           |
+
+**Trả về:** ID ở thứ hạng đó, hoặc rỗng nếu không có.
+
+## $getMemberLeaderboardLength
+
+Đếm số trang của bảng xếp hạng thành viên trong một máy chủ, hoặc số bản ghi có giá trị khi không chia trang.
+
+```
+$getMemberLeaderboardLength[name;guildID?;perPage?;decimals?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                            |
+| 2   | `guildID`  | văn bản | Không    | ID máy chủ của bảng xếp hạng. Mặc định là máy chủ hiện tại.          |
+| 3   | `perPage`  | số      | Không    | Số dòng mỗi trang. Mặc định 1 (khi đó kết quả là số bản ghi).        |
+| 4   | `decimals` | bool    | Không    | `true` để giữ phần thập phân thay vì làm tròn lên. Mặc định `false`. |
+
+**Trả về:** Số trang (làm tròn lên).
+
+## $getMemberLeaderboardPosition
+
+Cho biết thứ hạng của một thành viên trong một máy chủ trên bảng xếp hạng của biến.
+
+```
+$getMemberLeaderboardPosition[name;sort?;userID?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`    | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `userID`  | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện.                                  |
+| 4   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                           |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getMemberLeaderboardValue
+
+Cho biết thứ hạng của một thành viên trong một máy chủ trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng). Giống hệt `$getMemberLeaderboardPosition`.
+
+```
+$getMemberLeaderboardValue[name;sort?;userID?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`    | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `userID`  | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện.                                  |
+| 4   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                           |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getMemberVar
+
+Đọc giá trị một biến của một thành viên trong một máy chủ (mỗi máy chủ một giá trị riêng) từ cơ sở dữ liệu.
+
+```
+$getMemberVar[name;userID?;guildID?;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `userID`  | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện.                                          |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                                   |
+| 4   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getMessageVar
+
+Đọc giá trị một biến của một tin nhắn từ cơ sở dữ liệu.
+
+```
+$getMessageVar[name;messageID?;default?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `messageID` | văn bản | Không    | ID tin nhắn. Mặc định là tin nhắn hiện tại.                                                 |
+| 3   | `default`   | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getRecords
+
+Tên khác của `$getDB`: lấy toàn bộ biến trong cơ sở dữ liệu.
+
+```
+$getRecords
+```
+
+**Trả về:** Mảng JSON các bản ghi, mỗi bản ghi có `type`, `name`, `id`, `guildId`, `value`, `expires`.
+
+## $getRoleVar
+
+Đọc giá trị một biến gắn với một vai trò trong máy chủ hiện tại.
+
+```
+$getRoleVar[name;roleID;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `roleID`  | văn bản | Có       | ID vai trò (bắt buộc).                                                                      |
+| 3   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getServerLeaderboardID
+
+Lấy ID của máy chủ ở một thứ hạng trên bảng xếp hạng của biến.
+
+```
+$getServerLeaderboardID[name;sort?;position]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ---------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`     | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `position` | số      | Có       | Thứ hạng cần lấy, bắt đầu từ 1.                                                     |
+
+**Trả về:** ID ở thứ hạng đó, hoặc rỗng nếu không có.
+
+## $getServerLeaderboardLength
+
+Đếm số trang của bảng xếp hạng máy chủ, hoặc số bản ghi có giá trị khi không chia trang.
+
+```
+$getServerLeaderboardLength[name;perPage?;decimals?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                            |
+| 2   | `perPage`  | số      | Không    | Số dòng mỗi trang. Mặc định 1 (khi đó kết quả là số bản ghi).        |
+| 3   | `decimals` | bool    | Không    | `true` để giữ phần thập phân thay vì làm tròn lên. Mặc định `false`. |
+
+**Trả về:** Số trang (làm tròn lên).
+
+## $getServerLeaderboardPosition
+
+Cho biết thứ hạng của một máy chủ trên bảng xếp hạng của biến.
+
+```
+$getServerLeaderboardPosition[name;sort?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`    | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                           |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getServerLeaderboardValue
+
+Cho biết thứ hạng của một máy chủ trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng). Giống hệt `$getServerLeaderboardPosition`.
+
+```
+$getServerLeaderboardValue[name;sort?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`    | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                           |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getServerVar
+
+Đọc giá trị một biến của một máy chủ (tên khác của nhóm hàm Guild, cùng dữ liệu) từ cơ sở dữ liệu.
+
+```
+$getServerVar[name;guildID?;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                                   |
+| 3   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getUserCooldownTime
+
+Cho biết thời gian hồi cho từng người dùng còn bao lâu.
+
+```
+$getUserCooldownTime[name;userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                              |
+| --- | -------- | ------- | -------- | -------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên thời gian hồi, thường là tên lệnh.             |
+| 2   | `userID` | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện. |
+
+**Trả về:** Số mili giây còn lại, `0` nếu không đang hồi.
+
+## $getUserLeaderboardID
+
+Lấy ID của người dùng ở một thứ hạng trên bảng xếp hạng của biến.
+
+```
+$getUserLeaderboardID[name;sort?;position]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | ---------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`     | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `position` | số      | Có       | Thứ hạng cần lấy, bắt đầu từ 1.                                                     |
+
+**Trả về:** ID ở thứ hạng đó, hoặc rỗng nếu không có.
+
+**Ví dụ:**
+
+```
+<@$getUserLeaderboardID[coins;desc;1]> đang dẫn đầu!
+```
+
+## $getUserLeaderboardLength
+
+Đếm số trang của bảng xếp hạng người dùng, hoặc số bản ghi có giá trị khi không chia trang.
+
+```
+$getUserLeaderboardLength[name;perPage?;decimals?]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                                |
+| --- | ---------- | ------- | -------- | -------------------------------------------------------------------- |
+| 1   | `name`     | văn bản | Có       | Tên biến.                                                            |
+| 2   | `perPage`  | số      | Không    | Số dòng mỗi trang. Mặc định 1 (khi đó kết quả là số bản ghi).        |
+| 3   | `decimals` | bool    | Không    | `true` để giữ phần thập phân thay vì làm tròn lên. Mặc định `false`. |
+
+**Trả về:** Số trang (làm tròn lên).
+
+**Ví dụ:**
+
+```
+Trang 1/$getUserLeaderboardLength[coins;10]
+```
+
+## $getUserLeaderboardPosition
+
+Cho biết thứ hạng của một người dùng trên bảng xếp hạng của biến.
+
+```
+$getUserLeaderboardPosition[name;sort?;userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | -------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`   | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `userID` | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện.                                  |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+**Ví dụ:**
+
+```
+Bạn đang đứng hạng $getUserLeaderboardPosition[coins]
+```
+
+## $getUserLeaderboardValue
+
+Cho biết thứ hạng của một người dùng trên bảng xếp hạng của biến (dù tên là Value, hàm trả về thứ hạng). Giống hệt `$getUserLeaderboardPosition`.
+
+```
+$getUserLeaderboardValue[name;sort?;userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                               |
+| --- | -------- | ------- | -------- | ----------------------------------------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.                                                                           |
+| 2   | `sort`   | enum    | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`. |
+| 3   | `userID` | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện.                                  |
+
+**Trả về:** Thứ hạng bắt đầu từ 1, hoặc `0` nếu không có giá trị số.
+
+## $getUserVar
+
+Đọc giá trị một biến của một người dùng, dùng chung trên mọi máy chủ từ cơ sở dữ liệu.
+
+```
+$getUserVar[name;userID?;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `userID`  | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện (tác giả tin nhắn).                       |
+| 3   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getVar
+
+Đọc giá trị một biến kiểu `custom` theo ID tự đặt.
+
+```
+$getVar[name;id;default?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                       |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                   |
+| 2   | `id`      | văn bản | Có       | ID tự đặt bất kỳ, ví dụ mã đơn hàng hoặc `guildID-userID`.                                  |
+| 3   | `default` | bất kỳ  | Không    | Giá trị trả về khi biến chưa có. Mặc định là giá trị khai báo trong `variables`, hoặc rỗng. |
+
+**Trả về:** Giá trị đã lưu, hoặc giá trị mặc định nếu chưa có.
+
+## $getVarExpiry
+
+Cho biết biến còn bao lâu thì hết hạn.
+
+```
+$getVarExpiry[type;name;id?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`    | enum    | Có       | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 2   | `name`    | văn bản | Có       | Tên biến.                                                                                                                                                                           |
+| 3   | `id`      | văn bản | Không    | ID của đối tượng (người dùng, kênh, vai trò...). Mặc định lấy từ sự kiện hiện tại; bắt buộc với `role` và `custom`, bỏ qua với `global`.                                            |
+| 4   | `guildID` | văn bản | Không    | ID máy chủ cho loại `member`, `channel`, `role`. Mặc định là máy chủ hiện tại.                                                                                                      |
+
+**Trả về:** Số mili giây còn lại, `0` nếu biến không có thời hạn hoặc không tồn tại.
+
+**Ví dụ:**
+
+```
+Boost còn $parseMS[$getVarExpiry[user;boost]]
+```
+
+## $globalCooldown
+
+Đặt thời gian hồi lệnh toàn bot, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại. Nếu còn đang hồi, lệnh dừng tại đây; nếu không, thời gian hồi bắt đầu và lệnh chạy tiếp.
+
+```
+$globalCooldown[name;duration;code?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                                                       |
+| --- | ---------- | ------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản       | Có       | Tên thời gian hồi, thường là tên lệnh.                                                                      |
+| 2   | `duration` | văn bản       | Có       | Thời gian hồi như `10s`, `1h`, `1d`, hoặc số mili giây.                                                     |
+| 3   | `code`     | mã (chạy sau) | Không    | Mã gửi thay cho lệnh khi đang hồi; `$get[cooldown]` là số mili giây còn lại. Bỏ trống để dừng lệnh im lặng. |
+
+**Ví dụ:**
+
+```
+$globalCooldown[event;1h;Sự kiện đang hồi, còn $parseMS[$get[cooldown]]]
+```
+
+## $guildCooldown
+
+Đặt thời gian hồi lệnh cho từng máy chủ, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại. Nếu còn đang hồi, lệnh dừng tại đây; nếu không, thời gian hồi bắt đầu và lệnh chạy tiếp.
+
+```
+$guildCooldown[name;duration;code?;guildID?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                                                       |
+| --- | ---------- | ------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản       | Có       | Tên thời gian hồi, thường là tên lệnh.                                                                      |
+| 2   | `duration` | văn bản       | Có       | Thời gian hồi như `10s`, `1h`, `1d`, hoặc số mili giây.                                                     |
+| 3   | `code`     | mã (chạy sau) | Không    | Mã gửi thay cho lệnh khi đang hồi; `$get[cooldown]` là số mili giây còn lại. Bỏ trống để dừng lệnh im lặng. |
+| 4   | `guildID`  | văn bản       | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                                                   |
+
+## $guildLeaderboard
+
+Tạo bảng xếp hạng máy chủ theo giá trị số của một biến. Mỗi dòng mặc định có dạng `1. tên máy chủ ~ giá trị`; chỉ giá trị là số mới được xếp, bằng điểm thì xếp theo ID.
+
+```
+$guildLeaderboard[name;sort?;max?;page?;separator?;rowVariable?;positionVariable?;code?]
+```
+
+| #   | Tham số            | Kiểu          | Bắt buộc | Mô tả                                                                                                                                            |
+| --- | ------------------ | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `name`             | văn bản       | Có       | Tên biến.                                                                                                                                        |
+| 2   | `sort`             | enum          | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`.                                                              |
+| 3   | `max`              | số            | Không    | Số dòng mỗi trang. Mặc định 10.                                                                                                                  |
+| 4   | `page`             | số            | Không    | Số trang, bắt đầu từ 1. Mặc định 1.                                                                                                              |
+| 5   | `separator`        | văn bản       | Không    | Chuỗi nối các dòng. Mặc định là xuống dòng.                                                                                                      |
+| 6   | `rowVariable`      | văn bản       | Không    | Tên biến giữ dòng hiện tại khi có `code`. Mặc định `row`.                                                                                        |
+| 7   | `positionVariable` | văn bản       | Không    | Tên biến giữ thứ hạng hiện tại khi có `code`. Mặc định `position`.                                                                               |
+| 8   | `code`             | mã (chạy sau) | Không    | Mã định dạng từng dòng. Đọc `$env[row;id]`, `$env[row;value]`, `$env[row;label]` và `$get[position]`; kết quả (hoặc `$return`) là nội dung dòng. |
+
+**Trả về:** Các dòng của trang đã chọn, nối bằng `separator`.
+
+## $hasVar
+
+Kiểm tra một biến có giá trị đang còn hiệu lực (đã lưu và chưa hết hạn) không. Giá trị mặc định khai báo không được tính.
+
+```
+$hasVar[type;name;id?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`    | enum    | Có       | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 2   | `name`    | văn bản | Có       | Tên biến.                                                                                                                                                                           |
+| 3   | `id`      | văn bản | Không    | ID của đối tượng (người dùng, kênh, vai trò...). Mặc định lấy từ sự kiện hiện tại; bắt buộc với `role` và `custom`, bỏ qua với `global`.                                            |
+| 4   | `guildID` | văn bản | Không    | ID máy chủ cho loại `member`, `channel`, `role`. Mặc định là máy chủ hiện tại.                                                                                                      |
+
+**Trả về:** `true` hoặc `false`.
+
+**Ví dụ:**
+
+```
+$if[$hasVar[user;married];Bạn đã kết hôn;Bạn còn độc thân]
+```
+
+## $incrementVar
+
+Cộng một số vào biến một cách nguyên tử (một câu lệnh SQL, an toàn khi nhiều lệnh chạy cùng lúc). Biến chưa có bắt đầu từ giá trị mặc định khai báo hoặc 0.
+
+```
+$incrementVar[type;name;amount?;id?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`    | enum    | Có       | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 2   | `name`    | văn bản | Có       | Tên biến.                                                                                                                                                                           |
+| 3   | `amount`  | số      | Không    | Số cần cộng, số âm để trừ. Mặc định 1.                                                                                                                                              |
+| 4   | `id`      | văn bản | Không    | ID của đối tượng (người dùng, kênh, vai trò...). Mặc định lấy từ sự kiện hiện tại; bắt buộc với `role` và `custom`, bỏ qua với `global`.                                            |
+| 5   | `guildID` | văn bản | Không    | ID máy chủ cho loại `member`, `channel`, `role`. Mặc định là máy chủ hiện tại.                                                                                                      |
+
+**Trả về:** Giá trị mới sau khi cộng. Báo lỗi nếu biến đang giữ thứ không phải số.
+
+**Ví dụ:**
+
+```
+Bạn nhận 100 xu, giờ có $incrementVar[user;coins;100] xu
+```
+
+## $memberCooldown
+
+Đặt thời gian hồi lệnh cho từng thành viên trong một máy chủ, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại. Nếu còn đang hồi, lệnh dừng tại đây; nếu không, thời gian hồi bắt đầu và lệnh chạy tiếp.
+
+```
+$memberCooldown[name;duration;code?;userID?;guildID?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                                                       |
+| --- | ---------- | ------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản       | Có       | Tên thời gian hồi, thường là tên lệnh.                                                                      |
+| 2   | `duration` | văn bản       | Có       | Thời gian hồi như `10s`, `1h`, `1d`, hoặc số mili giây.                                                     |
+| 3   | `code`     | mã (chạy sau) | Không    | Mã gửi thay cho lệnh khi đang hồi; `$get[cooldown]` là số mili giây còn lại. Bỏ trống để dừng lệnh im lặng. |
+| 4   | `userID`   | văn bản       | Không    | ID người dùng. Mặc định là người dùng của sự kiện.                                                          |
+| 5   | `guildID`  | văn bản       | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                                                   |
+
+## $memberLeaderboard
+
+Tạo bảng xếp hạng thành viên trong một máy chủ theo giá trị số của một biến. Mỗi dòng mặc định có dạng `1. tên người dùng ~ giá trị`; chỉ giá trị là số mới được xếp, bằng điểm thì xếp theo ID.
+
+```
+$memberLeaderboard[name;guildID?;sort?;max?;page?;separator?;rowVariable?;positionVariable?;code?]
+```
+
+| #   | Tham số            | Kiểu          | Bắt buộc | Mô tả                                                                                                                                            |
+| --- | ------------------ | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `name`             | văn bản       | Có       | Tên biến.                                                                                                                                        |
+| 2   | `guildID`          | văn bản       | Không    | ID máy chủ của bảng xếp hạng. Mặc định là máy chủ hiện tại.                                                                                      |
+| 3   | `sort`             | enum          | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`.                                                              |
+| 4   | `max`              | số            | Không    | Số dòng mỗi trang. Mặc định 10.                                                                                                                  |
+| 5   | `page`             | số            | Không    | Số trang, bắt đầu từ 1. Mặc định 1.                                                                                                              |
+| 6   | `separator`        | văn bản       | Không    | Chuỗi nối các dòng. Mặc định là xuống dòng.                                                                                                      |
+| 7   | `rowVariable`      | văn bản       | Không    | Tên biến giữ dòng hiện tại khi có `code`. Mặc định `row`.                                                                                        |
+| 8   | `positionVariable` | văn bản       | Không    | Tên biến giữ thứ hạng hiện tại khi có `code`. Mặc định `position`.                                                                               |
+| 9   | `code`             | mã (chạy sau) | Không    | Mã định dạng từng dòng. Đọc `$env[row;id]`, `$env[row;value]`, `$env[row;label]` và `$get[position]`; kết quả (hoặc `$return`) là nội dung dòng. |
+
+**Trả về:** Các dòng của trang đã chọn, nối bằng `separator`.
+
+**Ví dụ:**
+
+```
+$memberLeaderboard[xp;;desc;10;1;;;;$get[position]. <@$env[row;id]>: $env[row;value] XP]
+```
+
+## $newData
+
+Đọc bản ghi sau khi thay đổi trong event `variableUpdate` (cũng dùng được trong `variableCreate` và `variableDelete`, giống `$data`).
+
+```
+$newData[field?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                               |
+| --- | ------- | ------- | -------- | --------------------------------------------------------------------------------------------------- |
+| 1   | `field` | văn bản | Không    | Trường cần đọc: `type`, `name`, `id`, `guildId` hoặc `value`. Bỏ trống để lấy cả bản ghi dạng JSON. |
+
+**Trả về:** Giá trị của trường, cả bản ghi, hoặc rỗng.
+
+**Ví dụ:**
+
+```
+$log[$newData[name]: $oldData[value] -> $newData[value]]
+```
+
+## $oldData
+
+Đọc bản ghi trước khi thay đổi trong event `variableUpdate`.
+
+```
+$oldData[field?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                               |
+| --- | ------- | ------- | -------- | --------------------------------------------------------------------------------------------------- |
+| 1   | `field` | văn bản | Không    | Trường cần đọc: `type`, `name`, `id`, `guildId` hoặc `value`. Bỏ trống để lấy cả bản ghi dạng JSON. |
+
+**Trả về:** Giá trị của trường, cả bản ghi, hoặc rỗng ngoài `variableUpdate`.
+
+## $searchDataBase
+
+Tên khác của `$searchDB`: tìm biến theo tên, ID, loại, giá trị và máy chủ.
+
+```
+$searchDataBase[name?;id?;type?;value?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Không    | Tên biến. Khớp chính xác, hoặc theo mẫu SQL `LIKE` khi có `%` (như `coins%`).                                                                                                       |
+| 2   | `id`      | văn bản | Không    | ID của bản ghi, khớp chính xác.                                                                                                                                                     |
+| 3   | `type`    | enum    | Không    | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 4   | `value`   | văn bản | Không    | Giá trị. Khớp chính xác hoặc theo mẫu `LIKE` khi có `%`; viết như số (`0.5`) thì so theo giá trị số.                                                                                |
+| 5   | `guildID` | văn bản | Không    | ID máy chủ của bản ghi.                                                                                                                                                             |
+
+**Trả về:** Mảng JSON các bản ghi khớp.
+
+## $searchDB
+
+Tìm các biến trong cơ sở dữ liệu theo tên, ID, loại, giá trị và máy chủ. Bộ lọc nào bỏ trống thì không lọc theo nó.
+
+```
+$searchDB[name?;id?;type?;value?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Không    | Tên biến. Khớp chính xác, hoặc theo mẫu SQL `LIKE` khi có `%` (như `coins%`).                                                                                                       |
+| 2   | `id`      | văn bản | Không    | ID của bản ghi, khớp chính xác.                                                                                                                                                     |
+| 3   | `type`    | enum    | Không    | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 4   | `value`   | văn bản | Không    | Giá trị. Khớp chính xác hoặc theo mẫu `LIKE` khi có `%`; viết như số (`0.5`) thì so theo giá trị số.                                                                                |
+| 5   | `guildID` | văn bản | Không    | ID máy chủ của bản ghi.                                                                                                                                                             |
+
+**Trả về:** Mảng JSON các bản ghi khớp.
+
+**Ví dụ:**
+
+```
+$searchDB[warn%;;member;;$guildID]
+```
+
+## $searchRecords
+
+Tên khác của `$searchDB`: tìm biến theo tên, ID, loại, giá trị và máy chủ.
+
+```
+$searchRecords[name?;id?;type?;value?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                               |
+| --- | --------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Không    | Tên biến. Khớp chính xác, hoặc theo mẫu SQL `LIKE` khi có `%` (như `coins%`).                                                                                                       |
+| 2   | `id`      | văn bản | Không    | ID của bản ghi, khớp chính xác.                                                                                                                                                     |
+| 3   | `type`    | enum    | Không    | Loại biến: `user`, `member`, `channel`, `role`, `guild`, `message`, `global` hoặc `custom`. Một trong: `user`, `member`, `channel`, `role`, `guild`, `message`, `global`, `custom`. |
+| 4   | `value`   | văn bản | Không    | Giá trị. Khớp chính xác hoặc theo mẫu `LIKE` khi có `%`; viết như số (`0.5`) thì so theo giá trị số.                                                                                |
+| 5   | `guildID` | văn bản | Không    | ID máy chủ của bản ghi.                                                                                                                                                             |
+
+**Trả về:** Mảng JSON các bản ghi khớp.
+
+## $serverLeaderboard
+
+Tạo bảng xếp hạng máy chủ (tên khác của nhóm Guild) theo giá trị số của một biến. Mỗi dòng mặc định có dạng `1. tên máy chủ ~ giá trị`; chỉ giá trị là số mới được xếp, bằng điểm thì xếp theo ID.
+
+```
+$serverLeaderboard[name;sort?;max?;page?;separator?;rowVariable?;positionVariable?;code?]
+```
+
+| #   | Tham số            | Kiểu          | Bắt buộc | Mô tả                                                                                                                                            |
+| --- | ------------------ | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `name`             | văn bản       | Có       | Tên biến.                                                                                                                                        |
+| 2   | `sort`             | enum          | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`.                                                              |
+| 3   | `max`              | số            | Không    | Số dòng mỗi trang. Mặc định 10.                                                                                                                  |
+| 4   | `page`             | số            | Không    | Số trang, bắt đầu từ 1. Mặc định 1.                                                                                                              |
+| 5   | `separator`        | văn bản       | Không    | Chuỗi nối các dòng. Mặc định là xuống dòng.                                                                                                      |
+| 6   | `rowVariable`      | văn bản       | Không    | Tên biến giữ dòng hiện tại khi có `code`. Mặc định `row`.                                                                                        |
+| 7   | `positionVariable` | văn bản       | Không    | Tên biến giữ thứ hạng hiện tại khi có `code`. Mặc định `position`.                                                                               |
+| 8   | `code`             | mã (chạy sau) | Không    | Mã định dạng từng dòng. Đọc `$env[row;id]`, `$env[row;value]`, `$env[row;label]` và `$get[position]`; kết quả (hoặc `$return`) là nội dung dòng. |
+
+**Trả về:** Các dòng của trang đã chọn, nối bằng `separator`.
+
+## $setChannelVar
+
+Lưu giá trị của một biến của một kênh vào cơ sở dữ liệu. Ghi đè giá trị cũ và phát event `variableCreate` hoặc `variableUpdate`.
+
+```
+$setChannelVar[name;value;channelID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `value`     | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+| 3   | `channelID` | văn bản | Không    | ID kênh. Mặc định là kênh hiện tại.                                                                                                                                   |
+
+## $setGlobalVar
+
+Lưu giá trị của một biến toàn cục, dùng chung cho cả bot (dưới `sandbox` thì mỗi máy chủ có bản riêng).
+
+```
+$setGlobalVar[name;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | ------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `value` | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+
+**Ví dụ:**
+
+```
+$setGlobalVar[totalCommands;$sum[$getGlobalVar[totalCommands;0];1]]
+```
+
+## $setGuildVar
+
+Lưu giá trị của một biến của một máy chủ vào cơ sở dữ liệu. Ghi đè giá trị cũ và phát event `variableCreate` hoặc `variableUpdate`.
+
+```
+$setGuildVar[name;value;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | --------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `value`   | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                                                                                                             |
+
+**Ví dụ:**
+
+```
+$setGuildVar[prefix;?]
+```
+
+## $setMemberVar
+
+Lưu giá trị của một biến của một thành viên trong một máy chủ (mỗi máy chủ một giá trị riêng) vào cơ sở dữ liệu. Ghi đè giá trị cũ và phát event `variableCreate` hoặc `variableUpdate`.
+
+```
+$setMemberVar[name;value;userID?;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | --------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `value`   | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+| 3   | `userID`  | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện.                                                                                                                    |
+| 4   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                                                                                                             |
+
+**Ví dụ:**
+
+```
+$setMemberVar[warns;$sum[$getMemberVar[warns;$mentioned[0]];1];$mentioned[0]]
+```
+
+## $setMessageVar
+
+Lưu giá trị của một biến của một tin nhắn vào cơ sở dữ liệu. Ghi đè giá trị cũ và phát event `variableCreate` hoặc `variableUpdate`.
+
+```
+$setMessageVar[name;value;messageID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | ----------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`      | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `value`     | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+| 3   | `messageID` | văn bản | Không    | ID tin nhắn. Mặc định là tin nhắn hiện tại.                                                                                                                           |
+
+## $setRoleVar
+
+Lưu giá trị của một biến gắn với một vai trò trong máy chủ hiện tại. Ghi đè giá trị cũ.
+
+```
+$setRoleVar[name;value;roleID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | -------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `value`  | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+| 3   | `roleID` | văn bản | Có       | ID vai trò (bắt buộc).                                                                                                                                                |
+
+**Ví dụ:**
+
+```
+$setRoleVar[price;5000;$findRole[VIP]]
+```
+
+## $setServerVar
+
+Lưu giá trị của một biến của một máy chủ (tên khác của nhóm hàm Guild, cùng dữ liệu) vào cơ sở dữ liệu. Ghi đè giá trị cũ và phát event `variableCreate` hoặc `variableUpdate`.
+
+```
+$setServerVar[name;value;guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | --------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`    | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `value`   | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+| 3   | `guildID` | văn bản | Không    | ID máy chủ. Mặc định là máy chủ hiện tại.                                                                                                                             |
+
+## $setUserVar
+
+Lưu giá trị của một biến của một người dùng, dùng chung trên mọi máy chủ vào cơ sở dữ liệu. Ghi đè giá trị cũ và phát event `variableCreate` hoặc `variableUpdate`.
+
+```
+$setUserVar[name;value;userID?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | -------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`   | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `value`  | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+| 3   | `userID` | văn bản | Không    | ID người dùng. Mặc định là người dùng của sự kiện (tác giả tin nhắn).                                                                                                 |
+
+**Ví dụ:**
+
+```
+$setUserVar[coins;100]
+Bạn có $getUserVar[coins] xu
+```
+
+## $setVar
+
+Lưu giá trị một biến kiểu `custom` với ID tự đặt, khi các loại có sẵn (user, guild...) không phù hợp.
+
+```
+$setVar[name;id;value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | ------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên biến.                                                                                                                                                             |
+| 2   | `id`    | văn bản | Có       | ID tự đặt bất kỳ, ví dụ mã đơn hàng hoặc `guildID-userID`.                                                                                                            |
+| 3   | `value` | bất kỳ  | Có       | Giá trị cần lưu. Số vẫn là số, `"007"` vẫn là văn bản, đối tượng và mảng được lưu dạng JSON. Biến đã khai báo kiểu trong `variables` sẽ được ép kiểu hoặc bị từ chối. |
+
+**Ví dụ:**
+
+```
+$setVar[order;$get[orderID];$jsonStringify[order]]
+```
+
+## $userCooldown
+
+Đặt thời gian hồi lệnh cho từng người dùng, lưu trong cơ sở dữ liệu nên vẫn còn sau khi bot khởi động lại. Nếu còn đang hồi, lệnh dừng tại đây; nếu không, thời gian hồi bắt đầu và lệnh chạy tiếp.
+
+```
+$userCooldown[name;duration;code?;userID?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                                                       |
+| --- | ---------- | ------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| 1   | `name`     | văn bản       | Có       | Tên thời gian hồi, thường là tên lệnh.                                                                      |
+| 2   | `duration` | văn bản       | Có       | Thời gian hồi như `10s`, `1h`, `1d`, hoặc số mili giây.                                                     |
+| 3   | `code`     | mã (chạy sau) | Không    | Mã gửi thay cho lệnh khi đang hồi; `$get[cooldown]` là số mili giây còn lại. Bỏ trống để dừng lệnh im lặng. |
+| 4   | `userID`   | văn bản       | Không    | ID người dùng. Mặc định là người dùng của sự kiện.                                                          |
+
+**Ví dụ:**
+
+```
+$userCooldown[daily;1d;Quay lại sau $parseMS[$get[cooldown]] nhé!]
+Bạn nhận 100 xu!
+```
+
+## $userLeaderboard
+
+Tạo bảng xếp hạng người dùng theo giá trị số của một biến. Mỗi dòng mặc định có dạng `1. tên người dùng ~ giá trị`; chỉ giá trị là số mới được xếp, bằng điểm thì xếp theo ID.
+
+```
+$userLeaderboard[name;sort?;max?;page?;separator?;rowVariable?;positionVariable?;code?]
+```
+
+| #   | Tham số            | Kiểu          | Bắt buộc | Mô tả                                                                                                                                            |
+| --- | ------------------ | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `name`             | văn bản       | Có       | Tên biến.                                                                                                                                        |
+| 2   | `sort`             | enum          | Không    | Thứ tự: `desc` (lớn đến nhỏ) hoặc `asc`. Mặc định `desc`. Một trong: `asc`, `desc`.                                                              |
+| 3   | `max`              | số            | Không    | Số dòng mỗi trang. Mặc định 10.                                                                                                                  |
+| 4   | `page`             | số            | Không    | Số trang, bắt đầu từ 1. Mặc định 1.                                                                                                              |
+| 5   | `separator`        | văn bản       | Không    | Chuỗi nối các dòng. Mặc định là xuống dòng.                                                                                                      |
+| 6   | `rowVariable`      | văn bản       | Không    | Tên biến giữ dòng hiện tại khi có `code`. Mặc định `row`.                                                                                        |
+| 7   | `positionVariable` | văn bản       | Không    | Tên biến giữ thứ hạng hiện tại khi có `code`. Mặc định `position`.                                                                               |
+| 8   | `code`             | mã (chạy sau) | Không    | Mã định dạng từng dòng. Đọc `$env[row;id]`, `$env[row;value]`, `$env[row;label]` và `$get[position]`; kết quả (hoặc `$return`) là nội dung dòng. |
+
+**Trả về:** Các dòng của trang đã chọn, nối bằng `separator`.
+
+**Ví dụ:**
+
+```
+$userLeaderboard[coins;desc;10;$default[$message[0];1]]
+```
+
+## $wipeDB
+
+Xoá sạch toàn bộ biến và thời gian hồi trong cơ sở dữ liệu (dưới `sandbox` chỉ dữ liệu của máy chủ hiện tại). Không thể hoàn tác.
+
+```
+$wipeDB
+```

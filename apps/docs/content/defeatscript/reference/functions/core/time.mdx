@@ -1,0 +1,536 @@
+---
+title: "Thời gian"
+description: "Ngày giờ, thời lượng, hẹn giờ và chờ. 29 hàm, module time."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                      | Mô tả                                                                                                   |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [`$calendarDay`](#calendarday)           | Trả về ngày thứ mấy trong năm hiện tại (1/1 là ngày 1).                                                 |
+| [`$calendarWeek`](#calendarweek)         | Trả về tuần thứ mấy trong năm hiện tại.                                                                 |
+| [`$clearInterval`](#clearinterval)       | Dừng một `$setInterval` theo tên.                                                                       |
+| [`$clearTimeout`](#cleartimeout)         | Huỷ một hẹn giờ `$setTimeout` theo tên trước khi nó chạy.                                               |
+| [`$day`](#day)                           | Trả về ngày trong tháng hiện tại theo múi giờ đã đặt.                                                   |
+| [`$discordTimestamp`](#discordtimestamp) | Tạo thẻ thời gian của Discord `<t:...:...>`, hiển thị theo múi giờ của từng người xem.                  |
+| [`$duration`](#duration)                 | Đổi một thời lượng dạng chữ sang mili giây.                                                             |
+| [`$executionTime`](#executiontime)       | Trả về thời gian lần chạy hiện tại đã mất tính đến lúc gọi.                                             |
+| [`$formatDuration`](#formatduration)     | Viết một số mili giây thành thời lượng ngắn gọn theo tuần, ngày, giờ, phút, giây.                       |
+| [`$getTimestamp`](#gettimestamp)         | Giống `$now`: trả về mốc thời gian hiện tại tính bằng mili giây.                                        |
+| [`$hour`](#hour)                         | Trả về giờ hiện tại (0 đến 23) theo múi giờ đã đặt.                                                     |
+| [`$minute`](#minute)                     | Trả về phút hiện tại theo múi giờ đã đặt.                                                               |
+| [`$month`](#month)                       | Trả về tháng hiện tại theo múi giờ đã đặt.                                                              |
+| [`$now`](#now)                           | Trả về thời điểm hiện tại dưới dạng mốc thời gian Unix tính bằng mili giây.                             |
+| [`$parseDate`](#parsedate)               | Định dạng một mốc thời gian (mili giây) thành ngày giờ dễ đọc, theo múi giờ đã đặt bằng `$setTimezone`. |
+| [`$parseDigital`](#parsedigital)         | Viết một số mili giây thành dạng đồng hồ `HH:MM:SS`.                                                    |
+| [`$parseMS`](#parsems)                   | Viết một số mili giây thành thời lượng bằng chữ tiếng Anh, ví dụ `1 hour 30 minutes`.                   |
+| [`$parseString`](#parsestring)           | Giống `$duration` nhưng trả về `0` thay vì báo lỗi khi thời lượng sai cú pháp.                          |
+| [`$second`](#second)                     | Trả về giây hiện tại theo múi giờ đã đặt.                                                               |
+| [`$setCalendar`](#setcalendar)           | Đặt loại lịch cho các hàm thời gian chạy sau nó trong lần chạy này.                                     |
+| [`$setInterval`](#setinterval)           | Chạy một đoạn mã lặp lại đều đặn sau mỗi khoảng thời gian, cho đến khi bị huỷ.                          |
+| [`$setTimeout`](#settimeout)             | Hẹn giờ chạy một đoạn mã một lần sau một khoảng thời gian, trong khi lệnh hiện tại chạy tiếp.           |
+| [`$setTimezone`](#settimezone)           | Đặt múi giờ cho các hàm thời gian chạy sau nó trong lần chạy này (`$hour`, `$day`, `$parseDate`...).    |
+| [`$unparseDate`](#unparsedate)           | Đổi một ngày giờ dạng văn bản (như `2026-12-15` hoặc `Dec 15 2026 10:00`) về mốc thời gian mili giây.   |
+| [`$unparseDigital`](#unparsedigital)     | Đổi thời gian dạng đồng hồ `HH:MM:SS` hoặc `MM:SS` về mili giây.                                        |
+| [`$wait`](#wait)                         | Tạm dừng lần chạy trong một khoảng thời gian rồi chạy tiếp.                                             |
+| [`$week`](#week)                         | Trả về tuần thứ mấy trong tháng hiện tại, đếm từ 0 (ngày 1 đến 7 là tuần 0).                            |
+| [`$weekday`](#weekday)                   | Trả về thứ trong tuần hiện tại theo múi giờ đã đặt.                                                     |
+| [`$year`](#year)                         | Trả về năm hiện tại theo múi giờ đã đặt.                                                                |
+
+## $calendarDay
+
+Trả về ngày thứ mấy trong năm hiện tại (1/1 là ngày 1).
+
+```
+$calendarDay
+```
+
+**Trả về:** Số từ 1 đến 366.
+
+## $calendarWeek
+
+Trả về tuần thứ mấy trong năm hiện tại. Sau `$setCalendar[Iso8601]` thì tính theo tuần ISO 8601.
+
+```
+$calendarWeek
+```
+
+**Trả về:** Số tuần trong năm.
+
+## $clearInterval
+
+Dừng một `$setInterval` theo tên.
+
+```
+$clearInterval[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                    |
+| --- | ------- | ------- | -------- | ------------------------ |
+| 1   | `name`  | văn bản | Có       | Tên đã đặt cho interval. |
+
+**Ví dụ:**
+
+```
+$clearInterval[water]
+```
+
+## $clearTimeout
+
+Huỷ một hẹn giờ `$setTimeout` theo tên trước khi nó chạy.
+
+```
+$clearTimeout[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                   |
+| --- | ------- | ------- | -------- | ----------------------- |
+| 1   | `name`  | văn bản | Có       | Tên đã đặt cho hẹn giờ. |
+
+## $day
+
+Trả về ngày trong tháng hiện tại theo múi giờ đã đặt.
+
+```
+$day
+$day[format?]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                                                                     |
+| --- | -------- | ---- | -------- | ----------------------------------------------------------------------------------------- |
+| 1   | `format` | enum | Không    | `Numeric` (5) hoặc `TwoDigit` (05). Mặc định `Numeric`. Một trong: `Numeric`, `TwoDigit`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Ngày trong tháng.
+
+## $discordTimestamp
+
+Tạo thẻ thời gian của Discord `<t:...:...>`, hiển thị theo múi giờ của từng người xem.
+
+```
+$discordTimestamp[ms;style]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                        |
+| --- | ------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `ms`    | văn bản | Có       | Mốc thời gian tính bằng mili giây (ví dụ `$now`).                                                                                                                                                                                                                                                                                                            |
+| 2   | `style` | enum    | Có       | Kiểu hiển thị: `ShortTime` (16:20), `LongTime`, `ShortDate`, `LongDate`, `ShortDateTime`, `LongDateTime`, `RelativeTime` (2 giờ trước)... Một trong: `ShortTime`, `MediumTime`, `LongTime`, `ShortDate`, `LongDate`, `LongDateShortTime`, `ShortDateTime`, `FullDateShortTime`, `LongDateTime`, `ShortDateShortTime`, `ShortDateMediumTime`, `RelativeTime`. |
+
+**Trả về:** Thẻ thời gian như `<t:1765790000:R>`.
+
+**Ví dụ:**
+
+```
+Hết hạn $discordTimestamp[$sum[$now;3600000];RelativeTime]
+```
+
+## $duration
+
+Đổi một thời lượng dạng chữ sang mili giây. Đơn vị: `ms`, `s`, `m`, `h`, `d`, `w`, `M` (30 ngày), `y` (360 ngày). Báo lỗi nếu sai cú pháp.
+
+```
+$duration[duration]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                     |
+| --- | ---------- | ------- | -------- | ----------------------------------------- |
+| 1   | `duration` | văn bản | Có       | Thời lượng như `1h30m` hoặc số mili giây. |
+
+**Trả về:** Số mili giây.
+
+**Ví dụ:**
+
+```
+$duration[1h30m] → 5400000
+```
+
+## $executionTime
+
+Trả về thời gian lần chạy hiện tại đã mất tính đến lúc gọi.
+
+```
+$executionTime
+```
+
+**Trả về:** Số mili giây, chính xác đến 3 chữ số thập phân.
+
+**Ví dụ:**
+
+```
+Xử lý trong $executionTime ms
+```
+
+## $formatDuration
+
+Viết một số mili giây thành thời lượng ngắn gọn theo tuần, ngày, giờ, phút, giây.
+
+```
+$formatDuration[ms]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả         |
+| --- | ------- | ---- | -------- | ------------- |
+| 1   | `ms`    | số   | Có       | Số mili giây. |
+
+**Trả về:** Văn bản như `1d 2h 5m`, phần lẻ dưới giây ghi `ms`.
+
+**Ví dụ:**
+
+```
+$formatDuration[5400000] → 1h 30m
+```
+
+## $getTimestamp
+
+Giống `$now`: trả về mốc thời gian hiện tại tính bằng mili giây.
+
+```
+$getTimestamp
+```
+
+**Trả về:** Số mili giây kể từ 1/1/1970 (UTC).
+
+## $hour
+
+Trả về giờ hiện tại (0 đến 23) theo múi giờ đã đặt.
+
+```
+$hour
+$hour[format?]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                                                                     |
+| --- | -------- | ---- | -------- | ----------------------------------------------------------------------------------------- |
+| 1   | `format` | enum | Không    | `Numeric` (9) hoặc `TwoDigit` (09). Mặc định `Numeric`. Một trong: `Numeric`, `TwoDigit`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giờ hiện tại.
+
+**Ví dụ:**
+
+```
+$setTimezone[Asia/Ho_Chi_Minh]Bây giờ là $hour:$minute[TwoDigit]
+```
+
+## $minute
+
+Trả về phút hiện tại theo múi giờ đã đặt.
+
+```
+$minute
+$minute[format?]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                                                                     |
+| --- | -------- | ---- | -------- | ----------------------------------------------------------------------------------------- |
+| 1   | `format` | enum | Không    | `Numeric` (7) hoặc `TwoDigit` (07). Mặc định `Numeric`. Một trong: `Numeric`, `TwoDigit`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Phút hiện tại.
+
+## $month
+
+Trả về tháng hiện tại theo múi giờ đã đặt.
+
+```
+$month
+$month[format?]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                                                                                                                                                 |
+| --- | -------- | ---- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `format` | enum | Không    | `Numeric` (12), `TwoDigit` (12), `Long` (December), `Short` (Dec) hoặc `Narrow` (D). Mặc định `Numeric`. Một trong: `Numeric`, `TwoDigit`, `Long`, `Short`, `Narrow`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tháng hiện tại.
+
+## $now
+
+Trả về thời điểm hiện tại dưới dạng mốc thời gian Unix tính bằng mili giây.
+
+```
+$now
+```
+
+**Trả về:** Số mili giây kể từ 1/1/1970 (UTC).
+
+**Ví dụ:**
+
+```
+$setUserVar[lastDaily;$now]
+```
+
+## $parseDate
+
+Định dạng một mốc thời gian (mili giây) thành ngày giờ dễ đọc, theo múi giờ đã đặt bằng `$setTimezone`.
+
+```
+$parseDate[ms;format]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                                                                                                                                                              |
+| --- | -------- | ---- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `ms`     | số   | Có       | Mốc thời gian tính bằng mili giây.                                                                                                                                                 |
+| 2   | `format` | enum | Có       | Kiểu hiển thị: `LocaleDate` (12/15/2026), `LocaleTime`, `Locale`, `Date`, `ISO`, `UTC` hoặc `Time`. Một trong: `LocaleDate`, `LocaleTime`, `Locale`, `Date`, `ISO`, `UTC`, `Time`. |
+
+**Trả về:** Ngày giờ dạng văn bản (kiểu tiếng Anh Mỹ).
+
+**Ví dụ:**
+
+```
+$parseDate[$now;ISO]
+```
+
+## $parseDigital
+
+Viết một số mili giây thành dạng đồng hồ `HH:MM:SS`.
+
+```
+$parseDigital[ms]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                              |
+| --- | ------- | ---- | -------- | ---------------------------------- |
+| 1   | `ms`    | số   | Có       | Số mili giây (số âm thêm dấu `-`). |
+
+**Trả về:** Văn bản dạng `01:30:00`.
+
+**Ví dụ:**
+
+```
+$parseDigital[5400000] → 01:30:00
+```
+
+## $parseMS
+
+Viết một số mili giây thành thời lượng bằng chữ tiếng Anh, ví dụ `1 hour 30 minutes`.
+
+```
+$parseMS[ms;limit?;separator?;and?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `ms`        | số      | Có       | Số mili giây.                                           |
+| 2   | `limit`     | số      | Không    | Chỉ giữ bấy nhiêu đơn vị lớn nhất. Mặc định giữ tất cả. |
+| 3   | `separator` | văn bản | Không    | Chuỗi đặt giữa các đơn vị. Mặc định là dấu cách.        |
+| 4   | `and`       | bool    | Không    | `true` để nối đơn vị cuối bằng `and`. Mặc định `false`. |
+
+**Trả về:** Thời lượng dạng chữ.
+
+**Ví dụ:**
+
+```
+$parseMS[90061000] → 1 day 1 hour 1 minute 1 second
+$parseMS[90061000;2] → 1 day 1 hour
+```
+
+## $parseString
+
+Giống `$duration` nhưng trả về `0` thay vì báo lỗi khi thời lượng sai cú pháp.
+
+```
+$parseString[duration]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                 |
+| --- | ---------- | ------- | -------- | --------------------- |
+| 1   | `duration` | văn bản | Có       | Thời lượng như `10m`. |
+
+**Trả về:** Số mili giây, hoặc `0`.
+
+## $second
+
+Trả về giây hiện tại theo múi giờ đã đặt.
+
+```
+$second
+$second[format?]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                                                            |
+| --- | -------- | ---- | -------- | -------------------------------------------------------------------------------- |
+| 1   | `format` | enum | Không    | `Numeric` hoặc `TwoDigit`. Mặc định `Numeric`. Một trong: `Numeric`, `TwoDigit`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Giây hiện tại.
+
+## $setCalendar
+
+Đặt loại lịch cho các hàm thời gian chạy sau nó trong lần chạy này.
+
+```
+$setCalendar[calendar]
+```
+
+| #   | Tham số    | Kiểu | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                     |
+| --- | ---------- | ---- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `calendar` | enum | Có       | Loại lịch, ví dụ `Gregory`, `Buddhist`, `Chinese`, `Iso8601`, `Japanese`. Một trong: `Buddhist`, `Chinese`, `Coptic`, `Dangi`, `Ethioaa`, `Ethiopic`, `Gregory`, `Hebrew`, `Indian`, `Islamic`, `IslamicUmalqura`, `IslamicTbla`, `IslamicCivil`, `IslamicRgsa`, `Iso8601`, `Japanese`, `Persian`, `Roc`. |
+
+## $setInterval
+
+Chạy một đoạn mã lặp lại đều đặn sau mỗi khoảng thời gian, cho đến khi bị huỷ. Lượt mới bị bỏ qua nếu lượt trước còn đang chạy.
+
+```
+$setInterval[code;duration?;name?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                          |
+| --- | ---------- | ------------- | -------- | ------------------------------------------------------------------------------ |
+| 1   | `code`     | mã (chạy sau) | Có       | Mã chạy mỗi lượt.                                                              |
+| 2   | `duration` | văn bản       | Không    | Khoảng cách giữa các lượt như `1m` (tối thiểu 10 ms, tối đa khoảng 24,8 ngày). |
+| 3   | `name`     | văn bản       | Không    | Tên để huỷ bằng `$clearInterval`. Đặt trùng tên sẽ thay cái cũ.                |
+
+**Ví dụ:**
+
+```
+$setInterval[$sendMessage[$channelID;Nhắc uống nước 💧];1h;water]
+```
+
+## $setTimeout
+
+Hẹn giờ chạy một đoạn mã một lần sau một khoảng thời gian, trong khi lệnh hiện tại chạy tiếp. Hẹn giờ mất khi bot khởi động lại; muốn bền hơn hãy dùng `$schedule`.
+
+```
+$setTimeout[code;duration?;name?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                      |
+| --- | ---------- | ------------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `code`     | mã (chạy sau) | Có       | Mã sẽ chạy, với biến của phạm vi lúc đặt hẹn giờ.                          |
+| 2   | `duration` | văn bản       | Không    | Thời gian chờ như `10s`, `5m` (tối đa khoảng 24,8 ngày). Mặc định 0.       |
+| 3   | `name`     | văn bản       | Không    | Tên hẹn giờ để huỷ bằng `$clearTimeout`. Đặt trùng tên sẽ thay hẹn giờ cũ. |
+
+**Ví dụ:**
+
+```
+$setTimeout[$sendMessage[$channelID;<@$authorID> hết 5 phút!];5m;remind-$authorID]
+```
+
+## $setTimezone
+
+Đặt múi giờ cho các hàm thời gian chạy sau nó trong lần chạy này (`$hour`, `$day`, `$parseDate`...). Báo lỗi nếu tên múi giờ không hợp lệ.
+
+```
+$setTimezone[timezone]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                              |
+| --- | ---------- | ------- | -------- | -------------------------------------------------- |
+| 1   | `timezone` | văn bản | Có       | Tên múi giờ IANA, ví dụ `Asia/Ho_Chi_Minh`, `UTC`. |
+
+**Ví dụ:**
+
+```
+$setTimezone[Asia/Ho_Chi_Minh]
+$parseDate[$now;Locale]
+```
+
+## $unparseDate
+
+Đổi một ngày giờ dạng văn bản (như `2026-12-15` hoặc `Dec 15 2026 10:00`) về mốc thời gian mili giây. Báo lỗi nếu không đọc được.
+
+```
+$unparseDate[date]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                         |
+| --- | ------- | ------- | -------- | --------------------------------------------- |
+| 1   | `date`  | văn bản | Có       | Ngày giờ dạng văn bản, hoặc một số mili giây. |
+
+**Trả về:** Số mili giây.
+
+**Ví dụ:**
+
+```
+$unparseDate[2027-01-01T00:00:00Z] → 1798761600000
+```
+
+## $unparseDigital
+
+Đổi thời gian dạng đồng hồ `HH:MM:SS` hoặc `MM:SS` về mili giây.
+
+```
+$unparseDigital[time]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                 |
+| --- | ------- | ------- | -------- | ------------------------------------- |
+| 1   | `time`  | văn bản | Có       | Thời gian như `1:30:00` hoặc `03:25`. |
+
+**Trả về:** Số mili giây, hoặc `0` nếu sai định dạng.
+
+**Ví dụ:**
+
+```
+$unparseDigital[03:25] → 205000
+```
+
+## $wait
+
+Tạm dừng lần chạy trong một khoảng thời gian rồi chạy tiếp. Tối đa khoảng 24,8 ngày và vẫn tính vào `timeout` của lần chạy.
+
+```
+$wait[duration]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả                                                     |
+| --- | ---------- | ------- | -------- | --------------------------------------------------------- |
+| 1   | `duration` | văn bản | Có       | Thời lượng như `5s`, `1m30s`, `500ms`, hoặc số mili giây. |
+
+**Ví dụ:**
+
+```
+Đang đếm...
+$wait[3s]
+$sendMessage[$channelID;Hết giờ!]
+```
+
+## $week
+
+Trả về tuần thứ mấy trong tháng hiện tại, đếm từ 0 (ngày 1 đến 7 là tuần 0).
+
+```
+$week
+```
+
+**Trả về:** Số từ 0 đến 4.
+
+## $weekday
+
+Trả về thứ trong tuần hiện tại theo múi giờ đã đặt.
+
+```
+$weekday
+$weekday[format?]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                                                                                                                                                                                                  |
+| --- | -------- | ---- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `format` | enum | Không    | `Numeric` hoặc `TwoDigit` cho số từ 0 (Chủ nhật) đến 6 (thứ Bảy); `Long` (Monday), `Short` (Mon) hoặc `Narrow` (M) cho tên tiếng Anh. Mặc định `Numeric`. Một trong: `Numeric`, `TwoDigit`, `Long`, `Short`, `Narrow`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Thứ trong tuần.
+
+## $year
+
+Trả về năm hiện tại theo múi giờ đã đặt.
+
+```
+$year
+$year[format?]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                                                                        |
+| --- | -------- | ---- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `format` | enum | Không    | `Numeric` (2026) hoặc `TwoDigit` (26). Mặc định `Numeric`. Một trong: `Numeric`, `TwoDigit`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Năm hiện tại.

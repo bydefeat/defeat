@@ -1,0 +1,364 @@
+---
+title: "AutoMod"
+description: "Luật tự kiểm duyệt của máy chủ. 24 hàm, module automod."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                                    | Mô tả                                                                                                                                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$automodActionType`](#automodactiontype)                             | Lấy loại hành động AutoMod đã thực hiện trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).                                 |
+| [`$automodAlertSystemMessageID`](#automodalertsystemmessageid)         | Lấy ID tin nhắn cảnh báo hệ thống AutoMod đã gửi vào kênh cảnh báo trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).      |
+| [`$automodChannelID`](#automodchannelid)                               | Lấy ID kênh cảnh báo của hành động `SendAlertMessage` trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).                   |
+| [`$automodContent`](#automodcontent)                                   | Lấy nội dung tin nhắn đã kích hoạt AutoMod (cần intent Message Content) trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên). |
+| [`$automodCustomMessage`](#automodcustommessage)                       | Lấy thông báo tùy chỉnh hiển thị cho người dùng khi tin nhắn bị chặn trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).    |
+| [`$automodDuration`](#automodduration)                                 | Lấy thời lượng timeout của hành động `Timeout` trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).                          |
+| [`$automodMatchedContent`](#automodmatchedcontent)                     | Lấy phần nội dung khớp với luật trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).                                         |
+| [`$automodMatchedKeyword`](#automodmatchedkeyword)                     | Lấy từ khóa hoặc mẫu trong luật đã khớp trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).                                 |
+| [`$automodRuleID`](#automodruleid)                                     | Lấy ID luật AutoMod đã được kích hoạt trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).                                   |
+| [`$automodRuleTriggerType`](#automodruletriggertype)                   | Lấy loại kích hoạt của luật trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).                                             |
+| [`$createAutomodRule`](#createautomodrule)                             | Tạo luật AutoMod mới trong server, dùng các hành động, từ khóa và ngoại lệ đã đặt trước đó bằng các hàm `$setAutomod...`.                                                       |
+| [`$deleteAutomodRule`](#deleteautomodrule)                             | Xóa một luật AutoMod khỏi server.                                                                                                                                               |
+| [`$editAutomodRule`](#editautomodrule)                                 | Sửa một luật AutoMod.                                                                                                                                                           |
+| [`$getAutomodRule`](#getautomodrule)                                   | Đọc thông tin một luật AutoMod của server.                                                                                                                                      |
+| [`$getAutomodRuleActions`](#getautomodruleactions)                     | Đọc danh sách hành động của một luật AutoMod.                                                                                                                                   |
+| [`$setAutomodAction`](#setautomodaction)                               | Thêm một hành động vào luật AutoMod sắp tạo hoặc sửa.                                                                                                                           |
+| [`$setAutomodAllowList`](#setautomodallowlist)                         | Đặt danh sách từ được bỏ qua (không bị chặn) cho luật `Keyword`, `KeywordPreset` hoặc `MemberProfile`.                                                                          |
+| [`$setAutomodExemptChannels`](#setautomodexemptchannels)               | Đặt các kênh không bị luật AutoMod áp dụng.                                                                                                                                     |
+| [`$setAutomodExemptRoles`](#setautomodexemptroles)                     | Đặt các role không bị luật AutoMod áp dụng.                                                                                                                                     |
+| [`$setAutomodKeywordFilter`](#setautomodkeywordfilter)                 | Đặt danh sách từ khóa bị chặn cho luật `Keyword` hoặc `MemberProfile`.                                                                                                          |
+| [`$setAutomodMentionRaidProtection`](#setautomodmentionraidprotection) | Bật hoặc tắt chống raid bằng mention cho luật `MentionSpam`.                                                                                                                    |
+| [`$setAutomodMentionTotalLimit`](#setautomodmentiontotallimit)         | Đặt số mention (người dùng và role) tối đa trong một tin nhắn cho luật `MentionSpam`.                                                                                           |
+| [`$setAutomodPresets`](#setautomodpresets)                             | Chọn các bộ từ khóa có sẵn của Discord cho luật `KeywordPreset`.                                                                                                                |
+| [`$setAutomodRegexFilter`](#setautomodregexfilter)                     | Đặt các biểu thức chính quy (regex, cú pháp Rust) mà luật sẽ chặn.                                                                                                              |
+
+## $automodActionType
+
+Lấy loại hành động AutoMod đã thực hiện trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodActionType
+```
+
+**Trả về:** `BlockMessage`, `SendAlertMessage`, `Timeout` hoặc `BlockMemberInteraction`. Rỗng khi dùng ngoài sự kiện này.
+
+## $automodAlertSystemMessageID
+
+Lấy ID tin nhắn cảnh báo hệ thống AutoMod đã gửi vào kênh cảnh báo trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodAlertSystemMessageID
+```
+
+**Trả về:** ID tin nhắn, nếu có. Rỗng khi dùng ngoài sự kiện này.
+
+## $automodChannelID
+
+Lấy ID kênh cảnh báo của hành động `SendAlertMessage` trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodChannelID
+```
+
+**Trả về:** ID kênh, nếu có. Rỗng khi dùng ngoài sự kiện này.
+
+## $automodContent
+
+Lấy nội dung tin nhắn đã kích hoạt AutoMod (cần intent Message Content) trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodContent
+```
+
+**Trả về:** Nội dung tin nhắn. Rỗng khi dùng ngoài sự kiện này.
+
+## $automodCustomMessage
+
+Lấy thông báo tùy chỉnh hiển thị cho người dùng khi tin nhắn bị chặn trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodCustomMessage
+```
+
+**Trả về:** Thông báo, nếu có. Rỗng khi dùng ngoài sự kiện này.
+
+## $automodDuration
+
+Lấy thời lượng timeout của hành động `Timeout` trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodDuration
+```
+
+**Trả về:** Số mili giây, nếu có. Rỗng khi dùng ngoài sự kiện này.
+
+## $automodMatchedContent
+
+Lấy phần nội dung khớp với luật trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodMatchedContent
+```
+
+**Trả về:** Đoạn nội dung khớp. Rỗng khi dùng ngoài sự kiện này.
+
+## $automodMatchedKeyword
+
+Lấy từ khóa hoặc mẫu trong luật đã khớp trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodMatchedKeyword
+```
+
+**Trả về:** Từ khóa, nếu có. Rỗng khi dùng ngoài sự kiện này.
+
+**Ví dụ:**
+
+```
+$useChannel[123456789012345678]<@$authorID> dùng từ bị cấm: $automodMatchedKeyword
+```
+
+## $automodRuleID
+
+Lấy ID luật AutoMod đã được kích hoạt trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodRuleID
+```
+
+**Trả về:** ID luật. Rỗng khi dùng ngoài sự kiện này.
+
+## $automodRuleTriggerType
+
+Lấy loại kích hoạt của luật trong lệnh sự kiện `autoModerationActionExecution` (khi AutoMod vừa xử lý một tin nhắn hay thành viên).
+
+```
+$automodRuleTriggerType
+```
+
+**Trả về:** `Keyword`, `Spam`, `KeywordPreset`, `MentionSpam` hoặc `MemberProfile`. Rỗng khi dùng ngoài sự kiện này.
+
+## $createAutomodRule
+
+Tạo luật AutoMod mới trong server, dùng các hành động, từ khóa và ngoại lệ đã đặt trước đó bằng các hàm `$setAutomod...`. Bản nháp được xóa sau khi gọi.
+
+```
+$createAutomodRule[guildID;name;triggerType;eventType;enabled?;reason?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                  |
+| --- | ------------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                               |
+| 2   | `name`        | văn bản | Có       | Tên luật.                                                                                                                                                              |
+| 3   | `triggerType` | enum    | Có       | Loại kích hoạt: `Keyword`, `Spam`, `KeywordPreset`, `MentionSpam` hoặc `MemberProfile`. Một trong: `Keyword`, `Spam`, `KeywordPreset`, `MentionSpam`, `MemberProfile`. |
+| 4   | `eventType`   | enum    | Có       | Khi nào kiểm tra: `MessageSend` (khi gửi tin nhắn) hoặc `MemberUpdate` (khi thành viên cập nhật hồ sơ). Một trong: `MessageSend`, `MemberUpdate`.                      |
+| 5   | `enabled`     | bool    | Không    | Bật luật ngay hay không. Mặc định `true`.                                                                                                                              |
+| 6   | `reason`      | văn bản | Không    | Lý do ghi vào audit log (tùy chọn).                                                                                                                                    |
+
+**Trả về:** ID luật vừa tạo, hoặc rỗng nếu Discord từ chối.
+
+**Ví dụ:**
+
+```
+$setAutomodKeywordFilter[*scam*;free nitro]
+$setAutomodAction[BlockMessage;;;Tin nhắn chứa từ bị cấm]
+$createAutomodRule[$guildID;Chặn scam;Keyword;MessageSend]
+```
+
+## $deleteAutomodRule
+
+Xóa một luật AutoMod khỏi server.
+
+```
+$deleteAutomodRule[guildID;ruleID;reason?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `ruleID`  | văn bản | Có       | ID luật AutoMod.                                         |
+| 3   | `reason`  | văn bản | Không    | Lý do ghi vào audit log (tùy chọn).                      |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $editAutomodRule
+
+Sửa một luật AutoMod. Ngoài các đối số, mọi giá trị đã đặt bằng các hàm `$setAutomod...` trước đó cũng được gửi kèm (và thay thế giá trị cũ).
+
+```
+$editAutomodRule[guildID;ruleID;name?;eventType?;enabled?;reason?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                             |
+| 2   | `ruleID`    | văn bản | Có       | ID luật AutoMod.                                                                                     |
+| 3   | `name`      | văn bản | Không    | Tên mới. Để trống để giữ nguyên.                                                                     |
+| 4   | `eventType` | enum    | Không    | `MessageSend` hoặc `MemberUpdate`. Để trống để giữ nguyên. Một trong: `MessageSend`, `MemberUpdate`. |
+| 5   | `enabled`   | bool    | Không    | `true` hoặc `false` để bật hoặc tắt luật. Để trống để giữ nguyên.                                    |
+| 6   | `reason`    | văn bản | Không    | Lý do ghi vào audit log (tùy chọn).                                                                  |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $getAutomodRule
+
+Đọc thông tin một luật AutoMod của server.
+
+```
+$getAutomodRule[guildID;ruleID;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                                                                                                                                                                                                     |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                                                                                                                                                                                                                  |
+| 2   | `ruleID`    | văn bản | Có       | ID luật AutoMod.                                                                                                                                                                                                                                                                                                                                                                          |
+| 3   | `property`  | enum    | Không    | Thuộc tính cần đọc, như `name`, `enabled`, `triggerType`, `keywordFilter`, `exemptRoles`. Bỏ trống để lấy toàn bộ dữ liệu JSON. Một trong: `id`, `name`, `authorID`, `enabled`, `eventType`, `triggerType`, `triggerMetadata`, `exemptRoles`, `exemptChannels`, `actions`, `keywordFilter`, `regexPatterns`, `presets`, `allowList`, `mentionTotalLimit`, `mentionRaidProtectionEnabled`. |
+| 4   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho giá trị dạng danh sách. Bỏ trống thì trả về mảng JSON.                                                                                                                                                                                                                                                                                                                |
+
+**Trả về:** Giá trị của thuộc tính, hoặc đối tượng luật dạng JSON.
+
+**Ví dụ:**
+
+```
+Luật: $getAutomodRule[$guildID;123456789012345678;name]
+```
+
+## $getAutomodRuleActions
+
+Đọc danh sách hành động của một luật AutoMod.
+
+```
+$getAutomodRuleActions[guildID;ruleID;property?;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                                                |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`   | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                                                                                                                                             |
+| 2   | `ruleID`    | văn bản | Có       | ID luật AutoMod.                                                                                                                                                                                     |
+| 3   | `property`  | enum    | Không    | Thuộc tính của mỗi hành động: `type`, `channelID`, `durationSeconds` hoặc `customMessage`. Bỏ trống để lấy toàn bộ dữ liệu JSON. Một trong: `type`, `channelID`, `durationSeconds`, `customMessage`. |
+| 4   | `separator` | văn bản | Không    | Chuỗi ngăn cách cho giá trị dạng danh sách. Bỏ trống thì trả về mảng JSON.                                                                                                                           |
+
+**Trả về:** Danh sách giá trị của từng hành động, hoặc mảng JSON.
+
+## $setAutomodAction
+
+Thêm một hành động vào luật AutoMod sắp tạo hoặc sửa. Gọi nhiều lần để thêm nhiều hành động. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodAction[type;channelID?;durationSeconds?;customMessage?]
+```
+
+| #   | Tham số           | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                            |
+| --- | ----------------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `type`            | enum    | Có       | `BlockMessage`, `SendAlertMessage`, `Timeout` hoặc `BlockMemberInteraction`. Một trong: `BlockMessage`, `SendAlertMessage`, `Timeout`, `BlockMemberInteraction`. |
+| 2   | `channelID`       | văn bản | Không    | Kênh nhận cảnh báo, dùng với `SendAlertMessage`.                                                                                                                 |
+| 3   | `durationSeconds` | số      | Không    | Thời lượng timeout tính bằng giây, dùng với `Timeout` (tối đa 2419200).                                                                                          |
+| 4   | `customMessage`   | văn bản | Không    | Thông báo hiển thị cho người bị chặn, dùng với `BlockMessage`.                                                                                                   |
+
+**Ví dụ:**
+
+```
+$setAutomodAction[SendAlertMessage;123456789012345678]
+```
+
+## $setAutomodAllowList
+
+Đặt danh sách từ được bỏ qua (không bị chặn) cho luật `Keyword`, `KeywordPreset` hoặc `MemberProfile`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodAllowList[...keywords]
+```
+
+| #   | Tham số    | Kiểu              | Bắt buộc | Mô tả                                                                 |
+| --- | ---------- | ----------------- | -------- | --------------------------------------------------------------------- |
+| 1   | `keywords` | văn bản (lặp lại) | Có       | Các từ khóa được phép, mỗi từ một đối số. Hỗ trợ dấu `*` như Discord. |
+
+## $setAutomodExemptChannels
+
+Đặt các kênh không bị luật AutoMod áp dụng. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodExemptChannels[...channelIDs]
+```
+
+| #   | Tham số      | Kiểu              | Bắt buộc | Mô tả                             |
+| --- | ------------ | ----------------- | -------- | --------------------------------- |
+| 1   | `channelIDs` | văn bản (lặp lại) | Có       | Các ID kênh, mỗi kênh một đối số. |
+
+## $setAutomodExemptRoles
+
+Đặt các role không bị luật AutoMod áp dụng. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodExemptRoles[...roleIDs]
+```
+
+| #   | Tham số   | Kiểu              | Bắt buộc | Mô tả                             |
+| --- | --------- | ----------------- | -------- | --------------------------------- |
+| 1   | `roleIDs` | văn bản (lặp lại) | Có       | Các ID role, mỗi role một đối số. |
+
+## $setAutomodKeywordFilter
+
+Đặt danh sách từ khóa bị chặn cho luật `Keyword` hoặc `MemberProfile`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodKeywordFilter[...keywords]
+```
+
+| #   | Tham số    | Kiểu              | Bắt buộc | Mô tả                                                                                       |
+| --- | ---------- | ----------------- | -------- | ------------------------------------------------------------------------------------------- |
+| 1   | `keywords` | văn bản (lặp lại) | Có       | Các từ khóa, mỗi từ một đối số. Dùng `*` ở đầu hoặc cuối để khớp một phần từ, như `*scam*`. |
+
+**Ví dụ:**
+
+```
+$setAutomodKeywordFilter[free nitro;*discord.gift*]
+```
+
+## $setAutomodMentionRaidProtection
+
+Bật hoặc tắt chống raid bằng mention cho luật `MentionSpam`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodMentionRaidProtection[enabled]
+```
+
+| #   | Tham số   | Kiểu | Bắt buộc | Mô tả                          |
+| --- | --------- | ---- | -------- | ------------------------------ |
+| 1   | `enabled` | bool | Có       | `true` để bật, `false` để tắt. |
+
+## $setAutomodMentionTotalLimit
+
+Đặt số mention (người dùng và role) tối đa trong một tin nhắn cho luật `MentionSpam`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodMentionTotalLimit[limit]
+```
+
+| #   | Tham số | Kiểu | Bắt buộc | Mô tả                                      |
+| --- | ------- | ---- | -------- | ------------------------------------------ |
+| 1   | `limit` | số   | Có       | Số mention tối đa (Discord cho tối đa 50). |
+
+## $setAutomodPresets
+
+Chọn các bộ từ khóa có sẵn của Discord cho luật `KeywordPreset`. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodPresets[...presets]
+```
+
+| #   | Tham số   | Kiểu           | Bắt buộc | Mô tả                                                                                                              |
+| --- | --------- | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1   | `presets` | enum (lặp lại) | Có       | `Profanity`, `SexualContent` và/hoặc `Slurs`, mỗi bộ một đối số. Một trong: `Profanity`, `SexualContent`, `Slurs`. |
+
+## $setAutomodRegexFilter
+
+Đặt các biểu thức chính quy (regex, cú pháp Rust) mà luật sẽ chặn. Giá trị được ghi vào bản nháp luật AutoMod, dùng cho lần gọi `$createAutomodRule` hoặc `$editAutomodRule` tiếp theo trong cùng lệnh.
+
+```
+$setAutomodRegexFilter[...patterns]
+```
+
+| #   | Tham số    | Kiểu              | Bắt buộc | Mô tả                                                      |
+| --- | ---------- | ----------------- | -------- | ---------------------------------------------------------- |
+| 1   | `patterns` | văn bản (lặp lại) | Có       | Các mẫu regex, mỗi mẫu một đối số (Discord cho tối đa 10). |

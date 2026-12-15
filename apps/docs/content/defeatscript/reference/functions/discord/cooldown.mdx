@@ -1,0 +1,263 @@
+---
+title: "Cooldown"
+description: "Giới hạn tần suất dùng lệnh. 15 hàm, module cooldown."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                  | Mô tả                                                                                                                                       |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`$channelCooldown`](#channelcooldown)               | Đặt thời gian hồi (cooldown) theo kênh cho lệnh hiện tại.                                                                                   |
+| [`$cooldown`](#cooldown)                             | Đặt thời gian hồi (cooldown) với một khóa do bạn tự đặt tên.                                                                                |
+| [`$deleteChannelCooldown`](#deletechannelcooldown)   | Xóa thời gian hồi theo kênh của lệnh hiện tại, để có thể dùng lại ngay.                                                                     |
+| [`$deleteCooldown`](#deletecooldown)                 | Xóa thời gian hồi của một khóa đặt bằng `$cooldown`.                                                                                        |
+| [`$deleteGuildCooldown`](#deleteguildcooldown)       | Xóa thời gian hồi theo server của lệnh hiện tại, để có thể dùng lại ngay.                                                                   |
+| [`$deleteMemberCooldown`](#deletemembercooldown)     | Xóa thời gian hồi theo thành viên (một người trong một server) của lệnh hiện tại, để có thể dùng lại ngay.                                  |
+| [`$deleteUserCooldown`](#deleteusercooldown)         | Xóa thời gian hồi theo người dùng của lệnh hiện tại, để có thể dùng lại ngay.                                                               |
+| [`$getChannelCooldownTime`](#getchannelcooldowntime) | Lấy thời gian hồi còn lại theo kênh của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).                                    |
+| [`$getCooldownTime`](#getcooldowntime)               | Lấy thời gian hồi còn lại của một khóa đặt bằng `$cooldown`.                                                                                |
+| [`$getGuildCooldownTime`](#getguildcooldowntime)     | Lấy thời gian hồi còn lại theo server của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).                                  |
+| [`$getMemberCooldownTime`](#getmembercooldowntime)   | Lấy thời gian hồi còn lại theo thành viên (một người trong một server) của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh). |
+| [`$getUserCooldownTime`](#getusercooldowntime)       | Lấy thời gian hồi còn lại theo người dùng của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).                              |
+| [`$guildCooldown`](#guildcooldown)                   | Đặt thời gian hồi (cooldown) theo server cho lệnh hiện tại.                                                                                 |
+| [`$memberCooldown`](#membercooldown)                 | Đặt thời gian hồi (cooldown) theo thành viên (một người trong một server) cho lệnh hiện tại.                                                |
+| [`$userCooldown`](#usercooldown)                     | Đặt thời gian hồi (cooldown) theo người dùng cho lệnh hiện tại.                                                                             |
+
+## $channelCooldown
+
+Đặt thời gian hồi (cooldown) theo kênh cho lệnh hiện tại. Nếu còn đang hồi, lệnh dừng lại. Khóa gắn với tên lệnh hiện tại, nên mỗi lệnh có thời gian hồi riêng; hai lần chạy cùng lúc không thể cùng vượt qua.
+
+```
+$channelCooldown[channelID;duration;code?]
+```
+
+| #   | Tham số     | Kiểu          | Bắt buộc | Mô tả                                                                                                                                                                                   |
+| --- | ----------- | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `channelID` | văn bản       | Có       | ID kênh, thường là `$channelID`.                                                                                                                                                        |
+| 2   | `duration`  | văn bản       | Có       | Thời gian hồi, như `10s`, `5m`, `1h`, `1d`.                                                                                                                                             |
+| 3   | `code`      | mã (chạy sau) | Không    | Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng. |
+
+**Ví dụ:**
+
+```
+$channelCooldown[$channelID;1m;Kênh này vừa dùng lệnh rồi]
+```
+
+## $cooldown
+
+Đặt thời gian hồi (cooldown) với một khóa do bạn tự đặt tên. Nếu khóa còn đang hồi, lệnh dừng lại. Khác các hàm cooldown theo phạm vi, khóa này dùng chung giữa mọi lệnh. Thời gian hồi lưu trong `store` của client.
+
+```
+$cooldown[id;duration;code?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                                                                                                                                   |
+| --- | ---------- | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `id`       | văn bản       | Có       | Tên khóa, như `daily-$authorID`.                                                                                                                                                        |
+| 2   | `duration` | văn bản       | Có       | Thời gian hồi, như `10s`, `5m`, `1h`, `1d`.                                                                                                                                             |
+| 3   | `code`     | mã (chạy sau) | Không    | Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng. |
+
+**Ví dụ:**
+
+```
+$cooldown[daily-$authorID;1d;Bạn đã nhận quà hôm nay rồi]Bạn nhận được 100 xu!
+```
+
+## $deleteChannelCooldown
+
+Xóa thời gian hồi theo kênh của lệnh hiện tại, để có thể dùng lại ngay.
+
+```
+$deleteChannelCooldown[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                            |
+| --- | ----------- | ------- | -------- | -------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh, thường là `$channelID`. |
+
+## $deleteCooldown
+
+Xóa thời gian hồi của một khóa đặt bằng `$cooldown`.
+
+```
+$deleteCooldown[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả     |
+| --- | ------- | ------- | -------- | --------- |
+| 1   | `id`    | văn bản | Có       | Tên khóa. |
+
+## $deleteGuildCooldown
+
+Xóa thời gian hồi theo server của lệnh hiện tại, để có thể dùng lại ngay.
+
+```
+$deleteGuildCooldown[guildID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                            |
+| --- | --------- | ------- | -------- | -------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server, thường là `$guildID`. |
+
+## $deleteMemberCooldown
+
+Xóa thời gian hồi theo thành viên (một người trong một server) của lệnh hiện tại, để có thể dùng lại ngay.
+
+```
+$deleteMemberCooldown[guildID;userID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                 |
+| --- | --------- | ------- | -------- | ------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server, thường là `$guildID`.      |
+| 2   | `userID`  | văn bản | Có       | ID người dùng, thường là `$authorID`. |
+
+## $deleteUserCooldown
+
+Xóa thời gian hồi theo người dùng của lệnh hiện tại, để có thể dùng lại ngay.
+
+```
+$deleteUserCooldown[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                 |
+| --- | -------- | ------- | -------- | ------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng, thường là `$authorID`. |
+
+## $getChannelCooldownTime
+
+Lấy thời gian hồi còn lại theo kênh của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).
+
+```
+$getChannelCooldownTime[channelID]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                            |
+| --- | ----------- | ------- | -------- | -------------------------------- |
+| 1   | `channelID` | văn bản | Có       | ID kênh, thường là `$channelID`. |
+
+**Trả về:** Số mili giây còn lại, `0` nếu đã hết hồi.
+
+## $getCooldownTime
+
+Lấy thời gian hồi còn lại của một khóa đặt bằng `$cooldown`.
+
+```
+$getCooldownTime[id]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả     |
+| --- | ------- | ------- | -------- | --------- |
+| 1   | `id`    | văn bản | Có       | Tên khóa. |
+
+**Trả về:** Số mili giây còn lại, `0` nếu đã hết hồi.
+
+**Ví dụ:**
+
+```
+Còn $parseMS[$getCooldownTime[daily-$authorID]]
+```
+
+## $getGuildCooldownTime
+
+Lấy thời gian hồi còn lại theo server của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).
+
+```
+$getGuildCooldownTime[guildID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                            |
+| --- | --------- | ------- | -------- | -------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server, thường là `$guildID`. |
+
+**Trả về:** Số mili giây còn lại, `0` nếu đã hết hồi.
+
+## $getMemberCooldownTime
+
+Lấy thời gian hồi còn lại theo thành viên (một người trong một server) của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).
+
+```
+$getMemberCooldownTime[guildID;userID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                 |
+| --- | --------- | ------- | -------- | ------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server, thường là `$guildID`.      |
+| 2   | `userID`  | văn bản | Có       | ID người dùng, thường là `$authorID`. |
+
+**Trả về:** Số mili giây còn lại, `0` nếu đã hết hồi.
+
+## $getUserCooldownTime
+
+Lấy thời gian hồi còn lại theo người dùng của lệnh hiện tại (đặt bằng hàm cooldown tương ứng trong cùng lệnh).
+
+```
+$getUserCooldownTime[userID]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                 |
+| --- | -------- | ------- | -------- | ------------------------------------- |
+| 1   | `userID` | văn bản | Có       | ID người dùng, thường là `$authorID`. |
+
+**Trả về:** Số mili giây còn lại, `0` nếu đã hết hồi.
+
+## $guildCooldown
+
+Đặt thời gian hồi (cooldown) theo server cho lệnh hiện tại. Nếu còn đang hồi, lệnh dừng lại. Khóa gắn với tên lệnh hiện tại, nên mỗi lệnh có thời gian hồi riêng; hai lần chạy cùng lúc không thể cùng vượt qua.
+
+```
+$guildCooldown[guildID;duration;code?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                                                                                                                                   |
+| --- | ---------- | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản       | Có       | ID server, thường là `$guildID`.                                                                                                                                                        |
+| 2   | `duration` | văn bản       | Có       | Thời gian hồi, như `10s`, `5m`, `1h`, `1d`.                                                                                                                                             |
+| 3   | `code`     | mã (chạy sau) | Không    | Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng. |
+
+**Ví dụ:**
+
+```
+$guildCooldown[$guildID;1h]Đã gửi thông báo cho cả server
+```
+
+## $memberCooldown
+
+Đặt thời gian hồi (cooldown) theo thành viên (một người trong một server) cho lệnh hiện tại. Nếu còn đang hồi, lệnh dừng lại. Khóa gắn với tên lệnh hiện tại, nên mỗi lệnh có thời gian hồi riêng; hai lần chạy cùng lúc không thể cùng vượt qua.
+
+```
+$memberCooldown[guildID;userID;duration;code?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                                                                                                                                   |
+| --- | ---------- | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `guildID`  | văn bản       | Có       | ID server, thường là `$guildID`.                                                                                                                                                        |
+| 2   | `userID`   | văn bản       | Có       | ID người dùng, thường là `$authorID`.                                                                                                                                                   |
+| 3   | `duration` | văn bản       | Có       | Thời gian hồi, như `10s`, `5m`, `1h`, `1d`.                                                                                                                                             |
+| 4   | `code`     | mã (chạy sau) | Không    | Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng. |
+
+**Ví dụ:**
+
+```
+$memberCooldown[$guildID;$authorID;1d;Bạn đã điểm danh hôm nay rồi]Điểm danh thành công!
+```
+
+## $userCooldown
+
+Đặt thời gian hồi (cooldown) theo người dùng cho lệnh hiện tại. Nếu còn đang hồi, lệnh dừng lại. Khóa gắn với tên lệnh hiện tại, nên mỗi lệnh có thời gian hồi riêng; hai lần chạy cùng lúc không thể cùng vượt qua.
+
+```
+$userCooldown[userID;duration;code?]
+```
+
+| #   | Tham số    | Kiểu          | Bắt buộc | Mô tả                                                                                                                                                                                   |
+| --- | ---------- | ------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `userID`   | văn bản       | Có       | ID người dùng, thường là `$authorID`.                                                                                                                                                   |
+| 2   | `duration` | văn bản       | Có       | Thời gian hồi, như `10s`, `5m`, `1h`, `1d`.                                                                                                                                             |
+| 3   | `code`     | mã (chạy sau) | Không    | Code chạy khi đang trong thời gian hồi (tùy chọn). Trong code này `$get[cooldown]` là số mili giây còn lại; kết quả của code được gửi đi rồi lệnh dừng. Bỏ trống thì lệnh dừng im lặng. |
+
+**Ví dụ:**
+
+```
+$userCooldown[$authorID;30s;Chờ $parseMS[$get[cooldown]] nữa nhé!]Bạn nhận được 10 xu
+```

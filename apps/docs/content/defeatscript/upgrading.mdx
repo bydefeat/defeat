@@ -1,0 +1,87 @@
+---
+title: Nâng cấp và chuyển đổi
+description: "Những thay đổi hành vi cần biết khi nâng cấp DefeatScript, lịch sử phiên bản, và cách chuyển script từ framework $func khác bằng defeat migrate."
+---
+
+## Nâng cấp gói
+
+```sh
+bun add @bydefeat/defeatscript@latest
+# hoặc
+npm install @bydefeat/defeatscript@latest
+```
+
+Sau khi nâng cấp, chạy [`defeat check`](/defeatscript/cli#defeat-check) để chắc mọi lệnh vẫn biên dịch được, và `defeat --version` để xem phiên bản.
+
+## Thay đổi hành vi cần biết
+
+Các thay đổi sau có thể ảnh hưởng tới bot đang chạy:
+
+**Cooldown.** Cooldown của `$userCooldown`, `$guildCooldown`, `$channelCooldown` và `$memberCooldown` nay được lưu dưới khoá mà không lệnh hay danh sách ID nào khác tạo trùng được. Các cooldown đang chạy lúc nâng cấp sẽ bắt đầu lại một lần.
+
+**Biến server trong DM.** Biến server dùng trong tin nhắn riêng nay thuộc về chính kênh DM đó, thay vì dùng chung cho mọi DM.
+
+**$defer.** Sau `$defer`, dòng "đang suy nghĩ…" không còn bị xoá khi script kết thúc mà chưa trả lời. Mã `$async`, hẹn giờ và `$schedule` vẫn trả lời được nó.
+
+**Sandbox và DM.** Trong sandbox, kênh DM chỉ cho gửi tin, và cache chỉ cho script thấy server của nó.
+
+**Sandbox, mỗi DM là một tenant.** Khoá lưu trữ của script trong DM chuyển từ tiền tố `tenant:dm:` sang `tenant:dm-<channel id>:`, dữ liệu DefeatDB cũng vậy. Dữ liệu lưu trong DM trước khi nâng cấp không còn thấy được ở đó.
+
+**So sánh số.** `1.50 == $get[x]` nay đúng khi `x` chứa chữ `1.50`: số và chữ viết cùng một số thập phân (`1.50`, `007`, `1e3`) là bằng nhau. `0x10` và `0b10000` không bằng 16. `$arrayUnique` bỏ đúng những gì `$arrayIncludes` coi là bằng nhau.
+
+**Dấu chấm sau giá trị.** `$get[file].txt` giữ `.txt` khi giá trị là chữ. Trước đây nó bị đọc là thuộc tính và mất.
+
+**Số nguyên lớn trong JSON.** Số quá lớn cho JavaScript (snowflake) được giữ đúng chữ số dạng chuỗi, cả trong kết quả `$httpRequest`.
+
+**Hàm cục bộ và hẹn giờ.** Tham số của hàm cục bộ không còn ghi đè biến cùng tên nơi hàm được định nghĩa. Mã `$setTimeout`/`$setInterval` thấy biến của nơi nó được đặt (kể cả biến của `$loop`).
+
+**Websocket.** `$ws` từ chối `ws://` thường tới tên miền trừ khi bật `allowPrivateNetwork`. Dùng `wss://`.
+
+**$pathResolve** nay là `unsafe`, vì nó lộ thư mục làm việc của bot.
+
+**$httpRequest** từ chối GET hoặc HEAD có body, trước đây âm thầm trả về rỗng.
+
+**Modal sau khi trả lời.** Modal dựng sau `$defer` hoặc sau khi đã trả lời không còn được gửi (Discord từ chối), câu trả lời thì vẫn gửi. `$showModal` khi đó ghi lỗi vào `$lastError`.
+
+**SQLite store** giữ `NaN` và `Infinity` dạng chữ thay vì `null`.
+
+## Lịch sử phiên bản
+
+| Phiên bản | Thay đổi                                                                                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0.2     | Giấy phép đổi sang GNU LGPL 3.0 or later (trước là LGPL 2.1). `LICENSE` chứa LGPL 3.0, `COPYING` chứa GPL 3.0 mà nó dựa trên.                                                                                  |
+| 1.0.1     | Lệnh `defeat` được cài kèm gói trở lại (npm đã bỏ nó ở 1.0.0 vì cách viết đường dẫn).                                                                                                                          |
+| 1.0.0     | Bản ổn định đầu tiên: ngôn ngữ biên dịch và kiểm tra trước, hơn 1100 hàm, 86 event, gateway và REST riêng, collector và phân trang, lịch hẹn, store, sandbox, dòng lệnh, chạy trên Bun, Node 22.13+ và Deno 2. |
+
+Xem đầy đủ trong `CHANGELOG.md` của [kho mã nguồn](https://github.com/bydefeat/DefeatScript).
+
+## Chuyển từ framework $func khác
+
+DefeatScript dùng cú pháp `$ham[a;b]` quen thuộc, nên nhiều script từ các framework bot Discord dạng `$func` khác chuyển sang được với ít thay đổi. Những khác biệt chính:
+
+| Chủ đề       | DefeatScript                                                                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tên hàm      | **Phân biệt hoa thường**: `$authorID`, không phải `$authorid`.                                                                                                           |
+| Điều kiện    | Dùng toán tử `&&`, `\|\|`, `!`, ngoặc tròn và chuỗi trong ngoặc kép. Không cần `$and`/`$or`. Điều kiện một giá trị được xét đúng sai theo giá trị, không chỉ chữ `true`. |
+| Ngoặc lồng   | `[` `]` trong tham số được ghép cặp. Không cần escape ngoặc lồng nhau.                                                                                                   |
+| Kiểm tra lỗi | Mọi lệnh được kiểm tra lúc khởi động. Hàm sai tên, sai số tham số làm bot không khởi động.                                                                               |
+| Biến lưu trữ | Không cần khai báo trước. Giá trị mặc định đưa vào lúc đọc: `$getUserVar[tên;;0]`.                                                                                       |
+| Thư viện     | Không dùng discord.js: gateway, REST và cache là của DefeatScript. Mã JavaScript dựa trên object của discord.js cần viết lại.                                            |
+
+### Dùng defeat migrate
+
+```sh
+bunx defeat migrate commands           # xem trước
+bunx defeat migrate commands --write   # ghi vào tệp
+```
+
+`defeat migrate` sửa chữ hoa thường của tên hàm, đổi `$and`/`$or` trong điều kiện thành `&&`/`||`, đặt ngoặc kép cho toán hạng có ký tự đặc biệt, thêm `== true` cho điều kiện một giá trị, escape ngoặc và dấu `\` theo đúng nghĩa cũ. Chỗ không tự chuyển được (hàm không có trong DefeatScript, cú pháp `$@[...]`) được báo `cannot convert` để bạn sửa tay. Chi tiết ở [Dòng lệnh](/defeatscript/cli#defeat-migrate).
+
+Quy trình gợi ý:
+
+<Steps>
+  <Step>Chép script cũ vào thư mục `commands/` (tệp `.ds` cho lệnh prefix đơn giản).</Step>
+  <Step>Chạy `defeat migrate commands` và đọc kỹ diff, nhất là các dòng `cannot convert`.</Step>
+  <Step>Chạy `defeat migrate commands --write`, sửa tay những chỗ còn lại.</Step>
+  <Step>Chạy `defeat check commands` tới khi không còn lỗi, rồi thử bot trên một server thử nghiệm.</Step>
+</Steps>

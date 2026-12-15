@@ -1,0 +1,367 @@
+---
+title: "Sticker"
+description: "Sticker của máy chủ. 20 hàm, module sticker."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                | Mô tả                                                                                                          |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [`$addSticker`](#addsticker)                       | Tải một sticker mới lên server từ file ảnh PNG, APNG, GIF hoặc Lottie JSON (tối đa 512 KB theo Discord).       |
+| [`$deleteStickers`](#deletestickers)               | Xóa một hoặc nhiều sticker khỏi server.                                                                        |
+| [`$editSticker`](#editsticker)                     | Sửa tên, mô tả hoặc thẻ của một sticker server.                                                                |
+| [`$setStickerDescription`](#setstickerdescription) | Đổi mô tả một sticker của server.                                                                              |
+| [`$setStickerName`](#setstickername)               | Đổi tên một sticker của server.                                                                                |
+| [`$setStickerTags`](#setstickertags)               | Đặt lại các thẻ (tags) gợi ý của một sticker server.                                                           |
+| [`$stickerAvailable`](#stickeravailable)           | Kiểm tra sticker của server có dùng được hay không (sticker có thể bị khóa khi server mất cấp boost).          |
+| [`$stickerCreatedAt`](#stickercreatedat)           | Lấy thời điểm sticker được tạo, dạng timestamp mili giây.                                                      |
+| [`$stickerDescription`](#stickerdescription)       | Lấy mô tả của sticker.                                                                                         |
+| [`$stickerFormat`](#stickerformat)                 | Lấy định dạng tệp của sticker.                                                                                 |
+| [`$stickerGuildID`](#stickerguildid)               | Lấy ID server sở hữu sticker.                                                                                  |
+| [`$stickerID`](#stickerid)                         | Lấy ID sticker của sự kiện hiện tại, trong các lệnh sự kiện `stickerCreate`, `stickerUpdate`, `stickerDelete`. |
+| [`$stickerName`](#stickername)                     | Lấy tên của sticker.                                                                                           |
+| [`$stickerOwnerID`](#stickerownerid)               | Lấy ID người đã tải sticker lên server.                                                                        |
+| [`$stickerPackID`](#stickerpackid)                 | Lấy ID gói sticker chứa sticker chuẩn của Discord.                                                             |
+| [`$stickerRawData`](#stickerrawdata)               | Trả về toàn bộ dữ liệu sticker dạng JSON.                                                                      |
+| [`$stickerSortValue`](#stickersortvalue)           | Lấy thứ tự sắp xếp của sticker chuẩn trong gói của nó.                                                         |
+| [`$stickerTags`](#stickertags)                     | Lấy các thẻ (tags) gợi ý của sticker, như tên emoji liên quan.                                                 |
+| [`$stickerType`](#stickertype)                     | Lấy loại sticker.                                                                                              |
+| [`$stickerURL`](#stickerurl)                       | Lấy URL ảnh của sticker.                                                                                       |
+
+## $addSticker
+
+Tải một sticker mới lên server từ file ảnh PNG, APNG, GIF hoặc Lottie JSON (tối đa 512 KB theo Discord).
+
+```
+$addSticker[guildID;file;name;tags;description?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                                      |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------------------------- |
+| 1   | `guildID`     | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại.                   |
+| 2   | `file`        | văn bản | Có       | URL http(s) của file sticker. Đường dẫn file cục bộ cần bật `allowUnsafe`. |
+| 3   | `name`        | văn bản | Có       | Tên sticker (2 đến 30 ký tự).                                              |
+| 4   | `tags`        | văn bản | Có       | Tên emoji liên quan, dùng để gợi ý sticker, như `smile`.                   |
+| 5   | `description` | văn bản | Không    | Mô tả sticker (tùy chọn).                                                  |
+
+**Trả về:** ID sticker vừa tạo, hoặc rỗng nếu thất bại.
+
+**Ví dụ:**
+
+```
+$addSticker[$guildID;https://example.com/cat.png;Mèo vẫy tay;wave]
+```
+
+## $deleteStickers
+
+Xóa một hoặc nhiều sticker khỏi server.
+
+```
+$deleteStickers[guildID;...stickerIDs]
+```
+
+| #   | Tham số      | Kiểu              | Bắt buộc | Mô tả                                                    |
+| --- | ------------ | ----------------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID`    | văn bản           | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `stickerIDs` | văn bản (lặp lại) | Có       | Các ID sticker, mỗi sticker một đối số.                  |
+
+**Trả về:** Số sticker đã xóa thành công.
+
+## $editSticker
+
+Sửa tên, mô tả hoặc thẻ của một sticker server. Đối số để trống thì giữ nguyên.
+
+```
+$editSticker[stickerID;name?;description?;...tags?]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                          |
+| --- | ------------- | ----------------- | -------- | ---------------------------------------------- |
+| 1   | `stickerID`   | văn bản           | Có       | ID sticker của server cần sửa.                 |
+| 2   | `name`        | văn bản           | Không    | Tên mới (tùy chọn).                            |
+| 3   | `description` | văn bản           | Không    | Mô tả mới (tùy chọn).                          |
+| 4   | `tags`        | văn bản (lặp lại) | Không    | Các thẻ mới, nối lại bằng dấu cách (tùy chọn). |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setStickerDescription
+
+Đổi mô tả một sticker của server.
+
+```
+$setStickerDescription[stickerID;description]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                          |
+| --- | ------------- | ------- | -------- | ------------------------------ |
+| 1   | `stickerID`   | văn bản | Có       | ID sticker của server cần sửa. |
+| 2   | `description` | văn bản | Có       | Mô tả mới.                     |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setStickerName
+
+Đổi tên một sticker của server.
+
+```
+$setStickerName[stickerID;name]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                          |
+| --- | ----------- | ------- | -------- | ------------------------------ |
+| 1   | `stickerID` | văn bản | Có       | ID sticker của server cần sửa. |
+| 2   | `name`      | văn bản | Có       | Tên mới.                       |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setStickerTags
+
+Đặt lại các thẻ (tags) gợi ý của một sticker server.
+
+```
+$setStickerTags[stickerID;...tags]
+```
+
+| #   | Tham số     | Kiểu              | Bắt buộc | Mô tả                                                          |
+| --- | ----------- | ----------------- | -------- | -------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản           | Có       | ID sticker của server cần sửa.                                 |
+| 2   | `tags`      | văn bản (lặp lại) | Có       | Các thẻ, mỗi thẻ một đối số; chúng được nối lại bằng dấu cách. |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $stickerAvailable
+
+Kiểm tra sticker của server có dùng được hay không (sticker có thể bị khóa khi server mất cấp boost).
+
+```
+$stickerAvailable
+$stickerAvailable[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `true` hoặc `false`, rỗng nếu không rõ.
+
+## $stickerCreatedAt
+
+Lấy thời điểm sticker được tạo, dạng timestamp mili giây.
+
+```
+$stickerCreatedAt
+$stickerCreatedAt[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Timestamp mili giây.
+
+## $stickerDescription
+
+Lấy mô tả của sticker.
+
+```
+$stickerDescription
+$stickerDescription[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mô tả, hoặc rỗng.
+
+## $stickerFormat
+
+Lấy định dạng tệp của sticker.
+
+```
+$stickerFormat
+$stickerFormat[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `PNG`, `APNG`, `Lottie` hoặc `GIF`.
+
+## $stickerGuildID
+
+Lấy ID server sở hữu sticker.
+
+```
+$stickerGuildID
+$stickerGuildID[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID server, hoặc rỗng với sticker chuẩn của Discord.
+
+## $stickerID
+
+Lấy ID sticker của sự kiện hiện tại, trong các lệnh sự kiện `stickerCreate`, `stickerUpdate`, `stickerDelete`.
+
+```
+$stickerID
+```
+
+**Trả về:** ID sticker. Báo lỗi nếu sự kiện không có sticker.
+
+## $stickerName
+
+Lấy tên của sticker.
+
+```
+$stickerName
+$stickerName[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Tên sticker.
+
+## $stickerOwnerID
+
+Lấy ID người đã tải sticker lên server. Hàm hỏi thêm Discord khi cần (bot cần quyền quản lý biểu cảm).
+
+```
+$stickerOwnerID
+$stickerOwnerID[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID người dùng, hoặc rỗng nếu không biết.
+
+## $stickerPackID
+
+Lấy ID gói sticker chứa sticker chuẩn của Discord.
+
+```
+$stickerPackID
+$stickerPackID[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID gói, hoặc rỗng với sticker của server.
+
+## $stickerRawData
+
+Trả về toàn bộ dữ liệu sticker dạng JSON.
+
+```
+$stickerRawData
+$stickerRawData[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Đối tượng sticker (JSON).
+
+## $stickerSortValue
+
+Lấy thứ tự sắp xếp của sticker chuẩn trong gói của nó.
+
+```
+$stickerSortValue
+$stickerSortValue[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số thứ tự, hoặc rỗng.
+
+## $stickerTags
+
+Lấy các thẻ (tags) gợi ý của sticker, như tên emoji liên quan.
+
+```
+$stickerTags
+$stickerTags[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Chuỗi thẻ.
+
+## $stickerType
+
+Lấy loại sticker.
+
+```
+$stickerType
+$stickerType[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `Standard` (sticker chuẩn của Discord) hoặc `Guild` (sticker của server).
+
+## $stickerURL
+
+Lấy URL ảnh của sticker.
+
+```
+$stickerURL
+$stickerURL[stickerID?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                    |
+| --- | ----------- | ------- | -------- | ---------------------------------------------------------------------------------------- |
+| 1   | `stickerID` | văn bản | Không    | ID sticker. Để trống để dùng sticker của sự kiện (như `stickerCreate`, `stickerUpdate`). |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh sticker.
+
+**Ví dụ:**
+
+```
+$image[$stickerURL[123456789012345678]]
+```

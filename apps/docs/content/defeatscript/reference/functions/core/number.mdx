@@ -1,0 +1,294 @@
+---
+title: "Số"
+description: "Kiểm tra, chuyển đổi và định dạng số. 15 hàm, module number."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                      | Mô tả                                                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [`$abbreviateNumber`](#abbreviatenumber) | Viết gọn một số lớn theo kiểu tiếng Anh với tối đa 2 chữ số thập phân: K (nghìn), M (triệu), B (tỉ), T (nghìn tỉ). |
+| [`$average`](#average)                   | Tính trung bình cộng của các số trong một đoạn văn bản, tách theo dấu phân cách.                                   |
+| [`$hexToInt`](#hextoint)                 | Đổi một số hex (có hoặc không có `#`) thành số nguyên thập phân.                                                   |
+| [`$inRange`](#inrange)                   | Kiểm tra một số có nằm trong khoảng từ `min` đến `max` (tính cả hai đầu) không.                                    |
+| [`$intToHex`](#inttohex)                 | Đổi số nguyên thành hex, thêm số 0 ở đầu cho đủ 6 chữ số (tiện cho mã màu).                                        |
+| [`$isFloat`](#isfloat)                   | Kiểm tra văn bản có phải là số có phần thập phân khác 0 không (`2.5` là đúng, `2.0` là sai).                       |
+| [`$isInteger`](#isinteger)               | Kiểm tra văn bản có phải là số nguyên không.                                                                       |
+| [`$isNumber`](#isnumber)                 | Kiểm tra văn bản có phải là một số hợp lệ không (số nguyên, số thực, số âm, dạng `1e3`...).                        |
+| [`$maxSafeInteger`](#maxsafeinteger)     | Trả về số nguyên lớn nhất mà số thường còn biểu diễn chính xác.                                                    |
+| [`$minSafeInteger`](#minsafeinteger)     | Trả về số nguyên nhỏ nhất mà số thường còn biểu diễn chính xác.                                                    |
+| [`$ordinal`](#ordinal)                   | Thêm hậu tố số thứ tự tiếng Anh vào số (st, nd, rd, th).                                                           |
+| [`$parseInt`](#parseint)                 | Đọc số nguyên ở đầu văn bản, bỏ qua phần không phải số phía sau.                                                   |
+| [`$randomNumber`](#randomnumber)         | Tạo một số ngẫu nhiên từ `min` (tính) đến `max` (không tính).                                                      |
+| [`$separateBigint`](#separatebigint)     | Giống `$separateNumber` nhưng cho số nguyên lớn, giữ đúng mọi chữ số.                                              |
+| [`$separateNumber`](#separatenumber)     | Thêm dấu ngăn cách hàng nghìn vào một số.                                                                          |
+
+## $abbreviateNumber
+
+Viết gọn một số lớn theo kiểu tiếng Anh với tối đa 2 chữ số thập phân: K (nghìn), M (triệu), B (tỉ), T (nghìn tỉ).
+
+```
+$abbreviateNumber[number]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả            |
+| --- | -------- | ---- | -------- | ---------------- |
+| 1   | `number` | số   | Có       | Số cần viết gọn. |
+
+**Trả về:** Số đã viết gọn.
+
+**Ví dụ:**
+
+```
+$abbreviateNumber[1234567] → 1.23M
+```
+
+## $average
+
+Tính trung bình cộng của các số trong một đoạn văn bản, tách theo dấu phân cách.
+
+```
+$average[separator;numbers]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                          |
+| --- | ----------- | ------- | -------- | ------------------------------ |
+| 1   | `separator` | văn bản | Có       | Dấu phân cách giữa các số.     |
+| 2   | `numbers`   | văn bản | Có       | Các số nối bằng dấu phân cách. |
+
+**Trả về:** Trung bình cộng.
+
+**Ví dụ:**
+
+```
+$average[,;4,8,9] → 7
+```
+
+## $hexToInt
+
+Đổi một số hex (có hoặc không có `#`) thành số nguyên thập phân.
+
+```
+$hexToInt[hex]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                    |
+| --- | ------- | ------- | -------- | ------------------------ |
+| 1   | `hex`   | văn bản | Có       | Số hex, ví dụ `#ff0000`. |
+
+**Trả về:** Số nguyên, hoặc `NaN` nếu không đọc được.
+
+**Ví dụ:**
+
+```
+$hexToInt[#ff0000] → 16711680
+```
+
+## $inRange
+
+Kiểm tra một số có nằm trong khoảng từ `min` đến `max` (tính cả hai đầu) không.
+
+```
+$inRange[number;min?;max?]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả                                             |
+| --- | -------- | ---- | -------- | ------------------------------------------------- |
+| 1   | `number` | số   | Có       | Số cần kiểm tra.                                  |
+| 2   | `min`    | số   | Không    | Giới hạn dưới. Thiếu thì kết quả luôn là `false`. |
+| 3   | `max`    | số   | Không    | Giới hạn trên. Thiếu thì kết quả luôn là `false`. |
+
+**Trả về:** `true` hoặc `false`.
+
+**Ví dụ:**
+
+```
+$inRange[$message[0];1;100]
+```
+
+## $intToHex
+
+Đổi số nguyên thành hex, thêm số 0 ở đầu cho đủ 6 chữ số (tiện cho mã màu).
+
+```
+$intToHex[number]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả      |
+| --- | -------- | ---- | -------- | ---------- |
+| 1   | `number` | số   | Có       | Số nguyên. |
+
+**Trả về:** Chuỗi hex chữ thường, không có `#`.
+
+**Ví dụ:**
+
+```
+$intToHex[255] → 0000ff
+```
+
+## $isFloat
+
+Kiểm tra văn bản có phải là số có phần thập phân khác 0 không (`2.5` là đúng, `2.0` là sai).
+
+```
+$isFloat[value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                 |
+| --- | ------- | ------- | -------- | --------------------- |
+| 1   | `value` | văn bản | Có       | Văn bản cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $isInteger
+
+Kiểm tra văn bản có phải là số nguyên không.
+
+```
+$isInteger[value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                 |
+| --- | ------- | ------- | -------- | --------------------- |
+| 1   | `value` | văn bản | Có       | Văn bản cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false`.
+
+## $isNumber
+
+Kiểm tra văn bản có phải là một số hợp lệ không (số nguyên, số thực, số âm, dạng `1e3`...).
+
+```
+$isNumber[value]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                 |
+| --- | ------- | ------- | -------- | --------------------- |
+| 1   | `value` | văn bản | Có       | Văn bản cần kiểm tra. |
+
+**Trả về:** `true` hoặc `false` (`false` với văn bản rỗng).
+
+**Ví dụ:**
+
+```
+$onlyIf[$isNumber[$message[0]];Vui lòng nhập một số.]
+```
+
+## $maxSafeInteger
+
+Trả về số nguyên lớn nhất mà số thường còn biểu diễn chính xác.
+
+```
+$maxSafeInteger
+```
+
+**Trả về:** `9007199254740991`.
+
+## $minSafeInteger
+
+Trả về số nguyên nhỏ nhất mà số thường còn biểu diễn chính xác.
+
+```
+$minSafeInteger
+```
+
+**Trả về:** `-9007199254740991`.
+
+## $ordinal
+
+Thêm hậu tố số thứ tự tiếng Anh vào số (st, nd, rd, th).
+
+```
+$ordinal[number]
+```
+
+| #   | Tham số  | Kiểu | Bắt buộc | Mô tả       |
+| --- | -------- | ---- | -------- | ----------- |
+| 1   | `number` | số   | Có       | Số đầu vào. |
+
+**Trả về:** Số thứ tự dạng văn bản.
+
+**Ví dụ:**
+
+```
+$ordinal[22] → 22nd
+```
+
+## $parseInt
+
+Đọc số nguyên ở đầu văn bản, bỏ qua phần không phải số phía sau.
+
+```
+$parseInt[text;radix?]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                          |
+| --- | ------- | ------- | -------- | -------------------------------------------------------------- |
+| 1   | `text`  | văn bản | Có       | Văn bản cần đọc.                                               |
+| 2   | `radix` | số      | Không    | Hệ cơ số từ 2 đến 36. Mặc định tự nhận (10, hoặc 16 với `0x`). |
+
+**Trả về:** Số nguyên, hoặc `NaN` nếu không đọc được.
+
+**Ví dụ:**
+
+```
+$parseInt[42abc] → 42
+```
+
+## $randomNumber
+
+Tạo một số ngẫu nhiên từ `min` (tính) đến `max` (không tính). Chỉ truyền một số thì khoảng là từ 0 đến số đó.
+
+```
+$randomNumber[min;max?;decimals?]
+```
+
+| #   | Tham số    | Kiểu | Bắt buộc | Mô tả                                                                      |
+| --- | ---------- | ---- | -------- | -------------------------------------------------------------------------- |
+| 1   | `min`      | số   | Có       | Giới hạn dưới, hoặc giới hạn trên khi không có `max`.                      |
+| 2   | `max`      | số   | Không    | Giới hạn trên (không tính).                                                |
+| 3   | `decimals` | bool | Không    | `true` để giữ phần thập phân. Mặc định `false` (làm tròn xuống số nguyên). |
+
+**Trả về:** Số ngẫu nhiên.
+
+**Ví dụ:**
+
+```
+Bạn tung xúc xắc được $randomNumber[1;7]
+```
+
+## $separateBigint
+
+Giống `$separateNumber` nhưng cho số nguyên lớn, giữ đúng mọi chữ số. Tối đa khoảng 20 000 chữ số.
+
+```
+$separateBigint[number;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                   |
+| --- | ----------- | ------- | -------- | --------------------------------------- |
+| 1   | `number`    | văn bản | Có       | Số nguyên dạng văn bản.                 |
+| 2   | `separator` | văn bản | Không    | Dấu ngăn cách hàng nghìn. Mặc định `,`. |
+
+**Trả về:** Số đã định dạng.
+
+## $separateNumber
+
+Thêm dấu ngăn cách hàng nghìn vào một số. Mặc định dùng dấu phẩy kiểu tiếng Anh.
+
+```
+$separateNumber[number;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                   |
+| --- | ----------- | ------- | -------- | --------------------------------------- |
+| 1   | `number`    | số      | Có       | Số cần định dạng.                       |
+| 2   | `separator` | văn bản | Không    | Dấu ngăn cách hàng nghìn. Mặc định `,`. |
+
+**Trả về:** Số đã định dạng.
+
+**Ví dụ:**
+
+```
+$separateNumber[1234567;.] → 1.234.567
+```

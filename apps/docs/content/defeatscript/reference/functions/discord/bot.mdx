@@ -1,0 +1,689 @@
+---
+title: "Bot"
+description: "Thông tin, trạng thái và hồ sơ của bot. 44 hàm, module bot."
+---
+
+{/* Trang này được sinh bởi scripts/reference.mjs. Đừng sửa tay: sửa reference/descriptions rồi chạy npm run reference. */}
+
+| Hàm                                                                    | Mô tả                                                                                                            |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [`$applicationCommandCount`](#applicationcommandcount)                 | Đếm số lệnh ứng dụng (slash command, context menu) bot đã đăng ký, toàn cục hoặc trong một server.               |
+| [`$applicationCommands`](#applicationcommands)                         | Lấy danh sách lệnh ứng dụng bot đã đăng ký với Discord, dạng JSON.                                               |
+| [`$botCount`](#botcount)                                               | Đếm số bot (tài khoản bot) có trong bộ nhớ đệm người dùng.                                                       |
+| [`$botCustomInvite`](#botcustominvite)                                 | Lấy URL cài đặt tùy chỉnh (custom install URL) của ứng dụng bot.                                                 |
+| [`$botDescription`](#botdescription)                                   | Lấy mô tả của ứng dụng bot.                                                                                      |
+| [`$botDestroy`](#botdestroy)                                           | Ngắt kết nối bot khỏi Discord và dừng client.                                                                    |
+| [`$botID`](#botid)                                                     | Lấy ID người dùng của bot.                                                                                       |
+| [`$botInvite`](#botinvite)                                             | Tạo link mời bot vào server với các quyền đã chọn.                                                               |
+| [`$botMutualGuilds`](#botmutualguilds)                                 | Liệt kê ID các server mà bot và một người dùng cùng ở.                                                           |
+| [`$botOwnerID`](#botownerid)                                           | Lấy ID chủ của bot.                                                                                              |
+| [`$botTags`](#bottags)                                                 | Lấy các thẻ (tags) của ứng dụng bot trong App Directory.                                                         |
+| [`$botTeamCreatedAt`](#botteamcreatedat)                               | Lấy thời điểm team sở hữu bot được tạo, dạng timestamp mili giây.                                                |
+| [`$botTeamIcon`](#botteamicon)                                         | Lấy URL biểu tượng của team sở hữu bot.                                                                          |
+| [`$botTeamID`](#botteamid)                                             | Lấy ID team sở hữu bot.                                                                                          |
+| [`$botTeamMembers`](#botteammembers)                                   | Liệt kê thông tin các thành viên của team sở hữu bot.                                                            |
+| [`$botTeamName`](#botteamname)                                         | Lấy tên team sở hữu bot.                                                                                         |
+| [`$botToken`](#bottoken)                                               | Trả về token của bot.                                                                                            |
+| [`$botUserAuthorizationCount`](#botuserauthorizationcount)             | Lấy số người dùng đã cấp quyền (authorize) cho ứng dụng, con số ước lượng của ứng dụng bot.                      |
+| [`$botUserInstallCount`](#botuserinstallcount)                         | Lấy số người dùng đã cài ứng dụng vào tài khoản (user install), con số ước lượng của ứng dụng bot.               |
+| [`$botWebhookEvents`](#botwebhookevents)                               | Liệt kê các loại sự kiện webhook (event webhooks) ứng dụng đã đăng ký nhận.                                      |
+| [`$botWebhookStatus`](#botwebhookstatus)                               | Lấy trạng thái event webhooks của ứng dụng bot.                                                                  |
+| [`$botWebhookURL`](#botwebhookurl)                                     | Lấy URL nhận event webhooks của ứng dụng bot.                                                                    |
+| [`$deleteGlobalApplicationCommands`](#deleteglobalapplicationcommands) | Xóa toàn bộ lệnh ứng dụng toàn cục của bot trên Discord.                                                         |
+| [`$extensionVersion`](#extensionversion)                               | Hàm giữ chỗ để đọc phiên bản của một extension.                                                                  |
+| [`$fetchApplication`](#fetchapplication)                               | Tải lại thông tin ứng dụng bot từ Discord, để các hàm như `$botDescription`, `$botOwnerID` đọc dữ liệu mới nhất. |
+| [`$hasExtension`](#hasextension)                                       | Kiểm tra client có nạp extension (hoặc module hàm) với tên đã cho hay không.                                     |
+| [`$ping`](#ping)                                                       | Lấy độ trễ gateway của bot, tính trung bình giữa các shard.                                                      |
+| [`$setBotAvatar`](#setbotavatar)                                       | Đổi avatar của tài khoản bot.                                                                                    |
+| [`$setBotBanner`](#setbotbanner)                                       | Đổi banner hồ sơ của tài khoản bot.                                                                              |
+| [`$setBotDescription`](#setbotdescription)                             | Đổi mô tả của ứng dụng bot (hiện trong hồ sơ bot).                                                               |
+| [`$setBotGuildAvatar`](#setbotguildavatar)                             | Đặt avatar riêng cho bot trong một server.                                                                       |
+| [`$setBotGuildBanner`](#setbotguildbanner)                             | Đặt banner riêng cho bot trong một server.                                                                       |
+| [`$setBotGuildDescription`](#setbotguilddescription)                   | Đặt phần giới thiệu (bio) riêng cho bot trong một server.                                                        |
+| [`$setBotName`](#setbotname)                                           | Đổi username của tài khoản bot.                                                                                  |
+| [`$setBotTags`](#setbottags)                                           | Đặt các thẻ (tags) của ứng dụng bot.                                                                             |
+| [`$setStatus`](#setstatus)                                             | Đặt trạng thái và hoạt động hiển thị của bot trên mọi shard.                                                     |
+| [`$shardCount`](#shardcount)                                           | Lấy số shard bot đang chạy.                                                                                      |
+| [`$shardID`](#shardid)                                                 | Cho biết một server thuộc shard nào.                                                                             |
+| [`$shardPing`](#shardping)                                             | Lấy độ trễ gateway của một shard.                                                                                |
+| [`$shardStatus`](#shardstatus)                                         | Cho biết một shard đã sẵn sàng hay chưa.                                                                         |
+| [`$updateApplicationCommands`](#updateapplicationcommands)             | Đồng bộ lại các slash command trong thư mục `applicationCommands` lên Discord.                                   |
+| [`$updateCommands`](#updatecommands)                                   | Nạp lại các lệnh từ thư mục `commands` mà không cần khởi động lại bot.                                           |
+| [`$uptime`](#uptime)                                                   | Lấy thời gian bot đã chạy kể từ khi sẵn sàng, tính bằng mili giây.                                               |
+| [`$version`](#version)                                                 | Lấy phiên bản `@bydefeat/defeatscript` đang chạy.                                                                |
+
+## $applicationCommandCount
+
+Đếm số lệnh ứng dụng (slash command, context menu) bot đã đăng ký, toàn cục hoặc trong một server.
+
+```
+$applicationCommandCount
+$applicationCommandCount[guildID?;countSubcommands?]
+```
+
+| #   | Tham số            | Kiểu    | Bắt buộc | Mô tả                                                                     |
+| --- | ------------------ | ------- | -------- | ------------------------------------------------------------------------- |
+| 1   | `guildID`          | văn bản | Không    | ID server để đếm lệnh riêng của server đó. Để trống để đếm lệnh toàn cục. |
+| 2   | `countSubcommands` | bool    | Không    | `true` để đếm từng subcommand như một lệnh riêng. Mặc định `false`.       |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số lệnh. Trả về `0` nếu không đọc được danh sách.
+
+## $applicationCommands
+
+Lấy danh sách lệnh ứng dụng bot đã đăng ký với Discord, dạng JSON.
+
+```
+$applicationCommands
+$applicationCommands[guildID]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                                     |
+| --- | --------- | ------- | -------- | ------------------------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server để lấy lệnh riêng của server đó. Để trống để lấy lệnh toàn cục. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Mảng JSON các lệnh, hoặc rỗng nếu Discord từ chối.
+
+## $botCount
+
+Đếm số bot (tài khoản bot) có trong bộ nhớ đệm người dùng. Trong sandbox chỉ đếm thành viên của server hiện tại.
+
+```
+$botCount
+```
+
+**Trả về:** Số bot.
+
+## $botCustomInvite
+
+Lấy URL cài đặt tùy chỉnh (custom install URL) của ứng dụng bot. Thông tin ứng dụng được tải một lần rồi giữ lại (gọi `$fetchApplication` để tải lại).
+
+```
+$botCustomInvite
+```
+
+**Trả về:** URL, hoặc rỗng nếu chưa đặt.
+
+## $botDescription
+
+Lấy mô tả của ứng dụng bot. Thông tin ứng dụng được tải một lần rồi giữ lại (gọi `$fetchApplication` để tải lại).
+
+```
+$botDescription
+```
+
+**Trả về:** Mô tả của ứng dụng.
+
+## $botDestroy
+
+Ngắt kết nối bot khỏi Discord và dừng client. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$botDestroy
+```
+
+## $botID
+
+Lấy ID người dùng của bot.
+
+```
+$botID
+```
+
+**Trả về:** ID của bot, rỗng nếu bot chưa đăng nhập.
+
+**Ví dụ:**
+
+```
+<@$botID>
+```
+
+## $botInvite
+
+Tạo link mời bot vào server với các quyền đã chọn. Không truyền quyền thì dùng quyền mặc định trong cài đặt ứng dụng.
+
+```
+$botInvite
+$botInvite[...permissions]
+```
+
+| #   | Tham số       | Kiểu              | Bắt buộc | Mô tả                                                                        |
+| --- | ------------- | ----------------- | -------- | ---------------------------------------------------------------------------- |
+| 1   | `permissions` | văn bản (lặp lại) | Có       | Tên các quyền Discord, như `SendMessages`, `BanMembers`. Tên sai sẽ báo lỗi. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL `https://discord.com/oauth2/authorize?...`.
+
+**Ví dụ:**
+
+```
+Mời bot: $botInvite[SendMessages;EmbedLinks;ManageRoles]
+```
+
+## $botMutualGuilds
+
+Liệt kê ID các server mà bot và một người dùng cùng ở. Hàm hỏi Discord từng server nên có thể chậm với bot lớn. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$botMutualGuilds
+$botMutualGuilds[userID;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                        |
+| --- | ----------- | ------- | -------- | -------------------------------------------------------------------------------------------- |
+| 1   | `userID`    | văn bản | Có       | ID người dùng. Để trống để dùng người dùng của sự kiện (tác giả tin nhắn, người bấm nút...). |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì hàm trả về một mảng JSON.                                      |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các ID server, dạng chuỗi hoặc mảng JSON.
+
+## $botOwnerID
+
+Lấy ID chủ của bot. Nếu ứng dụng thuộc một team, trả về chủ team hoặc toàn bộ thành viên team.
+
+```
+$botOwnerID
+$botOwnerID[allMembers?;separator?]
+```
+
+| #   | Tham số      | Kiểu    | Bắt buộc | Mô tả                                                                            |
+| --- | ------------ | ------- | -------- | -------------------------------------------------------------------------------- |
+| 1   | `allMembers` | bool    | Không    | `true` để lấy ID mọi thành viên team (chỉ khi bot thuộc team). Mặc định `false`. |
+| 2   | `separator`  | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì hàm trả về một mảng JSON.                          |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** ID người dùng, hoặc danh sách ID thành viên team.
+
+**Ví dụ:**
+
+```
+$onlyIf[$authorID == $botOwnerID;Chỉ chủ bot được dùng lệnh này]
+```
+
+## $botTags
+
+Lấy các thẻ (tags) của ứng dụng bot trong App Directory.
+
+```
+$botTags
+$botTags[separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì hàm trả về một mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các thẻ, dạng chuỗi hoặc mảng JSON. Rỗng nếu chưa có thẻ.
+
+## $botTeamCreatedAt
+
+Lấy thời điểm team sở hữu bot được tạo, dạng timestamp mili giây.
+
+```
+$botTeamCreatedAt
+```
+
+**Trả về:** Timestamp mili giây, hoặc rỗng nếu bot không thuộc team.
+
+## $botTeamIcon
+
+Lấy URL biểu tượng của team sở hữu bot.
+
+```
+$botTeamIcon
+$botTeamIcon[size?;extension?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                            |
+| --- | ----------- | ------- | -------- | -------------------------------- |
+| 1   | `size`      | số      | Không    | Kích thước ảnh, mặc định `2048`. |
+| 2   | `extension` | văn bản | Không    | Định dạng ảnh, mặc định `png`.   |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** URL ảnh, hoặc rỗng nếu không có team hay team không có biểu tượng.
+
+## $botTeamID
+
+Lấy ID team sở hữu bot.
+
+```
+$botTeamID
+```
+
+**Trả về:** ID team, hoặc rỗng nếu bot không thuộc team.
+
+## $botTeamMembers
+
+Liệt kê thông tin các thành viên của team sở hữu bot.
+
+```
+$botTeamMembers
+$botTeamMembers[property;separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                       |
+| --- | ----------- | ------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `property`  | enum    | Có       | `id` để lấy ID người dùng, `role` để lấy vai trò trong team, `membership` để lấy trạng thái (`Invited`, `Accepted`). Một trong: `id`, `role`, `membership`. |
+| 2   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì hàm trả về một mảng JSON.                                                                                                     |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Danh sách giá trị, hoặc rỗng nếu bot không thuộc team.
+
+## $botTeamName
+
+Lấy tên team sở hữu bot.
+
+```
+$botTeamName
+```
+
+**Trả về:** Tên team, hoặc rỗng nếu bot không thuộc team.
+
+## $botToken
+
+Trả về token của bot. Hàm cấp `unsafe`, chỉ dùng được khi bật `allowUnsafe`; đừng bao giờ gửi kết quả vào Discord.
+
+> **Unsafe:** chạm vào máy chủ chạy bot (tệp, tiến trình, mã JavaScript). Chỉ dùng được khi client bật `allowUnsafe`, và luôn bị từ chối dưới `sandbox`.
+
+```
+$botToken
+```
+
+**Trả về:** Token của bot.
+
+## $botUserAuthorizationCount
+
+Lấy số người dùng đã cấp quyền (authorize) cho ứng dụng, con số ước lượng của ứng dụng bot. Thông tin ứng dụng được tải một lần rồi giữ lại (gọi `$fetchApplication` để tải lại).
+
+```
+$botUserAuthorizationCount
+```
+
+**Trả về:** Số người dùng, hoặc rỗng.
+
+## $botUserInstallCount
+
+Lấy số người dùng đã cài ứng dụng vào tài khoản (user install), con số ước lượng của ứng dụng bot. Thông tin ứng dụng được tải một lần rồi giữ lại (gọi `$fetchApplication` để tải lại).
+
+```
+$botUserInstallCount
+```
+
+**Trả về:** Số lượt cài, hoặc rỗng.
+
+## $botWebhookEvents
+
+Liệt kê các loại sự kiện webhook (event webhooks) ứng dụng đã đăng ký nhận.
+
+```
+$botWebhookEvents
+$botWebhookEvents[separator?]
+```
+
+| #   | Tham số     | Kiểu    | Bắt buộc | Mô tả                                                   |
+| --- | ----------- | ------- | -------- | ------------------------------------------------------- |
+| 1   | `separator` | văn bản | Không    | Chuỗi ngăn cách. Bỏ trống thì hàm trả về một mảng JSON. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Các loại sự kiện, dạng chuỗi hoặc mảng JSON. Rỗng nếu chưa đăng ký.
+
+## $botWebhookStatus
+
+Lấy trạng thái event webhooks của ứng dụng bot. Thông tin ứng dụng được tải một lần rồi giữ lại (gọi `$fetchApplication` để tải lại).
+
+```
+$botWebhookStatus
+```
+
+**Trả về:** `Disabled`, `Enabled` hoặc `DisabledByDiscord`; rỗng nếu chưa cấu hình.
+
+## $botWebhookURL
+
+Lấy URL nhận event webhooks của ứng dụng bot. Thông tin ứng dụng được tải một lần rồi giữ lại (gọi `$fetchApplication` để tải lại).
+
+```
+$botWebhookURL
+```
+
+**Trả về:** URL, hoặc rỗng nếu chưa đặt.
+
+## $deleteGlobalApplicationCommands
+
+Xóa toàn bộ lệnh ứng dụng toàn cục của bot trên Discord. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$deleteGlobalApplicationCommands
+```
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $extensionVersion
+
+Hàm giữ chỗ để đọc phiên bản của một extension. Ở phiên bản hiện tại hàm luôn trả về rỗng.
+
+```
+$extensionVersion[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                           |
+| --- | ------- | ------- | -------- | ------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên extension, như `defeat.db`. |
+
+**Trả về:** Luôn rỗng.
+
+## $fetchApplication
+
+Tải lại thông tin ứng dụng bot từ Discord, để các hàm như `$botDescription`, `$botOwnerID` đọc dữ liệu mới nhất.
+
+```
+$fetchApplication
+```
+
+## $hasExtension
+
+Kiểm tra client có nạp extension (hoặc module hàm) với tên đã cho hay không.
+
+```
+$hasExtension[name]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                                                |
+| --- | ------- | ------- | -------- | ---------------------------------------------------- |
+| 1   | `name`  | văn bản | Có       | Tên extension, như `defeat.db` hoặc `defeat.canvas`. |
+
+**Trả về:** `true` hoặc `false`.
+
+**Ví dụ:**
+
+```
+$if[$hasExtension[defeat.db];Có DefeatDB;Chưa cài DefeatDB]
+```
+
+## $ping
+
+Lấy độ trễ gateway của bot, tính trung bình giữa các shard.
+
+```
+$ping
+```
+
+**Trả về:** Số mili giây, hoặc `-1` nếu chưa đo được.
+
+**Ví dụ:**
+
+```
+Pong! $ping ms
+```
+
+## $setBotAvatar
+
+Đổi avatar của tài khoản bot. Ảnh được tải từ URL rồi gửi lên Discord. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$setBotAvatar[url]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả                        |
+| --- | ------- | ------- | -------- | ---------------------------- |
+| 1   | `url`   | văn bản | Có       | URL ảnh mới (PNG, JPG, GIF). |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setBotBanner
+
+Đổi banner hồ sơ của tài khoản bot. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$setBotBanner[url]
+```
+
+| #   | Tham số | Kiểu    | Bắt buộc | Mô tả               |
+| --- | ------- | ------- | -------- | ------------------- |
+| 1   | `url`   | văn bản | Có       | URL ảnh banner mới. |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setBotDescription
+
+Đổi mô tả của ứng dụng bot (hiện trong hồ sơ bot). Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$setBotDescription[description]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả      |
+| --- | ------------- | ------- | -------- | ---------- |
+| 1   | `description` | văn bản | Có       | Mô tả mới. |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setBotGuildAvatar
+
+Đặt avatar riêng cho bot trong một server.
+
+```
+$setBotGuildAvatar[guildID;url?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `url`     | văn bản | Không    | URL ảnh. Để trống để xóa avatar riêng.                   |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setBotGuildBanner
+
+Đặt banner riêng cho bot trong một server.
+
+```
+$setBotGuildBanner[guildID;url?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | --------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID` | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `url`     | văn bản | Không    | URL ảnh. Để trống để xóa banner riêng.                   |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setBotGuildDescription
+
+Đặt phần giới thiệu (bio) riêng cho bot trong một server.
+
+```
+$setBotGuildDescription[guildID;description?]
+```
+
+| #   | Tham số       | Kiểu    | Bắt buộc | Mô tả                                                    |
+| --- | ------------- | ------- | -------- | -------------------------------------------------------- |
+| 1   | `guildID`     | văn bản | Có       | ID server. Để trống để dùng server của sự kiện hiện tại. |
+| 2   | `description` | văn bản | Không    | Nội dung giới thiệu. Để trống để xóa.                    |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setBotName
+
+Đổi username của tài khoản bot. Discord giới hạn số lần đổi tên. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$setBotName[username]
+```
+
+| #   | Tham số    | Kiểu    | Bắt buộc | Mô tả    |
+| --- | ---------- | ------- | -------- | -------- |
+| 1   | `username` | văn bản | Có       | Tên mới. |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setBotTags
+
+Đặt các thẻ (tags) của ứng dụng bot. Thẻ rỗng bị bỏ qua. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$setBotTags[...tags]
+```
+
+| #   | Tham số | Kiểu              | Bắt buộc | Mô tả                                               |
+| --- | ------- | ----------------- | -------- | --------------------------------------------------- |
+| 1   | `tags`  | văn bản (lặp lại) | Có       | Các thẻ, mỗi thẻ một đối số (Discord cho tối đa 5). |
+
+**Trả về:** `true` nếu thành công, `false` nếu thất bại.
+
+## $setStatus
+
+Đặt trạng thái và hoạt động hiển thị của bot trên mọi shard. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$setStatus[status;type;name;state?;url?]
+```
+
+| #   | Tham số  | Kiểu    | Bắt buộc | Mô tả                                                                                                                                                                          |
+| --- | -------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | `status` | văn bản | Có       | Trạng thái: `online`, `idle`, `dnd` hoặc `invisible`.                                                                                                                          |
+| 2   | `type`   | enum    | Có       | Loại hoạt động: `Playing`, `Streaming`, `Listening`, `Watching`, `Custom` hoặc `Competing`. Một trong: `Playing`, `Streaming`, `Listening`, `Watching`, `Custom`, `Competing`. |
+| 3   | `name`   | văn bản | Có       | Tên hoạt động. Với `Custom`, đây cũng là chữ hiển thị nếu không có `state`.                                                                                                    |
+| 4   | `state`  | văn bản | Không    | Dòng trạng thái phụ (tùy chọn).                                                                                                                                                |
+| 5   | `url`    | văn bản | Không    | URL stream Twitch hoặc YouTube, chỉ dùng với `Streaming`.                                                                                                                      |
+
+**Ví dụ:**
+
+```
+$setStatus[online;Watching;$guildCount server]
+```
+
+## $shardCount
+
+Lấy số shard bot đang chạy.
+
+```
+$shardCount
+```
+
+**Trả về:** Số shard.
+
+## $shardID
+
+Cho biết một server thuộc shard nào.
+
+```
+$shardID
+$shardID[guildID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                                        |
+| --- | --------- | ------- | -------- | -------------------------------------------- |
+| 1   | `guildID` | văn bản | Không    | ID server. Để trống để dùng server hiện tại. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số thứ tự shard, `0` khi không có server (ví dụ trong DM).
+
+## $shardPing
+
+Lấy độ trễ gateway của một shard.
+
+```
+$shardPing
+$shardPing[shardID?]
+```
+
+| #   | Tham số   | Kiểu | Bắt buộc | Mô tả                          |
+| --- | --------- | ---- | -------- | ------------------------------ |
+| 1   | `shardID` | số   | Không    | Số thứ tự shard, mặc định `0`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** Số mili giây, hoặc `-1` nếu không có shard đó hay chưa đo được.
+
+## $shardStatus
+
+Cho biết một shard đã sẵn sàng hay chưa.
+
+```
+$shardStatus
+$shardStatus[shardID?]
+```
+
+| #   | Tham số   | Kiểu    | Bắt buộc | Mô tả                          |
+| --- | --------- | ------- | -------- | ------------------------------ |
+| 1   | `shardID` | văn bản | Không    | Số thứ tự shard, mặc định `0`. |
+
+Dấu ngoặc là tuỳ chọn: viết không có `[...]` để dùng giá trị mặc định.
+
+**Trả về:** `Ready` hoặc `Idle`.
+
+## $updateApplicationCommands
+
+Đồng bộ lại các slash command trong thư mục `applicationCommands` lên Discord. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$updateApplicationCommands
+```
+
+## $updateCommands
+
+Nạp lại các lệnh từ thư mục `commands` mà không cần khởi động lại bot. Nếu một file mới lỗi biên dịch, bộ lệnh cũ được giữ nguyên. Không làm gì khi `commands` không phải thư mục. Hàm cấp `admin`: bị tắt trong chế độ sandbox.
+
+> **Admin:** tác động lên toàn bộ bot (hồ sơ, trạng thái, lệnh toàn cục...). Bị từ chối khi bật `sandbox`.
+
+```
+$updateCommands
+```
+
+## $uptime
+
+Lấy thời gian bot đã chạy kể từ khi sẵn sàng, tính bằng mili giây.
+
+```
+$uptime
+```
+
+**Trả về:** Số mili giây, hoặc `0` nếu bot chưa sẵn sàng.
+
+**Ví dụ:**
+
+```
+Bot đã chạy $parseMS[$uptime]
+```
+
+## $version
+
+Lấy phiên bản `@bydefeat/defeatscript` đang chạy.
+
+```
+$version
+```
+
+**Trả về:** Phiên bản như `1.0.2`.
