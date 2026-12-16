@@ -1,13 +1,13 @@
 {
   "$setLoopMode": [
     "The mode is read each time the playing track ends on its own (reason `finished` or `loadFailed`). With `none`, the finished track goes to `$queueHistory` and the next one starts; when the queue is empty, `queueEnd` runs. With `track`, a track that finished starts again, `trackStart` runs again and the queue never moves. With `queue`, the finished track goes to the history **and** to the back of the queue, so the queue cycles forever and `queueEnd` never runs.",
-    "`$skipTrack` and `$skipTo` always move on, even in `track` mode. In `queue` mode the skipped track also goes to the back of the queue. The mode belongs to the server's player: if the server has no player yet, one is created with that mode, and it is kept until the player is destroyed by `$leaveMusic` or a disconnect.",
+    "`$skipTrack` and `$skipTo` always move on, even in `track` mode. In `queue` mode the skipped track, and any track passed over by `$skipTrack[n]` or `$skipTo`, go to the back of the queue in order. The mode belongs to the server's player, so the server needs one: without it the call stops with `$setLoopMode needs a music player, use $playTrack first`. The mode is kept until the player is destroyed by `$leaveMusic` or a disconnect.",
     {
       "input": "!loop queue",
       "output": "Loop mode: queue",
-      "code": "$setLoopMode[$message]\nLoop mode: $getLoopMode"
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$setLoopMode[$message]\nLoop mode: $getLoopMode"
     },
-    "In `track` mode a track that fails to load (reason `loadFailed`) is treated like a skip: it goes to the history and the next track starts, so a broken track cannot repeat forever. In `queue` mode it also goes to the back of the queue and is tried again on the next lap."
+    "A track that fails to load (reason `loadFailed`) or gets stuck goes to the history and the next track starts, in every mode: `track` does not repeat it and `queue` does not put it back, so a broken track cannot loop forever."
   ],
   "$getLoopMode": [
     "Returns the mode set with `$setLoopMode`. A server without a player, including one whose player was destroyed by `$leaveMusic` or a disconnect, is always `none`.",
@@ -54,7 +54,7 @@
     }
   ],
   "$queue": [
-    "Returns the upcoming tracks as an array of objects; the playing track is not included (read it with `$trackInfo`). Positions start at `1`, so `$queue[11;10]` is the second page of ten. A `start` below `1` counts as `1`, and a range past the end just returns fewer tracks.",
+    "Returns the upcoming tracks as an array of objects; the playing track is not included (read it with `$trackInfo`). Positions start at `1`, so `$queue[11;10]` is the second page of ten. A `start` below `1` counts as `1`, a `limit` of `0` or below returns an empty array, and a range past the end just returns fewer tracks.",
     "Printed directly, the array is JSON. To list it, store it in a variable and turn each track into a line with `$arrayMap`:",
     {
       "input": "!queue",
@@ -82,7 +82,7 @@
   ],
   "$queueHistory": [
     "A track enters the history when it ends and the player moves on: when it finishes, fails to load, is skipped or gets stuck. A track repeated by loop mode `track` is not added again, and `$stopTrack` does not add the track it stops. The player keeps the last 50; older ones are dropped. `$playPrevious` takes the newest track out of the history and plays it again.",
-    "The newest track comes first. `limit` keeps only that many of the newest tracks. The history belongs to the player, so it is gone after `$leaveMusic` or a disconnect.",
+    "The newest track comes first. `limit` keeps only that many of the newest tracks; `0` or below gives an empty array. The history belongs to the player, so it is gone after `$leaveMusic` or a disconnect.",
     {
       "input": "!history",
       "output": "Recently played:\nYellow\nClocks\nFix You",

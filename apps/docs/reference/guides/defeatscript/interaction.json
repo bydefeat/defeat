@@ -30,7 +30,7 @@
       "output": "ID: 500\nHelp link: </help:501>",
       "code": "ID: $applicationCommandID\nHelp link: </help:$applicationCommandID[help]>"
     },
-    "Server-only commands are not in the global list, so looking them up by name returns empty. A failed request also gives empty, without setting `$lastError`. In sandbox mode the global list cannot be read at all, so a lookup by name is always empty there."
+    "Server-only commands are not in the global list, so looking them up by name returns empty. A failed request also gives empty, and `$lastError` holds the reason. In sandbox mode the global list cannot be read at all, so a lookup by name is always empty there."
   ],
   "$applicationCommandName": [
     "Without brackets it reads the name straight from the interaction, so it works for slash commands, context menu commands and autocomplete. For a context menu command this is the menu label, such as `User Info`. With a command ID it fetches that global command from the API.",
@@ -148,7 +148,7 @@
     "Empty outside autocomplete. For number options Discord sends the typed value as is, so it may be an incomplete number."
   ],
   "$input": [
-    "Reads a field of the modal that triggered this code, by the custom ID you gave the field. Text inputs return the typed text. Fields with several values (select menus, checkbox groups) are joined with the separator, and file upload fields return the file URLs.",
+    "Reads a field of the modal that triggered this code, by the custom ID you gave the field. Text inputs return the typed text. Fields with several values (select menus, checkbox groups) come back as a JSON array, or joined with the separator you pass; file upload fields return the file URLs the same way.",
     {
       "input": "(submits the ticket form)",
       "output": "Thanks! Topic: Login bug\nDetails: Cannot sign in\nTags: bug | urgent",
@@ -224,7 +224,7 @@
     {
       "input": "(picks Pizza in the menu)",
       "output": "You chose pizza",
-      "code": "$interactionUpdate[You chose $selectMenuValues]"
+      "code": "$interactionUpdate[You chose $selectMenuValues[0]]"
     },
     "If the interaction was already answered (for example by `$deferUpdate`), it edits that answer instead. A modal opened from a button updates the button's message the same way. Slash commands and context menu commands have no component message, so there it sends a normal reply, like `$interactionReply`. Unlike `$interactionReply`, it cannot return a message ID."
   ],
@@ -333,7 +333,7 @@
     "Returns `true` when the interaction comes from a role select menu. Anything else gives `false`, including a prefix command, where there is no interaction.",
     {
       "input": "(picks two roles in a role menu)",
-      "output": "Roles picked: 600, 601",
+      "output": "Roles picked: [\"600\",\"601\"]",
       "code": "$if[$isRoleSelectMenu;Roles picked: $selectMenuValues;Not a role menu]"
     }
   ],
@@ -350,7 +350,7 @@
     {
       "input": "(picks Pizza in the menu)",
       "output": "You chose pizza",
-      "code": "$if[$isStringSelectMenu;You chose $selectMenuValues;]"
+      "code": "$if[$isStringSelectMenu;You chose $selectMenuValues[0];]"
     }
   ],
   "$isUserContextMenu": [
@@ -412,10 +412,10 @@
     "An optional option the user skipped, or an unknown name, returns empty. In prefix commands use `$message` instead."
   ],
   "$selectMenuValues": [
-    "Returns what the user picked in a select menu: the option values for string menus, IDs for user, role, mentionable and channel menus. With an index you get one value; without, all of them joined with `, ` or your separator.",
+    "Returns what the user picked in a select menu: the option values for string menus, IDs for user, role, mentionable and channel menus. With an index you get one value; without, all of them as a JSON array, or joined with your separator.",
     {
       "input": "(picks Pizza, Sushi and Tacos)",
-      "output": "First: pizza\nAll: pizza, sushi, tacos\nCustom: pizza / sushi / tacos",
+      "output": "First: pizza\nAll: [\"pizza\",\"sushi\",\"tacos\"]\nCustom: pizza / sushi / tacos",
       "code": "First: $selectMenuValues[0]\nAll: $selectMenuValues\nCustom: $selectMenuValues[; / ]"
     },
     "Empty when the interaction is not a select menu or the index is past the last value. To pass only a separator, leave the index empty as above."
@@ -469,7 +469,7 @@
       "output": "Click OK within 30 seconds\n(after clicking OK, the message becomes) Clicked!",
       "code": "$addActionRow$addButton[ok;OK;Success]\n$let[id;$sendMessage[;Click OK within 30 seconds;true]]\n$let[ok;$awaitComponent[;$get[id];$customID == ok;$interactionUpdate[Clicked!];30s]]"
     },
-    "The code's text output is not sent; reply inside it with `$interactionUpdate` or `$interactionReply`, or the user sees \"This interaction failed\". It returns `true` when an interaction was handled and `false` on timeout; wrap the call in `$let` as above so that value is not posted as a message. Only the first matching interaction is handled. The filter does not check who clicked: add `$authorID == ...` to it if only one user should be able to answer."
+    "The code's text output is not sent; reply inside it with `$interactionUpdate` or `$interactionReply`, or the user sees \"This interaction failed\". It returns `true` when an interaction was handled and `false` on timeout; wrap the call in `$let` as above so that value is not posted as a message. Only the first matching interaction is handled. Clicks from users or servers outside the client's `restrictions` are skipped, as in a component collector. Otherwise the filter does not check who clicked: add `$authorID == ...` to it if only one user should be able to answer."
   ],
   "$awaitMessage": [
     "Pauses the code until a new message in the channel passes the filter. For every new message, its ID is stored in the variable you name, so the filter reads it with `$get` and passes it to functions such as `$messageContent`. The first message whose filter is `true` wins and its ID is returned.",
@@ -478,7 +478,7 @@
       "output": "Type ok within 30 seconds to confirm.\n(after someone types ok) Confirmed.",
       "code": "$sendMessage[;Type ok within 30 seconds to confirm.]\n$let[m;$awaitMessage[$channelID;msg;$messageContent[;$get[msg]] == ok;30s]]\n$if[$get[m];Confirmed.;Time is up.]"
     },
-    "On timeout it returns empty, which `$if` treats as false. The filter runs in the original command's context, so `$authorID` is still the user who started the command, not the author of the new message; reading the new message's content or author needs a lookup by ID as above, which needs permission to read the channel's message history (and the Message Content intent to see the text). Messages from any user, including bots, are checked."
+    "On timeout it returns empty, which `$if` treats as false. The filter runs in the original command's context, so `$authorID` is still the user who started the command, not the author of the new message; reading the new message's content or author needs a lookup by ID as above, which needs permission to read the channel's message history (and the Message Content intent to see the text). Messages from other bots are checked too, but the bot's own messages and messages from users or servers outside the client's `restrictions` are skipped, as in a message collector."
   ],
   "$awaitModalSubmit": [
     "Lets one command show a modal and handle its answer, without a separate `interactionCreate` command. It waits until the same user submits a modal with this custom ID, then runs the code as that submission, where `$input` reads the fields.",

@@ -34,14 +34,14 @@ Purchased!$ephemeral`,
 
 In an interaction command:
 
-| Function                                                                                                                                                                                                                          | Returns                                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [`$customID`](/defeatscript/functions/customid)                                                                                                                                                                                   | The custom ID of the component or modal.                                          |
-| [`$selectMenuValues`](/defeatscript/functions/selectmenuvalues)                                                                                                                                                                   | The selected values, joined with `, `. `$selectMenuValues[0]` is the first value. |
-| [`$input`](/defeatscript/functions/input)`[id]`                                                                                                                                                                                   | The value of a modal field.                                                       |
-| [`$isButton`](/defeatscript/functions/isbutton), [`$isStringSelectMenu`](/defeatscript/functions/isstringselectmenu), [`$isModal`](/defeatscript/functions/ismodal), [`$isSlashCommand`](/defeatscript/functions/isslashcommand)… | The interaction type.                                                             |
-| [`$authorID`](/defeatscript/functions/authorid), [`$guildID`](/defeatscript/functions/guildid), [`$channelID`](/defeatscript/functions/channelid)                                                                                 | Who clicked and where.                                                            |
-| [`$locale`](/defeatscript/functions/locale)                                                                                                                                                                                       | The user's Discord language, for example `vi`.                                    |
+| Function                                                                                                                                                                                                                          | Returns                                                                                                                                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`$customID`](/defeatscript/functions/customid)                                                                                                                                                                                   | The custom ID of the component or modal.                                                                                                   |
+| [`$selectMenuValues`](/defeatscript/functions/selectmenuvalues)                                                                                                                                                                   | The selected values as a JSON array, or joined with the separator in `$selectMenuValues[;sep]`. `$selectMenuValues[0]` is the first value. |
+| [`$input`](/defeatscript/functions/input)`[id]`                                                                                                                                                                                   | The value of a modal field.                                                                                                                |
+| [`$isButton`](/defeatscript/functions/isbutton), [`$isStringSelectMenu`](/defeatscript/functions/isstringselectmenu), [`$isModal`](/defeatscript/functions/ismodal), [`$isSlashCommand`](/defeatscript/functions/isslashcommand)… | The interaction type.                                                                                                                      |
+| [`$authorID`](/defeatscript/functions/authorid), [`$guildID`](/defeatscript/functions/guildid), [`$channelID`](/defeatscript/functions/channelid)                                                                                 | Who clicked and where.                                                                                                                     |
+| [`$locale`](/defeatscript/functions/locale)                                                                                                                                                                                       | The user's Discord language, for example `vi`.                                                                                             |
 
 ## Responding
 
@@ -103,13 +103,13 @@ Pick the roles you want`,
 {
   type: "interactionCreate",
   name: "pick-roles",
-  code: `$arrayLoad[list;,;$selectMenuValues[;,]]
+  code: `$let[list;$selectMenuValues]
 $arrayForEach[list;role;$!memberAddRoles[$guildID;$authorID;$get[role]]]
 Added $arrayLength[list] roles.$ephemeral`,
 },
 ```
 
-Here each option's value is a role ID. `$selectMenuValues[;,]` joins the values with commas, and `$arrayLoad` splits them back into an array to iterate.
+Here each option's value is a role ID. `$selectMenuValues` returns the picked values as an array, so it can be stored with `$let` and iterated directly.
 
 ## Modals
 
@@ -137,7 +137,7 @@ Thanks, your report has been sent.$ephemeral`,
 },
 ```
 
-- [`$input`](/defeatscript/functions/input)`[id;separator?]` reads a field. For select menus and checkbox groups in a modal, the values are joined with `, ` (or the separator you choose). For a file upload, it is the file's URL.
+- [`$input`](/defeatscript/functions/input)`[id;separator?]` reads a field. For select menus, checkbox groups and file uploads in a modal, the values (for a file upload, the file URLs) come back as a JSON array, or joined with the separator you choose.
 - A modal opened after `$defer` or after responding is **not** sent (Discord refuses). `$showModal` records the error in `$lastError`, and the response is still sent.
 
 ## Waiting for a response inside a command
@@ -155,6 +155,8 @@ $let[ask;$sendMessage[$channelID;How old are you? (30 seconds);true]]
 $let[ans;$awaitMessage[$channelID;m;$getMessage[$channelID;$get[m];authorID] == $authorID;30s]]
 $if[$get[ans] == "";Time is up!;Got your answer.]
 ```
+
+Like collectors, `$awaitMessage` and `$awaitComponent` skip users and servers outside the client's `restrictions`, and `$awaitMessage` skips the bot's own messages.
 
 For multiple clicks or messages, use a collector. See [Collectors and pagination](/defeatscript/guide/collectors-and-pagination).
 

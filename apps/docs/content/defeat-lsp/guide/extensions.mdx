@@ -21,7 +21,7 @@ Each entry is a **package name** or a **file path**. Packages must be installed 
 
 ## How the server resolves an entry
 
-- Names and paths are resolved **from the workspace folder**.
+- Names and paths are resolved **from each workspace folder** in turn; the first folder that has the entry wins, so in a multi-root workspace an extension installed in any folder is found.
 - ESM-only packages (the `import` export condition) and package folders (read through `package.json`) are supported.
 - Packages without `exports`: `module` or `main` is used the way `require()` resolves it. `"main": "lib/index"` and `"main": "lib"` both work, as do `.mjs` and `.cjs` files, with `index.js` as the last fallback.
 
@@ -65,7 +65,7 @@ For extension functions, **Go to Definition** (<kbd>F12</kbd>) opens the extensi
 - **Adding** an entry: the server loads it as soon as it receives the new configuration (`workspace/didChangeConfiguration` with the `defeatscript` section; VS Code sends it automatically when you edit settings).
 - **Removing** an entry, or **picking up** an edited extension file: run **DefeatScript: Reload Extensions** (the `defeatscript.reloadExtensions` command), or restart the server.
 
-Reload Extensions forgets every extension function and then reloads the listed entries, bypassing the module cache for each root file. In other editors, send `workspace/executeCommand` with the `defeatscript.reloadExtensions` command.
+Reload Extensions forgets every extension function and then reloads the listed entries, bypassing the module cache for each root file. In VS Code the Functions view is refreshed afterwards. In other editors, send `workspace/executeCommand` with the `defeatscript.reloadExtensions` command.
 
 ## Workspace trust
 
@@ -81,9 +81,9 @@ Feature toggles (`features`) run no code, so they are still sent in untrusted wo
 
 ## Troubleshooting
 
-| Symptom                              | Check                                                                                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Still reports `unknown-function`     | Is the package installed in the `node_modules` of the **workspace folder**? Is the workspace trusted? Check the log in Output. |
-| The log says a module failed to load | Relative paths are resolved from the workspace folder. TypeScript files need to be built to JavaScript.                        |
-| The log says a function was skipped  | Does the function have a `$name`-style `name`, a `run`, and `args` created with `arg.*`?                                       |
-| Edits to a function do not show up   | Run **DefeatScript: Reload Extensions**.                                                                                       |
+| Symptom                              | Check                                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Still reports `unknown-function`     | Is the package installed in the `node_modules` of a **workspace folder**? Is the workspace trusted? Check the log in Output. |
+| The log says a module failed to load | Relative paths are resolved from each workspace folder. TypeScript files need to be built to JavaScript.                     |
+| The log says a function was skipped  | Does the function have a `$name`-style `name`, a `run`, and `args` created with `arg.*`?                                     |
+| Edits to a function do not show up   | Run **DefeatScript: Reload Extensions**.                                                                                     |

@@ -23,12 +23,13 @@ defeatCanvas({
 | `fetchTimeout`   | `10000`                      | Maximum time for one download (ms).                                                                                                                                                                   |
 | `cacheBytes`     | 256 MB                       | Image cache size, shared by images and decoded GIFs. Each entry counts as its decoded RGBA bytes or its original size, whichever is larger.                                                           |
 | `cacheTTL`       | 10 minutes                   | How long an image in the cache is reused.                                                                                                                                                             |
-| `keep`           | `32`                         | Number of canvases kept across runs with `$keepCanvas`. The oldest is dropped first.                                                                                                                  |
-| `keepBytes`      | 256 MB                       | Total size (pixels and GIF frames) of kept canvases. A kept canvas that grows must still fit.                                                                                                         |
+| `keep`           | `32`                         | Number of canvases kept across runs with `$keepCanvas`. The oldest is dropped first. Under `sandbox` it applies per server.                                                                           |
+| `keepBytes`      | 256 MB                       | Total size (pixels and GIF frames) of kept canvases. Under `sandbox` it applies per server. A kept canvas that grows must still fit.                                                                  |
 | `maxRunBytes`    | 512 MB                       | Total size of canvases and GIF frames one run may hold, including code it starts (`$async`, timers, collectors) and kept canvases it uses. Creating, resizing or adding frames beyond it is an error. |
-| `maxFonts`       | `64`                         | Maximum number of fonts registered with `$registerFont` (fonts stay for the life of the process).                                                                                                     |
+| `maxFonts`       | `64`                         | Maximum number of fonts registered with `$registerFont` (fonts stay for the life of the process). Registering the same file under the same family again is not counted.                               |
+| `maxFileBytes`   | 10 MB                        | Largest encoded image for `$attachCanvas`, `$attachGif`, `$canvasBase64` and `$canvasDataUrl` (Discord's upload limit without boosts). A larger one is an error.                                      |
 | `assets`         |                              | The folder local images and fonts may be read from. Without it, reading files requires `allowUnsafe`.                                                                                                 |
-| `emoji`          | Twemoji on jsDelivr          | URL template with `{code}` for Unicode emoji in `$textBox`. `false` draws emoji with the font.                                                                                                        |
+| `emoji`          | Twemoji 17.0.3 on jsDelivr   | URL template with `{code}` for Unicode emoji in `$textBox`. `false` draws emoji with the font.                                                                                                        |
 | `cdn`            | `https://cdn.discordapp.com` | Where avatars and custom emoji are fetched from.                                                                                                                                                      |
 
 Sizes are in bytes and times in milliseconds. For example, `cacheTTL: 30 * 60_000` is 30 minutes.
@@ -49,20 +50,22 @@ URLs under the `cdn` path you configure, and emoji URLs produced by the `emoji` 
 DefeatCanvas fetches images under DefeatScript's network policy:
 
 - Private and internal addresses (localhost, LAN, cloud metadata) are rejected unless the client enables `allowPrivateNetwork`.
-- Every redirect is checked again.
+- Every redirect is checked again, including a redirect from the trusted `cdn` or emoji host: it may not lead to another internal address.
 - The policy's response limit (25 MB) also caps download size, even if `maxImageBytes` is set higher.
-- An image cached by a client that allows internal addresses is **never** served to a client that does not.
+- An image cached by a client that allows internal addresses is **never** served to a client that does not, and a cached image larger than a client's `maxBytes` is not served to it.
+- A run fetches at most 10 users that are not in the bot's cache (for avatars); the others get their default avatar.
 
 Format and "decompression bomb" checks:
 
 - Only PNG, JPEG, GIF, WebP, AVIF and SVG are read.
 - Raster images are only decoded when their size can be read from the header. For AVIF, the size is the largest of the `ispe` boxes and the track size. BMP, ICO and other formats Skia can read are still rejected.
 - The decoded size must match the header.
-- SVGs with `<use>` elements or entity declarations are rejected.
+- SVGs with `<use>`, `<script>` or `<foreignObject>` elements, entity declarations, an external DTD, `@import`, or an `href` or `url(...)` pointing anywhere but an `#id` or a non-SVG `data:` URI are rejected.
 
 ## Local files
 
-- With `assets`: paths are relative to that folder and cannot escape it.
+- With `assets`: paths are relative to that folder and cannot escape it, not even through a link inside it.
+- A file is checked before it is read: devices, folders and files over `maxImageBytes` are refused without reading them.
 - Without `assets`: reading files requires `allowUnsafe: true` on the client.
 - `$saveCanvas` writes files, is `unsafe` level, and only compiles when `allowUnsafe` is enabled.
 

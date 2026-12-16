@@ -137,18 +137,23 @@
       "output": "Welcome <@700000000000000001>! You are Newbie here.",
       "code": "$useChannel[200]Welcome $newMember[mention]! You are $newMember[displayName] here."
     },
-    "There is no cached old member, so `addedRoles` lists every role the member has now and `removedRoles` is always empty, even in `guildMemberUpdate`. Compare `roles` with a value you saved yourself if you need the difference.",
+    "`addedRoles` and `removedRoles` compare the member with the one in the client's cache (up to 10,000 members, from server data, joins, earlier updates and message authors). When the member was not cached, both return nothing and `guildMemberAvailable` runs before `guildMemberUpdate`.",
     {
-      "input": "(guildMemberUpdate command: a member gets a nickname)",
-      "output": "V now has roles: 1180000000000000003\naddedRoles: 1180000000000000003",
-      "code": "$useChannel[200]$newMember[displayName] now has roles: $newMember[roles;, ]\naddedRoles: $newMember[addedRoles;, ]"
+      "input": "(guildMemberUpdate command: a member gets a role)",
+      "output": "V now has roles: 1180000000000000002, 1180000000000000003\naddedRoles: 1180000000000000003\nremovedRoles: ",
+      "code": "$useChannel[200]$newMember[displayName] now has roles: $newMember[roles;, ]\naddedRoles: $newMember[addedRoles;, ]\nremovedRoles: $newMember[removedRoles;, ]"
     }
   ],
   "$oldMember": [
-    "DefeatScript does not keep previous member data, so nothing is passed as the old value and this function returns empty for every property. To detect changes in `guildMemberUpdate`, save the values you care about (with variables) and compare them with `$newMember`.",
+    "Reads the member as the client's cache last saw it, before this update. The cache keeps up to 10,000 members; for a member it has not seen, every property is empty.",
     {
       "input": "(guildMemberUpdate command: a member gets a nickname)",
-      "output": "Nickname: (unknown) -> V",
+      "output": "Nickname: Vee -> V",
+      "code": "$useChannel[200]Nickname: $if[$charCount[$oldMember[nickname]]==0;(unknown);$oldMember[nickname]] -> $newMember[nickname]"
+    },
+    {
+      "input": "(guildMemberUpdate command: an uncached member gets a nickname)",
+      "output": "Nickname: (unknown) -> W",
       "code": "$useChannel[200]Nickname: $if[$charCount[$oldMember[nickname]]==0;(unknown);$oldMember[nickname]] -> $newMember[nickname]"
     }
   ],
@@ -162,10 +167,15 @@
     "`attachments` and `stickers` are lists of URLs. List properties come back as a JSON array unless you pass a separator."
   ],
   "$oldMessage": [
-    "DefeatScript does not keep previous messages, so nothing is passed as the old value and this function returns empty for every property. There is no message cache, so the content before an edit or a deletion is not available. Log messages yourself in a `messageCreate` command if you need them later.",
+    "Reads the message as the client last saw it: the cache keeps the last 2000 messages the bot received. In `messageUpdate` it is the text before the edit; in `messageDelete` it is the deleted message. For a message that is not cached, every property is empty.",
     {
       "input": "(messageUpdate command: a user edits a message)",
-      "output": "Edited: hello world\nBefore: (not cached)",
+      "output": "Edited: hello world\nBefore: hello wrold",
+      "code": "$useChannel[200]Edited: $newMessage[content]\nBefore: $if[$charCount[$oldMessage[content]]==0;(not cached);$oldMessage[content]]"
+    },
+    {
+      "input": "(messageUpdate command: a message the bot never saw is edited)",
+      "output": "Edited: old one\nBefore: (not cached)",
       "code": "$useChannel[200]Edited: $newMessage[content]\nBefore: $if[$charCount[$oldMessage[content]]==0;(not cached);$oldMessage[content]]"
     }
   ],

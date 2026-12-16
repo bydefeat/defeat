@@ -15,7 +15,7 @@ description: "Create, switch, keep and resize canvases, and export them to PNG, 
 | `$canvasSize[width\|height?;canvas?]`          | The width, the height, or a `{ width, height }` object when omitted.                                                                |
 | `$resizeCanvas[width;height;crop\|scale?]`     | Resizes the current canvas. `crop` (default) keeps the image anchored at the top left, `scale` stretches the image to the new size. |
 | `$trimCanvas`                                  | Trims the transparent border around the image.                                                                                      |
-| `$clearCanvas`                                 | Clears everything drawn, leaving the canvas transparent.                                                                            |
+| `$clearCanvas`                                 | Clears the whole canvas to transparent, whatever the current transform.                                                             |
 
 The default maximum canvas size is 4096×4096 (the `maxSize` option).
 
@@ -47,7 +47,9 @@ $textBox[**$username**;40;40;600;size=40;color=white]
 $attachCanvas[card.png]
 ```
 
-By default up to 32 canvases and 256 MB are kept (`keep`, `keepBytes`), and the oldest canvas is dropped first. A kept canvas that grows (`$resizeCanvas`, `$addFrame`) must still fit within the limits.
+By default up to 32 canvases and 256 MB are kept (`keep`, `keepBytes`), and the oldest canvas is dropped first. Under `sandbox` these limits apply per server, so one server cannot push out another's canvases. A kept canvas that grows (`$resizeCanvas`, `$addFrame`) must still fit within the limits.
+
+A kept canvas comes back with its pixels (and GIF frames) only: the transform, `$save` states, clip and styles of the run that kept it are reset to their defaults.
 
 ## Exporting images
 
@@ -68,6 +70,8 @@ $attachCanvas[card.webp;card]
 ```
 
 - Without a file name, the image is named after the canvas, for example `rankCard.png`.
+- A file name whose extension is not the format written gets one added: `$attachCanvas[x.bmp]` attaches `x.bmp.png`, `$attachCanvas[rank]` attaches `rank.png`.
+- The encoded image may be at most `maxFileBytes` (10 MB, Discord's upload limit without boosts). A larger one stops `$attachCanvas`, `$attachGif`, `$canvasBase64` and `$canvasDataUrl` with `Canvas "card" encodes to ... bytes as png, the limit is ...`.
 - `quality` ranges from 0 to 100 and applies to JPEG and WebP (default 92) and AVIF. PNG does not use it.
 - Call `$attachCanvas` several times to attach several images to the same message.
 - `$attachCanvas[x.gif]` exports an animated GIF from the frames you added. See [GIF and Lottie](/defeat-canvas/guide/gif-and-lottie).

@@ -141,11 +141,16 @@
     "Like `guildMemberAdd`, it needs the privileged Server Members intent enabled in the Developer Portal."
   ],
   "guildMemberUpdate": [
-    "`$newMember[...]` reads the member after the change: nickname, roles, timeout, boost and so on. DefeatScript does not cache members, so `$oldMember[...]` is empty and `$newMember[addedRoles]` lists every role the member has; compare against your own stored data if you need the exact change.",
+    "`$newMember[...]` reads the member after the change: nickname, roles, timeout, boost and so on. `$oldMember[...]` reads the member as the client's cache last saw it, and `$newMember[addedRoles]`/`$newMember[removedRoles]` compare the two. The cache keeps up to 10,000 members (from server data, joins, earlier updates and message authors); for a member it has not seen, `$oldMember[...]` is empty, the two role lists return nothing, and `guildMemberAvailable` runs first.",
     {
       "input": "(Vani's nickname is changed)",
       "output": "<@300> is now Vani the Great (1 roles)",
       "code": "$useChannel[200]\n<@$authorID> is now $newMember[nickname] ($newMember[roleCount] roles)"
+    },
+    {
+      "input": "(Vani's nickname changes from Vani to Vani the Great, and the Moderator role is swapped for Member)",
+      "output": "<@300> is now Vani the Great (was Vani)\nAdded: 1180000000000000003\nRemoved: 1180000000000000002",
+      "code": "$useChannel[200]<@$authorID> is now $newMember[nickname] (was $oldMember[nickname])\nAdded: $newMember[addedRoles;, ]\nRemoved: $newMember[removedRoles;, ]"
     },
     "Needs the privileged Server Members intent, which DefeatScript requests for this command type; enable it in the Developer Portal."
   ],
@@ -344,24 +349,24 @@
     "The bot's own messages are always ignored, other bots' messages unless `allowBots` is set (on the command or the client). Reading message text needs the privileged Message Content intent, which DefeatScript requests automatically: enable it in the Developer Portal, or Discord refuses the connection (close code 4014)."
   ],
   "messageUpdate": [
-    "`$newMessage[...]` reads the message after the edit. Discord may send only part of it (for example when an embed loads), so check that `$newMessage[content]` is there. The edited message has no previous version in the cache, so `$oldMessage[...]` is empty.",
+    "`$newMessage[...]` reads the message after the edit. Discord may send only part of it (for example when an embed loads), so check that `$newMessage[content]` is there. `$oldMessage[...]` reads the message as the client last saw it: the cache keeps the last 2000 messages the bot received. For an older message it is empty.",
     {
       "input": "(Vani edits a message)",
-      "output": "<@300> edited: hello wrold, fixed: world",
-      "code": "<@$authorID> edited: $newMessage[content]"
+      "output": "<@300> edited: hello wrold -> hello world",
+      "code": "<@$authorID> edited: $oldMessage[content] -> $newMessage[content]"
     },
     "When Discord sends the author, the reply goes to the message's channel without `$useChannel`. Unlike `messageCreate`, edits by bots, the bot itself included, also run it. This command type is separate from the `respondOnEdit` option, which reruns prefix commands on edit."
   ],
   "messageDelete": [
-    "Only the message ID, the channel and the server are known: the content and author are gone and DefeatScript does not cache messages. `$messageID` (or `$event.id`), `$channelID` and `$guildID` return them.",
+    "Discord only sends the message ID, the channel and the server: `$messageID` (or `$event.id`), `$channelID` and `$guildID` return them. When the message is among the last 2000 the client received, `$oldMessage[...]` still reads its content and author; otherwise it is empty.",
     {
-      "input": "(a message is deleted in #general)",
-      "output": "Message 100 was deleted in <#200>.",
-      "code": "$useChannel[200]\nMessage $messageID was deleted in <#$channelID>."
+      "input": "(Vani deletes \"hello world\" in #general, then a message the bot never saw is deleted)",
+      "output": "Deleted in <#200>: hello world\nDeleted in <#200>: (not cached)",
+      "code": "$useChannel[200]Deleted in <#$channelID>: $if[$charCount[$oldMessage[content]]==0;(not cached);$oldMessage[content]]"
     }
   ],
   "messageDeleteBulk": [
-    "`$bulk[messages]` lists the deleted message IDs and `$bulk[count]` counts them. Without a message cache, content-based properties such as `$bulk[contents]` are empty.",
+    "`$bulk[messages]` lists the deleted message IDs and `$bulk[count]` counts them. A bulk delete does not read the message cache, so content-based properties such as `$bulk[contents]` are empty.",
     {
       "input": "(3 messages are purged in #general)",
       "output": "3 messages were purged in <#200>.",
@@ -662,7 +667,13 @@
     "Sending to a channel of that server will fail during the outage, so log instead or post in another server."
   ],
   "guildMemberAvailable": [
-    "This event is never emitted by the current DefeatScript. Declaring a command for it only adds the Server Members intent. Use `guildMemberAdd` and `guildMemberUpdate` instead."
+    "The client's member cache fills from server data, joins, updates and message authors. When a `guildMemberUpdate` arrives for a member who is not in it (for example on a big server whose member list Discord did not send), this event runs first, then `guildMemberUpdate` runs with an empty `$oldMember[...]`. After that the member is cached.",
+    {
+      "input": "(An, who was not cached, gets the Member role)",
+      "output": "Now caching <@301>, roles: 1180000000000000003",
+      "code": "$useChannel[200]Now caching <@$newMember[id]>, roles: $newMember[roles;, ]"
+    },
+    "Like the other member events, it needs the privileged Server Members intent, which a command of this type requests."
   ],
   "emojiCreate": [
     "DefeatScript compares each `guildEmojisUpdate` with the cached list and runs this event once per new emoji. `$newEmoji[...]` reads it.",

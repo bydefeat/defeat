@@ -64,7 +64,7 @@ Queued **$trackInfo[title;-1]**.`,
 await client.login();
 ```
 
-DefeatMusic connects to Lavalink as soon as the bot is ready, and reconnects by itself if the connection drops.
+DefeatMusic connects to Lavalink as soon as the bot is ready, and reconnects by itself if the connection drops. Each failed attempt is reported to the client's `onError`. If Lavalink refuses the password (401 or 403), DefeatMusic reports it and stops reconnecting until the next `login()`.
 
 ## Options
 
@@ -74,6 +74,7 @@ DefeatMusic connects to Lavalink as soon as the bot is ready, and reconnects by 
 | `password`      | required     | The password set in Lavalink's `application.yml` (`lavalink.server.password`).                                                                                                                                                                     |
 | `search`        | `"ytsearch"` | The search prefix used when [`$playTrack`](/defeat-music/functions/playtrack) or [`$searchTrack`](/defeat-music/functions/searchtrack) get text instead of a URL and no engine. See [search engines](/defeat-music/guide/lavalink#search-engines). |
 | `resumeTimeout` | `60000`      | How long Lavalink keeps the players playing after the bot loses its connection, in milliseconds. If the bot reconnects in time, nothing is interrupted.                                                                                            |
+| `maxQueue`      | `1000`       | Most tracks a server's queue holds. A playlist is cut to fit, and `$playTrack` errors with `The queue is full (1000 tracks)` when the queue is full.                                                                                               |
 
 With other extensions:
 
@@ -90,7 +91,7 @@ extensions: [
 
 ## The Lavalink connection from JavaScript
 
-`defeatMusic()` returns the extension with a `lavalink` property. Use it to check the connection or to shut down cleanly:
+`defeatMusic()` returns the extension with a `lavalink` property. Use it to check the connection. To shut down, call `client.destroy()`: the extension's `destroy` hook closes the Lavalink connection and cancels any pending reconnect. Calling `login()` again connects again, without adding a second gateway listener.
 
 ```ts
 const music = defeatMusic({ url: "http://localhost:2333", password: "youshallnotpass" });
@@ -98,7 +99,7 @@ const client = new DefeatClient({ token, extensions: [music] });
 await client.login();
 
 console.log(music.lavalink.connected, music.lavalink.players.size);
-process.on("SIGTERM", () => music.lavalink.close());
+process.on("SIGTERM", () => client.destroy());
 ```
 
 In a script, [`$musicConnected`](/defeat-music/functions/musicconnected) gives the same `connected` value.

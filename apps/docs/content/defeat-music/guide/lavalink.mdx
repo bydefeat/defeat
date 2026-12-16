@@ -93,7 +93,7 @@ When [`$playTrack`](/defeat-music/functions/playtrack) or [`$searchTrack`](/defe
 | `amsearch`  | Apple Music (played from YouTube) | LavaSrc                                                        |
 | `dzsearch`  | Deezer                            | LavaSrc                                                        |
 
-An engine Lavalink does not know gives an error such as `Could not load "...": ...` or simply no results. URLs (`https://...`) ignore the engine: Lavalink picks the source from the link, so a YouTube playlist link, a SoundCloud track or a Spotify album (with LavaSrc) all work with the same `$playTrack`.
+The engine must be lowercase letters ending in `search` (`ytsearch`, `scsearch`, `spsearch`...) or the `search` option itself. Anything else, such as `http`, `https`, `local` or a value with `:` or `/`, is refused with `"http" is not a search source, use one such as ytsearch or scsearch` before Lavalink is asked, so a script cannot use it to get around the [network policy](#network-policy). An engine Lavalink does not know gives an error such as `Could not load "...": ...` or simply no results. URLs (`https://...`) ignore the engine: Lavalink picks the source from the link, so a YouTube playlist link, a SoundCloud track or a Spotify album (with LavaSrc) all work with the same `$playTrack`.
 
 ```text
 $playTrack[$voiceID[$guildID;$authorID];$message;scsearch]
@@ -104,10 +104,10 @@ $playTrack[$voiceID[$guildID;$authorID];$message;scsearch]
 DefeatMusic keeps one WebSocket connection to Lavalink for the whole bot:
 
 1. When the bot is ready, it connects with the bot's user ID and `password`, and marks the session as **resumable** for `resumeTimeout` (60 seconds by default).
-2. If the connection drops, it reconnects after 1 second, then 2, 4, 8... up to 30 seconds between tries, sending its session ID.
-3. If Lavalink still had the session, the players never stopped. If the session was lost (Lavalink restarted, or the timeout passed), DefeatMusic sends every player back: voice connection, volume, pause, filters, and the current track at its position.
+2. If the connection drops, it reconnects after 1 second, then 2, 4, 8... up to 30 seconds between tries, sending its session ID. A connection that could not be opened is reported to the client's `onError` (`Could not connect to Lavalink, retrying in 1s`). If Lavalink refuses the password (401 or 403), the extension reports `Lavalink refused the password (401), the music extension stopped connecting` and stops trying until the next `login()`.
+3. If Lavalink still had the session, the players never stopped. If the session was lost (Lavalink restarted, or the timeout passed), DefeatMusic sends every player back: voice connection, volume, pause, filters, and the current track at its position. This happens even when Lavalink fails to accept the resume settings.
 
-While Lavalink is unreachable, functions that need it fail with `Lavalink is unreachable: ...` or `Lavalink is not connected`; [`$musicConnected`](/defeat-music/functions/musicconnected) tells you which state you are in. Restarting **the bot** loses the players and queues: they live in the bot's memory.
+While Lavalink is unreachable, functions that need it fail with `Lavalink is unreachable: ...` or `Lavalink is not connected`; [`$musicConnected`](/defeat-music/functions/musicconnected) tells you which state you are in. Restarting **the bot** loses the players and queues: they live in the bot's memory. `client.destroy()` closes the connection and cancels the reconnect.
 
 ## Where to run it
 

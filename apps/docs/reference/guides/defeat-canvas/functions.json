@@ -16,7 +16,19 @@
       "output": "Width: 400",
       "code": "$createCanvas[card;400;200;#2b2d31]\n$createCanvas[badge;64;64;#5865f2]\n$useCanvas[card]\n$drawImage[canvas:badge;20;20]\nWidth: $canvasSize[width]"
     },
-    "A name that is not in the run is looked up among the canvases kept with `$keepCanvas` (under `sandbox`, only those of this server), and switching to a kept canvas makes it part of the run and counts its size in the run's byte budget. An unknown name stops the command with `No canvas named \"...\"`."
+    "A name that is not in the run is looked up among the canvases kept with `$keepCanvas` (under `sandbox`, only those of this server), and switching to a kept canvas makes it part of the run and counts its size in the run's byte budget. An unknown name stops the command with `No canvas named \"...\"`.",
+    "A kept canvas comes back with its pixels (and GIF frames) only. The transform, `$save` states, clip and styles of the run that kept it start again from their defaults:",
+    {
+      "input": "!setup",
+      "output": "Kept.",
+      "code": "$createCanvas[bg;20;20;red]\n$translate[5;5]\n$fillStyle[blue]\n$keepCanvas\nKept."
+    },
+    {
+      "input": "!reuse",
+      "output": "Transform: [1,0,0,1,0,0]\nPixel: #ff0000\nNew fill: #000000",
+      "code": "$useCanvas[bg]\nTransform: $getTransform\nPixel: $getPixel[1;1]\n$drawRect[0;0;2;2]New fill: $getPixel[1;1]"
+    },
+    "The red pixels survive, but the translation and the blue fill do not: the new square is drawn at `0;0` in the default black."
   ],
   "$deleteCanvas": [
     "Frees a canvas you no longer need, for example a scratch canvas used to build part of an image. Without a name it deletes the current canvas, and then there is no current canvas until you create or switch to another one.",
@@ -39,7 +51,7 @@
       "output": "Reused the kept badge.",
       "code": "$if[$canvasExists[badge];$useCanvas[badge]$attachCanvas[badge.png]Reused the kept badge.;No badge yet.]"
     },
-    "The second command attaches `badge.png`, the 64×64 canvas the first one kept. The store lives in the bot's memory and is lost on restart. Without `sandbox` it is shared by every server; under `sandbox` each server has its own names, so two servers can both keep a `badge`. It holds up to `keep` canvases (32 by default) and `keepBytes` bytes in total (256 MB); keeping one more drops the oldest. A canvas that is larger than `keepBytes` on its own (pixels plus GIF frames) is refused with `Canvas \"...\" is too large to keep`. The kept canvas is the same canvas, not a copy, so drawing on it after `$useCanvas` changes what is stored."
+    "The second command attaches `badge.png`, the 64×64 canvas the first one kept. The store lives in the bot's memory and is lost on restart. Without `sandbox` it is shared by every server; under `sandbox` each server has its own names, so two servers can both keep a `badge`. It holds up to `keep` canvases (32 by default) and `keepBytes` bytes in total (256 MB); keeping one more drops the oldest. Under `sandbox` both limits count per server, so one server keeping many canvases never drops another server's. A canvas that is larger than `keepBytes` on its own (pixels plus GIF frames) is refused with `Canvas \"...\" is too large to keep`. The kept canvas is the same canvas, not a copy, so drawing on it after `$useCanvas` changes what is stored. It comes back with its pixels only: the transform, `$save` states, clip and styles of the run that kept it are reset."
   ],
   "$canvasExists": [
     "Checks a name before `$useCanvas` or a `canvas:<name>` source, which would otherwise stop the command with an error. Both canvases of the current run and kept canvases count (under `sandbox`, only those this server kept).",
@@ -82,16 +94,28 @@
       "output": "Before: #ff0000\nAfter: #00000000",
       "code": "$createCanvas[a;50;50;red]\nBefore: $getPixel[10;10]$clearCanvas\nAfter: $getPixel[10;10]"
     },
-    "It clears through the current transform and clip: after `$translate[10;10]` only the area from `10;10` onward is wiped. Call `$resetTransform` (or `$restore`) first if you moved the origin."
+    "It ignores the current transform, so the whole canvas is wiped even after `$translate` or `$rotate`:",
+    {
+      "input": "!corner",
+      "output": "Corner: #00000000",
+      "code": "$createCanvas[a;50;50;red]\n$translate[10;10]\n$clearCanvas\nCorner: $getPixel[5;5]"
+    },
+    "A clip set with `$clip` still applies: only the clipped area is wiped. Call `$restore` first to clear everything."
   ],
   "$attachCanvas": [
-    "Sends the image with the reply. The file name decides the format: `png`, `jpg`/`jpeg`, `webp`, `avif` or `gif`. Without a file name it is `<canvas name>.png`. A name with another or no extension is still encoded as PNG but keeps that name, so Discord may not show a preview.",
+    "Sends the image with the reply. The file name decides the format: `png`, `jpg`/`jpeg`, `webp`, `avif` or `gif`. Without a file name it is `<canvas name>.png`. A name with another or no extension is encoded as PNG and gets `.png` added, so Discord always shows a preview.",
     {
       "input": "!rank",
       "output": "Here is your card.",
       "code": "$createCanvas[rank;600;180;#2b2d31]\n$drawRect[20;20;560;140;#5865f2;24]\n$attachCanvas[rank.webp;;85]\nHere is your card."
     },
-    "The reply carries `rank.webp`, a 600×180 WebP at quality 85. You can attach several canvases, or the same one several times in different formats. To show the image inside an embed, attach it and use `$image[attachment://rank.webp]`. `gif` encodes the frames added with `$addFrame`, or the canvas as a single frame when there are none. `quality` (clamped to 0-100) applies to JPEG and WebP, where it defaults to 92, and to AVIF, where the encoder's default is used; PNG and GIF ignore it."
+    "The reply carries `rank.webp`, a 600×180 WebP at quality 85. You can attach several canvases, or the same one several times in different formats. To show the image inside an embed, attach it and use `$image[attachment://rank.webp]`. `gif` encodes the frames added with `$addFrame`, or the canvas as a single frame when there are none. `quality` (clamped to 0-100) applies to JPEG and WebP, where it defaults to 92, and to AVIF, where the encoder's default is used; PNG and GIF ignore it. The encoded file may be at most `maxFileBytes` (10 MB by default, Discord's upload limit without boosts); a larger one stops the command with `Canvas \"rank\" encodes to ... bytes as webp, the limit is ...`.",
+    {
+      "input": "!names",
+      "output": "Done.",
+      "code": "$createCanvas[x;10;10;red]\n$attachCanvas[x.bmp]\n$attachCanvas[rank]\nDone."
+    },
+    "The reply carries `x.bmp.png` and `rank.png`."
   ],
   "$canvasBase64": [
     "Returns the encoded image file as Base64 text instead of attaching it, for example to send it to an API with `$httpRequest` or to store it in a variable. The text gets long quickly: even a 10x10 PNG is over 100 characters.",
@@ -100,7 +124,7 @@
       "output": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAANSURBVAiZY/jPwPAfAAUAAf+rzjaJAAAAAElFTkSuQmCC",
       "code": "$createCanvas[dot;1;1;red]\n$canvasBase64"
     },
-    "Use `$canvasDataUrl` when you need the `data:image/...` prefix too."
+    "Use `$canvasDataUrl` when you need the `data:image/...` prefix too. The encoded image may be at most `maxFileBytes` (10 MB by default), as for `$attachCanvas`."
   ],
   "$canvasBuffer": [
     "Exactly the same as `$canvasBase64`, under another name. It returns Base64 text, not a binary buffer.",
@@ -117,7 +141,7 @@
       "output": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAANSURBVAiZY/jPwPAfAAUAAf+rzjaJAAAAAElFTkSuQmCC",
       "code": "$createCanvas[dot;1;1;red]\n$canvasDataUrl"
     },
-    "Within one run, the `canvas:<name>` source is a cheaper way to draw one canvas onto another."
+    "Within one run, the `canvas:<name>` source is a cheaper way to draw one canvas onto another. The encoded image may be at most `maxFileBytes` (10 MB by default)."
   ],
   "$saveCanvas": [
     "Writes the image to disk on the bot's machine. It is an unsafe function: the command does not compile unless the client is created with `allowUnsafe`, and never under `sandbox`. A relative path is resolved from the bot's working directory (not the `assets` folder), and the folder must already exist, otherwise the command stops with `$saveCanvas: ENOENT: no such file or directory, ...`.",
@@ -630,7 +654,7 @@
       "code": "$createCanvas[b;400;80;#5865f2]\n$textBox[$message;20;10;360;height=60;size=40;fit=true;minSize=14;maxLines=1;valign=middle;align=center;color=white]\n$attachCanvas[banner.png]"
     },
     "Color tags take a color name, `#hex` or a color function (`<gold>`, `<rgb(255,0,0)>`), and `</>` closes the latest one; Discord color numbers and hex without `#` are not tags. Put `\\` before `*` or `<` to draw it as text. The text may be up to 20,000 characters, `size` and `minSize` must be above 0 and at most 2048, and `ellipsis` at most 32 characters.",
-    "With the default configuration, Unicode emoji are drawn as Twemoji images downloaded from jsDelivr, and custom Discord emoji (`<:name:id>`) from the Discord CDN. One call loads at most 64 different emoji images; the rest, and any image that failed to load in the last minute, are drawn with the font instead. A bot configured with `emoji: false` draws Unicode emoji with the font. `$textBox` draws its lines with its own alignment, so `$textAlign` and `$textBaseline` have no effect on it."
+    "With the default configuration, Unicode emoji are drawn as Twemoji 17.0.3 images downloaded from jsDelivr, and custom Discord emoji (`<:name:id>`) from the Discord CDN. One call loads at most 64 different emoji images; the rest, and any image that failed to load in the last minute, are drawn with the font instead. Symbols that are text unless followed by U+FE0F, such as ©, ®, ™ and ▶, are drawn with the font when written without it. A bot configured with `emoji: false` draws Unicode emoji with the font. `$textBox` draws its lines with its own alignment, so `$textAlign` and `$textBaseline` have no effect on it."
   ],
   "$registerFont": [
     "Downloads (or reads) a font file and registers it under `family`, after which you use that name in `$font`, `$drawText`, `$textBox` or the cards' `font` option. The source can be an `http(s)` URL, a `data:` URI, or a path in the `assets` folder the bot configured (any path when the client allows unsafe functions).",
@@ -640,7 +664,7 @@
       "code": "$if[$fontExists[MyInter]==false;$registerFont[https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.ttf;MyInter]]\n$createCanvas[card;400;100;white]\n$drawText[Hello;20;60;black;48px MyInter]\n$attachCanvas[card.png]\nFont ready."
     },
     "The reply carries `card.png` (400×100) with the text in Inter Bold. URLs go through the bot's network policy: private and local addresses are refused unless the client sets `allowPrivateNetwork`, the download must finish within 10 seconds, and the file may be at most 10 MB. A file the canvas cannot load as a font stops the command with `Could not register font \"...\"`.",
-    "Fonts are global to the process and stay loaded, so check with `$fontExists` first instead of downloading the file on every run. For the same reason the family must be new: generic names (`sans-serif`, `monospace`, ...), common system fonts (Arial, Roboto, Segoe UI, ...) and any family already installed are refused with `Font family \"Arial\" already exists, register the font under a new name`. The family name written inside the file is registered too (the example above also adds `Inter`) and must be new as well. A family you registered yourself can be registered again. A bot accepts at most `maxFonts` fonts (64 by default). Under `sandbox`, a family belongs to the server that registered it: other servers can neither use it nor see it in `$fontFamilies`."
+    "Fonts are global to the process and stay loaded, so check with `$fontExists` first instead of downloading the file on every run. For the same reason the family must be new: generic names (`sans-serif`, `monospace`, ...), common system fonts (Arial, Roboto, Segoe UI, ...) and any family already installed are refused with `Font family \"Arial\" already exists, register the font under a new name`. The family name written inside the file is registered too (the example above also adds `Inter`) and must be new as well. A family you registered yourself can be registered again. A bot accepts at most `maxFonts` fonts (64 by default); registering the same file under the same family again does nothing and does not count toward it. Under `sandbox`, a family belongs to the server that registered it: other servers can neither use it nor see it in `$fontFamilies`."
   ],
   "$fontFamilies": [
     "Returns a sorted JSON array of family names: the fonts installed on the machine running the bot plus those added with `$registerFont`. The system list differs between hosts, so do not rely on a font being present without checking.",
@@ -673,7 +697,7 @@
       "output": "#ff0000 #0000ff",
       "code": "$let[sprite;<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"><rect width=\"2\" height=\"2\" fill=\"red\"/><rect x=\"2\" width=\"2\" height=\"2\" fill=\"blue\"/></svg>]\n$createCanvas[c;40;20]\n$drawImage[$get[sprite];0;0;40]\n$getPixel[5;5] $getPixel[30;10]"
     },
-    "How sources load: an `http(s)` URL is downloaded through the bot's network policy, so private and local addresses are refused (`127.0.0.1 is a private or local address, scripts may only reach public hosts`) unless the client sets `allowPrivateNetwork`; only the Discord CDN and the emoji URL configured by the bot owner may point at private addresses. The response must be an image (`image/*` or `application/octet-stream`), at most 10 MB, and arrive within 10 seconds. PNG, JPEG, GIF, WebP, AVIF and SVG are decoded, up to 4096×4096 pixels; SVG with `<use>` elements or entity declarations is refused. A user ID draws that user's avatar as a PNG (their default Discord avatar if they have none); animated avatars are drawn still. A plain path is read from the `assets` folder the bot configured (paths outside it are refused), or from anywhere when unsafe functions are allowed; otherwise it fails with `Local files need the assets option or allowUnsafe`. Decoded images are cached for the whole bot (256 MB, 10 minutes by default)."
+    "How sources load: an `http(s)` URL is downloaded through the bot's network policy, so private and local addresses are refused (`127.0.0.1 is a private or local address, scripts may only reach public hosts`) unless the client sets `allowPrivateNetwork`; only the Discord CDN and the emoji URL configured by the bot owner may point at private addresses, and a redirect from them is checked like any other URL. The response must be an image (`image/*` or `application/octet-stream`), at most 10 MB, and arrive within 10 seconds. PNG, JPEG, GIF, WebP, AVIF and SVG are decoded, up to 4096×4096 pixels; SVG with `<use>`, `<script>` or `<foreignObject>` elements, entity declarations, an external DTD, `@import`, or an `href` or `url(...)` to anything but an `#id` or a non-SVG `data:` URI is refused. A user ID draws that user's avatar as a PNG (their default Discord avatar if they have none, or when the run already fetched 10 users that were not in the bot's cache); animated avatars are drawn still. A plain path is read from the `assets` folder the bot configured (paths outside it are refused), or from anywhere when unsafe functions are allowed; otherwise it fails with `Local files need the assets option or allowUnsafe`. Decoded images are cached for the whole bot (256 MB, 10 minutes by default)."
   ],
   "$drawImageArea": [
     "All eight numbers are required. `sx;sy;sw;sh` select a rectangle of the source image in its own pixels, and `x;y;width;height` say where and how big to draw it on the canvas. There is no fit or radius handling: the region is stretched to the destination. Use it to cut a tile out of a sprite sheet or one quarter of an image.",
@@ -778,8 +802,8 @@
       "code": "$createCanvas[anim;$lottieInfo[bounce.json;width];$lottieInfo[bounce.json;height]]\n$loop[$lottieInfo[bounce.json;frames];$clearCanvas$drawLottie[bounce.json;$sub[$get[f];1]]$addFrame[33];f;true]\n$attachGif[bounce.gif]\nHere is your animation! ($frameCount frames)"
     },
     "`bounce.json` here is a 200×200, 30-frame animation in the bot's `assets` folder. The reply carries `bounce.gif`, 200×200 with 30 frames of 33 ms.",
-    "The source can be a path in `assets`, a `data:` URI or a URL. A URL only works when the server sends an image or `application/octet-stream` content type, because the file is downloaded with the image rules: a Lottie file served as `application/json` or `text/plain` (GitHub, jsDelivr) is refused with `... is not an image (content-type application/json)`, so keep animations in `assets`. Images inside the animation must be base64 `data:image/...` URIs within the image limits; a reference to an outside file is refused (`Lottie asset 0 refers to an external file, only data URIs work`), and fonts cannot be loaded from a path (register them with `$registerFont`).",
-    "The file is not cached: every call reads and parses it again. A canvas holds at most 300 GIF frames, fewer for large canvases."
+    "The source can be a path in `assets`, a `data:` URI or a URL. A URL goes through the bot's network policy and may serve the file as `application/json` or `text/plain` (as GitHub and jsDelivr do), an image type or `application/octet-stream`. Images inside the animation must be base64 `data:image/...` URIs within the image limits; a reference to an outside file is refused (`Lottie asset 0 refers to an external file, only data URIs work`), and fonts cannot be loaded from a path (register them with `$registerFont`).",
+    "Each source is downloaded and parsed once per run, so drawing every frame in a loop reads the file only once. A canvas holds at most 300 GIF frames, fewer for large canvases."
   ],
   "$lottieRender": [
     "Same as `$drawLottie`: draws one frame of a Lottie animation on the current canvas, at `0;0` and the animation's own size unless you pass a position and size.",
@@ -797,7 +821,7 @@
       "output": "Length: 1s at 30 fps (30 frames), 200×200",
       "code": "$let[src;$message]\nLength: $lottieInfo[$get[src];duration]s at $lottieInfo[$get[src];fps] fps ($lottieInfo[$get[src];frames] frames), $lottieInfo[$get[src];width]×$lottieInfo[$get[src];height]"
     },
-    "`bounce.json` is in the bot's `assets` folder. Values come straight from the file as decimals: another animation reports `20.000000596046448` frames, so round `frames` before using it as a loop count. Like `$drawLottie`, it reads and parses the file on every call, and a URL works only when it is served with an image content type."
+    "`bounce.json` is in the bot's `assets` folder. Values come straight from the file as decimals: another animation reports `20.000000596046448` frames, so round `frames` before using it as a loop count. Like `$drawLottie`, it parses each source once per run, so reading several properties of the same file costs one download, and a URL may serve the file as JSON."
   ],
   "$getPixel": [
     "Without a format, opaque pixels come back as `#rrggbb` and transparent or semi-transparent ones as `#rrggbbaa`. Coordinates outside the canvas, and areas nothing was drawn on, read as fully transparent `#00000000`.",
@@ -902,7 +926,7 @@
       "output": "Here is your animation.",
       "code": "$createCanvas[ball;200;100;white]\n$loop[10;$clearCanvas$drawCircle[$multi[$get[i];20];50;15;red]$addFrame[80];i;true]\n$attachGif\nHere is your animation."
     },
-    "The file above is named `ball.gif` (200×100, 10 frames of 80 ms). Use the second argument to export another canvas without switching to it."
+    "The file above is named `ball.gif` (200×100, 10 frames of 80 ms). Use the second argument to export another canvas without switching to it. Like `$attachCanvas`, the GIF may be at most `maxFileBytes` (10 MB by default)."
   ],
   "$gifInfo": [
     "Downloads and decodes the GIF (the result is cached), then reports its size, frame count, loop count (`0` means forever, `1` when the GIF does not say) and total `duration` in milliseconds. With no property you get all of them as a JSON object.",
@@ -965,6 +989,6 @@
       "output": "Here is your profile.",
       "code": "$profileCard[bio=Loves code and coffee;stats=Level:12|Coins:250|Rep:9]\n$attachCanvas[profile.png]\nHere is your profile."
     },
-    "The reply carries `profile.png` (800×500). `stats` is a `|`-separated list of `Label:Value` pairs; the boxes share the width evenly, and an item without `:` shows only the value. `banner` can be a color, gradient or image URL; by default it is a gradient from `accent` to pink. The bio wraps and shrinks to fit about three lines."
+    "The reply carries `profile.png` (800×500). `stats` is a `|`-separated list of `Label:Value` pairs; the boxes share the width evenly, and an item without `:` shows only the value. Labels and values are drawn as written: `**` or `<#red>` in them shows as typed, not as markup. `banner` can be a color, gradient or image URL; by default it is a gradient from `accent` to pink. The bio wraps and shrinks to fit about three lines."
   ]
 }

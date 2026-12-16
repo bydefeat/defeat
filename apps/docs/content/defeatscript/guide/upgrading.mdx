@@ -15,6 +15,38 @@ After upgrading, run [`defeat check`](/defeatscript/guide/cli#defeat-check) to m
 
 ## Behavior changes to know about
 
+### 1.2.0
+
+**`$else` and `$elseIf` outside `$ifx`** no longer compile. Before, `$if[true;a]$else[b]` gave `ab`, because outside `$ifx` there is no chain and `$else` always ran. Put the branches inside [`$ifx`](/defeatscript/functions/ifx), or use the third argument of `$if`.
+
+**Limits are not caught.** `$try` and silent calls (`$#func`) no longer catch the step limit or the time limit, so `$try[$while[true;x];caught]` stops the command.
+
+**Error messages** start with the function's name and end with where it was called: `$jsonParse[nope]` fails with `$jsonParse: Invalid JSON (at 1:1)`. Code that compares `$error` with a fixed message needs updating. Checker and parser errors carry a `code`; see [Errors](/defeatscript/guide/errors#error-codes).
+
+**`$httpRequest`** stops the command on a network error (DNS, refused connection, timeout) instead of returning nothing. Wrap it in `$try` where the host may be down.
+
+**Hex and binary in conditions.** `$if[0x10 == 16]` is false: a `0x` or `0b` literal is text, as it already was when read from a variable.
+
+**`$encrypt`** uses a random salt and writes `v2:` before the hex, so its output is 35 characters longer. `$decrypt` still reads text written by older versions.
+
+**System functions are admin.** `$cpu`, `$cpuArch`, `$cpuCores`, `$cpuModel`, `$cpuSpeed`, `$nodeVersion`, `$os`, `$osUptime`, `$ram` and `$ramTotal` are refused at compile time under `sandbox`.
+
+**`$replaceRegex`** may block for at most 1,000 ms per run in total (`regexLimits.perRun`), on top of 250 ms per call.
+
+**Lists are arrays.** Functions that return a list and were given no separator now return a JSON array instead of text joined with `, `: `$memberRoles`, `$memberPerms`, `$memberFlags`, `$platform`, `$roleNames`, `$rolePerms`, `$roleMembers`, `$userBadges`, `$userIDs`, `$selectMenuValues`, `$input`, `$commandNames`, `$getMessageReactionUsers`, `$memberActivity` and the `find…` functions. Pass `, ` as the separator to get the old text.
+
+**`$guildLeave` is now `$leaveGuild[guild?]`.** The old name still works. `$deleteGuild` is `admin`.
+
+**Old values.** Members and messages are cached, so `$oldMember` and `$oldMessage` work. `addedRoles` and `removedRoles` are empty when the member was not cached, instead of listing every role.
+
+**`$eval[code;true]`** now allows unsafe functions when `allowUnsafe` is on.
+
+**Extensions.** A function that replaces a built-in is reported through `onError` unless it is listed in `overrides`. `destroy(client)` is new, and a second `login()` returns the same promise. `login()` fails when no READY arrives within `loginTimeout` (120 s), and no longer fails when the slash command sync fails. See [Extensions](/defeatscript/guide/extensions).
+
+**Smaller fixes.** `$advancedBar` with a max of 0 is empty (full when the current value is above 0). `$round` with a huge number of decimals returns the number instead of `NaN`. `$jsonSet[name;key;value]` creates the object when the variable does not exist. `$async`, `$setTimeout` and `$setInterval` code keeps the timezone, calendar and pending HTTP headers, body and form of the code that started it.
+
+### Before 1.0
+
 1.0.1 and 1.0.2 change only packaging and the license; scripts behave as in 1.0.0. If you ran a pre-1.0 build from the source repository, these changes may affect your bot:
 
 **Cooldowns.** Cooldowns from `$userCooldown`, `$guildCooldown`, `$channelCooldown` and `$memberCooldown` are now stored under keys that no other command or ID list can collide with. Cooldowns active at upgrade time will restart once.
@@ -49,6 +81,8 @@ After upgrading, run [`defeat check`](/defeatscript/guide/cli#defeat-check) to m
 
 | Version | Changes                                                                                                                                                                                                             |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.2.0   | Bug-fix round: the behavior changes above, extension `overrides` and `destroy`, `loginTimeout`, member and message caches, `$leaveGuild`, `defeat check --extension`.                                               |
+| 1.1.0   | Colour functions in core: `$convertColor`, `$isColor`, `$hexToRgb`, `$mixColors`, `$lighten`, `$darken` and the rest. Embed, container and role colours accept `rgb()`, `hsl()` and alpha hex.                      |
 | 1.0.2   | License changed to GNU LGPL 3.0 or later (was LGPL 2.1). `LICENSE` holds the LGPL 3.0 and `COPYING` the GPL 3.0 it builds on.                                                                                       |
 | 1.0.1   | The `defeat` command is installed with the package again (npm dropped it from 1.0.0 because of how its path was written).                                                                                           |
 | 1.0.0   | First stable release: a compiled, checked-up-front language, 1100+ functions, 86 events, its own gateway and REST, collectors and pagination, schedules, stores, sandbox, CLI, runs on Bun, Node 22.13+ and Deno 2. |

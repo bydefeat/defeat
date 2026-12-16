@@ -10,7 +10,7 @@
     "example": "$if[$get[coins] >= 100;You can afford it!;You are $sub[100;$get[coins]] coins short.]"
   },
   "$elseIf": {
-    "description": "An `else if` branch used inside `$ifx`: runs only when no earlier `$if`/`$elseIf` in the same block ran and its own condition is true.",
+    "description": "An `else if` branch used inside `$ifx`: runs only when no earlier `$if`/`$elseIf` in the same block ran and its own condition is true. Outside `$ifx` it does not compile.",
     "args": [
       { "name": "condition", "description": "The condition of this branch. Empty counts as false." },
       { "name": "code", "description": "Code run when this branch is chosen." }
@@ -19,7 +19,7 @@
     "example": "$ifx[\n  $if[$get[n] > 10;Large]\n  $elseIf[$get[n] > 5;Medium]\n  $else[Small]\n]"
   },
   "$else": {
-    "description": "The final branch of an `$ifx` block: runs when no earlier `$if`/`$elseIf` branch was chosen.",
+    "description": "The final branch of an `$ifx` block: runs when no earlier `$if`/`$elseIf` branch was chosen. Outside `$ifx` it does not compile.",
     "args": [{ "name": "code", "description": "Code run when no other branch was chosen." }],
     "returns": "The output of the code if the branch is chosen."
   },
@@ -140,14 +140,14 @@
     "returns": "`10`."
   },
   "$try": {
-    "description": "Runs code and catches its errors. On an error, the unfinished code is dropped and the `catch` branch runs; the error message is available through `$error` or a variable you name.",
+    "description": "Runs code and catches its errors. On an error, the unfinished code is dropped and the `catch` branch runs; the error message is available through `$error` or a variable you name. The step and time limits are not caught.",
     "args": [
       { "name": "code", "description": "The code to try." },
       { "name": "catch", "description": "Code run on an error. Leave empty to silently swallow the error." },
       { "name": "variable", "description": "Name of the variable that receives the error message." }
     ],
     "returns": "The output of `code`, or of `catch` on an error.",
-    "example": "$try[$jsonParse[nope];Error: $get[err];err] → Error: Invalid JSON"
+    "example": "$try[$jsonParse[nope];Error: $get[err];err] → Error: $jsonParse: Invalid JSON (at 1:6)"
   },
   "$async": {
     "description": "Runs code in the background; the command continues immediately without waiting. Background code shares the run's step limit, and each client holds at most 1,000 `$async` blocks at a time.",

@@ -38,7 +38,7 @@ new DefeatClient({
 
 Without `onError`, errors are printed with `console.error`. Errors from background code (`$async`, timers, websockets, collectors) end up here too.
 
-Error messages include the function name and position: `$sum expects a number for argument 1, got "abc" (at 2:5)`.
+Error messages start with the function's name and end with the position of the call (line:column in the command's code): `$jsonParse: Invalid JSON (at 1:1)`, or `$sum expects a number for argument 1, got "abc" (at 2:5)` when the message already names the function.
 
 ### Error handler command
 
@@ -69,7 +69,7 @@ $try[
 - The variable name is taken exactly as written, spaces and line breaks included, so keep `err]` right after the `;`.
 - Without `on error`, the error is ignored and the command continues.
 - Variables created in `code` before the error are kept as usual, but the variable scope is restored to where `$try` is.
-- `$try` catches DefeatScript errors (failing functions, the step limit, rejected requests). It does not catch compile errors, since those happen before the run.
+- `$try` catches DefeatScript errors (failing functions, rejected requests, network errors from `$httpRequest`). It does not catch compile errors, since those happen before the run, nor the step limit and the time limit: `$try[$while[true;x];caught]` still stops the command with `$while: Step limit of 100000 exceeded`.
 
 ```
 $try[$httpRequest[https://api.example.com/data;GET];Could not reach the API: $error]
@@ -77,7 +77,7 @@ $try[$httpRequest[https://api.example.com/data;GET];Could not reach the API: $er
 
 ## Silent stop with $#
 
-Put `#` after `$` to turn a failing call into a silent stop: the command ends, sends nothing and does not report to `onError`.
+Put `#` after `$` to turn a failing call into a silent stop: the command ends, sends nothing and does not report to `onError`. The step limit and the time limit are still reported.
 
 ```
 $!#jsonParse[$message]
@@ -90,7 +90,7 @@ Use it when an error only means "this input is not meant for this command", for 
 
 ## Failed operations and $lastError
 
-Many Discord action functions **do not throw** when Discord refuses. They return `false` (or empty) so the script can handle it. For example [`$ban`](/defeatscript/functions/ban), [`$kick`](/defeatscript/functions/kick), [`$timeout`](/defeatscript/functions/timeout), [`$memberAddRoles`](/defeatscript/functions/memberaddroles), [`$editMessage`](/defeatscript/functions/editmessage), [`$deleteMessage`](/defeatscript/functions/deletemessage)…
+Many Discord action functions **do not throw** when Discord refuses. They return `false` (or empty) so the script can handle it, and since 1.2.0 nearly every function that answers empty on failure records the reason. For example [`$ban`](/defeatscript/functions/ban), [`$kick`](/defeatscript/functions/kick), [`$timeout`](/defeatscript/functions/timeout), [`$memberAddRoles`](/defeatscript/functions/memberaddroles), [`$editMessage`](/defeatscript/functions/editmessage), [`$deleteMessage`](/defeatscript/functions/deletemessage)…
 
 [`$lastError`](/defeatscript/functions/lasterror) gives the reason for the most recent failure **in the same run**:
 
@@ -111,6 +111,37 @@ $if[$ban[$guildID;$mentioned[0];spam] == false;
 Empty if nothing has failed. [`$clearLastError`](/defeatscript/functions/clearlasterror) clears the recorded error so you can check each operation separately.
 
 Each run has its own `$lastError`: two commands running at the same time do not see each other's errors.
+
+## Error codes
+
+In JavaScript, every DefeatScript error is a `DefeatError` (exported by `@bydefeat/defeatscript`). A compile error with several problems is an `AggregateError` whose `errors` are `DefeatError`s. A `DefeatError` may carry a `code` that says what kind of problem it is, so tools can react to it without parsing the message:
+
+| `code`             | Meaning                                                               | Example message                                                     |
+| ------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `unknown-function` | The function does not exist                                           | `Unknown function $nope, did you mean $scope?`                      |
+| `unsafe`           | An `unsafe` function without `allowUnsafe`                            | `$fileExists is unsafe and disabled (enable allowUnsafe to use it)` |
+| `admin`            | An `admin` function under `sandbox`                                   | `$ram acts on the whole bot and is disabled in sandbox mode`        |
+| `arity`            | Too few or too many arguments                                         | `$round expects at most 2 argument(s), got 4`                       |
+| `arg-type`         | A literal of the wrong type                                           | `$round expects a number for argument 1, got "x"`                   |
+| `unknown-enum`     | A value that is not one of the allowed choices                        | `$addButton expects one of Primary, Secondary, ... for argument 3`  |
+| `syntax`           | A parse problem, such as `$else` outside `$ifx` or a broken condition | `$else only works directly inside $ifx, after an $if`               |
+| `unclosed-bracket` | A `[` without its `]`                                                 | `Unclosed [`                                                        |
+| `nesting`          | Calls nested more than 200 levels deep                                | `Calls are nested more than 200 levels deep`                        |
+| `limit`            | The step limit or the time limit was hit while running                | `$while: Step limit of 100000 exceeded`                             |
+
+Errors raised by functions while running (bad JSON, a failed request) have no `code`.
+
+```ts
+import { DefeatClient, DefeatError } from "@bydefeat/defeatscript";
+
+new DefeatClient({
+  token,
+  onError: (error) => {
+    if (error instanceof DefeatError && error.code === "limit") console.warn("a command ran too long:", error.message);
+    else console.error(error);
+  },
+});
+```
 
 ## Discord limit errors
 

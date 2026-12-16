@@ -9,11 +9,11 @@ DefeatScript is designed to run code you don't fully trust, for example code use
 
 Every function has a tier:
 
-| Tier     | Meaning                                                                                      | When it can be used                                           |
-| -------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `safe`   | Does not touch the host.                                                                     | Always.                                                       |
-| `unsafe` | Reads and writes files, runs processes, `$exec`, `$eval` of JavaScript, reads the bot token… | Only with `allowUnsafe: true`. Always refused in the sandbox. |
-| `admin`  | Affects the whole bot: profile, presence, global commands, `$botDestroy`…                    | Refused in the sandbox.                                       |
+| Tier     | Meaning                                                                                                                              | When it can be used                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `safe`   | Does not touch the host.                                                                                                             | Always.                                                       |
+| `unsafe` | Reads and writes files, runs processes, `$exec`, `$eval` of JavaScript, reads the bot token…                                         | Only with `allowUnsafe: true`. Always refused in the sandbox. |
+| `admin`  | Affects the whole bot or reveals the host: profile, presence, global commands, `$botDestroy`, `$deleteGuild`, `$cpu`, `$ram`, `$os`… | Refused in the sandbox.                                       |
 
 Forbidden functions are refused **at compile time**, not at run time: the bot will not start if a command uses an `unsafe` function without `allowUnsafe`.
 
@@ -25,7 +25,7 @@ $readFile is unsafe and disabled (enable allowUnsafe to use it)
 
 ### $eval
 
-[`$eval`](/defeatscript/functions/eval) compiles and runs a piece of DefeatScript at run time. `$eval` itself is `unsafe`. The code it runs is **always compiled without unsafe functions**, even when `allowUnsafe` is on, because that code is usually user input (`$eval[$message]`).
+[`$eval`](/defeatscript/functions/eval) compiles and runs a piece of DefeatScript at run time. `$eval` itself is `unsafe`. The code it runs is **compiled without unsafe functions** unless you pass `true` as the second argument (`$eval[code;true]`), because that code is usually user input (`$eval[$message]`). With `true`, it uses the client's compile options: unsafe functions work only when `allowUnsafe` is on, and never in the sandbox.
 
 ## Limits
 
@@ -81,7 +81,7 @@ So [`$replaceRegex`](/defeatscript/functions/replaceregex) runs in a **worker th
 - every pattern that can backtrack (containing `*`, `+`, `?`, `{` or `|`), whatever the string length;
 - every long pattern on a long string (string length times pattern length over 10 million).
 
-The bot waits for the worker at most `regexLimits.timeout` (250 ms, exported from `@bydefeat/defeatscript/core`) or the run's remaining time, then stops the worker and reports an error. Worker startup time is not counted. In environments without worker threads, patterns with nested quantifiers are refused.
+The bot waits for the worker at most `regexLimits.timeout` (250 ms, exported from `@bydefeat/defeatscript/core`) or the run's remaining time, then stops the worker and reports an error. Worker startup time is not counted. The waits of one run add up to at most `regexLimits.perRun` (1000 ms): past that, `$replaceRegex` fails with `this run has already spent its 1000 ms of regex time`, so a command cannot block the bot by calling it in a loop. In environments without worker threads, patterns with nested quantifiers are refused.
 
 The replacement string is also checked while it is built: `$replaceRegex[...;$&$&$&...]` stops as soon as it exceeds the string limit.
 

@@ -35,7 +35,7 @@ $if[$getVarExpiry[user;boost]>0;Boost has $parseMS[$getVarExpiry[user;boost]] le
 ## How expiry works
 
 - An expired variable **disappears immediately** for every function: `get` returns the default, `$hasVar` returns `false`, and leaderboards and `$searchDB` skip it.
-- Expired rows are permanently deleted from the database at startup and every 60 seconds afterwards.
+- Expired rows are permanently deleted from the database at startup and every 60 seconds afterwards. On SQLite, PostgreSQL, MySQL, MariaDB, libSQL and MongoDB this sweep uses an index on the expiry time instead of scanning the table. The index is created on start, existing databases included.
 - Rewriting with `$setUserVar` (and the other `set` functions) **clears the old expiry**: the new value has no expiry. To keep an expiry, call `$expireVar` again after writing.
 - `$incrementVar` **keeps** the expiry of a live variable. If the variable has already expired, it starts over from the default with no expiry.
 - An expiry too large to store is capped at 2^53 milliseconds, which effectively means it never expires.
@@ -69,38 +69,35 @@ The `kv` table has no DefeatScript functions of its own, but you can use it from
 ```ts
 const { db } = defeatDB({ path: "bot.sqlite" });
 
-await db.kvSet("maintenance", true); // no expiry
-await db.kvSet("otp:123456", "user-id", 300_000); // expires in 5 minutes
-const v = await db.kvGet("otp:123456"); // undefined if missing or expired
-await db.kvDelete("otp:123456"); // true if something was deleted
-const all = await db.kvList("otp:"); // [[key, value], ...] by prefix
+await db.kvSet("maintenance", true);
+await db.kvSet("otp:123456", "user-id", 300_000);
+const v = await db.kvGet("otp:123456");
+await db.kvDelete("otp:123456");
+const all = await db.kvList("otp:");
 ```
 
-| Method                    | Meaning                                                          |
-| ------------------------- | ---------------------------------------------------------------- |
-| `kvGet(key)`              | The value, or `undefined`.                                       |
-| `kvSet(key, value, ttl?)` | Write; `ttl` is in milliseconds, `0` or omitted means no expiry. |
-| `kvDelete(key)`           | Delete; returns `true` if a live value was deleted.              |
-| `kvList(prefix)`          | Every live pair whose key starts with `prefix`.                  |
+| Method                    | Meaning                                                                   |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `kvGet(key)`              | The value, or `undefined` if it is missing or expired.                    |
+| `kvSet(key, value, ttl?)` | Write; `ttl` is in milliseconds, `0` or omitted means no expiry.          |
+| `kvDelete(key)`           | Delete; returns `true` if a live value was deleted.                       |
+| `kvList(prefix)`          | Every live pair whose key starts with `prefix`, as `[[key, value], ...]`. |
 
-Variables also accept a TTL when written from JavaScript:
+Variables also accept a TTL when written from JavaScript. Here `boost` expires in 1 hour, then the expiry is removed, and `ttl` returns the milliseconds remaining:
 
 ```ts
-await db.set("user", "boost", userId, 2, "", 3_600_000); // expires in 1 hour
-await db.expire("user", "boost", userId, 0); // remove the expiry
-const left = await db.ttl("user", "boost", userId); // ms remaining
+await db.set("user", "boost", userId, 2, "", 3_600_000);
+await db.expire("user", "boost", userId, 0);
+const left = await db.ttl("user", "boost", userId);
 ```
 
 ## DefeatDB as the client's store
 
-When you add DefeatDB without passing your own `store`, DefeatDB becomes the `DefeatClient`'s store. Everything in core that uses the store is saved to the database:
+When you add DefeatDB without passing your own `store`, DefeatDB becomes the `DefeatClient`'s store (`db.store`). Everything in core that uses the store, such as cooldowns and `$schedule` entries, is saved to the `kv` table, so core schedules and cooldowns survive restarts.
 
-- Keys of the form `var:user:<id>:<name>`, `var:guild:<id>:<name>` and `var:global:...` that core uses for variables are routed to the `vars` table, so they share data with `$getUserVar`, `$getGuildVar`, `$getGlobalVar`.
-- Every other key (`$cooldown` cooldowns, `$schedule` entries, ...) lives in the `kv` table.
-
-This way, core schedules and cooldowns survive restarts.
+The store is plain key-value: every key lives in the `kv` table. A key starting with `var:` is a key like any other, not a variable, so it does not read or write the `vars` table. To read and write variables from JavaScript, use `db.get` and `db.set`.
 
 <Callout type="warn" title="Do not overwrite system keys">
-  Keys starting with `cd:` are cooldowns (DefeatDB's and core `$cooldown`), and `tenant:` keys are per-server sandbox data. Use your own prefix for your keys (for
+  Keys starting with `cd:` are core's cooldowns, and `tenant:` keys are per-server sandbox data. Use your own prefix for your keys (for
   example `myapp:`) to avoid clashing with them.
 </Callout>

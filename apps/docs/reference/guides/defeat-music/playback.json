@@ -12,18 +12,23 @@
       "output": "Playing **Take On Me**, 24 tracks waiting.",
       "code": "$onlyIf[$voiceID[$guildID;$authorID] != \"\";Join a voice channel first.]\n$playTrack[$voiceID[$guildID;$authorID];$message]\nPlaying **$trackInfo[title]**, $queueLength tracks waiting."
     },
-    "Pass an engine to search somewhere else: `ytmsearch` (YouTube Music), `scsearch` (SoundCloud), `spsearch` (Spotify, through the LavaSrc plugin) and so on. Which ones work depends on the sources and plugins enabled on your Lavalink server; an unknown prefix comes back from Lavalink as an error or as no results.",
+    "Pass an engine to search somewhere else: `ytmsearch` (YouTube Music), `scsearch` (SoundCloud), `spsearch` (Spotify, through the LavaSrc plugin) and so on. Which ones work depends on the sources and plugins enabled on your Lavalink server; an unknown prefix comes back from Lavalink as an error or as no results. The engine must be lowercase letters ending in `search`, or the `search` option itself: anything else, such as `http`, `local` or a value with `:` or `/`, stops with `\"http\" is not a search source, use one such as ytsearch or scsearch` before Lavalink is asked, so a script cannot use the engine to get around the network policy.",
     {
       "input": "!sc lofi hip hop",
       "output": "From SoundCloud: lofi hip hop beats to study to",
       "code": "$onlyIf[$voiceID[$guildID;$authorID] != \"\";Join a voice channel first.]\n$playTrack[$voiceID[$guildID;$authorID];$message;scsearch]\nFrom SoundCloud: $trackInfo[title;-1]"
     },
-    "The first call in a server creates its player, remembers the channel the command ran in (the `channel_id` of the music events) and joins the voice channel self-deafened. Joining waits for Discord's voice state and voice server updates; if they do not come within 15 seconds the command stops with `Could not join the voice channel <id> in 15 seconds`, and a player that had nothing queued is destroyed again. Calling it with another channel moves the bot there and keeps the queue. Each track records the user who ran the command as its `requester`.",
-    "The order of checks is: an empty query stops with `$playTrack needs something to search for`; a URL must pass the client's network policy (private and loopback addresses are refused unless the client allows them); Lavalink must answer (`Lavalink is unreachable: ...`, `Could not load \"...\": ...`); an empty result stops with `Nothing found for \"...\"`; and the bot must be connected to Lavalink (`Lavalink is not connected`). Wrap the call in `$try` to answer with your own message.",
+    "The first call in a server creates its player, remembers the channel the command ran in (the `channel_id` of the music events) and joins the voice channel self-deafened. Joining waits for Discord's voice state and voice server updates; if they do not come within 15 seconds the command stops with `Could not join the voice channel <id> in 15 seconds`, and a player that had nothing queued is destroyed again. Two `$playTrack` at once in an idle server share the same join. Calling it with another channel moves the bot there and keeps the queue. Each track records the user who ran the command as its `requester`.",
+    "The order of checks is: an empty query stops with `$playTrack needs something to search for`; an engine that is not a search source is refused; a URL must pass the client's network policy (private and loopback addresses are refused unless the client allows them); Lavalink must answer (`Lavalink is unreachable: ...`, `Could not load \"...\": ...`); an empty result stops with `Nothing found for \"...\"`; and the bot must be connected to Lavalink (`Lavalink is not connected`). A server's queue holds at most `maxQueue` tracks (1000 by default): a playlist is cut to fit, and a `$playTrack` on a full queue stops with `The queue is full (1000 tracks)`. Wrap the call in `$try` to answer with your own message.",
     {
       "input": "!play asdkjhqwkejhzxc",
       "output": "No luck: Nothing found for \"asdkjhqwkejhzxc\"",
       "code": "$onlyIf[$voiceID[$guildID;$authorID] != \"\";Join a voice channel first.]\n$try[$playTrack[$voiceID[$guildID;$authorID];$message]Queued!;No luck: $error]"
+    },
+    {
+      "input": "!play lofi",
+      "output": "Could not queue it: The queue is full (1000 tracks)",
+      "code": "$onlyIf[$voiceID[$guildID;$authorID] != \"\";Join a voice channel first.]\n$try[$playTrack[$voiceID[$guildID;$authorID];$message]Queued!;Could not queue it: $error]"
     },
     "Do not mix DefeatMusic with DefeatScript's own voice functions (`$joinVC`, `$playAudio`, `$queueAudio`) in the same server: both control the bot's single voice connection there."
   ],
@@ -40,7 +45,7 @@
       "output": "[{\"identifier\":\"dQw4w9WgXcQ\",\"isSeekable\":true,\"author\":\"Rick Astley\",\"length\":212000,\"isStream\":false,\"position\":0,\"title\":\"Never Gonna Give You Up\",\"uri\":\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\",\"artworkUrl\":\"https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg\",\"isrc\":null,\"sourceName\":\"youtube\"}]",
       "code": "$searchTrack[$message;1]"
     },
-    "A URL of a single track gives one item, a playlist URL gives its tracks (up to `limit`, 10 by default). The same errors as `$playTrack` apply to the query and to Lavalink, but finding nothing is not an error: the result is `[]`."
+    "A URL of a single track gives one item, a playlist URL gives its tracks (up to `limit`, 10 by default). The same errors as `$playTrack` apply to the query and to Lavalink, but finding nothing is not an error: the result is `[]`, as it is for a `limit` of `0` or below."
   ],
   "$skipTrack": [
     "Ends the playing track and starts the next one in the queue. A track loop (`$setLoopMode[track]`) does not hold it back: skipping always moves on. The skipped track goes into the history (`$queueHistory`, `$playPrevious`), and with `$setLoopMode[queue]` it is also added back to the end of the queue.",
@@ -49,16 +54,22 @@
       "output": "Skipped. Now playing: Take On Me",
       "code": "$skipTrack\nSkipped. Now playing: $trackInfo[title]"
     },
-    "With an amount, the tracks between are dropped: `$skipTrack[3]` skips the playing track and removes the next two from the queue, then plays the third. Removed tracks are not added to the history or, under a queue loop, back to the queue. When the queue runs out, playback stops and `queueEnd` runs.",
+    "With an amount, the tracks between are passed over: `$skipTrack[3]` skips the playing track and the next two, then plays the third. Passed-over tracks are not added to the history. Without a queue loop they are removed; with `$setLoopMode[queue]` they go to the end of the queue after the skipped track, so the loop keeps every track in order. When the queue runs out, playback stops and `queueEnd` runs.",
     {
       "input": "!skip 3",
       "output": "Skipped 3. Queue left: 4",
       "code": "$skipTrack[$message]\nSkipped $message. Queue left: $queueLength"
     },
+    "Under a queue loop, with `Never Gonna Give You Up` playing and `Take On Me`, `Africa` and `Clocks` queued:",
+    {
+      "input": "!skip 2",
+      "output": "Now playing: Africa\nUp next: Clocks, Never Gonna Give You Up, Take On Me",
+      "code": "$skipTrack[$message]\n$let[q;$queue]\n$arrayMap[q;t;$get[t].title;titles]\nNow playing: $trackInfo[title]\nUp next: $arrayJoin[titles;, ]"
+    },
     "It needs a playing track (`$skipTrack needs a track to be playing`), and in a server without a player it stops with `$skipTrack needs a music player, use $playTrack first`. The amount must be a whole number of 1 or more."
   ],
   "$skipTo": [
-    "Plays the track at a queue position now. Every track before it is dropped from the queue; the one that was playing goes into the history (and back to the end of the queue under `$setLoopMode[queue]`).",
+    "Plays the track at a queue position now. Every track before it is dropped from the queue; the one that was playing goes into the history. Under `$setLoopMode[queue]` nothing is dropped: the track that was playing and the tracks before the position go to the end of the queue, in order.",
     {
       "input": "!skipto 4",
       "output": "Jumped to Bohemian Rhapsody, 2 left after it.",
@@ -73,7 +84,7 @@
       "output": "Back to Never Gonna Give You Up. Up next: Take On Me",
       "code": "$playPrevious\nBack to $trackInfo[title]. Up next: $trackInfo[title;1]"
     },
-    "The history keeps the last 50 tracks that finished or were skipped. With nothing in it the command stops with `$playPrevious: no track has played yet`. It works after the queue ended, as long as the player still exists (not after `$leaveMusic` or a disconnect)."
+    "The history keeps the last 50 tracks that finished or were skipped. With nothing in it the command stops with `$playPrevious: no track has played yet`. Under `$setLoopMode[queue]` the track is taken out of the end of the queue, where the loop had put it, so it is not queued twice. It works after the queue ended, as long as the player still exists (not after `$leaveMusic` or a disconnect)."
   ],
   "$stopTrack": [
     "Stops the playing track and empties the queue, but stays in the voice channel. Volume, loop mode, filters and history are kept, so the next `$playTrack` continues with the same settings. `queueEnd` does not run.",
@@ -85,13 +96,13 @@
     "Use `$leaveMusic` to also leave the channel and discard the player. It needs a player (`$stopTrack needs a music player, use $playTrack first`), but not a playing track."
   ],
   "$leaveMusic": [
-    "Leaves the voice channel and destroys the player, with its queue, history, volume, loop mode and filters. The next `$playTrack` starts from a fresh player. It never fails, even in a server without a player.",
+    "Leaves the voice channel and destroys the player, with its queue, history, volume, loop mode and filters. The next `$playTrack` starts from a fresh player. It never fails: in a server without a player it does nothing and sends no voice state.",
     {
       "input": "!leave",
       "output": "Bye! Player left: false",
       "code": "$leaveMusic\nBye! Player left: $hasPlayer"
     },
-    "Because the player is removed before Discord confirms the disconnect, `playerDisconnect` does not run for `$leaveMusic`; it only runs when the bot is disconnected another way (kicked from the channel, channel deleted)."
+    "Because the player is removed before Discord confirms the disconnect, `playerDisconnect` does not run for `$leaveMusic`; it only runs when the bot is disconnected another way (kicked from the channel, channel deleted). When the bot is removed from the server, the player is destroyed without the event."
   ],
   "$pauseTrack": [
     "Pauses the playing track and freezes `$playerPosition`. Pausing twice does nothing.",
@@ -100,10 +111,11 @@
       "output": "Paused at 01:24",
       "code": "$pauseTrack\nPaused at $parseDigital[$playerPosition]"
     },
-    "The pause belongs to the player, not the track: if you skip while paused, the next track is loaded paused too, until `$resumeTrack`. It needs a playing track."
+    "The pause belongs to the player, not the track: if you skip while paused, the next track is loaded paused too, until `$resumeTrack`. It needs a playing track, and Lavalink must be connected (`Lavalink is not connected` otherwise): the player is marked paused only once Lavalink accepted the change."
   ],
   "$resumeTrack": [
     "Resumes a paused track from where it stopped. Resuming a track that is not paused does nothing.",
+    "Like `$pauseTrack`, it stops with `Lavalink is not connected` while Lavalink is down, and changes nothing then.",
     {
       "input": "!resume",
       "output": "Resumed, playing: true",
@@ -133,13 +145,13 @@
     }
   ],
   "$hasPlayer": [
-    "A player exists from the first `$playTrack` (or `$setLoopMode`) in the server until `$leaveMusic`, until the bot is disconnected from the voice channel, or until a first join fails. It can exist with nothing playing, for example after `$stopTrack` or when the queue ended.",
+    "A player exists from the first `$playTrack` in the server until `$leaveMusic`, until the bot is disconnected from the voice channel or removed from the server, or until a first join fails. It can exist with nothing playing, for example after `$stopTrack` or when the queue ended.",
     {
       "input": "!music",
       "output": "Player: true, playing: false, queue: 0",
       "code": "Player: $hasPlayer, playing: $isTrackPlaying, queue: $queueLength"
     },
-    "Most control functions (`$skipTrack`, `$setVolume`, `$shuffleQueue`...) stop with `needs a music player, use $playTrack first` when it is `false`; check it with `$onlyIf` to answer nicely instead."
+    "Most control functions (`$skipTrack`, `$setVolume`, `$setLoopMode`, `$shuffleQueue`...) stop with `needs a music player, use $playTrack first` when it is `false`; check it with `$onlyIf` to answer nicely instead."
   ],
   "$seekTrack": [
     "Moves the playing track to a position in milliseconds. Values below 0 or past the end are kept inside the track.",
@@ -149,7 +161,7 @@
       "code": "$seekTrack[$unparseDigital[$message]]\nNow at $parseDigital[$playerPosition]"
     },
     "To go forward or back relative to the current position, add to `$playerPosition`: `$seekTrack[$sum[$playerPosition;10000]]` jumps 10 seconds ahead.",
-    "Live streams and some sources cannot be seeked (`isSeekable` is `false` in `$trackInfo`); the command then stops with `$seekTrack: this track cannot be seeked`. It needs a playing track."
+    "Live streams and some sources cannot be seeked (`isSeekable` is `false` in `$trackInfo`); the command then stops with `$seekTrack: this track cannot be seeked`. It needs a playing track, and Lavalink must be connected; `$playerPosition` moves only once Lavalink accepted the seek."
   ],
   "$playerPosition": [
     "Lavalink reports the position every few seconds (a `playerUpdate`); between reports DefeatMusic adds the time that passed, so the value is close to what is heard. It does not move while paused and is capped at the track's length (streams keep counting).",
@@ -178,6 +190,12 @@
       "output": "Pick a volume from 0 to 150.",
       "code": "$onlyIf[$message <= 150;Pick a volume from 0 to 150.]\n$setVolume[$message]\nVolume: $message%"
     },
+    "While Lavalink is not connected the call stops with `Lavalink is not connected` and the volume does not change:",
+    {
+      "input": "!volume 50",
+      "output": "Lavalink is not connected, the volume stays 100%.",
+      "code": "$try[$setVolume[$message]Volume: $getVolume%;$error, the volume stays $getVolume%.]"
+    },
     "This is the player volume. The `volume` filter of `$setFilter` is a separate multiplier applied on top of it."
   ],
   "$getVolume": [
@@ -197,7 +215,7 @@
     }
   ],
   "$musicConnected": [
-    "`true` when the WebSocket to Lavalink is open and Lavalink has sent its session (the `ready` message). The connection is shared by every server, so this is the same everywhere. DefeatMusic reconnects by itself after a drop, waiting 1, 2, 4... seconds up to 30, and resumes the session, so players keep going if Lavalink comes back within `resumeTimeout`.",
+    "`true` when the WebSocket to Lavalink is open and Lavalink has sent its session (the `ready` message). The connection is shared by every server, so this is the same everywhere. DefeatMusic reconnects by itself after a drop, waiting 1, 2, 4... seconds up to 30, and resumes the session, so players keep going if Lavalink comes back within `resumeTimeout`. Each failed attempt is reported to the client's `onError`; if Lavalink refuses the password, it stops reconnecting until the next login.",
     {
       "input": "!lavalink",
       "output": "Lavalink: online",

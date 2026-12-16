@@ -31,6 +31,7 @@ Results vary by machine, disk and database. PostgreSQL, MySQL, MariaDB, a remote
 - **Batch writes into a transaction**. On SQLite, writing inside a transaction is about 9 times faster than individual writes. `$bulkSetVar` already does this.
 - **Use `$incrementVar`** instead of reading then writing. It is faster and does not lose updates when commands run concurrently.
 - **Declare numeric variables** (`coins: 0`). Values are always numbers, so they always appear on leaderboards and need no conversion when read.
+- **Only add change events you use**. While a `variableCreate`, `variableUpdate` or `variableDelete` command (or a JavaScript listener) exists, every write first reads the previous value. See [Variable change events](/defeat-db/guide/events).
 - **Do not call `$getDB` in regular commands**. It reads every record. Use `$searchDB` with a filter, or a leaderboard.
 - **Show the rank of low-ranked users only when needed**. Rank lookups cost more the lower the position. On boards with hundreds of thousands of users, only look up when asked.
 - **SQLite for one machine, PostgreSQL for several**. For a single process, SQLite is almost always fastest. When several processes or machines write at once, switch to PostgreSQL.

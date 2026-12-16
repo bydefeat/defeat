@@ -23,24 +23,23 @@ A server's scripts only see what scripts of **that same server** have written:
 - `user`, `global` and `custom` variables are separated per server. `$getGlobalVar[x]` in server A and server B are two different values.
 - `member`, `channel`, `role` and `guild` variables can only be read and written for the current server. Passing another server's ID as the `guild` argument throws an error such as `Guild ... is outside this script's sandbox (guild ... only)`.
 - Leaderboards, `$searchDB`, `$getDB` and `$deleteRecords` only see that server's data.
-- `$wipeDB` only deletes that server's data: its variables and its key-value entries (cooldowns, core `$cooldown` entries included).
 - Cooldowns are separated per server.
 - Each DM channel is its own space.
 
-Two functions that affect the whole bot are rejected: `$dbExport` and `$dbImport`. They are admin level, so they are rejected at compile time.
+The functions that affect the whole database are rejected: `$wipeDB` (with its aliases `$deleteDB` and `$clearDB`), `$dbExport` and `$dbImport`. They are admin level, so they are rejected at compile time. A server's partition also holds what the bot's own JavaScript wrote for that server, so a server's script must not be able to wipe it. To clear a server's data, use `$deleteRecords` with a filter.
 
 A server's `$schedule` entries survive restarts like any other data.
 
 ## Quotas
 
-A server's variables and cooldowns are subject to the client's `tenantLimits.storeKeys` and `tenantLimits.storeBytes` limits:
+A server's variables are subject to the client's `tenantLimits.storeKeys` and `tenantLimits.storeBytes` limits:
 
-| Limit        | Default | Meaning                                                   |
-| ------------ | ------- | --------------------------------------------------------- |
-| `storeKeys`  | 10,000  | Maximum number of keys (variables, cooldowns) per server. |
-| `storeBytes` | 10 MiB  | Total size of keys and values, measured as JSON text.     |
+| Limit        | Default | Meaning                                               |
+| ------------ | ------- | ----------------------------------------------------- |
+| `storeKeys`  | 10,000  | Maximum number of keys per server.                    |
+| `storeBytes` | 10 MiB  | Total size of keys and values, measured as JSON text. |
 
-This is a **separate budget**, alongside the core store's budget, with the same limits. DefeatDB variables count only toward this budget. Key-value entries (DefeatDB cooldowns and the core store's own keys, such as core `$cooldown` entries) share the server's key prefix, so each budget includes them when it counts usage from the database.
+This is a **separate budget**, alongside the core store's budget, with the same limits. DefeatDB variables count only toward this budget. Cooldowns, `$schedule` entries and the core store's other keys are written through the core store and count toward its budget. They share the server's key prefix, so DefeatDB's budget also includes them when it counts usage from the database.
 
 - A write that exceeds the quota is rejected with the usual sandbox quota error, for example `This server's scripts would store more than 10000 keys or 10485760 bytes: the sandbox quota is reached`.
 - Overwriting with a value that is not larger, and deleting, are **always** allowed, so a server can always clean up after itself.
@@ -51,6 +50,7 @@ This is a **separate budget**, alongside the core store's budget, with the same 
 - On a server's first write, DefeatDB counts usage from the database. After that the number is updated with each write and delete.
 - Before rejecting a write, DefeatDB recounts from the database (at most once every 5 seconds). This way, expired variables give their space back.
 - A variable's size includes its scope, name, ID and value as JSON.
+- The count is kept by each process. If several processes share one database (shards run separately, for example), each allows a server the full budget.
 
 A server's scripts can see the core store's usage with `$sandboxUsage[storeKeys]` and `$sandboxLimit[storeKeys]`.
 

@@ -12,7 +12,7 @@
       },
       {
         "name": "engine",
-        "description": "Search prefix for a word search, such as `ytsearch`, `ytmsearch`, `scsearch` or `spsearch`. Leave empty to use the `search` option of `defeatMusic()` (`ytsearch` by default). Ignored for URLs. Which prefixes work depends on the sources and plugins of your Lavalink server."
+        "description": "Search prefix for a word search, such as `ytsearch`, `ytmsearch`, `scsearch` or `spsearch`. Leave empty to use the `search` option of `defeatMusic()` (`ytsearch` by default). It must be a search source: lowercase letters ending in `search`, or the `search` option itself. `http`, `https`, `local` and anything with `:` or `/` are refused. Ignored for URLs. Which prefixes work depends on the sources and plugins of your Lavalink server."
       }
     ],
     "returns": "Nothing. Read what was queued with `$trackInfo[...]` or `$queue`."
@@ -26,11 +26,11 @@
       },
       {
         "name": "limit",
-        "description": "Most tracks to return. Defaults to 10."
+        "description": "Most tracks to return. Defaults to 10; `0` or a negative number returns none."
       },
       {
         "name": "engine",
-        "description": "Search prefix such as `ytsearch`, `ytmsearch`, `scsearch` or `spsearch`. Leave empty to use the `search` option of `defeatMusic()` (`ytsearch` by default). Ignored for URLs."
+        "description": "Search prefix such as `ytsearch`, `ytmsearch`, `scsearch` or `spsearch`. Leave empty to use the `search` option of `defeatMusic()` (`ytsearch` by default). It must be a search source: lowercase letters ending in `search`, or the `search` option itself. `http`, `https`, `local` and anything with `:` or `/` are refused. Ignored for URLs."
       }
     ],
     "returns": "A JSON array of track objects, Lavalink's track info as it sends it: `identifier`, `isSeekable`, `author`, `length` (milliseconds), `isStream`, `position`, `title`, `uri`, `artworkUrl`, `isrc` and `sourceName`. Empty `[]` when nothing matches."
@@ -64,15 +64,15 @@
     "returns": "Nothing."
   },
   "$leaveMusic": {
-    "description": "Leaves the voice channel and destroys the server's music player: queue, history, volume, loop mode and filters are all discarded.",
+    "description": "Leaves the voice channel and destroys the server's music player: queue, history, volume, loop mode and filters are all discarded. Does nothing when the server has no player.",
     "returns": "Nothing."
   },
   "$pauseTrack": {
-    "description": "Pauses the playing track. Does nothing if it is already paused.",
+    "description": "Pauses the playing track. Does nothing if it is already paused. Fails while Lavalink is not connected.",
     "returns": "Nothing."
   },
   "$resumeTrack": {
-    "description": "Resumes a paused track. Does nothing if it is not paused.",
+    "description": "Resumes a paused track. Does nothing if it is not paused. Fails while Lavalink is not connected.",
     "returns": "Nothing."
   },
   "$isPaused": {
@@ -88,7 +88,7 @@
     "returns": "`true` or `false`."
   },
   "$seekTrack": {
-    "description": "Jumps to a position in the playing track.",
+    "description": "Jumps to a position in the playing track. Fails while Lavalink is not connected.",
     "args": [
       {
         "name": "position",
@@ -102,7 +102,7 @@
     "returns": "Milliseconds from the start of the track, or `0` when nothing is playing or the server has no player."
   },
   "$setVolume": {
-    "description": "Sets the volume of the server's music player. It applies to every following track until it is changed again or the player is destroyed.",
+    "description": "Sets the volume of the server's music player. It applies to every following track until it is changed again or the player is destroyed. Fails while Lavalink is not connected, and the volume only changes once Lavalink accepted it.",
     "args": [
       {
         "name": "volume",

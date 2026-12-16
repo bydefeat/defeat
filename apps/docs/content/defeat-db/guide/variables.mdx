@@ -12,21 +12,21 @@ Declare them in the `variables` option of `defeatDB()`:
 ```ts
 defeatDB({
   variables: {
-    coins: 0, // number, default 0
-    premium: false, // bool, default false
-    nickname: { type: "string", default: "" }, // string
-    profile: { type: "json", default: { bio: "" } }, // JSON object
-    inventory: { type: "json", default: [] }, // JSON array
+    coins: 0,
+    premium: false,
+    nickname: { type: "string", default: "" },
+    profile: { type: "json", default: { bio: "" } },
+    inventory: { type: "json", default: [] },
     joined: { type: "number", default: () => Date.now() },
-    note: { type: "any" }, // no default
+    note: { type: "any" },
   },
 });
 ```
 
 There are two forms:
 
-- `name: default`: the type is inferred. Numbers become `number`, `true`/`false` become `bool`, everything else (strings included) becomes `any`.
-- `name: { type, default }`: the type is explicit. `default` can be omitted, or be a function called every time a variable with no value is read.
+- `name: default`: the type is inferred. Numbers become `number`, `true`/`false` become `bool`, everything else (strings included) becomes `any`. Here `coins` is a `number` with default `0` and `premium` a `bool` with default `false`.
+- `name: { type, default }`: the type is explicit. `default` can be omitted (as for `note`), or be a function called every time a variable with no value is read (as for `joined`).
 
 Defaults are checked as soon as `defeatDB()` is called. If a type is wrong, the bot does not start and reports every invalid variable at once:
 
@@ -142,16 +142,17 @@ $bulkSetVar[user;coins;{"111111111111111111": 500, "222222222222222222": 300}]
 
 ## Bulk search and delete
 
-| Function                                        | Aliases                             | What it does                                             |
-| ----------------------------------------------- | ----------------------------------- | -------------------------------------------------------- |
-| `$searchDB[name?;id?;type?;value?;guild?]`      | `$searchRecords`, `$searchDataBase` | Returns a JSON array of matching records.                |
-| `$deleteRecords[name?;id?;type?;value?;guild?]` | `$deleteVars`, `$deleteVariables`   | Deletes matching records, returns how many were deleted. |
-| `$getDB`                                        | `$getDataBase`, `$getRecords`       | Every record, as a JSON array.                           |
-| `$wipeDB`                                       | `$deleteDB`, `$clearDB`             | Deletes **all** variables and key-value data.            |
+| Function                                        | Aliases                             | What it does                                                                        |
+| ----------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------- |
+| `$searchDB[name?;id?;type?;value?;guild?]`      | `$searchRecords`, `$searchDataBase` | Returns a JSON array of matching records.                                           |
+| `$deleteRecords[name?;id?;type?;value?;guild?]` | `$deleteVars`, `$deleteVariables`   | Deletes matching records, returns how many were deleted.                            |
+| `$getDB`                                        | `$getDataBase`, `$getRecords`       | Every record, as a JSON array.                                                      |
+| `$wipeDB`                                       | `$deleteDB`, `$clearDB`             | Deletes **all** variables and key-value data. Admin level, refused under `sandbox`. |
 
 Each record has `type`, `name`, `id`, `guildId`, `value`, `expires`. Matching rules:
 
 - `name` and `value` match exactly, or as an SQL `LIKE` pattern when they contain `%`. For example, a `name` of `quest_%` matches every variable starting with `quest_`. A pattern ignores case, and `_` in it matches any single character, so `quest_%` also matches `QUEST_a` and `questX`.
+- On MongoDB, Redis and Deno KV, a pattern matches in time proportional to the length of the text times the length of the pattern, however many `%` it holds, so a pattern cannot block the bot or the server.
 - A `value` written as a number (`0.5`, `1e21`) matches numeric values equal to it, so results are the same on every database.
 - An empty filter means no filtering on that field.
 
@@ -167,6 +168,8 @@ Deleted $deleteRecords[quest_%;;member;;$guildID] records
   Calling `$deleteRecords` with every filter empty (usually because a variable happened to be empty) throws instead of wiping the database.
   To delete everything, use `$wipeDB` deliberately.
 </Callout>
+
+On Redis and Deno KV, `$deleteRecords` deletes record by record. It is not atomic: a crash midway leaves the rest, and a record changed while it runs may be deleted with its new value.
 
 ## Using it from JavaScript
 

@@ -33,11 +33,11 @@ Some functions (such as `$attachCanvas`, `$canvasSize`, `$deleteCanvas`) also ta
 
 - A canvas lives for **one run** of a command. When the command ends, the canvas is released.
 - Code the command starts without waiting for (`$async`, timers, collectors, socket events) still draws on the same canvases.
-- `$keepCanvas[name?]` keeps a canvas in memory for later runs. Next time, `$useCanvas[name]` gets it back. The number of kept canvases and their total size are limited (`keep`, `keepBytes`), and the oldest canvas is dropped first.
+- `$keepCanvas[name?]` keeps a canvas in memory for later runs. Next time, `$useCanvas[name]` gets it back. The number of kept canvases and their total size are limited (`keep`, `keepBytes`), and the oldest canvas is dropped first. A kept canvas comes back with its pixels only: transform, `$save` states, clip and styles start from their defaults.
 - `$deleteCanvas[name?]` deletes a canvas, including a kept one.
 - `$canvasExists[name]` checks whether a canvas exists (in the current run or kept).
 
-Under `sandbox` mode, each server (or each DM) has its own kept canvases: other servers cannot see, draw on or delete them.
+Under `sandbox` mode, each server (or each DM) has its own kept canvases: other servers cannot see, draw on or delete them, and `keep` and `keepBytes` count per server.
 
 ## Styles: colors, gradients, patterns
 
@@ -87,7 +87,8 @@ Anywhere an image is accepted (`$drawImage`, card backgrounds, `pattern(...)`, `
 | A file in `assets` | `backgrounds/space.png`                                 |
 
 - Readable formats: PNG, JPEG, GIF, WebP, AVIF and SVG.
-- SVGs with `<use>` elements or entity declarations are rejected, because they can make an SVG take several seconds to render.
+- SVGs with `<use>` elements or entity declarations are rejected, because they can make an SVG take several seconds to render. So are SVGs with `<script>` or `<foreignObject>`, an external DTD, `@import`, or an `href` or `url(...)` pointing anywhere but an `#id` or a `data:` URI that is not itself an SVG.
+- A user ID draws the avatar from the bot's cache. A run looks up at most 10 users that are not cached through Discord's API; past that, users get their default Discord avatar.
 - Images are loaded once and cached. Details in [Images and pixels](/defeat-canvas/guide/images-and-pixels).
 
 <Callout type="warn" title="The ; in data URIs">

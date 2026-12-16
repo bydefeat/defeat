@@ -83,7 +83,10 @@ $createCanvas[c;$imageSize[bg;width];$imageSize[bg;height];bg]
 - Only PNG, JPEG, GIF, WebP, AVIF and SVG are read. Raster images are only decoded when their dimensions can be read from the header, so BMP, ICO and other unusual formats are rejected.
 - Header dimensions are checked **before decoding** (`maxImagePixels`, default 4096×4096), and the decoded size must match. "Decompression bomb" images are blocked.
 - Each fetch has a time limit (`fetchTimeout`) and a size limit (`maxImageBytes`, and never more than the 25 MB a response may have under DefeatScript's network policy).
-- Internal network addresses (localhost, LAN, cloud metadata) are rejected unless the client enables `allowPrivateNetwork`, and every redirect is checked again.
+- Internal network addresses (localhost, LAN, cloud metadata) are rejected unless the client enables `allowPrivateNetwork`, and every redirect is checked again. A redirect from the trusted `cdn` or emoji host to another address is checked like any other URL.
+- A cached image larger than the client's network `maxBytes` is not served to that client.
+- SVGs with `<use>`, `<script>` or `<foreignObject>` elements, entity declarations, an external DTD, `@import`, or external `href`/`url(...)` references are rejected.
+- A user ID is looked up in the bot's cache first. At most 10 users that are not cached are fetched from Discord per run; the rest get their default avatar.
 
 Details in [Options and limits](/defeat-canvas/guide/options-and-limits).
 

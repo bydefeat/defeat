@@ -1,75 +1,38 @@
 ---
 title: Cooldowns
-description: "Rate-limit commands per user, member, channel, server or the whole bot, persisted across restarts."
+description: "DefeatDB has no cooldown functions of its own: DefeatScript's cooldowns keep their state in DefeatDB, so they survive restarts."
 ---
 
-A cooldown stops a command from running again for a period of time. DefeatDB cooldowns are stored in the database, so restarting the bot does not clear them: someone who just claimed `!daily` cannot claim it again just because the bot restarted.
+DefeatDB has no cooldown functions of its own. Cooldowns are DefeatScript's: `$cooldown`, `$userCooldown`, `$memberCooldown`, `$guildCooldown`, `$channelCooldown`, and their `$get...CooldownTime` and `$delete...Cooldown` functions. They keep their state in the client's store, and DefeatDB is that store, so they are written to the database and survive restarts: someone who just claimed `!daily` cannot claim it again just because the bot restarted.
 
-## Cooldown functions
+How to use them is described in [Schedules and cooldowns](/defeatscript/guide/schedules-and-cooldowns#cooldowns).
 
-| Function                                              | Scope                                                     |
-| ----------------------------------------------------- | --------------------------------------------------------- |
-| `$globalCooldown[name;duration;code?]`                | The whole bot: when one user triggers it, everyone waits. |
-| `$userCooldown[name;duration;code?;user?]`            | Each user, across all servers.                            |
-| `$memberCooldown[name;duration;code?;member?;guild?]` | Each member, counted separately per server.               |
-| `$channelCooldown[name;duration;code?;channel?]`      | Each channel.                                             |
-| `$guildCooldown[name;duration;code?;guild?]`          | Each server.                                              |
-
-- `name`: the cooldown name, usually the command name. Two commands with the same name share a cooldown.
-- `duration`: `30s`, `10m`, `1h30m`, `1d`, or a number of milliseconds.
-- `code`: what to send while the cooldown is active. Inside it, `$get[cooldown]` is the remaining milliseconds.
-- If an ID is omitted, it is taken from the current message or event.
-
-## How it runs
-
-Put the cooldown function **at the start** of the command:
-
-```text
-$userCooldown[daily;1d;⏳ You already claimed it, come back in $parseMS[$get[cooldown]].]
-You got 100 coins. Balance: $incrementVar[user;coins;100]
+```
+$userCooldown[$authorID;1d;⏳ You already claimed it, come back in $parseMS[$get[cooldown]].]
 ```
 
-- No active cooldown: the function sets a new cooldown and the command continues.
-- Active cooldown with `code`: `code` is sent as the reply and the rest of the command **does not run**.
-- Active cooldown without `code`: the command stops silently.
+## Upgrading from DefeatDB 1.2
 
-Checking and setting the cooldown is a single step per key, so two messages arriving at the same time cannot both get through (within the same process).
+Up to 1.2, DefeatDB replaced the core cooldown functions with its own, which took a cooldown name first (`[name;duration;code?;id?]`), and added `$globalCooldown`, `$getGlobalCooldownTime` and `$deleteGlobalCooldown`. Since 1.3.0 these are gone and core's functions are used. Core's take the IDs first and key each cooldown by the command it runs in:
 
-## Reading and deleting cooldowns
+| DefeatDB 1.2                   | DefeatDB 1.3 (core)                      |
+| ------------------------------ | ---------------------------------------- |
+| `$userCooldown[daily;1d;...]`  | `$userCooldown[$authorID;1d;...]`        |
+| `$memberCooldown[rob;2h]`      | `$memberCooldown[$guildID;$authorID;2h]` |
+| `$channelCooldown[ask;5m]`     | `$channelCooldown[$channelID;5m]`        |
+| `$guildCooldown[raid;1h]`      | `$guildCooldown[$guildID;1h]`            |
+| `$globalCooldown[event;1h]`    | `$cooldown[event;1h]`                    |
+| `$getUserCooldownTime[daily]`  | `$getUserCooldownTime[$authorID]`        |
+| `$deleteGlobalCooldown[event]` | `$deleteCooldown[event]`                 |
 
-| Type    | Time remaining (ms)                           | Delete                                       |
-| ------- | --------------------------------------------- | -------------------------------------------- |
-| global  | `$getGlobalCooldownTime[name]`                | `$deleteGlobalCooldown[name]`                |
-| user    | `$getUserCooldownTime[name;user?]`            | `$deleteUserCooldown[name;user?]`            |
-| member  | `$getMemberCooldownTime[name;member?;guild?]` | `$deleteMemberCooldown[name;member?;guild?]` |
-| channel | `$getChannelCooldownTime[name;channel?]`      | `$deleteChannelCooldown[name;channel?]`      |
-| guild   | `$getGuildCooldownTime[name;guild?]`          | `$deleteGuildCooldown[name;guild?]`          |
+Cooldowns that were running when you upgrade start over.
 
-Read functions return `0` when there is no cooldown. Delete functions return `true` if a cooldown was deleted.
-
-Example: show the status, and let admins clear a user's cooldown:
-
-```text
-$c[!daily-status]
-$if[$getUserCooldownTime[daily]>0;$parseMS[$getUserCooldownTime[daily]] left;You can claim your daily now]
-```
-
-```text
-$c[!resetdaily @user]
-$onlyIf[$hasPerms[$guildID;$authorID;manageguild];You need the Manage Server permission]
-$if[$deleteUserCooldown[daily;$mentioned[0]];Cleared the daily cooldown of <@$mentioned[0]>;This user has no cooldown]
-```
-
-## Core cooldowns
-
-DefeatScript ships with `$cooldown[id;duration;code?]`, `$getCooldownTime[id]` and `$deleteCooldown[id]`. When DefeatDB is the client's store, these are persisted to the database too. You do not have to change existing code.
-
-DefeatScript core also has `$userCooldown`, `$memberCooldown`, `$channelCooldown` and `$guildCooldown` (with their `$get...CooldownTime` and `$delete...Cooldown` functions), which take the IDs first, for example `$userCooldown[user;duration;code?]`. DefeatDB replaces them with the functions on this page, which take the name first. Code written for the core versions needs its arguments reordered.
+A DefeatDB 1.2 cooldown could be read or cleared by name from any command. Core's scoped cooldowns are tied to the command, so `$deleteUserCooldown` in an admin command only clears the admin command's own cooldown. To clear a cooldown from another command, use `$cooldown` with your own key, as shown in [Schedules and cooldowns](/defeatscript/guide/schedules-and-cooldowns#cooldowns).
 
 ## Multiple processes
 
-The "check then set" step is queued per key **within one process**. If several processes (multiple shards or machines) share one database, two processes receiving a command at exactly the same moment can both see no cooldown. For commands with value (rewards, transactions), combine it with `$incrementVar` or a transaction so a reward is not paid twice.
+Core locks the "check then set" step per key **within one process**. If several processes (multiple shards or machines) share one database, two processes receiving a command at exactly the same moment can both see no cooldown. For commands with value (rewards, transactions), combine it with `$incrementVar` or a transaction so a reward is not paid twice.
 
 ## Sandbox
 
-Under `sandbox` mode, each server's cooldowns are kept separate and count toward that server's storage quota. See [Sandbox](/defeat-db/guide/sandbox).
+Under `sandbox` mode, each server only sees its own cooldowns, and they count toward the core store's quota, not toward DefeatDB's. See [Sandbox](/defeat-db/guide/sandbox).

@@ -6,7 +6,7 @@
       "output": "Valid JSON: An",
       "code": "$let[raw;$message]$if[$isJSON[$get[raw]];Valid JSON: $jsonParse[$get[raw]].name;Invalid JSON]"
     },
-    "Invalid text stops the command with `Invalid JSON`, so check untrusted input with `$isJSON` first. Integers too large for an exact number, such as Discord IDs, are kept as text with every digit, so `$jsonParse[{\"id\":1180000000000000001}].id` gives `1180000000000000001`."
+    "Invalid text stops the command with `$jsonParse: Invalid JSON (at line:column)`, so check untrusted input with `$isJSON` first. Integers too large for an exact number, such as Discord IDs, are kept as text with every digit, so `$jsonParse[{\"id\":1180000000000000001}].id` gives `1180000000000000001`."
   ],
   "$isJSON": [
     "Returns `true` for anything `JSON.parse` accepts, including bare values such as `42`, `true` or `\"text\"`, not only objects and arrays. Use it as a guard before `$jsonParse`, which would otherwise stop the command on bad input.",
@@ -50,7 +50,7 @@
       "output": "true\n{\"name\":\"An\",\"stats\":{\"level\":5}}",
       "code": "$jsonLoad[user;{\"name\":\"An\",\"stats\":{}}]\n$jsonSet[user;stats;level;$message]\n$jsonStringify[user]"
     },
-    "It returns `true` or `false`, which ends up in the reply unless you silence it with `$!jsonSet`. Only the last key is created: if `stats` did not exist above, nothing would be set and it would return `false`. With just a variable name and a value it assigns the whole variable, which also works when the variable does not exist yet."
+    "It returns `true` or `false`, which ends up in the reply unless you silence it with `$!jsonSet`. Only the last key is created: if `stats` did not exist above, nothing would be set and it would return `false`. When the variable itself does not exist yet, it is created as an empty object first, so `$jsonSet[cfg;volume;50]$jsonStringify[cfg]` gives `true{\"volume\":50}`. With just a variable name and a value it assigns the whole variable."
   ],
   "$jsonDelete": [
     "Pass the variable name and then the keys down to the one to remove. On an array, a numeric key removes that item and shifts the rest down. With only the variable name, the variable itself is deleted.",

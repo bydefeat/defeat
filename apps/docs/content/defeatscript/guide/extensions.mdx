@@ -1,9 +1,9 @@
 ---
 title: Extensions
-description: "Use the official DefeatDB, DefeatCanvas and DefeatMusic extensions, and write your own with defineExtension: functions, events, store and setup."
+description: "Use the official DefeatDB, DefeatCanvas and DefeatMusic extensions, and write your own with defineExtension: functions, overrides, events, store, setup and destroy."
 ---
 
-An extension bundles functions, events, a store and setup code into a reusable package. Add extensions with the `extensions` option:
+An extension bundles functions, events, a store, and setup and cleanup code into a reusable package. Add extensions with the `extensions` option:
 
 ```ts
 import { DefeatClient } from "@bydefeat/defeatscript";
@@ -49,17 +49,41 @@ interface Extension {
   functions?: (FunctionDef | Module)[];
   events?: string[];
   store?: Store;
+  overrides?: string[];
   setup?: (client: DefeatClient) => void | Promise<void>;
+  destroy?: (client: DefeatClient) => void | Promise<void>;
 }
 ```
 
-| Field           | Meaning                                                                                                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`          | The extension name, usually the npm package name.                                                                                                                              |
-| `functions`     | Functions and modules, written with `defineFunction`/`defineModule`. Unlike the `functions` option, extension functions **may replace** built-in functions with the same name. |
-| `events`        | New event names. Commands can use them as their `type`.                                                                                                                        |
-| `store`         | A suggested store. The client uses the store of the first extension that has one if you don't set `store`.                                                                     |
-| `setup(client)` | Runs during `login()`, before connecting to the gateway and loading commands from folders.                                                                                     |
+| Field             | Meaning                                                                                                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`            | The extension name, usually the npm package name.                                                                                                                                                                                |
+| `functions`       | Functions and modules, written with `defineFunction`/`defineModule`. Unlike the `functions` option, extension functions **may replace** a built-in function, or a function of an extension listed before it, with the same name. |
+| `overrides`       | The names (with the `$`) of the functions this extension replaces on purpose. See [Replacing functions](#replacing-functions).                                                                                                   |
+| `events`          | New event names. Commands can use them as their `type`.                                                                                                                                                                          |
+| `store`           | A suggested store. The client uses the store of the first extension that has one if you don't set `store`.                                                                                                                       |
+| `setup(client)`   | Runs once during `login()`, before connecting to the gateway and loading commands from folders. Extensions are set up one after another, in the order of the `extensions` option.                                                |
+| `destroy(client)` | Runs once on `client.destroy()` for every extension whose `setup` has run. Close connections, timers and listeners here.                                                                                                         |
+
+### Lifecycle
+
+- `login()` runs every `setup`, then connects. Calling `login()` again while it is running or after it succeeded returns the same promise, so `setup` does not run twice and no second set of shards is opened.
+- `client.destroy()` calls `destroy` on each extension that was set up, then disconnects. An error thrown by `destroy` (or a rejected promise) goes to `onError`; the other extensions are still destroyed. After `destroy()`, `login()` starts over and runs `setup` again.
+- When `login()` fails (a `setup` throws, the token is refused, a shard sends no READY within [`loginTimeout`](/defeatscript/guide/client-options#logging-in)), the client calls `destroy()` itself, so the extensions already set up are cleaned up before the error reaches you.
+
+### Replacing functions
+
+An extension function with the name of a built-in, or of a function from an extension listed before it, replaces that function. If the name is not in `overrides`, the client still replaces it, but reports a `DefeatError` to `onError` when the client is created, for example `Extension mine replaces $ping without listing it in overrides`. List every name you replace on purpose, so the warning only shows up for accidental clashes:
+
+```ts
+defineExtension({
+  name: "my-store",
+  functions: [setUserVar, getUserVar],
+  overrides: ["$setUserVar", "$getUserVar"],
+});
+```
+
+DefeatDB lists the nine variable functions it replaces (`$setUserVar`, `$getUserVar`, `$deleteUserVar` and the same for Guild and Global).
 
 ## Writing an extension
 
@@ -67,7 +91,7 @@ An example extension that counts each user's messages and emits an event when th
 
 ```ts
 // extensions/activity.ts
-import { arg, type DefeatClient, defineExtension, defineFunction, discord } from "@bydefeat/defeatscript";
+import { arg, type DefeatClient, type DispatchListener, defineExtension, defineFunction, discord } from "@bydefeat/defeatscript";
 
 const counts = new Map<string, number>();
 
@@ -81,14 +105,15 @@ const messageCount = defineFunction({
   },
 });
 
-export const activity = (options: { every?: number } = {}) =>
-  defineExtension({
+export const activity = (options: { every?: number } = {}) => {
+  let listener: DispatchListener | undefined;
+  return defineExtension({
     name: "activity",
     functions: [messageCount],
     events: ["activityMilestone"],
     setup(client: DefeatClient) {
       const every = options.every ?? 100;
-      client.listeners.add((event, data) => {
+      listener = (event, data) => {
         if (event !== "MESSAGE_CREATE") return;
         const m = data as { author: { id: string; bot?: boolean }; channel_id: string; guild_id?: string };
         if (m.author.bot) return;
@@ -99,9 +124,14 @@ export const activity = (options: { every?: number } = {}) =>
             channel: m.channel_id,
             event: { user_id: m.author.id, count: n, channel_id: m.channel_id, guild_id: m.guild_id },
           });
-      });
+      };
+      client.listeners.add(listener);
+    },
+    destroy(client: DefeatClient) {
+      if (listener) client.listeners.delete(listener);
     },
   });
+};
 ```
 
 Usage:
@@ -120,7 +150,7 @@ new DefeatClient({
 
 ### Things to know
 
-- `client.listeners` receives **every** gateway dispatch: `(dispatch name, data, shard)`. A failing listener does not break the others; the error is reported to `onError`.
+- `client.listeners` receives **every** gateway dispatch: `(dispatch name, data, shard)`. A failing listener does not break the others; the error is reported to `onError`. Remove your listener in `destroy`, as above, so a client that logs in again does not count every message twice.
 - `client.emit(type, { event, message?, old?, channel? })` runs the commands with that `type`. `$event` returns `event`, and `$authorID`, `$guildID` and `$channelID` read `user_id`, `guild_id` and `channel_id` from `event`.
 - The event command's reply is sent to the `channel` passed to `emit`. Without a `channel`, the command needs `$useChannel`.
 - Set the right `tier` on functions that touch the host (`unsafe`) or affect the whole bot (`admin`). See [Security](/defeatscript/guide/security#function-tiers).

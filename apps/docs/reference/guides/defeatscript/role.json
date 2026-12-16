@@ -6,7 +6,7 @@
       "output": "Created <@&1180000000000000010>",
       "code": "$let[id;$addRole[;VIP;#f1c40f;;true;true;;SendMessages;AttachFiles]]\nCreated <@&$get[id]>"
     },
-    "An invalid color stops the command with an error, and so does an icon URL that cannot be downloaded or that points to a private or local address (unless the client sets `allowPrivateNetwork`). If Discord refuses the role (missing Manage Roles permission, role limit reached), the result is empty. When a position is given, the role is moved there in a second request after it is created."
+    "An invalid color stops the command with an error, and so does an icon URL that cannot be downloaded or that points to a private or local address (unless the client sets `allowPrivateNetwork`). If Discord refuses the role (missing Manage Roles permission, role limit reached), the result is empty and `$lastError` holds the reason. When a position is given, the role is moved there in a second request after it is created."
   ],
   "$cloneRole": [
     "Copies the name, colors (including gradient colors), icon, hoist, mentionable flag, permissions and Unicode emoji of a role into a new one. The copy is placed at the bottom like any new role, and members are not copied.",
@@ -15,7 +15,7 @@
       "output": "Copy: <@&1180000000000000011>",
       "code": "Copy: <@&$cloneRole[;1180000000000000002;Moderator (trial)]>"
     },
-    "Leave the name empty to keep the original one. The role to copy must exist in the server, otherwise the command stops with an error; if Discord rejects the new role, the result is empty."
+    "Leave the name empty to keep the original one. The role to copy must exist in the server, otherwise the command stops with an error; if Discord rejects the new role, the result is empty and `$lastError` holds the reason."
   ],
   "$deleteRoles": [
     "Deletes each role in turn and returns how many were deleted. A role that does not exist or that the bot may not delete is skipped without stopping the command; `$lastError` holds the reason of the last failure.",
@@ -63,7 +63,7 @@
     "Replaces the role's permissions with exactly the listed ones: anything not listed is removed. To add one permission without losing the rest, read the current list with `$rolePerms` first. With no permissions, the role ends up with none.",
     {
       "input": "!trimmod",
-      "output": "Saved: true\nCached: KickMembers, BanMembers, ManageMessages, ModerateMembers",
+      "output": "Saved: true\nCached: [\"KickMembers\",\"BanMembers\",\"ManageMessages\",\"ModerateMembers\"]",
       "code": "Saved: $editRolePerms[;1180000000000000002;KickMembers;ManageMessages]\nCached: $rolePerms[;1180000000000000002]"
     },
     "Above, `$rolePerms` still shows the old list: the cached role only changes when Discord sends the `roleUpdate` event back. Permission names are checked when the code is compiled, so a misspelled one is an error before the command ever runs."
@@ -89,7 +89,7 @@
     "Replaces the cached role list of the server with a fresh copy from Discord. The cache normally stays up to date through role events, so this is only needed when events may have been missed. It returns nothing, and the second argument is ignored.",
     {
       "input": "!refresh",
-      "output": "Before: Admin, Moderator, Member, Server Booster\nAfter: Member, Events",
+      "output": "Before: [\"Admin\",\"Moderator\",\"Member\",\"Server Booster\"]\nAfter: [\"Member\",\"Events\"]",
       "code": "Before: $roleNames$fetchRoles\nAfter: $roleNames"
     }
   ],
@@ -127,10 +127,10 @@
     "Every argument after the server ID is joined back with `;`, so a role name that contains a semicolon can be written as is: `$roleID[;Mod;erator]` looks for `Mod;erator`. With no name at all, it returns the ID of the event's role in `roleCreate` and `roleUpdate` commands."
   ],
   "$roleNames": [
-    "Lists every role name except @everyone, in the order Discord keeps them (not necessarily the display order). Without brackets, or with an empty separator, names are joined by `, `.",
+    "Lists every role name except @everyone, in the order Discord keeps them (not necessarily the display order). Without a separator, the names come back as a JSON array.",
     {
       "input": "!roles",
-      "output": "Roles: Admin, Moderator, Member, Server Booster\nAdmin | Moderator | Member | Server Booster",
+      "output": "Roles: [\"Admin\",\"Moderator\",\"Member\",\"Server Booster\"]\nAdmin | Moderator | Member | Server Booster",
       "code": "Roles: $roleNames\n$roleNames[; | ]"
     }
   ],
@@ -156,11 +156,11 @@
     }
   ],
   "$roleFlags": [
-    "Role flags are rare; the only one Discord defines is `InPrompt`, set on roles that can be picked in the server's onboarding prompts. The result is empty for most roles.",
+    "Role flags are rare; the only one Discord defines is `InPrompt`, set on roles that can be picked in the server's onboarding prompts. The result is a JSON array (empty for most roles) unless you pass a separator.",
     {
       "input": "!flags",
-      "output": "Flags: [InPrompt]",
-      "code": "Flags: [$roleFlags[;1180000000000000006]]"
+      "output": "Flags: [\"InPrompt\"]",
+      "code": "Flags: $roleFlags[;1180000000000000006]"
     }
   ],
   "$roleIcon": [
@@ -178,13 +178,13 @@
       "output": "Moderators:\n682590203624357891\n700000000000000002",
       "code": "Moderators:\n$roleMembers[;1180000000000000002;\n]"
     },
-    "The default separator is `, `. Wrap the IDs in mentions with the text functions if you want to ping them."
+    "Without a separator the IDs come back as a JSON array. Wrap the IDs in mentions with the text functions if you want to ping them."
   ],
   "$rolePerms": [
-    "Lists the permission names set on the role itself, not the permissions a member ends up with from all their roles. A role with `Administrator` lists only `Administrator`, because that is the only bit it has. Pass `true` as the last argument to get the raw bitfield number instead.",
+    "Lists, as a JSON array unless you pass a separator, the permission names set on the role itself, not the permissions a member ends up with from all their roles. A role with `Administrator` lists only `Administrator`, because that is the only bit it has. Pass `true` as the last argument to get the raw bitfield number instead.",
     {
       "input": "!perms",
-      "output": "Moderator: KickMembers, BanMembers, ManageMessages, ModerateMembers\nBitfield: 1099511635974\nAdmin: Administrator",
+      "output": "Moderator: [\"KickMembers\",\"BanMembers\",\"ManageMessages\",\"ModerateMembers\"]\nBitfield: 1099511635974\nAdmin: [\"Administrator\"]",
       "code": "Moderator: $rolePerms[;1180000000000000002]\nBitfield: $rolePerms[;1180000000000000002;;true]\nAdmin: $rolePerms[;1180000000000000001]"
     }
   ],

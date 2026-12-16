@@ -8,7 +8,7 @@ Every feature on this page belongs to the language server, so it is available in
 ## Where code is checked
 
 - **`.ds` files**: the whole file is DefeatScript code.
-- **`code:` strings in TS/JS** (`.ts`, `.js`, `.tsx`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`): `code: "..."`, `code: '...'`, ``code: `...` ``, including quoted keys `"code": "..."`.
+- **`code:` strings in TS/JS** (`.ts`, `.js`, `.tsx`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts`): `code: "..."`, `code: '...'`, ``code: `...` ``, including quoted keys `"code": "..."`, in files that use DefeatScript (below).
 
 ```ts
 export default [
@@ -17,7 +17,15 @@ export default [
 ];
 ```
 
-Detection rules:
+A TS/JS file is a DefeatScript file when one of these holds:
+
+- It imports `@bydefeat/defeatscript` (with `import`, `export ... from`, `require` or `import()`).
+- It imports a local module (`./...`) that imports `@bydefeat/defeatscript`, such as a shared `client.ts` that re-exports it.
+- It sits in a folder listed in [`defeatscript.commandFolders`](/defeat-lsp/guide/settings#commandfolders) (`["commands"]` by default), relative to a workspace folder.
+
+Other TS/JS files get no diagnostics, hover, outline, colors or completion, so a `{ type: "...", code: "..." }` object from another library is left alone.
+
+Detection rules inside a DefeatScript file:
 
 - Only **object keys** (right after `{` or `,`) count. `cond ? code : "..."` does not, and neither does `code:` inside a comment or another string.
 - Template literals with `${}` are skipped, because their content is only known at runtime.
@@ -27,28 +35,30 @@ Detection rules:
 
 The server runs DefeatScript's parser and checker, with the standard library and every built-in Discord module, whenever you open or edit a file. Each diagnostic has a fixed `code`, see [Quick fixes and codes](/defeat-lsp/guide/quick-fixes-and-codes).
 
+- Each problem gets its code from the error's own `code` when DefeatScript provides one (`unknown-function`, `unsafe`, `arity`, `arg-type`, `unknown-enum`, `syntax`, `unclosed-bracket`, `nesting`).
 - Of the checker's problems, an unknown function is a **warning** (the extension providing it may not be loaded yet); the others are **errors**.
 - In TS/JS, the `type: "..."` value next to `code:` is checked as a DefeatScript event name, or a slash command's `global`, `guild` or `all` (`unknown-event`, a **warning**).
 
 ### Variable checks
 
 - A `$let` that nothing reads is a **hint** (the text is faded).
-- A `$get` or `$env` of a name nothing sets is a **warning**.
+- A `$get` of a name nothing sets is a **warning**.
 
-Names are matched across the whole document. The check stays silent when it cannot be sure: names built at runtime, names also passed as text to another function (`$loop` and `$try` variables, `$fn` parameters), or code that does not parse yet.
+Names are matched within one **code region**: a `.ds` file, or one `code:` string, since each command runs on its own. A `$let` in one command does not hide a missing one in another. `$env` reads are not reported, nor is a `$get` inside a code argument of an extension function: the host or the extension may set those variables. The check also stays silent when it cannot be sure: names built at runtime, names also passed as text to another function (`$loop` and `$try` variables, `$fn` parameters), or code that does not parse yet.
 
 ### Workspace-wide diagnostics
 
 By default only open files are checked. Enable `workspaceDiagnostics` to check every `.ds`, `.ts`, `.js`, `.mjs`, `.cjs`, `.tsx`, `.jsx`, `.mts`, `.cts` file in the workspace:
 
-- Skips `node_modules`, `dist`, `out`, `build`, `coverage`, hidden folders, declaration files (`.d.ts`) and files over 1 MB. At most 2000 files.
+- Skips `node_modules`, `dist`, `out`, `build`, `coverage`, hidden folders, declaration files (`.d.ts`) and files over 1 MB. At most 2000 files; past that, a warning is written to the log.
+- TS/JS files are only checked when they use DefeatScript (see [Where code is checked](#where-code-is-checked)).
 - Checks one file at a time, so the server keeps answering other requests while scanning.
 - Only files with problems are reported.
 - Files changed on disk are rechecked, deleted files are cleared, and files just closed are rechecked from disk (when the editor supports `workspace/didChangeWatchedFiles`).
 
 ## Completion
 
-- Type `$` to get the function list, with **argument snippets**: picking a function inserts `[...]` with a placeholder for each argument, and <kbd>Tab</kbd> jumps between them.
+- Type `$` to get the function list, with **argument snippets**: picking a function inserts `[...]` with a placeholder for each argument, and <kbd>Tab</kbd> jumps between them. Inside a `code:` string, quotes and backslashes in the inserted text are escaped for that string, and enum choices containing `,`, `|` or `\` are escaped in the snippet.
 - In enum arguments, the **valid values** are suggested. In boolean arguments, `true` and `false` are suggested.
 - In TS/JS, typing `type: "` suggests **event names**.
 - Trigger characters: `$`, `[`, `;`, `"`, `'`.
@@ -62,7 +72,7 @@ By default only open files are checked. Enable `workspaceDiagnostics` to check e
 ## Hover
 
 - **Functions**: signature, description, tier (`safe`, `unsafe`, `admin`) and module.
-- The **flags** `$!` (run without printing the result) and `$#` (stop the command silently on error).
+- The **flags** `$!` (run without printing the result) and `$#` (stop the command silently on error). Both together are written `$!#`, as the parser reads them; `$#!` is not a call.
 - Condition **operators**: `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`.
 - **Events** in `type: "..."`: the matching gateway dispatch and the intent it needs.
 

@@ -18,7 +18,7 @@ Each server (and each DM channel) is a **tenant**. A script always runs as the t
 
 ## What the sandbox restricts
 
-**Discord requests.** Every REST request and gateway command must target the script's own server. This includes the command's reply, `$deleteIn`, and schedule code (which runs as the server that set it).
+**Discord requests.** Every REST request and gateway command must target the script's own server. This includes the command's reply, `$deleteIn`, and schedule code (which runs as the server that set it). The reply of an `interactionCreate` command counts against its server's `requests` quota too.
 
 **Channels in request bodies.** Channels referenced in the body must also belong to that server: `message_reference` when replying or forwarding, `channel_id` when moving voice members or creating a Stage, `webhook_channel_id` when following a channel.
 
@@ -34,7 +34,7 @@ Each server (and each DM channel) is a **tenant**. A script always runs as the t
 
 **Data.** Stored variables are separated per server, and so is DefeatDB data. Each DM channel is its own tenant.
 
-**Functions.** `admin` functions (bot profile, presence, global commands, `$botDestroy`…) and every `unsafe` function are refused **at compile time**, even when `allowUnsafe` is on.
+**Functions.** `admin` functions (bot profile, presence, global commands, `$botDestroy`, `$deleteGuild`, the host functions `$cpu`, `$ram`, `$os`, `$nodeVersion`…) and every `unsafe` function are refused **at compile time**, even when `allowUnsafe` is on.
 
 **Time.** A run lasts at most 60 seconds unless you set a different `timeout`.
 

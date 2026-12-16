@@ -60,8 +60,14 @@ Replace `123456789012345678` with the ID of your announcement channel.
 | `$bulkSetVar`                               | One event per ID                                          |
 | `$deleteRecords`                            | One `variableDelete` per deleted record                   |
 | `$dbImport`                                 | **No** events                                             |
-| `$wipeDB` (outside sandbox)                 | **No** events                                             |
+| `$wipeDB`                                   | **No** events                                             |
 | `$expireVar`, expired variables             | **No** events                                             |
+
+A delete that removed nothing fires no `variableDelete`.
+
+## Events cost a read only when something listens
+
+To fill `$oldData`, a write reads the previous value first. DefeatDB only does that read when something listens: a command of type `variableCreate`, `variableUpdate` or `variableDelete`, or a JavaScript listener added to `ext.db.listeners`. A bot without any of them writes without the extra read.
 
 ## When events fire
 

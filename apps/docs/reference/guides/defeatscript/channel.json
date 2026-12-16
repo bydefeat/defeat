@@ -41,7 +41,7 @@
     "A change without a prefix or with an unknown name stops the command with an error such as `Invalid overwrite permission \"ViewChannel\", use +Name, -Name or /Name`."
   ],
   "$addPermissionOverwrite": [
-    "This only queues an overwrite in memory; nothing is sent to Discord until `$createChannel` runs later in the same command, which applies every queued overwrite and clears the queue. Queued overwrites are lost if the command ends without calling `$createChannel`. `$cloneChannel` does not use them.",
+    "This only queues an overwrite in memory; nothing is sent to Discord until `$createChannel` runs later in the same command, which applies every queued overwrite and clears the queue. Queued overwrites are lost if the command ends without calling `$createChannel`. The queue belongs to the run, so overwrites queued inside `$async` or a timer started by the command reach a `$createChannel` in the same run. `$cloneChannel` does not use them.",
     "Changes use the same `+Name` / `-Name` / `/Name` syntax as `$modifyChannelPerms`. The overwrite type (role or member) is decided when the channel is created, by checking whether the ID is a role of the server.",
     {
       "input": "!ticket",
@@ -255,7 +255,7 @@
       "output": "Thread: <#1180000000000000905>",
       "code": "$let[id;$createThread[;$message;$messageID]]\nThread: <#$get[id]>"
     },
-    "Returns nothing if Discord rejects it, for example when the message already has a thread."
+    "Returns nothing if Discord rejects it, for example when the message already has a thread; `$lastError` then holds the reason."
   ],
   "$deleteThread": [
     "Deletes the channel by ID. It does not check the channel type, so it will also delete a normal channel if you pass one; use `$isThread` first if the ID comes from user input.",
@@ -283,7 +283,7 @@
     "With a `channelID`, only that channel is requested. It must belong to the given (or current) server: a channel of another server stops the command with an error such as `$fetchChannels: channel 1180000000000000777 is not in guild 1300000000000000001`, and is not cached. A request Discord refuses also stops the command."
   ],
   "$fetchThreads": [
-    "Without `archived`, it loads every active thread of the channel's server in one request. With `archived` set to `true`, it pages through the channel's archived public threads (or private ones with `private`) until Discord reports no more. Failed requests are ignored.",
+    "Without `archived`, it loads every active thread of the channel's server in one request. With `archived` set to `true`, it pages through the channel's archived public threads (or private ones with `private`) until Discord reports no more. A failed request does not stop the command; `$lastError` holds the reason.",
     {
       "input": "!threads",
       "output": "1180000000000000801, 1180000000000000802",
@@ -474,7 +474,7 @@
     }
   ],
   "$startTyping": [
-    "Call it at the start of a slow command so users see the bot is working. It returns nothing, works without brackets, and any error (missing permission, unknown channel) is ignored.",
+    "Call it at the start of a slow command so users see the bot is working. It returns nothing, works without brackets, and an error (missing permission, unknown channel) does not stop the command; `$lastError` holds the reason.",
     {
       "input": "!slow",
       "output": "Done thinking.",
@@ -641,7 +641,7 @@
     }
   ],
   "$channelMembers": [
-    "What \"members\" means depends on the channel: for voice and stage channels it is the users connected right now (from cached voice states), for threads it asks the API for the thread members, and for other server channels it fetches the first 1000 server members and keeps those who can view the channel. Listing server members needs the Server Members intent, and a refused request in that last case stops the command.",
+    "What \"members\" means depends on the channel: for voice and stage channels it is the users connected right now (from cached voice states), for threads it asks the API for the thread members, and for other server channels it reads every page of the server's member list (1000 members per request) and keeps those who can view the channel, so it can take several requests on a big server. Listing server members needs the Server Members intent, and a refused request in that last case stops the command.",
     {
       "input": "!who 1300000000000000030",
       "output": "In Lounge: <@1300000000000000101> <@1300000000000000102>",
@@ -704,7 +704,7 @@
     }
   ],
   "$channelPinnedMessages": [
-    "Fetches the pins of the channel, newest first, up to 50. If Discord refuses (for example the bot cannot read message history there), the result is empty instead of an error.",
+    "Fetches the pins of the channel, newest first, up to 50. If Discord refuses (for example the bot cannot read message history there), the result is empty instead of an error, and `$lastError` holds the reason.",
     {
       "input": "!pins",
       "output": "Latest pin: https://discord.com/channels/1300000000000000001/1300000000000000010/1300000000000000302",
@@ -809,7 +809,7 @@
     }
   ],
   "$channelWebhooks": [
-    "Fetches the channel's webhooks from the API. Without a property you get the full JSON array; with one (for example `name`, `id` or `url`) you get one value per webhook. If Discord refuses, usually because the bot lacks Manage Webhooks, the result is empty instead of an error.",
+    "Fetches the channel's webhooks from the API. Without a property you get the full JSON array; with one (for example `name`, `id` or `url`) you get one value per webhook. If Discord refuses, usually because the bot lacks Manage Webhooks, the result is empty instead of an error, and `$lastError` holds the reason.",
     {
       "input": "!hooks",
       "output": "Webhooks here: Announcer",
@@ -818,7 +818,7 @@
     "`url` contains the webhook token, which lets anyone post as the webhook. Do not send it in a public channel."
   ],
   "$dmChannelID": [
-    "Opens the DM channel with a user (or returns the existing one) and gives its ID, which you can pass to `$sendMessage` or other channel functions. Without brackets it uses the author of the event. If Discord refuses, the result is empty.",
+    "Opens the DM channel with a user (or returns the existing one) and gives its ID, which you can pass to `$sendMessage` or other channel functions. Without brackets it uses the author of the event. If Discord refuses, the result is empty and `$lastError` holds the reason.",
     {
       "input": "!dm",
       "output": "Check your DMs!",
@@ -826,7 +826,7 @@
     }
   ],
   "$firstMessageID": [
-    "Asks the API for the oldest message in the channel. The result is empty if the channel has no messages or the bot cannot read its history.",
+    "Asks the API for the oldest message in the channel. The result is empty if the channel has no messages or the bot cannot read its history (then `$lastError` holds the reason).",
     {
       "input": "!first",
       "output": "First message: https://discord.com/channels/1300000000000000001/1300000000000000010/1300000000000000302",

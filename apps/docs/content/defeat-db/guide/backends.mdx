@@ -25,10 +25,10 @@ MariaDB and libSQL need `@bydefeat/defeat.db` 1.1.0 or later, Redis and Deno KV 
 defeatDB({ path: "data/bot.sqlite" });
 ```
 
-- Uses `bun:sqlite` on Bun and `node:sqlite` on Node 22.13+ and Deno 2. Nothing else to install.
+- Uses `bun:sqlite` on Bun and `node:sqlite` on Node 22.13+ and Deno 2. Nothing else to install. The module is loaded only when a SQLite database is opened, so a bot that uses another database never loads it.
 - Without `path`, the file is `defeatdb.sqlite` in the current working directory. `path: ":memory:"` runs in memory, which is handy for tests.
 - The database runs in WAL mode with `synchronous = NORMAL` and waits up to 5 seconds for locks (`busy_timeout`). Reads do not block writes, and several processes can read the same file.
-- The `vars` (variables) and `kv` (cooldowns, schedules, store keys) tables are created on first open.
+- The `vars` (variables) and `kv` (core's cooldowns and schedules, other store keys) tables are created on first open, with an index on the expiry time for the cleanup of expired rows.
 - Every method returns its result immediately, not through a Promise. A leaderboard card or a variable read never has to wait.
 
 ### Opening the SQLite driver yourself
@@ -72,9 +72,10 @@ defeatDB({ url: "mysql://user:pass@localhost:3306/bot" });
 - Tables use `utf8mb4` with the `utf8mb4_bin` collation.
 
 <Callout type="warn" title="MySQL-specific limits">
-  Variable names and IDs are limited to 255 characters, and keys in the `kv` table to 512 characters. The `utf8mb4_bin` collation ignores
-  trailing spaces when comparing, so `"a"` and `"a "` are the same variable or the same key. Do not rely on trailing spaces to tell names
-  apart.
+  Variable names and IDs are limited to 255 characters, guild IDs to 64 and keys in the `kv` table to 512 (the sizes of the columns, within
+  InnoDB's index limit). A longer one is refused with an error before anything is written, so a backup from another database with longer
+  names cannot be imported here. The `utf8mb4_bin` collation ignores trailing spaces when comparing, so `"a"` and `"a "` are the same
+  variable or the same key. Do not rely on trailing spaces to tell names apart.
 </Callout>
 
 ## MariaDB
@@ -90,10 +91,12 @@ defeatDB({ url: "mariadb://user:pass@localhost:3306/bot" });
 ## libSQL and Turso
 
 ```ts
-defeatDB({ url: "libsql://bot-yourname.turso.io?authToken=..." }); // Turso
-defeatDB({ url: "libsql://127.0.0.1:8080?tls=0" }); // your own sqld server, without TLS
-defeatDB({ url: "file:data/bot.db" }); // a local file, through libSQL
+defeatDB({ url: "libsql://bot-yourname.turso.io?authToken=..." });
+defeatDB({ url: "libsql://127.0.0.1:8080?tls=0" });
+defeatDB({ url: "file:data/bot.db" });
 ```
+
+The first URL is a Turso database, the second your own `sqld` server without TLS, the third a local file opened through libSQL.
 
 - Always requires the `@libsql/client` package, even on Bun.
 - For Turso, copy the database URL and a token from the Turso dashboard or `turso db show` and `turso db tokens create`. Keep the token out of your code, for example `` url: `${process.env.TURSO_URL}?authToken=${process.env.TURSO_TOKEN}` ``.
@@ -124,11 +127,13 @@ docker exec -it $(docker ps -q -f ancestor=mongo:8) mongosh --eval "rs.initiate(
 
 ```ts
 defeatDB({ url: "redis://localhost:6379/0" });
-defeatDB({ url: "rediss://default:password@your-host:6380" }); // TLS
+defeatDB({ url: "rediss://default:password@your-host:6380" });
 ```
 
+`rediss://` connects over TLS.
+
 - On Bun it uses the built-in `Bun.RedisClient`. On Node and Deno you need to install `redis` (version 5 or later).
-- Every key DefeatDB writes starts with `defeatdb:`. `$wipeDB` deletes only those keys.
+- Every key DefeatDB writes starts with `defeatdb:`. `$wipeDB` deletes only those keys, in one script, so they are all deleted at once.
 - A leaderboard is a sorted set, so pages and positions stay fast. Every variable write is one Lua script, so `$incrementVar` and every other write are atomic across processes.
 - Redis keeps data in memory. Turn on persistence (AOF or RDB snapshots) on the server if variables must survive a Redis restart.
 - Redis Cluster is not supported: use a single server.
@@ -136,17 +141,23 @@ defeatDB({ url: "rediss://default:password@your-host:6380" }); // TLS
 <Callout type="warn" title="Redis-specific limits">
   Redis cannot undo writes: a `$dbTransaction` that fails keeps what it wrote before the error, and its events still fire. See
   [Transactions](/defeat-db/guide/transactions#redis-and-deno-kv). Searches (`$getDB`, `$deleteRecords`) and key listings walk every key in
-  the database with `SCAN`, so give the bot a Redis database of its own.
+  the database with `SCAN`, so give the bot a Redis database of its own. `$deleteRecords` deletes record by record: a crash midway leaves
+  the rest, and a record changed while it runs may be deleted with its new value.
 </Callout>
 
 ## Deno KV
 
 ```ts
-defeatDB({ url: "denokv:" }); // Deno's default database: on Deno Deploy, the project's KV
-defeatDB({ url: "denokv:data/bot.kv" }); // a local file
-defeatDB({ url: "denokv::memory:" }); // in memory, lost when the bot stops
-defeatDB({ url: "denokv:https://api.deno.com/databases/<id>/connect" }); // a hosted database from anywhere
+defeatDB({ url: "denokv:" });
+defeatDB({ url: "denokv:data/bot.kv" });
+defeatDB({ url: "denokv::memory:" });
+defeatDB({ url: "denokv:https://api.deno.com/databases/<id>/connect" });
 ```
+
+- `denokv:` alone opens Deno's default database: on Deno Deploy, the project's KV.
+- `denokv:data/bot.kv` opens a local file.
+- `denokv::memory:` runs in memory, lost when the bot stops.
+- `denokv:https://...` opens a hosted database from anywhere.
 
 - On Deno it uses the built-in `Deno.openKv`. Deno KV is still unstable in Deno, so run with `--unstable-kv`, or add `"unstable": ["kv"]` to `deno.json`.
 - On Node and Bun you need to install `@deno/kv` (version 0.14 or later). Outside Deno, `denokv:` needs a path, `:memory:` or a URL.
@@ -157,8 +168,9 @@ defeatDB({ url: "denokv:https://api.deno.com/databases/<id>/connect" }); // a ho
 <Callout type="warn" title="Deno KV-specific limits">
   Deno KV cannot undo writes either: a `$dbTransaction` that fails keeps what it wrote. One value can be at most 64 KiB once written as
   JSON, and text with characters outside Latin-1 (Vietnamese letters, emoji) takes 2 bytes per character, so keep large objects out of
-  single variables. Keys are limited to 2 KiB, so very long variable names or IDs are refused. Counting a leaderboard (`$getUserLeaderboardLength` and the like) walks all its
-  entries.
+  single variables. Keys are limited to 2 KiB, so very long variable names or IDs are refused. Counting a leaderboard
+  (`$getUserLeaderboardLength` and the like) walks all its entries. `$deleteRecords` and `$wipeDB` delete record by record: a crash midway
+  leaves the rest, and a record changed while they run may be deleted with its new value.
 </Callout>
 
 ## Synchronous and asynchronous
@@ -172,13 +184,18 @@ const coins = await db.db.get("user", "coins", userId);
 await db.db.set("user", "coins", userId, 500);
 ```
 
+## When the database cannot be reached
+
+If a PostgreSQL, MySQL, MariaDB, libSQL, MongoDB, Redis or Deno KV database cannot be reached when the bot starts, calls to DefeatDB fail until it can be reached, instead of failing until the bot restarts. The connection is tried again on the next call after 0.5 seconds, then after twice as long each time it fails, up to 30 seconds.
+
 ## Several processes sharing a database
 
 Every write is atomic, and so is `$incrementVar`: one statement on SQLite, PostgreSQL and libSQL, a transaction on MySQL and MariaDB, one update on MongoDB, a Lua script on Redis and a checked commit on Deno KV. Several processes (shards, clusters) incrementing the same variable still get the right result.
 
 Two things are only protected **within one process**:
 
-- **Cooldowns**: the cooldown "check then set" step is queued per key inside the process. Two processes running at the same moment against the same database can both see "no cooldown yet".
+- **Cooldowns**: DefeatScript locks the cooldown "check then set" step per key inside the process. Two processes running at the same moment against the same database can both see "no cooldown yet".
+- **Sandbox quotas**: each process counts a server's usage on its own, so each allows a server the full budget. See [Sandbox](/defeat-db/guide/sandbox#quotas).
 - **Read-then-write inside a transaction**: transactions use the database's default isolation level. To add or subtract, use `$incrementVar` rather than reading a value and writing it back.
 
 ## Writing your own backend
@@ -186,18 +203,12 @@ Two things are only protected **within one process**:
 A backend is an object implementing the `Backend` interface the package exports. Pass it through `backend`:
 
 ```ts
-import { type Backend, defeatDB } from "@bydefeat/defeat.db";
-
-class MyBackend implements Backend {
-  // row, put, remove, increment, expire, leaderboard, rank, count,
-  // find, deleteWhere, wipe, kvGet, kvPut, kvDelete, kvList, sweep,
-  // transaction, close
-}
+import { defeatDB } from "@bydefeat/defeat.db";
 
 const db = defeatDB({ backend: new MyBackend() });
 ```
 
-Required methods:
+`MyBackend` implements every method of `Backend`:
 
 | Group           | Methods                                                                                                              |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |

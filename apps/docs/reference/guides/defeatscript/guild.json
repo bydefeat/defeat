@@ -478,13 +478,22 @@
     }
   ],
   "$guildLeave": [
-    "Makes the bot leave a server. Pass the ID to leave another server; with no argument it leaves the server the command runs in, so be careful where you use it.",
+    "`$guildLeave` is the old name of [`$leaveGuild`](/defeatscript/functions/leaveguild). Both run the same code, so new scripts should use `$leaveGuild`.",
+    {
+      "input": "!leave 1190000000000000001",
+      "output": "Left: true",
+      "code": "Left: $guildLeave[$message[0]]"
+    }
+  ],
+  "$leaveGuild": [
+    "Makes the bot leave a server. Pass the ID to leave another server; with no argument it leaves the server the command runs in, so be careful where you use it. The server does not have to be in the cache: the bot sends the leave request straight away.",
     {
       "input": "!leave 1190000000000000000",
       "output": "Left: true",
-      "code": "$onlyIf[$authorID == 987654321098765432;Owner only.]Left: $guildLeave[$message[0]]"
+      "code": "$onlyIf[$authorID == 300;Owner only.]Left: $leaveGuild[$message[0]]"
     },
-    "It returns `false` instead of stopping the command when Discord refuses the request, for example when the bot is the server owner; `$lastError` then gives the reason. In sandbox mode the bot can only leave the server the script runs for: another server ID stops the command with an error."
+    "It returns `false` instead of stopping the command when Discord refuses the request, for example when the bot is the server owner or is not in that server; `$lastError` then gives the reason.",
+    "In sandbox mode the bot can only leave the server the script runs for: another server ID stops the command with an error. `$guildLeave` is the same function under its old name."
   ],
   "$guildIcon": [
     "Builds the CDN link of the server's icon. `size` defaults to 2048 and `extension` to `gif` for animated images and `png` otherwise. With no server ID it reads the server the command runs in; pass a server ID to read another server the bot is in.",
@@ -797,7 +806,7 @@
       "output": "Deleted: true",
       "code": "Deleted: $deleteGuild[$message[0]]"
     },
-    "It returns `false` instead of stopping the command when Discord refuses, and `$lastError` gives the reason. In sandbox mode only the script's own server can be targeted: any other ID returns `false`, with an error saying it is outside the sandbox in `$lastError`."
+    "It returns `false` instead of stopping the command when Discord refuses, and `$lastError` gives the reason. It is an `admin` function, so with `sandbox` on a command that uses it does not compile: `$deleteGuild acts on the whole bot and is disabled in sandbox mode`."
   ],
   "$createGuildTemplate": [
     "Saves the server's current channels, roles and settings as a template and returns its code. Turn the code into a link with `https://discord.new/<code>`. The bot needs the Manage Server permission.",

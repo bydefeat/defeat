@@ -99,18 +99,18 @@
     "returns": "The decompressed text."
   },
   "$encrypt": {
-    "description": "Encrypts text with AES-256-GCM using a key derived from your password. Each call gives a different result because a random IV is used.",
+    "description": "Encrypts text with AES-256-GCM using a key derived from your password. Each call gives a different result because a random salt and IV are used.",
     "args": [
       { "name": "text", "description": "The text to encrypt." },
       { "name": "key", "description": "The password used to encrypt; decryption must use the same password." }
     ],
-    "returns": "The encrypted data as hex.",
+    "returns": "`v2:` followed by the salt, IV, encrypted data and tag as hex.",
     "example": "$let[secret;$encrypt[wifi password;$getGlobalVar[key]]]"
   },
   "$decrypt": {
     "description": "Decrypts text produced by `$encrypt`. Throws an error if the password is wrong or the data is corrupted.",
     "args": [
-      { "name": "text", "description": "The hex data produced by `$encrypt`." },
+      { "name": "text", "description": "The text produced by `$encrypt`, in the `v2:` format or the plain hex of versions before 1.2.0." },
       { "name": "key", "description": "The password used for encryption." }
     ],
     "returns": "The original text."

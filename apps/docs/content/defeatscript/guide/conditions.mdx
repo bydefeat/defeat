@@ -29,7 +29,7 @@ Precedence from lowest to highest: `||`, `&&`, `==` `!=`, `<` `<=` `>` `>=`. `!`
 `==` compares by value and is lenient about types:
 
 - A number and text spelling the same decimal number are equal: `1.50 == $get[x]` is true when `x` is the text `1.50`, `007 == 7` is true, `1e3 == 1000` is true.
-- Text such as `0x10` or `0b10000` (from a variable or a function) is **not** equal to `16`. Only decimal text counts as a number. A literal typed straight into the condition is read as a JavaScript number, though, so `0x10 == 16` written as is is true.
+- Text such as `0x10` or `0b10000` is **not** equal to `16`, whether it is typed into the condition or comes from a variable or a function: only decimal text counts as a number, so `$if[0x10 == 16;yes;no]` gives `no`.
 - Whole numbers too large to be exact (snowflake IDs) stay text, so IDs compare exactly.
 - Arrays and objects are compared by their JSON.
 - Text comparison is case-sensitive. Use [`$toLowerCase`](/defeatscript/functions/tolowercase) when needed.
@@ -96,6 +96,8 @@ $ifx[
 ```
 
 `$ifx` trims whitespace at the start and end of the result, so you can break lines freely.
+
+`$elseIf` and `$else` only work directly inside `$ifx`, after an `$if`. Anywhere else the code does not compile (`$else only works directly inside $ifx, after an $if`); for two branches, use the third argument of `$if`.
 
 ## $onlyIf: guard conditions
 

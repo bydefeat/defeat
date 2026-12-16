@@ -241,7 +241,8 @@
       "code": "$let[x;1]$setTimeout[$sendMessage[$channelID;x is $get[x]];100ms]$let[x;2]set"
     },
     "Each run of the timer's code gets the client's full `timeout` and step budget of its own. An error inside it does not reach the channel: it goes to the bot's error handler (`onError`, or an `error` command). Timers live in memory and are lost when the bot restarts; use `$schedule` for that.",
-    "Give it a name to cancel it with `$clearTimeout`. Setting a timer with a name that is already in use cancels the old one first, which is a simple way to keep one timer per user. At most 1,000 timers and intervals may be waiting at once for the bot (for each server in sandbox mode); one more stops the command with an error."
+    "Give it a name to cancel it with `$clearTimeout`. Setting a timer with a name that is already in use cancels the old one first, which is a simple way to keep one timer per user. At most 1,000 timers and intervals may be waiting at once for the bot (for each server in sandbox mode); one more stops the command with an error.",
+    "The timer's code starts with the `$setTimezone` and `$setCalendar` settings of the code that started it, and with its pending `$httpAddHeader`, `$httpSetBody` and form, so a time formatted or a request sent inside it behaves as it would have outside."
   ],
   "$setInterval": [
     "Runs the code over and over with the given gap (at least 10 ms) until it is cleared. When a round is still running (for example inside a `$wait`) as the next one is due, that next round is skipped, so rounds never pile up.",
@@ -251,7 +252,8 @@
       "code": "$let[n;0]$setInterval[$let[n;$sum[$get[n];1]]$sendMessage[$channelID;Tick $get[n]]$if[$get[n]==3;$clearInterval[ticker]];1s;ticker]Started."
     },
     "The reply comes first, then one tick message a second. Variables set inside the interval are kept between rounds, as with `n` above, because the code shares the scope where the interval was set. Errors go to the bot's error handler, not to the channel, and intervals stop when the bot restarts.",
-    "Give every interval a name: without one, nothing can stop it until the bot shuts down. Intervals count toward the same limit of 1,000 timers as `$setTimeout`."
+    "Give every interval a name: without one, nothing can stop it until the bot shuts down. Intervals count toward the same limit of 1,000 timers as `$setTimeout`.",
+    "Each round starts with the `$setTimezone` and `$setCalendar` settings of the code that started it, and with its pending `$httpAddHeader`, `$httpSetBody` and form, so a time formatted or a request sent inside it behaves as it would have outside."
   ],
   "$clearTimeout": [
     "Cancels a named `$setTimeout` that has not fired yet. Returns `true` when a timer was cancelled, `false` when there was none with that name (already fired, already cancelled, or never set). Every command of the bot shares the same timers (in sandbox mode, every command of the same server), so any of them can cancel one by name.",

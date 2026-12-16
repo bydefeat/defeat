@@ -31,16 +31,21 @@ The `variableCreate`, `variableUpdate` and `variableDelete` events of writes ins
 
 An event handler that throws is reported to the client's `onError`, and the other handlers keep running.
 
-## SQLite: code must be synchronous
+## Time limit
 
-On SQLite, the transaction holds the connection while `code` runs, so `code` must finish immediately without waiting:
+A transaction cannot outlast its run. When the run has a time limit (the client's `timeout`, 60 seconds under `sandbox`), a transaction still running at that limit is rolled back with the error `$dbTransaction ran past the time limit of its run, so it was rolled back`. This way a script cannot hold a database connection longer than it is allowed to run.
 
-- Do not use `$wait` or call functions that wait on the network (sending messages, HTTP calls, ...) inside `$dbTransaction`.
-- If `code` is asynchronous, the transaction is rolled back with the error `Transaction code must be synchronous`, and later writes from `code` are rejected.
+## Waiting inside a transaction
 
-Do the waiting (sending messages, calling APIs) **outside** the transaction, before or after it.
+`code` may wait (`$wait`, sending a message, an HTTP call) on every database, SQLite included.
 
-On every other database, `code` is allowed to wait.
+On SQLite one connection serves the whole bot, so while asynchronous transaction code runs:
+
+- Writes from outside the transaction wait until it commits or rolls back. They return a Promise in the meantime.
+- Reads from outside the transaction already see its writes before it commits.
+- A nested transaction that is asynchronous itself is part of the outer one, as on MongoDB: its writes stay if it fails.
+
+Keep the waiting short, or do it **outside** the transaction, before or after it, so other commands are not held up.
 
 ## Nested transactions
 
@@ -58,7 +63,7 @@ $dbTransaction[
 ]
 ```
 
-On PostgreSQL, MySQL, MariaDB, libSQL and SQLite, nested transactions use **savepoints**:
+On PostgreSQL, MySQL, MariaDB, libSQL and SQLite, nested transactions use **savepoints** (on SQLite, only a nested transaction whose own code does not wait):
 
 - A failing child transaction only rolls back **its own writes**, and only its events are dropped. The parent transaction can still commit.
 - Child transactions started at the same time run **one after another**, without interleaving.
@@ -77,7 +82,7 @@ DefeatDB detects this: when the connection does nothing for `deadlockTimeout` mi
 import { defeatDB, type SqlBackend } from "@bydefeat/defeat.db";
 
 const db = defeatDB({ url: process.env.DATABASE_URL });
-(db.db.backend as SqlBackend).deadlockTimeout = 30_000; // 30 seconds
+(db.db.backend as SqlBackend).deadlockTimeout = 30_000;
 ```
 
 Hitting this error means the code is waiting on itself. Let the child transaction finish before starting the work it depends on, rather than raising the timeout.
@@ -116,7 +121,7 @@ await db.db.transaction(async () => {
 });
 ```
 
-On SQLite, the function you pass must be synchronous:
+On SQLite, a synchronous function commits right away and `transaction` returns its result directly:
 
 ```ts
 db.db.transaction(() => {

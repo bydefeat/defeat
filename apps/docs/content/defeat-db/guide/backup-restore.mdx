@@ -49,9 +49,11 @@ Restoring:
 import { readFile } from "node:fs/promises";
 
 const backup = JSON.parse(await readFile("backups/1765800000000.json", "utf8"));
-const count = await ext.db.import(backup, true); // true: delete existing data first
+const count = await ext.db.import(backup, true);
 console.log(`Loaded ${count} records`);
 ```
+
+The second argument `true` deletes the existing data first.
 
 ## Backup format
 
@@ -63,13 +65,14 @@ console.log(`Loaded ${count} records`);
     { "type": "member", "name": "xp", "id": "111111111111111111", "guildId": "222222222222222222", "value": 1200, "expires": 0 },
     { "type": "global", "name": "big", "id": "", "guildId": "", "value": "90071992547409930", "expires": 0, "bigint": true }
   ],
-  "kv": [{ "key": "cd:daily_user_111111111111111111", "value": 1765886400000, "expires": 1765886400000 }]
+  "kv": [{ "key": "maintenance", "value": true, "expires": 0 }]
 }
 ```
 
 - `expires` is the expiry time (Unix milliseconds), `0` means no expiry. Expired rows are not exported.
 - Bigints are written as strings with `"bigint": true`, because JSON has no bigint. On import they become bigints again.
 - `version` must be `1`, and `vars` and `kv` must be arrays. If the format is wrong, `$dbImport` reports `Invalid DefeatDB backup` and loads nothing.
+- Every record is checked before anything is written or cleared. A record without a valid `type`, `name`, `id`, `guildId` or `value` is reported (`Invalid backup record ...`), and nothing is loaded or deleted, even with `clear` on a database that cannot roll back (Redis, Deno KV, MongoDB on a standalone server).
 
 ## How importing works
 
@@ -98,6 +101,7 @@ await to.db.close();
 Run this script once while the bot is stopped, then switch the bot's configuration to the new `url`.
 
 <Callout type="warn" title="Moving to MySQL or MariaDB">
-  MySQL and MariaDB limit names and IDs to 255 characters and treat `"a"` and `"a "` as the same. Data with longer names, or names that differ only by
-  trailing spaces, will fail or overwrite each other. See [Choosing a database](/defeat-db/guide/backends#mysql).
+  MySQL and MariaDB limit names and IDs to 255 characters, guild IDs to 64 and keys to 512, and treat `"a"` and `"a "` as the same. A record
+  with a longer name is refused with an error before it is written, so the import fails. Names that differ only by trailing spaces overwrite
+  each other. See [Choosing a database](/defeat-db/guide/backends#mysql).
 </Callout>

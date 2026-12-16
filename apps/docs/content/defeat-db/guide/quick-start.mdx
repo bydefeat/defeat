@@ -44,7 +44,7 @@ const client = new DefeatClient({
   commands: [
     {
       name: "daily",
-      code: "$userCooldown[daily;1d;Come back in $parseMS[$get[cooldown]].]You got 100 coins and now have $incrementVar[user;coins;100] coins.",
+      code: "$userCooldown[$authorID;1d;Come back in $parseMS[$get[cooldown]].]You got 100 coins and now have $incrementVar[user;coins;100] coins.",
     },
     {
       name: "balance",
@@ -74,7 +74,7 @@ await client.login();
 
 What each command does:
 
-- `!daily`: `$userCooldown` blocks the user for 1 day. While the cooldown is active it sends the reminder (where `$get[cooldown]` is the remaining milliseconds) and stops the command. `$incrementVar` adds 100 coins in a single atomic statement and returns the new balance.
+- `!daily`: DefeatScript's `$userCooldown` blocks the user for 1 day in this command. While the cooldown is active it sends the reminder (where `$get[cooldown]` is the remaining milliseconds) and stops the command. The cooldown is kept in DefeatDB, so it survives a restart. `$incrementVar` adds 100 coins in a single atomic statement and returns the new balance.
 - `!balance`: reads the `coins` variable of the mentioned user, or your own.
 - `!give @someone 50`: checks the balance, then subtracts and adds inside a `$dbTransaction`. If either step fails, both are rolled back. The `$!` prefix runs the transaction without printing its result into the message.
 - `!top` and `!top 2`: prints the 10 users with the most coins, page by page.

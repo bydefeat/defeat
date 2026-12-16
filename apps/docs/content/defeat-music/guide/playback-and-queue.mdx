@@ -7,13 +7,13 @@ description: "How DefeatMusic's per-server player works: joining, the queue, his
 
 Every server has its own **player**: the voice channel, the playing track, the queue, the history, volume, loop mode, pause state and filters. Functions always act on the player of the server the script runs in; a script cannot touch another server's music.
 
-| Event                                                                         | Effect on the player                                                                                 |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| First [`$playTrack`](/defeat-music/functions/playtrack) in the server         | Creates the player, joins the voice channel (self-deafened) and starts the track.                    |
-| [`$setLoopMode`](/defeat-music/functions/setloopmode) before any `$playTrack` | Creates an empty player with that loop mode.                                                         |
-| [`$stopTrack`](/defeat-music/functions/stoptrack)                             | Stops the track and empties the queue. The player, its settings and the history stay.                |
-| [`$leaveMusic`](/defeat-music/functions/leavemusic)                           | Leaves the voice channel and destroys the player: queue, history, volume, loop and filters are gone. |
-| The bot is disconnected from voice (kicked, channel deleted)                  | Destroys the player and runs [`playerDisconnect`](/defeat-music/events/playerdisconnect).            |
+| Event                                                                 | Effect on the player                                                                                 |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| First [`$playTrack`](/defeat-music/functions/playtrack) in the server | Creates the player, joins the voice channel (self-deafened) and starts the track.                    |
+| [`$stopTrack`](/defeat-music/functions/stoptrack)                     | Stops the track and empties the queue. The player, its settings and the history stay.                |
+| [`$leaveMusic`](/defeat-music/functions/leavemusic)                   | Leaves the voice channel and destroys the player: queue, history, volume, loop and filters are gone. |
+| The bot is disconnected from voice (kicked, channel deleted)          | Destroys the player and runs [`playerDisconnect`](/defeat-music/events/playerdisconnect).            |
+| The bot is removed from the server                                    | Destroys the player, without an event.                                                               |
 
 Players live in the bot's memory. They survive a Lavalink restart ([see resuming](/defeat-music/guide/lavalink#resuming-and-reconnecting)), not a bot restart.
 
@@ -28,7 +28,7 @@ Players live in the bot's memory. They survive a Lavalink restart ([see resuming
 
 `$playTrack` joins the channel you give it. Pass the caller's channel with `$voiceID[$guildID;$authorID]`. When the bot is already in that channel, it just queues; a different channel moves the bot there and keeps playing.
 
-Joining waits for Discord to confirm the voice connection, at most 15 seconds (`Could not join the voice channel ... in 15 seconds`). The bot needs the **Connect** and **Speak** permissions in the channel, and Lavalink must be connected (`Lavalink is not connected` otherwise). If joining fails before anything was queued, the empty player is removed again.
+Joining waits for Discord to confirm the voice connection, at most 15 seconds (`Could not join the voice channel ... in 15 seconds`). The bot needs the **Connect** and **Speak** permissions in the channel, and Lavalink must be connected (`Lavalink is not connected` otherwise). If joining fails before anything was queued, the empty player is removed again. Two `$playTrack` at once in an idle server share one join instead of both failing.
 
 ## Adding tracks
 
@@ -43,6 +43,8 @@ $playTrack[$voiceID[$guildID;$authorID];$message]
 | A playlist or album URL          | Every track of it, in order.                                                 |
 
 Each queued track remembers its **requester**, the user who ran `$playTrack` (empty when it ran without a user, for example from an event). The text channel `$playTrack` ran in is remembered too: [events](/defeat-music/guide/events) post there.
+
+A server's queue holds at most `maxQueue` tracks (1000 by default, an [option](/defeat-music/guide/installation#options) of `defeatMusic()`): a playlist is cut to fit, and `$playTrack` on a full queue fails with `The queue is full (1000 tracks)`.
 
 To let users pick from several results, list them with [`$searchTrack`](/defeat-music/functions/searchtrack) (up to 10 by default) and play the chosen one by its `uri`.
 
@@ -60,11 +62,11 @@ Positions are **1-based**: `1` is the next track, not the playing one.
 | [`$shuffleQueue`](/defeat-music/functions/shufflequeue)           | Shuffles the upcoming tracks; the playing track is not affected.                                           |
 | [`$clearQueue`](/defeat-music/functions/clearqueue)               | Removes the upcoming tracks; the playing track keeps playing.                                              |
 | [`$skipTrack`](/defeat-music/functions/skiptrack)`[amount?]`      | Plays the next track, or skips `amount` tracks.                                                            |
-| [`$skipTo`](/defeat-music/functions/skipto)`[position]`           | Jumps to a position, dropping the tracks before it.                                                        |
+| [`$skipTo`](/defeat-music/functions/skipto)`[position]`           | Jumps to a position, dropping the tracks before it (under a queue loop they go to the end instead).        |
 | [`$playPrevious`](/defeat-music/functions/playprevious)           | Plays the last track of the history again; the current one goes back to the front of the queue.            |
 | [`$queueHistory`](/defeat-music/functions/queuehistory)`[limit?]` | Tracks that already played, newest first (the last 50 are kept).                                           |
 
-A position outside the queue is an error: `$removeTrack: no track at position 5, the queue has 2`.
+A position outside the queue is an error: `$removeTrack: no track at position 5, the queue has 2`. A `limit` of `0` or below in `$queue`, `$queueHistory` and `$searchTrack` gives an empty array.
 
 ## Track data
 
@@ -86,17 +88,18 @@ A position outside the queue is an error: `$removeTrack: no track at position 5,
 
 ## Loop modes
 
-[`$setLoopMode`](/defeat-music/functions/setloopmode)`[none|track|queue]`, read with [`$getLoopMode`](/defeat-music/functions/getloopmode):
+[`$setLoopMode`](/defeat-music/functions/setloopmode)`[none|track|queue]`, read with [`$getLoopMode`](/defeat-music/functions/getloopmode). The loop mode belongs to the player, so `$setLoopMode` needs one (`$setLoopMode needs a music player, use $playTrack first`).
 
 - `none` (default): a finished track goes to the history, the next one starts; when the queue is empty, `queueEnd` runs.
 - `track`: a finished track starts again. Skipping still moves on, and a track that fails to load is not repeated.
-- `queue`: a finished or skipped track also goes to the back of the queue, so the queue cycles and never ends.
+- `queue`: a finished or skipped track also goes to the back of the queue, so the queue cycles and never ends. Tracks passed over by `$skipTrack[n]` or `$skipTo` go to the back too, in order, and `$playPrevious` takes its track out of the back instead of playing a duplicate. A track that failed to load or got stuck is not put back.
 
 ## Position, seeking and volume
 
 - [`$playerPosition`](/defeat-music/functions/playerposition) is the position in milliseconds. Lavalink reports it every few seconds; DefeatMusic counts the time since the last report, so the value is smooth and stops while paused.
 - [`$seekTrack`](/defeat-music/functions/seektrack)`[ms]` jumps to a position, clamped to the track's length. Streams and some sources cannot seek.
 - [`$setVolume`](/defeat-music/functions/setvolume)`[0-1000]` and [`$getVolume`](/defeat-music/functions/getvolume). `100` is the original level, the default for every new player.
+- `$pauseTrack`, `$resumeTrack`, `$seekTrack` and `$setVolume` fail with `Lavalink is not connected` while Lavalink is down, and change the player only once Lavalink accepted the change.
 - Pausing carries over: a track that starts while the player is paused starts paused.
 
 Combine them with DefeatScript's time functions, for example a `!seek 1:30` command:

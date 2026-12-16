@@ -6,7 +6,7 @@
       "output": "Commands: 3\nWith subcommands: 6",
       "code": "Commands: $applicationCommandCount\nWith subcommands: $applicationCommandCount[;true]"
     },
-    "With `countSubcommands` set to `true`, a command that has subcommands counts as one per subcommand instead of one in total: above, `/config` has `view`, `set` and a `roles` group with `add` and `remove`, so it adds 4 instead of 1. Pass a server ID as the first argument to count the commands registered only in that server. If the request fails, the result is `0` and `$lastError` is not set. In sandbox mode the global list cannot be read, so without a server ID the result is always `0`; pass `$guildID` to count the server's own commands."
+    "With `countSubcommands` set to `true`, a command that has subcommands counts as one per subcommand instead of one in total: above, `/config` has `view`, `set` and a `roles` group with `add` and `remove`, so it adds 4 instead of 1. Pass a server ID as the first argument to count the commands registered only in that server. If the request fails, the result is `0` and `$lastError` holds the reason. In sandbox mode the global list cannot be read, so without a server ID the result is always `0`; pass `$guildID` to count the server's own commands."
   ],
   "$applicationCommands": [
     "Returns the raw command objects Discord sends back (IDs, names, descriptions, options), so it is mostly useful together with the JSON functions. Leave the argument empty for global commands, or pass a server ID for that server's own commands.",
@@ -203,7 +203,7 @@
       "output": "Removed: true",
       "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\nRemoved: $deleteGlobalApplicationCommands"
     },
-    "The result is `false` when Discord refuses the request; this function does not set `$lastError`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$deleteGlobalApplicationCommands acts on the whole bot and is disabled in sandbox mode`)."
+    "The result is `false` when Discord refuses the request, and `$lastError` holds the reason. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$deleteGlobalApplicationCommands acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$extensionVersion": [
     "This function is a placeholder: it always returns empty, whatever name you pass, even for an extension that is loaded. To check whether an extension is loaded, use `$hasExtension`.",
@@ -247,7 +247,7 @@
       "output": "Avatar changed: true",
       "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\nAvatar changed: $setBotAvatar[$message]"
     },
-    "The result is `false` if the image cannot be downloaded or Discord rejects the upload; this function does not set `$lastError`. Like every image URL, it must be http(s), and addresses on a private or local network are blocked unless the client's `allowPrivateNetwork` option is on; local file paths need `allowUnsafe`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotAvatar acts on the whole bot and is disabled in sandbox mode`)."
+    "The result is `false` if the image cannot be downloaded or Discord rejects the upload; `$lastError` holds the reason (for example `Could not download https://example.com/a.png (404)`). Like every image URL, it must be http(s), and addresses on a private or local network are blocked unless the client's `allowPrivateNetwork` option is on; local file paths need `allowUnsafe`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotAvatar acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$setBotBanner": [
     "Works like `$setBotAvatar`, for the profile banner: the image is downloaded and uploaded, a `data:` URI is sent as is.",
@@ -256,7 +256,7 @@
       "output": "Banner changed: true",
       "code": "Banner changed: $setBotBanner[$message]"
     },
-    "The result is `false` if the download fails or Discord rejects the upload. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotBanner acts on the whole bot and is disabled in sandbox mode`)."
+    "The result is `false` if the download fails or Discord rejects the upload, and `$lastError` holds the reason. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotBanner acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$setBotDescription": [
     "Updates the application's description and the kept application info at the same time, so `$botDescription` shows the new text immediately.",
@@ -301,7 +301,7 @@
       "output": "Renamed: true",
       "code": "Renamed: $setBotName[$message]"
     },
-    "This function does not set `$lastError`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotName acts on the whole bot and is disabled in sandbox mode`)."
+    "When Discord refuses the name, the result is `false` and `$lastError` holds the reason. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotName acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$setBotTags": [
     "Replaces all App Directory tags with the given ones; empty arguments are dropped first. The kept application info is updated too, so `$botTags` reads the new list right away.",
@@ -310,7 +310,7 @@
       "output": "Saved: true\nTags: moderation, fun",
       "code": "Saved: $setBotTags[moderation;;fun]\nTags: $botTags[, ]"
     },
-    "The result is `false` if Discord rejects the tags (Discord allows up to 5); this function does not set `$lastError`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotTags acts on the whole bot and is disabled in sandbox mode`)."
+    "The result is `false` if Discord rejects the tags (Discord allows up to 5), and `$lastError` holds the reason. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotTags acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$setStatus": [
     "Sends the presence to every shard over the gateway right away and returns nothing. The status is lowercased, so `DND` works as well as `dnd`. With `Custom`, the activity name is also used as the status text unless you give a `state`.",

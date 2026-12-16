@@ -13,13 +13,13 @@
       "code": "$c[coins is declared as a number]$try[$setUserVar[coins;$message[0]]Coins set.;$get[error];error]"
     },
     "To add to a number, `$incrementVar[user;coins;10]` is shorter and stays correct when two commands run at once. Each write emits `variableCreate` the first time and `variableUpdate` after that.",
-    "In sandbox mode each server keeps its own copy of user variables, so a value set in one server is not seen in another. The variables and cooldowns a server stores also count against its `tenantLimits` (`storeKeys` and `storeBytes`, by default 10,000 keys and 10 MiB). Overwriting a variable adds no key; a write that would go over the limit fails:",
+    "In sandbox mode each server keeps its own copy of user variables, so a value set in one server is not seen in another. The variables a server stores also count against its `tenantLimits` (`storeKeys` and `storeBytes`, by default 10,000 keys and 10 MiB). Overwriting a variable adds no key; a write that would go over the limit fails:",
     {
       "input": "!setbio I like cats",
       "output": "Could not save: This server's scripts would store more than 2 keys or 10485760 bytes: the sandbox quota is reached",
       "code": "$c[sandbox on, tenantLimits.storeKeys = 2, two variables already stored]$try[$setUserVar[bio;$message]Bio saved.;Could not save: $get[e];e]"
     },
-    "`$sandboxLimit[storeKeys]` gives the same limit, but `$sandboxUsage[storeKeys]` counts only the client's own store, not DefeatDB's variables and cooldowns."
+    "`$sandboxLimit[storeKeys]` gives the same limit, but `$sandboxUsage[storeKeys]` counts only the client's own store, not DefeatDB's variables."
   ],
   "$getUserVar": [
     "The arguments are the name, the user ID, then the default. To read the author's value with a default, leave the ID empty: `$getUserVar[coins;;0]`.",
@@ -534,132 +534,6 @@
     },
     "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
   ],
-  "$globalCooldown": [
-    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per bot (one timer for everyone, in every server), and the name is the key, so two commands using the same name share one cooldown.",
-    {
-      "input": "!event",
-      "output": "The event is on cooldown, 1 hour left.",
-      "code": "$globalCooldown[event;1h;The event is on cooldown, $parseMS[$round[$get[cooldown];-3]] left.]The event has started!"
-    },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as above, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail.",
-    "In sandbox mode each server keeps its own cooldowns, so a \"global\" cooldown runs per server, and running cooldowns count against the server's `storeKeys` and `storeBytes` limits like variables do."
-  ],
-  "$getGlobalCooldownTime": [
-    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$globalCooldown`, so the name must match.",
-    {
-      "input": "!nextevent",
-      "output": "Next event in 59 minutes 59 seconds",
-      "code": "Next event in $parseMS[$round[$getGlobalCooldownTime[event];-3]]"
-    }
-  ],
-  "$deleteGlobalCooldown": [
-    "Clearing lets the next run of `$globalCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
-    {
-      "input": "!resetevent",
-      "output": "Event cooldown reset.",
-      "code": "$if[$deleteGlobalCooldown[event];Event cooldown reset.;No cooldown to reset.]"
-    }
-  ],
-  "$userCooldown": [
-    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per user, across all servers (use `$memberCooldown` for one per server; in sandbox mode each server keeps its own timers), and the name is the key, so two commands using the same name share one cooldown.",
-    {
-      "input": "!daily",
-      "output": "Come back in 1 day!",
-      "code": "$userCooldown[daily;1d;Come back in $parseMS[$round[$get[cooldown];-3]]!]You got $incrementVar[user;coins;100] coins!"
-    },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as above, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail. `userID` lets a command put someone else on cooldown."
-  ],
-  "$getUserCooldownTime": [
-    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$userCooldown`, so the name must match.",
-    {
-      "input": "!dailytime",
-      "output": "Daily ready in 23 hours 59 minutes 59 seconds",
-      "code": "Daily ready in $parseMS[$round[$getUserCooldownTime[daily];-3]]"
-    }
-  ],
-  "$deleteUserCooldown": [
-    "Clearing lets the next run of `$userCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
-    {
-      "input": "!resetdaily 300",
-      "output": "Reset daily for <@300>.",
-      "code": "$if[$deleteUserCooldown[daily;$message[0]];Reset daily for <@$message[0]>.;<@$message[0]> has no daily cooldown.]"
-    }
-  ],
-  "$guildCooldown": [
-    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per server (everyone in the server shares it), and the name is the key, so two commands using the same name share one cooldown.",
-    {
-      "input": "!raid",
-      "output": "This server already raided today.",
-      "code": "$guildCooldown[raid;1d;This server already raided today.]Raid started!"
-    },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first with `$round[$get[cooldown];-3]` to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail. In a DM there is no server, so pass `guildID` or the command fails."
-  ],
-  "$getGuildCooldownTime": [
-    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$guildCooldown`, so the name must match.",
-    {
-      "input": "!raidtime",
-      "output": "Next raid in 23 hours 59 minutes 59 seconds",
-      "code": "Next raid in $parseMS[$round[$getGuildCooldownTime[raid];-3]]"
-    }
-  ],
-  "$deleteGuildCooldown": [
-    "Clearing lets the next run of `$guildCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
-    {
-      "input": "!resetraid",
-      "output": "Raid cooldown reset.",
-      "code": "$if[$deleteGuildCooldown[raid];Raid cooldown reset.;No raid cooldown.]"
-    }
-  ],
-  "$channelCooldown": [
-    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per channel (everyone in the channel shares it), and the name is the key, so two commands using the same name share one cooldown.",
-    {
-      "input": "!meme",
-      "output": "Slow down, next meme in 30 seconds.",
-      "code": "$channelCooldown[meme;30s;Slow down, next meme in $parseMS[$round[$get[cooldown];-3]].]Here is a meme."
-    },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as above, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
-  ],
-  "$getChannelCooldownTime": [
-    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$channelCooldown`, so the name must match.",
-    {
-      "input": "!memetime",
-      "output": "Memes ready in 29 seconds",
-      "code": "Memes ready in $parseMS[$round[$getChannelCooldownTime[meme];-3]]"
-    }
-  ],
-  "$deleteChannelCooldown": [
-    "Clearing lets the next run of `$channelCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
-    {
-      "input": "!resetmeme",
-      "output": "Meme cooldown cleared.",
-      "code": "$if[$deleteChannelCooldown[meme];Meme cooldown cleared.;No meme cooldown here.]"
-    }
-  ],
-  "$memberCooldown": [
-    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per member, so the same user has separate timers in different servers, and the name is the key, so two commands using the same name share one cooldown.",
-    {
-      "input": "!rob",
-      "output": "You can rob again in 2 hours.",
-      "code": "$memberCooldown[rob;2h;You can rob again in $parseMS[$round[$get[cooldown];-3]].]You robbed the bank!"
-    },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as above, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
-  ],
-  "$getMemberCooldownTime": [
-    "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$memberCooldown`, so the name must match.",
-    {
-      "input": "!robtime",
-      "output": "Rob ready in 1 hour 59 minutes 59 seconds",
-      "code": "Rob ready in $parseMS[$round[$getMemberCooldownTime[rob];-3]]"
-    }
-  ],
-  "$deleteMemberCooldown": [
-    "Clearing lets the next run of `$memberCooldown` pass right away. The result is `true` if a running cooldown was removed and `false` if there was none; wrap it in `$if` or `$let` to keep it out of the reply.",
-    {
-      "input": "!resetrob 300",
-      "output": "Rob cooldown of <@300> cleared.",
-      "code": "$if[$deleteMemberCooldown[rob;$message[0]];Rob cooldown of <@$message[0]> cleared.;<@$message[0]> has no rob cooldown.]"
-    }
-  ],
   "$data": [
     "Use it in a command whose type is `variableCreate`, `variableUpdate` or `variableDelete`. These events have no channel or author, so send with an explicit channel ID, and pass `$data[id]` to functions that would otherwise default to the author.",
     {
@@ -735,7 +609,7 @@
       "output": "[{\"type\":\"member\",\"name\":\"warns\",\"id\":\"301\",\"guildId\":\"400\",\"value\":2,\"expires\":0}]",
       "code": "$searchDB[warns;;member;;$guildID]"
     },
-    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%` (case is ignored and `_` matches any one character); otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned.",
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%` (case is ignored and `_` matches any one character); otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned. On MongoDB, Redis and Deno KV a pattern matches in time proportional to the text times the pattern, however many `%` it holds.",
     "In sandbox mode only the server's own records are searched: its user, global and custom variables show an empty `guildId`, and a `guildID` filter naming another server gives `[]`."
   ],
   "$searchRecords": [
@@ -763,7 +637,7 @@
       "output": "Deleted 2 warning records",
       "code": "Deleted $deleteRecords[warns;;member;;$guildID] warning records"
     },
-    "At least one filter is required: with every filter empty (for example a single variable that happened to be empty) the command fails with `$deleteRecords needs at least one filter, use $wipeDB to delete everything` instead of deleting everything. Cooldowns are not variables, so they survive; `$wipeDB` removes those too. Each removed record emits `variableDelete`. In sandbox mode only the server's own records are deleted."
+    "At least one filter is required: with every filter empty (for example a single variable that happened to be empty) the command fails with `$deleteRecords needs at least one filter, use $wipeDB to delete everything` instead of deleting everything. Cooldowns are not variables, so they survive; `$wipeDB` removes those too. Each removed record emits `variableDelete`. On Redis and Deno KV the records are deleted one by one: a crash midway leaves the rest, and a record changed meanwhile may be deleted with its new value. In sandbox mode only the server's own records are deleted."
   ],
   "$deleteVars": [
     "Another name for `$deleteRecords`. A `%` pattern clears a family of variables at once:",
@@ -784,16 +658,16 @@
     "If `$message[0]` were empty here, every filter would be empty and the command would fail rather than delete everything."
   ],
   "$wipeDB": [
-    "Deletes every variable and every key (cooldowns and saved `$schedule` entries included) in one go. It emits no `variableDelete` events and cannot be undone, so keep it behind an owner check and take a `$dbExport` first.",
+    "Deletes every variable and every key (core's cooldowns and saved `$schedule` entries included) in one go. It emits no `variableDelete` events and cannot be undone, so keep it behind an owner check and take a `$dbExport` first.",
     {
       "input": "!wipe",
       "output": "Database wiped. Coins: 0",
       "code": "$onlyIf[$authorID==300;Owner only.]$wipeDB[]Database wiped. Coins: $getUserVar[coins;;0]"
     },
-    "In sandbox mode it is allowed but only clears the current server's own variables and cooldowns. There it deletes them one by one, so each deleted variable does emit `variableDelete`."
+    "On Redis it is one script, so every DefeatDB key goes at once. On Deno KV it deletes record by record: a crash midway leaves the rest. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$wipeDB acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$deleteDB": [
-    "Another name for `$wipeDB`: deletes all variables and cooldowns, without events (in sandbox mode, only the current server's, with events).",
+    "Another name for `$wipeDB`: deletes all variables and keys, without events. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$deleteDB acts on the whole bot and is disabled in sandbox mode`).",
     {
       "input": "!reset",
       "output": "Everything is gone: []",
@@ -801,11 +675,11 @@
     }
   ],
   "$clearDB": [
-    "Another name for `$wipeDB`: deletes all variables and cooldowns, without events (in sandbox mode, only the current server's, with events).",
+    "Another name for `$wipeDB`: deletes all variables and keys, without events. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$clearDB acts on the whole bot and is disabled in sandbox mode`).",
     {
       "input": "!clear",
-      "output": "Cleared. Daily cooldown left: 0",
-      "code": "$clearDB[]Cleared. Daily cooldown left: $getUserCooldownTime[daily]"
+      "output": "Cleared. Coins: 0",
+      "code": "$clearDB[]Cleared. Coins: $getUserVar[coins;;0]"
     }
   ],
   "$dbTransaction": [
@@ -821,10 +695,10 @@
       "output": "Transfer failed: Variable \"coins\" does not hold a number. You still have 500 coins.",
       "code": "$try[\n  $dbTransaction[\n    $let[a;$incrementVar[user;coins;-100]]\n    $let[b;$incrementVar[user;coins;100;$message[0]]]\n  ]Sent!\n;Transfer failed: $get[err]. You still have $getUserVar[coins] coins.;err]"
     },
-    "On SQLite the code must not wait: `$wait` or another asynchronous function inside fails the command with `Transaction code must be synchronous`. The writes made before the wait are rolled back, and writes the code still makes after the wait are refused, so nothing is saved. The other databases allow waiting inside. On MongoDB, writes are only rolled back on a replica set or sharded cluster; on a standalone server they stay even when the code fails. Redis and Deno KV never roll back: what the code wrote before the error stays."
+    "The code may wait (`$wait`, sending a message, an HTTP call) on every database. On SQLite one connection serves the whole bot, so while the code waits, writes from outside the transaction wait for it to commit or roll back. When the run has a time limit (the client's `timeout`, 60 seconds under `sandbox`), a transaction still running at that limit is rolled back with `$dbTransaction ran past the time limit of its run, so it was rolled back`. On MongoDB, writes are only rolled back on a replica set or sharded cluster; on a standalone server they stay even when the code fails. Redis and Deno KV never roll back: what the code wrote before the error stays."
   ],
   "$dbExport": [
-    "Returns a JSON backup with every live variable (`vars`) and every key such as cooldowns (`kv`), each with its expiry. Feed the text to `$dbImport` to restore it, on the same backend or another one.",
+    "Returns a JSON backup with every live variable (`vars`) and every key such as core's cooldowns (`kv`), each with its expiry. Feed the text to `$dbImport` to restore it, on the same backend or another one.",
     {
       "input": "!backup",
       "output": "{\"version\":1,\"vars\":[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}],\"kv\":[]}",
@@ -833,12 +707,12 @@
     "The whole database ends up in one value, so for large bots write it to a file (`$writeFile`, an unsafe function) rather than sending it to a channel. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$dbExport acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$dbImport": [
-    "Loads a backup from `$dbExport` in one transaction: if any record is invalid, nothing is loaded (on Redis, Deno KV and a standalone MongoDB server, which cannot roll back, the records before it stay loaded, and with `clear` the wipe stays too). Existing records with the same key are overwritten, others are kept; pass `true` as `clear` to wipe the database first.",
+    "Loads a backup from `$dbExport` in one transaction. Every record is checked before anything is cleared or written, so an invalid backup loads nothing and, with `clear`, deletes nothing, on every database. Existing records with the same key are overwritten, others are kept; pass `true` as `clear` to wipe the database first. On Redis, Deno KV and a standalone MongoDB server, which cannot roll back, an error while writing leaves the records written before it.",
     {
       "input": "!restore",
       "output": "Restored 1 records, coins: 50",
       "code": "$let[backup;$dbExport]$wipeDB[]Restored $dbImport[$get[backup]] records, coins: $getUserVar[coins]"
     },
-    "The result counts variables and keys together. Text that is not JSON fails with `$dbImport expects a JSON backup`, and JSON that is not a version 1 backup with `Invalid DefeatDB backup`. No variable events are emitted, and declared `variables` types are not re-checked. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$dbImport acts on the whole bot and is disabled in sandbox mode`)."
+    "The result counts variables and keys together. Text that is not JSON fails with `$dbImport expects a JSON backup`, JSON that is not a version 1 backup with `Invalid DefeatDB backup`, and a record without a valid `type`, `name`, `id`, `guildId` or `value` with `Invalid backup record ...`. On MySQL and MariaDB a name or ID over 255 characters, a guild ID over 64 or a key over 512 is refused before it is written. No variable events are emitted, and declared `variables` types are not re-checked. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$dbImport acts on the whole bot and is disabled in sandbox mode`)."
   ]
 }

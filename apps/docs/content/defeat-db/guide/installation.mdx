@@ -8,7 +8,7 @@ DefeatDB is an npm package. Install it next to `@bydefeat/defeatscript`, then ad
 ## Requirements
 
 - Bun, Node.js **22.13** or later, or Deno 2.
-- `@bydefeat/defeatscript` 1.x. This is a **peer dependency**: DefeatDB does not install it for you, so it must be installed in your project.
+- `@bydefeat/defeatscript` **1.2.0** or later (`^1.2.0`). This is a **peer dependency**: DefeatDB does not install it for you, so it must be installed in your project.
 
 ## Install the package
 
@@ -43,11 +43,10 @@ deno add npm:@bydefeat/defeatscript npm:@bydefeat/defeat.db
 </Tab>
 </Tabs>
 
-That is all you need for SQLite. SQLite is built into the runtime (`bun:sqlite` on Bun, `node:sqlite` on Node and Deno), so no other package is required.
+That is all you need for SQLite. SQLite is built into the runtime (`bun:sqlite` on Bun, `node:sqlite` on Node and Deno), so no other package is required. It is loaded only when a SQLite database is opened, so a bot on another database never loads it and does not see Node's experimental warning for `node:sqlite`.
 
 <Callout type="warn" title="Node older than 22.13">
-  `node:sqlite` is only available from Node 22.13. On older versions the package throws as soon as it is imported. Upgrade Node, or run the
-  bot with Bun.
+  `node:sqlite` is only available from Node 22.13. On older versions opening a SQLite database fails. Upgrade Node, or run the bot with Bun.
 </Callout>
 
 ## Drivers for other databases
@@ -87,9 +86,8 @@ await client.login();
 
 Once DefeatDB is added:
 
-- DefeatDB becomes the client's `store` (unless you pass your own `store`). Everything in core that uses the store, such as `$cooldown` or `$schedule`, is persisted too.
-- DefeatDB's variable functions **replace** the core functions of the same name (`$setUserVar`, `$getGuildVar`, ...), with the same parameters and the same storage keys. Existing variable code keeps working without changes.
-- DefeatDB's `$userCooldown`, `$memberCooldown`, `$guildCooldown`, `$channelCooldown` and their `$get...CooldownTime` and `$delete...Cooldown` functions also replace the core ones, but take a cooldown name first (`$userCooldown[name;duration;code?;user?]` instead of core's `$userCooldown[userID;duration;message?]`) and are not tied to the command. Update existing calls to them. Core `$cooldown`, `$getCooldownTime` and `$deleteCooldown` are unchanged. See [Cooldowns](/defeat-db/guide/cooldowns).
+- DefeatDB becomes the client's `store` (unless you pass your own `store`). Everything in core that uses the store, such as cooldowns or `$schedule`, is persisted too. See [Cooldowns](/defeat-db/guide/cooldowns).
+- DefeatDB's `$setUserVar`, `$getUserVar`, `$deleteUserVar` and the same for Guild and Global **replace** the core functions of the same name, with the same parameters. The extension lists these nine in its `overrides`, so the client does not report them as accidental replacements (see [Extensions](/defeatscript/guide/extensions)). Existing variable code keeps working without changes.
 
 With no options (`defeatDB()`), data is stored in a `defeatdb.sqlite` file in the current working directory.
 

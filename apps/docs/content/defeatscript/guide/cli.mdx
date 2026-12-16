@@ -6,7 +6,7 @@ description: "The defeat command: check scripts in CI with defeat check, convert
 The `@bydefeat/defeatscript` package ships with the `defeat` command. Run it through `bunx`, `npx` or a `package.json` script.
 
 ```sh
-defeat check [dir|files...] [--unsafe] [--json]   # compile every command, report errors with line:column
+defeat check [dir|files...] [--unsafe] [--json] [--extension <package>...]   # compile every command, report errors with line:column
 defeat migrate <dir|files...> [--write]           # fix function name casing and legacy condition syntax
 defeat docs [--out file]                          # every function, event and enum as JSON
 defeat --version                                  # installed version
@@ -30,11 +30,12 @@ commands/say.ds:1:50 Unknown function $mesage, did you mean $message?
 
 - With no path, it checks the current directory.
 - Folders are read recursively. `.ds`, `.js`, `.mjs` and `.ts` files are checked; `.d.ts` files are skipped.
+- `.js`, `.mjs` and `.ts` files are imported to read their commands, so their top-level code **runs**. Only check files you trust.
 - For `.ts`/`.js` files, errors point to the exact line and column in the file, even when `code` is a string in source code. When the exact position cannot be found, the error line adds `(in command ..., position within its code)`.
 - It checks: function names, argument counts, literal `number`/`bool`/enum arguments, condition syntax, unclosed brackets, and whether a command's `type` is a valid event.
 - `unsafe` tier functions are reported as errors, as they would be when the bot runs without `allowUnsafe`. Add `--unsafe` if your bot enables `allowUnsafe`.
 - There is no sandbox flag: `admin` tier functions (the bot's profile, status, global commands) pass `defeat check`, but a client with `sandbox: true` refuses them at startup. Use the script below with `sandbox: true` to check for that.
-- `defeat check` only knows built-in functions. Custom functions and extension functions (DefeatDB, DefeatCanvas, DefeatMusic) are reported as `Unknown function`. For projects that use extensions, check by creating a `DefeatClient` in a test script (see below).
+- Without `--extension`, `defeat check` only knows built-in functions, and extension functions (DefeatDB, DefeatCanvas, DefeatMusic) are reported as `Unknown function`. See [Extension functions](#extension-functions).
 
 On errors the command exits with code `1`, so CI fails.
 
@@ -77,9 +78,17 @@ jobs:
       - run: bunx defeat check commands
 ```
 
-### Checking extension functions too
+### Extension functions
 
-`DefeatClient` compiles every command right in its constructor (when `commands` is an array) and throws if any command is invalid. A small script is enough to check against your actual extensions, with no real token:
+Add `--extension <package>` once per extension, so its functions are known:
+
+```sh
+bunx defeat check commands --extension @bydefeat/defeat.db --extension @bydefeat/defeat.canvas
+```
+
+The package is resolved from the current folder (a path starting with `.` or an absolute path works too), and its `definitions()` export gives the function list, as in the language server. A package without `definitions()` stops the check with `<package> has no definitions() export`.
+
+Custom functions defined in JavaScript, and `sandbox: true`, still need a real client. `DefeatClient` compiles every command right in its constructor (when `commands` is an array) and throws if any command is invalid. A small script is enough to check against your actual extensions, with no real token:
 
 ```ts
 // scripts/check.ts
@@ -145,7 +154,7 @@ The [Reference](/defeatscript/functions#control) section of this site is generat
 
 ```sh
 bunx defeat --version
-# 1.0.2
+# 1.2.0
 ```
 
 `-v` and `version` work too. In a script, read the version from the exported `VERSION`, or with the [`$version`](/defeatscript/functions/version) function.

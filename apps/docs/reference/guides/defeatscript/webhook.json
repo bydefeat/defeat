@@ -21,17 +21,17 @@
       "output": "Created 1180000000000000410",
       "code": "$let[id;$webhookCreate[;News]]\n$onlyIf[$get[id];Could not create the webhook]\nCreated $get[id]"
     },
-    "On failure (missing permission, invalid name, too many webhooks in the channel) it returns empty instead of stopping the command. Unlike the functions that return `false`, it does not keep the reason for `$lastError`.",
+    "On failure (missing permission, invalid name, too many webhooks in the channel) it returns empty instead of stopping the command. `$lastError` then holds the reason.",
     "The avatar can be a `data:` URI or an http(s) URL, which is downloaded and uploaded with the webhook. The network policy only lets scripts reach public hosts, so a private or local address such as `127.0.0.1` is refused unless the bot is started with `allowPrivateNetwork`, and a local file path needs `allowUnsafe`. A download that fails or is refused stops the command with an error, before any request to Discord."
   ],
   "$webhookDelete": [
-    "Deletes the webhook by ID and returns nothing, even when Discord refuses, and the reason is not kept for `$lastError`. Use `$webhookExists` afterwards if you need to confirm it is gone.",
+    "Deletes the webhook by ID and returns nothing, even when Discord refuses; the reason is then kept for `$lastError`. Use `$webhookExists` afterwards if you need to confirm it is gone.",
     {
       "input": "!removehook 1300000000000000401",
       "output": "Webhook deleted.",
       "code": "$onlyIf[$webhookExists[$message];That webhook does not exist]\n$webhookDelete[$message]\nWebhook deleted."
     },
-    "With sandbox mode on, a webhook of another server is refused the same silent way."
+    "With sandbox mode on, a webhook of another server is refused the same way: nothing is returned and `$lastError` holds the reason."
   ],
   "$webhookEdit": [
     "Changes the default name and avatar of a webhook. Empty arguments keep the current value. Returns `false` instead of stopping the command when Discord refuses, and `$lastError` then holds the reason.",
