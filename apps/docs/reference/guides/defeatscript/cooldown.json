@@ -11,7 +11,8 @@
       "output": "Come back in 24 hours",
       "code": "$cooldown[daily-$authorID;1d;Come back in $round[$math[$get[cooldown] / 3600000]] hours]\nYou received 100 coins!"
     },
-    "Inside the third argument, `$get[cooldown]` holds the remaining milliseconds. Leave the third argument empty to stop silently. Use `$getCooldownTime` to read the time left and `$deleteCooldown` to reset it."
+    "Inside the third argument, `$get[cooldown]` holds the remaining milliseconds. Leave the third argument empty to stop silently. Use `$getCooldownTime` to read the time left and `$deleteCooldown` to reset it. The duration uses the `$duration` syntax, and an invalid one stops the command with an error.",
+    "Cooldowns are kept in the client's store with an expiry, so with a persistent store they survive a restart. Two runs at the same moment cannot both find the cooldown free. In sandbox mode each server has its own part of the store: keys never collide between servers, and every running cooldown counts toward the server's `storeKeys` quota."
   ],
   "$getCooldownTime": [
     "Reads how many milliseconds are left on a `$cooldown` key without starting or changing it. A key that was never set, or has expired, gives `0`.",
@@ -30,7 +31,7 @@
     }
   ],
   "$userCooldown": [
-    "The cooldown key combines the current command's name with the user ID, so each command has its own timer per user and you do not have to name a key. Outside a command (in an event), the name `event` is used instead.",
+    "The cooldown key combines the current command's name with the user ID, so each command has its own timer per user and you do not have to name a key. For a command without a name (such as an unnamed event command), the name `event` is used instead.",
     {
       "input": "!work",
       "output": "You earned 10 coins",
