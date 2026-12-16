@@ -18,13 +18,13 @@ Any row can have an expiry (TTL). This page covers using TTL on variables and us
 
 ```text
 $setUserVar[boost;2]
-$expireVar[user;boost;1h]
+$!expireVar[user;boost;1h]
 You get double coins for 1 hour.
 ```
 
 - Write `duration` as `30s`, `10m`, `1h30m`, `1d`, or a number of milliseconds.
 - `0` removes the expiry, so the variable lives forever.
-- Returns `true` if the variable exists and the expiry was set, `false` if there is no such variable.
+- Returns `true` if the variable exists and the expiry was set, `false` if there is no such variable. Write `$!expireVar` to keep that result out of the message.
 
 Read the time remaining with `$getVarExpiry[type;name;id?;guild?]`. The result is in milliseconds, `0` if the variable has no expiry or does not exist:
 
@@ -51,7 +51,7 @@ $if[$getVarExpiry[user;boost]>0;Boost has $parseMS[$getVarExpiry[user;boost]] le
 $c[!invitecode: create a code valid for 10 minutes]
 $let[code;$randomString[8]]
 $setVar[invite;$get[code];$authorID]
-$expireVar[custom;invite;10m;$get[code]]
+$!expireVar[custom;invite;10m;$get[code]]
 Your code: `$get[code]` (expires in 10 minutes)
 ```
 

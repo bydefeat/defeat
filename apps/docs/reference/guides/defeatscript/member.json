@@ -1,6 +1,6 @@
 {
   "$ban": [
-    "Bans by user ID, so it also works for users who already left the server (or never joined). It returns `false` instead of throwing when Discord refuses, for example when the bot lacks `BanMembers` or the target's highest role is above the bot's; check it before announcing the ban.",
+    "Bans by user ID, so it also works for users who already left the server (or never joined). It returns `false` instead of throwing when Discord refuses, for example when the bot lacks `BanMembers` or the target's highest role is above the bot's; `$lastError` tells you why. Check the result before announcing the ban.",
     {
       "input": "!ban 1150000000000000001 Spam links",
       "output": "Banned <@1150000000000000001>",
@@ -71,16 +71,16 @@
     "Discord does not let bots rename the server owner, so this returns `false` for them."
   ],
   "$memberAddRoles": [
-    "Fetches the member, adds the given roles to their current list, and saves the whole list in one request. Roles they already have are not duplicated. Returns `false` when the member cannot be fetched or Discord rejects the change (for example, a role above the bot's highest role).",
+    "Adds each role with its own request, so roles the member already has are left alone and two commands changing the same member at once cannot undo each other's changes. The result is `true` only when every role was added; if one fails (for example, a role above the bot's highest role), the others are still added, the result is `false`, and `$lastError` tells you why.",
     {
       "input": "!verify",
       "output": "Welcome, you now have the Member role",
       "code": "$if[$memberAddRoles[$guildID;$authorID;1180000000000000003];Welcome, you now have the Member role;Something went wrong]"
     },
-    "Because the full list is written at once, two commands changing the same member's roles at the same moment can overwrite each other."
+    "Empty role arguments are skipped, and a role listed twice is sent once."
   ],
   "$memberRemoveRoles": [
-    "Fetches the member, removes the given roles from their list, and saves the rest in one request. Roles the member does not have are ignored. Returns `false` when the member cannot be fetched or Discord rejects the change.",
+    "Removes each role with its own request, the same way `$memberAddRoles` adds them. The result is `true` only when every removal succeeded; otherwise it is `false` and `$lastError` holds the reason of the last failure.",
     {
       "input": "!unverify 1150000000000000001",
       "output": "Removed the Member role",
@@ -88,7 +88,7 @@
     }
   ],
   "$memberSetRoles": [
-    "Replaces the member's roles with exactly the list you pass. Calling it with no roles removes every role. Managed roles (bot roles, the booster role) cannot be removed by Discord's rules, so including or leaving them out can make the request fail.",
+    "Replaces the member's roles with exactly the list you pass, in one request, after checking that the member exists. Calling it with no roles removes every role. Managed roles (bot roles, the booster role) cannot be removed by Discord's rules, so including or leaving them out can make the request fail. The result is `false` when the member cannot be fetched or Discord rejects the change; read the reason with `$lastError`.",
     {
       "input": "!reset-roles 1150000000000000001",
       "output": "Roles reset",
@@ -143,7 +143,7 @@
     "The bot needs `KickMembers` and `ManageGuild`. When Discord refuses, the result is empty."
   ],
   "$fetchMembers": [
-    "Requests one member (with a user ID) or the member list (without one) from Discord. It prints nothing. Without a user ID it reads the first 1000 members through the API, which needs the Server Members privileged intent to be enabled for your bot.",
+    "Requests one member (with a user ID) or the whole member list (without one) from Discord and prints nothing. The result is not stored anywhere: the member functions always ask Discord for fresh data, so this is mostly useful as a check, because a failed request stops the command with an error. Without a user ID it reads the members 1000 per request, up to 100,000; reading more than one page needs the Server Members privileged intent to be enabled for your bot.",
     {
       "input": "!sync",
       "output": "Done",
@@ -172,7 +172,7 @@
     }
   ],
   "$randomMemberID": [
-    "Picks one member at random from the first 1000 members returned by Discord. Bots are included, so filter them out yourself if needed. Works without brackets for the current server.",
+    "Reads the server's member list from Discord (1000 per request, up to 100,000 members) and picks one at random. Bots are included, so filter them out yourself if needed. Works without brackets for the current server. Each call reads the whole list again, so avoid it in loops on big servers.",
     {
       "input": "!giveaway",
       "output": "And the winner is... <@1150000000000000001>",
@@ -180,7 +180,7 @@
     }
   ],
   "$memberJoinPosition": [
-    "Sorts the first 1000 members by join time and returns where the member falls, starting at `1` for the earliest. Returns `0` if the member is not in that list.",
+    "Reads the server's member list from Discord (up to 100,000 members), sorts it by join time, and returns where the member falls, starting at `1` for the earliest. Returns `0` if the member is not in that list.",
     {
       "input": "!joinpos",
       "output": "You were member #2 to join",
@@ -257,7 +257,7 @@
     }
   ],
   "$memberRawData": [
-    "Returns the full member object Discord sent, including `user`, `roles`, `joined_at` and `nick`. Read fields with dot access, or store it with `$let` and walk it with `$env`.",
+    "Returns the full member object Discord sent, including `user`, `roles`, `joined_at` and `nick`. Read a field with dot access, such as `$memberRawData[$guildID;$authorID].joined_at`, or store the object with `$let` and read it with `$env`.",
     {
       "input": "!raw",
       "output": "Joined at 2024-03-01T12:00:00.000Z, pending: false",
@@ -439,7 +439,7 @@
     }
   ],
   "$memberTimeoutDuration": [
-    "Despite the name, it returns the moment the timeout ends as a millisecond timestamp, not a length of time. `0` when the member is not timed out (or the timeout already expired). Subtract `$dateStamp` to get the time left.",
+    "Despite the name, it returns the moment the timeout ends as a millisecond timestamp, not a length of time. `0` when the member is not timed out (or the timeout already expired). Subtract `$now` to get the time left in milliseconds.",
     {
       "input": "!timeoutend 1150000000000000001",
       "output": "Not timed out",

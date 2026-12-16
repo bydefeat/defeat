@@ -1,6 +1,6 @@
 {
   "$findUser": [
-    "IDs and mentions are checked with Discord, so any existing user is found. Usernames are only compared with users the bot has cached (members it has seen, message authors), and must be the exact username, not the display name.",
+    "IDs and mentions are checked with Discord, so any existing user is found. Usernames are only compared with users the bot has cached (members it has seen, message authors), and must be the exact username (any case), not the display name. In sandbox mode only members of the script's own server are compared. An ID Discord does not know is not found, and `$lastError` keeps Discord's answer.",
     {
       "input": "!whois andy",
       "output": "User: <@301> (301)",
@@ -14,7 +14,7 @@
     }
   ],
   "$findMember": [
-    "An ID or mention is checked first. Anything else goes to Discord's member search, which matches the start of a username or nickname and keeps the first result. Use `$findMembers` for several matches.",
+    "An ID or mention is checked first. Anything else goes to Discord's member search, which matches the start of a username or nickname and keeps the first result. Use `$findMembers` for several matches. If the search request fails, the result is empty and `$lastError` says why. In sandbox mode, this and every other lookup that takes a server ID stop the command with an error when given another server's ID.",
     {
       "input": "!member andy",
       "output": "Found <@301>",
@@ -27,7 +27,7 @@
     }
   ],
   "$findMembers": [
-    "Uses Discord's member search, which matches the start of the username or nickname, not text in the middle. Choose the property returned for each member and the separator between them. No match gives an empty result.",
+    "Uses Discord's member search, which matches the start of the username or nickname, not text in the middle. Choose the property returned for each member (the ID by default) and the separator between them (`, ` by default). No match gives an empty result, and so does a failed request, with the reason in `$lastError`.",
     {
       "input": "!search an",
       "output": "<@301> | <@302>",
@@ -48,7 +48,7 @@
     }
   ],
   "$findRoles": [
-    "Unlike `$findRole`, the match can be partial and is case-sensitive: here `mod` would find nothing. `method` picks how the text must match the name or ID, and results stop at `limit` (10 by default).",
+    "Unlike `$findRole`, the match can be partial and is case-sensitive: here `mod` would find nothing. `method` picks how the text must match the name or ID (`includes`, anywhere, by default), and results stop at `limit` (10 by default). Results are joined with `, ` unless you pass a separator.",
     {
       "input": "!modroles",
       "output": "Moderator, Mod Mail",
@@ -56,7 +56,7 @@
     }
   ],
   "$findChannel": [
-    "Searches only channels in the bot's cache, across every server; `$findGuildChannel` limits the search to one server. A name must match fully (any case).",
+    "Searches only channels in the bot's cache, across every server; `$findGuildChannel` limits the search to one server. In sandbox mode only the script's own server's channels are searched. A name must match fully (any case).",
     {
       "input": "!ch rules",
       "output": "<#204>",
@@ -91,7 +91,7 @@
     }
   ],
   "$findGuild": [
-    "Only searches servers the bot is in, by ID or exact name; the name comparison is case-sensitive.",
+    "Only searches servers the bot is in, by ID or exact name; the name comparison is case-sensitive. In sandbox mode the script only sees its own server, so any other server is not found.",
     {
       "input": "!server",
       "output": "400 [] 400",
@@ -107,7 +107,7 @@
     }
   ],
   "$findApplicationEmoji": [
-    "Application emojis are uploaded to the bot in the developer portal and work in every server. If Discord cannot be reached, the result is empty.",
+    "Application emojis are uploaded to the bot in the developer portal and work in every server. If Discord cannot be reached, the result is empty and `$lastError` is left unchanged.",
     {
       "input": "!emoji wave",
       "output": "900000000000000001",
@@ -115,7 +115,7 @@
     }
   ],
   "$findEmoji": [
-    "Searches the emojis of every cached server first, then the application's emojis; `$findGuildEmoji` stays within one server. An animated emoji needs the `<a:name:id>` form when sent.",
+    "Searches the emojis of every cached server first (only the script's own server in sandbox mode), then the application's emojis; `$findGuildEmoji` stays within one server. A full emoji like `<a:dance:id>` is matched by its name. An animated emoji needs the `<a:name:id>` form when sent.",
     {
       "input": "!e Dance",
       "output": "<a:dance:111111111111111112>",

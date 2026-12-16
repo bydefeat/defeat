@@ -56,7 +56,7 @@
     }
   ],
   "$isUserMentioned": [
-    "Leave the first two arguments empty to check the current message. The user can be given as an ID or as a mention like `<@id>`, since every non-digit is removed before comparing. Pass a channel and message ID to check another message, which costs one request to Discord.",
+    "Leave the first two arguments empty to check the current message. The user can be given as an ID or as a mention like `<@id>`, since every non-digit is removed before comparing. Pass a message ID to check another message, which costs one request to Discord. An empty channel means the current one. If the message cannot be fetched, the command stops with an error.",
     {
       "input": "!hello @defeat",
       "output": "Did you call me?",
@@ -86,7 +86,7 @@
       "output": "@everyone hi <@301>",
       "code": "$disableAllMentions\n$message"
     },
-    "A later `$enableAllMentions`, `$enableUserMentions` or `$enableRoleMentions` in the same command turns pings back on, since the last call wins."
+    "A later `$enableAllMentions`, `$enableUserMentions` or `$enableRoleMentions` in the same command turns pings back on, since the last call wins. An ID list set earlier with `$enableUserMentions[id]` or `$enableRoleMentions[;id]` is not cleared, though: those IDs still ping. To silence them as well, use `$disableUserMentions` and `$disableRoleMentions`, which do clear their list."
   ],
   "$disableEveryoneMention": [
     "Mostly useful after `$enableAllMentions`, to keep user and role pings while blocking `@everyone` and `@here`. With the default settings `@everyone` is already blocked, so on its own it changes nothing.",
@@ -142,6 +142,7 @@
       "input": "!ping",
       "output": "Pong!",
       "code": "$reply\n$nomention\nPong!"
-    }
+    },
+    "Put it after `$reply`: each `$reply` turns the ping back on, so a `$nomention` written before it has no effect. `$reply[;;true]` does the same in one call."
   ]
 }

@@ -1,6 +1,6 @@
 {
   "$auditLog": [
-    "Only has data in a `guildAuditLogEntryCreate` command, where the event is the new audit log entry; anywhere else every property is empty. The bot needs the View Audit Log permission to receive these events.",
+    "Meant for `guildAuditLogEntryCreate` commands, where the event is the new audit log entry. Anywhere else it reads whatever the current event is, so the values mean nothing there (in a prefix command, `id` is the message ID). The bot needs the View Audit Log permission to receive these events.",
     {
       "input": "(guildAuditLogEntryCreate command: a moderator bans a user)",
       "output": "<@682590203624357891> did MemberBanAdd to <@700000000000000001>: spam links",
@@ -63,7 +63,7 @@
       "output": "#general was renamed to #chat, slowmode is now 10s",
       "code": "$useChannel[200]#$oldChannel[name] was renamed to #$newChannel[name], slowmode is now $newChannel[slowmode]s"
     },
-    "A property that was not set before, such as a slowmode, is empty rather than `0`."
+    "A property missing from the cached data is empty."
   ],
   "$newEmoji": [
     "Emoji events are worked out by comparing the server's emoji list before and after Discord's update, so they need the server in the cache. In `emojiCreate` and `emojiUpdate` this is the emoji now; in `emojiDelete` it is the emoji that was removed. `format` gives the emoji ready to send (`<:name:id>` or `<a:name:id>`), `identifier` the `name:id` form used in reactions.",
@@ -178,7 +178,7 @@
     }
   ],
   "$oldPresence": [
-    "DefeatScript does not keep previous presences as the old value, so nothing is passed as the old value and this function returns empty for every property. The cached presence is overwritten before the command runs. Save statuses yourself if you need to compare.",
+    "The bot passes no old value for presence events, so this function returns empty for every property. The bot does keep the latest presence of each member, but it is replaced before the command runs. Save statuses yourself if you need to compare.",
     {
       "input": "(presenceUpdate command: a user switches to Do Not Disturb)",
       "output": "<@682590203624357891>: unknown -> dnd",
@@ -263,7 +263,7 @@
     }
   ],
   "$oldState": [
-    "DefeatScript does not keep previous voice states as the old value, so nothing is passed as the old value and this function returns empty for every property. So it cannot tell which channel a user left or moved from. When a user leaves, `$newState[channelID]` is empty; save the channel yourself on join if you need it on leave.",
+    "The bot passes no old value for voice state events, so this function returns empty for every property, and it cannot tell which channel a user left or moved from. When a user leaves, `$newState[channelID]` is empty; save the channel yourself on join if you need it on leave.",
     {
       "input": "(voiceStateUpdate command: a user joins a voice channel)",
       "output": "<@682590203624357891> joined <#700>, previous channel: []",
@@ -304,7 +304,7 @@
     }
   ],
   "$newUser": [
-    "Reads a user from the event: the event itself in `userUpdate` (the bot's own account), or the event's `user` field in events that have one, such as `guildMemberAdd`, `guildMemberUpdate`, `guildMemberRemove` and `presenceUpdate`. Events with an `author` instead, such as messages, are not covered; use `$newMessage[authorID]` there.",
+    "Reads a user from the event: the event itself in `userUpdate` (the bot's own account), or the event's `user` field in events that have one, such as `guildMemberAdd`, `guildMemberUpdate`, `guildMemberRemove` and `presenceUpdate` (where Discord often sends only the ID). Events without a `user` field, such as messages, are read as if they were the user, so the values are wrong there (`id` gives the message ID); use `$newMessage[authorID]` instead.",
     {
       "input": "(guildMemberAdd command: a user joins)",
       "output": "Newbie (@newbie) joined. Account created <t:1586963405:R>, bot: false",
@@ -312,7 +312,7 @@
     }
   ],
   "$oldUser": [
-    "Only `userUpdate` passes an old user, and only once the bot's account is in the user cache, which happens after the first `userUpdate`. In every other event it is empty.",
+    "Only `userUpdate` passes an old user, and only once the bot's own account is in the user cache: after a first `userUpdate`, or after a function fetched the bot's user by ID. In every other event it is empty.",
     {
       "input": "(userUpdate command: the bot is renamed twice)",
       "output": "Bot renamed: [defeat] -> defeat-bot",

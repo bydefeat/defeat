@@ -1,27 +1,38 @@
 {
   "$reactionAuthorID": [
-    "The user who added or removed the reaction, which is not necessarily the author of the message. Reaction event commands have no reply channel of their own, so send the output with `$useChannel`. In any other command this returns empty.",
+    "The user who added or removed the reaction, which is not necessarily the author of the message. It is read from the event's `user_id`, so in a prefix command it is empty. Reaction event commands have no reply channel of their own, so send the output with `$useChannel`.",
     {
-      "input": "(vani reacts ⭐ on message 500)",
-      "output": "<@300> reacted ⭐",
+      "input": "(vani reacts ⭐ on a message)",
+      "output": "<@1300000000000000101> reacted ⭐",
       "code": "$c[Event command: messageReactionAdd]\n$useChannel[$channelID]\n<@$reactionAuthorID> reacted $reactionEmoji"
     },
-    "Reactions added by the bot itself fire the event too. Compare with `$botID` to skip them."
+    "Reactions added by the bot itself fire the event too. Compare with `$botID` to skip them:",
+    {
+      "input": "(the bot reacts ⭐ on a message)",
+      "output": "(no reply)",
+      "code": "$c[Event command: messageReactionAdd]\n$useChannel[$channelID]\n$onlyIf[$reactionAuthorID!=$botID;]\n<@$reactionAuthorID> reacted $reactionEmoji"
+    }
   ],
   "$reactionMessageID": [
     "The ID of the message the reaction is on, read from the event itself without a request to Discord. Compare it with a stored ID to react only on one message, like a reaction role or verification post.",
     {
-      "input": "(vani reacts ⭐ on message 500)",
-      "output": "Someone reacted on 500",
+      "input": "(vani reacts ⭐ on message 1300000000000000500)",
+      "output": "Someone reacted on 1300000000000000500",
       "code": "$c[Event command: messageReactionAdd]\n$useChannel[$channelID]\nSomeone reacted on $reactionMessageID"
     }
   ],
   "$reactionEmoji": [
-    "Unicode emojis come back as the character itself, custom emojis as `<:name:id>`, or `<a:name:id>` when animated. That is the same form you would type, so `$reactionEmoji == ✅` works for a check, and the result can be sent or passed to functions that add reactions.",
+    "Unicode emojis come back as the character itself, custom emojis as `<:name:id>`, or `<a:name:id>` when animated. That is the same form you would type, so `$reactionEmoji==✅` works for a check, and the result can be sent or passed to functions that add reactions.",
     {
       "input": "(vani reacts with the animated custom emoji pepe)",
       "output": "<a:pepe:1180000000000000777>",
       "code": "$c[Event command: messageReactionAdd]\n$useChannel[$channelID]\n$reactionEmoji"
+    },
+    "A check that only answers one emoji:",
+    {
+      "input": "(vani reacts ✅ on the rules message)",
+      "output": "Verified <@1300000000000000101>",
+      "code": "$c[Event command: messageReactionAdd]\n$useChannel[$channelID]\n$onlyIf[$reactionEmoji==✅;]\nVerified <@$reactionAuthorID>"
     }
   ],
   "$reactionEmojiID": [
@@ -37,8 +48,8 @@
     {
       "input": "(vani reacts ⭐ on a message that now has 3 stars)",
       "output": "⭐ 3",
-      "code": "$c[Event command: messageReactionAdd]\n$useChannel[$channelID]\n$onlyIf[$reactionEmoji == ⭐;]\n⭐ $reactionCount"
+      "code": "$c[Event command: messageReactionAdd]\n$useChannel[$channelID]\n$onlyIf[$reactionEmoji==⭐;]\n⭐ $reactionCount"
     },
-    "Outside a reaction event it returns empty without a request."
+    "Outside an event with an emoji it returns empty without a request. If the message cannot be fetched (deleted, or no access), the command stops with an error."
   ]
 }

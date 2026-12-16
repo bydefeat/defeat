@@ -1,15 +1,16 @@
 {
   "$poll": [
-    "`$poll` attaches a poll to the command's response, then `$pollAnswer` or `$pollAnswers` fill in the answers. The poll goes out with the response when the command ends.",
+    "`$poll` attaches a poll to the command's response, then `$pollAnswer` or `$pollAnswers` fill in the answers. The poll goes out with the response when the command ends (or with `$sendMessage` and the other functions that send what the command has built so far).",
     {
       "input": "!vote",
       "output": "(poll) What should we play tonight?\n⛏️ Minecraft\n🔫 Valorant\n😴 Sleep",
       "code": "$poll[What should we play tonight?;12h]\n$pollAnswers[Minecraft;⛏️;Valorant;🔫;Sleep;😴]"
     },
-    "The duration is converted to whole hours and rounded, with a minimum of one hour, so `90m` becomes 2 hours and `10m` becomes 1. Discord rejects a poll with more than 10 answers or a duration over 32 days (`768h`)."
+    "The duration is converted to whole hours and rounded, with a minimum of one hour, so `90m` becomes 2 hours and `10m` becomes 1. A bare number is read as milliseconds, so `$poll[Question;24]` gives the one hour minimum: write `24h` or `1d`. A duration that cannot be read, such as `soon`, stops the command with an `Invalid duration` error.",
+    "Discord checks the rest when the message is sent: it rejects a poll with no answers, more than 10 answers, or a duration over 32 days (`768h`)."
   ],
   "$pollAnswer": [
-    "Adds one answer, with an optional emoji: a Unicode emoji or a custom one written as `<:name:id>`. Call `$poll` first, otherwise the command stops with the error `$pollAnswer needs a poll, use $poll first`.",
+    "Adds one answer, with an optional emoji: a Unicode emoji, a custom one written as `<:name:id>`, or a bare emoji ID. Call `$poll` first, otherwise the command stops with the error `$pollAnswer needs a poll, use $poll first`.",
     {
       "input": "!lunch",
       "output": "(poll) Pizza or burger?\n🍕 Pizza\nBurger",
@@ -26,32 +27,32 @@
     }
   ],
   "$pollAnswerID": [
-    "Discord numbers poll answers from `1` in the order they were added, so this is a quick way to tell which answer was picked without fetching the message. Outside a poll vote event the command stops with an error.",
+    "Discord numbers poll answers from `1` in the order they were added, so this is a quick way to tell which answer was picked without fetching the message. Outside a poll vote event the command stops with the error `$pollAnswerID can only be used in poll vote events`.",
     {
       "input": "(vani votes for the second answer)",
-      "output": "<@300> picked answer 2",
+      "output": "<@1300000000000000101> picked answer 2",
       "code": "$c[Event command: messagePollVoteAdd]\n$useChannel[$channelID]\n<@$authorID> picked answer $pollAnswerID"
     },
-    "Event commands have no reply channel of their own, so send the output somewhere with `$useChannel`."
+    "Event commands have no reply channel of their own, so send the output somewhere with `$useChannel`. In a vote event, `$authorID` is the voter and `$channelID` the channel of the poll."
   ],
   "$pollAnswerMessageID": [
-    "The ID of the message that holds the poll. Use it to tell polls apart when the bot runs several, for example by storing the ID returned when the poll was sent and comparing it here. Outside a poll vote event the command stops with an error.",
+    "The ID of the message that holds the poll. Use it to tell polls apart when the bot runs several, for example by storing the ID of the poll message when it is sent and comparing it here. Outside a poll vote event the command stops with an error.",
     {
-      "input": "(vani votes on the poll in message 500)",
-      "output": "Vote on poll 500",
+      "input": "(vani votes on the poll in message 1300000000000000500)",
+      "output": "Vote on poll 1300000000000000500",
       "code": "$c[Event command: messagePollVoteAdd]\n$useChannel[$channelID]\nVote on poll $pollAnswerMessageID"
     }
   ],
   "$pollAnswerText": [
-    "The vote event only carries the answer number, so this function fetches the poll message from Discord to read the text. `$pollAnswerEmoji` and `$pollAnswerVoteCount` fetch it again each time, so in a busy poll keep the calls to a minimum. Outside a poll vote event the command stops with an error.",
+    "The vote event only carries the answer number, so this function fetches the poll message from Discord to read the text. `$pollAnswerEmoji` and `$pollAnswerVoteCount` fetch it again each time, so in a busy poll keep the calls to a minimum. Outside a poll vote event, or if the message cannot be fetched, the command stops with an error.",
     {
       "input": "(vani votes for Burger)",
-      "output": "<@300> just picked: Burger",
+      "output": "<@1300000000000000101> just picked: Burger",
       "code": "$c[Event command: messagePollVoteAdd]\n$useChannel[$channelID]\n<@$authorID> just picked: $pollAnswerText"
     }
   ],
   "$pollAnswerEmoji": [
-    "Fetches the poll message and returns the voted answer's emoji: the character itself for Unicode emojis, `<:name:id>` for custom ones. Empty when the answer has no emoji. Outside a poll vote event the command stops with an error.",
+    "Fetches the poll message and returns the voted answer's emoji: the character itself for Unicode emojis, `<:name:id>` (or `<a:name:id>` when animated) for custom ones. Empty when the answer has no emoji. Outside a poll vote event the command stops with an error.",
     {
       "input": "(vani votes for 🍔 Burger)",
       "output": "🍔 Burger",
@@ -67,17 +68,18 @@
     }
   ],
   "$pollAnswerVoterIDs": [
-    "Asks Discord for the users who picked the answer that was just voted for. Every voter is returned: Discord sends them 100 at a time, so a large poll takes one request per 100 voters. Without a separator the result is a JSON array. Outside a poll vote event the command stops with an error.",
+    "Asks Discord for the users who picked the answer that was just voted for. Discord sends them 100 at a time, so a large poll takes one request per 100 voters; like every paginated list, the reading stops at 100,000 users. Without a separator the result is a JSON array. Outside a poll vote event the command stops with an error.",
     {
-      "input": "(vani votes for Burger)",
-      "output": "Voters of Burger: 300, 301",
-      "code": "$c[Event command: messagePollVoteAdd]\n$useChannel[$channelID]\nVoters of $pollAnswerText: $pollAnswerVoterIDs[, ]"
-    }
+      "input": "(vani votes for Burger, which an already picked)",
+      "output": "Voters of Burger: <@1300000000000000102> <@1300000000000000101>",
+      "code": "$c[Event command: messagePollVoteAdd]\n$useChannel[$channelID]\nVoters of $pollAnswerText: <@$pollAnswerVoterIDs[> <@]>"
+    },
+    "The separator above closes one mention and opens the next, so every ID becomes a mention."
   ],
   "$pollEnd": [
     "Closes the poll now instead of waiting for its duration, and Discord posts the results. Only polls sent by the bot can be ended. It returns `false` instead of stopping the command when Discord refuses, for example for a wrong ID, someone else's poll or an already finished poll, and `$lastError` then holds Discord's reason.",
     {
-      "input": "!endpoll 500",
+      "input": "!endpoll 1300000000000000500",
       "output": "Poll ended: true",
       "code": "Poll ended: $pollEnd[;$message]"
     },

@@ -36,7 +36,7 @@ An event handler that throws is reported to the client's `onError`, and the othe
 On SQLite, the transaction holds the connection while `code` runs, so `code` must finish immediately without waiting:
 
 - Do not use `$wait` or call functions that wait on the network (sending messages, HTTP calls, ...) inside `$dbTransaction`.
-- If `code` is asynchronous, the transaction is rolled back, and later writes from `code` are rejected.
+- If `code` is asynchronous, the transaction is rolled back with the error `Transaction code must be synchronous`, and later writes from `code` are rejected.
 
 Do the waiting (sending messages, calling APIs) **outside** the transaction, before or after it.
 
@@ -47,8 +47,8 @@ On PostgreSQL, MySQL and MongoDB, `code` is allowed to wait.
 You can call `$dbTransaction` inside `$dbTransaction`:
 
 ```text
-$!dbTransaction[
-  $incrementVar[user;coins;-100]
+$dbTransaction[
+  $!incrementVar[user;coins;-100]
   $try[
     $!dbTransaction[
       $setUserVar[pet;dragon]

@@ -12,7 +12,9 @@
       "output": "Hello from the API",
       "code": "$let[sent;$api[;POST;/channels/$channelID/messages;{\"content\":\"Hello from the API\"}]]"
     },
-    "Any failure (unknown route, missing permission, invalid body) returns empty instead of stopping the command, so check the result before using it. The method is case-insensitive. It needs `allowUnsafe` because it can do anything the bot's token allows."
+    "Any failure (unknown path, missing permission, invalid body) returns empty instead of stopping the command, and `$lastError` tells you why, for example `Discord API 404: Unknown route`. The method is case-insensitive.",
+    "Instead of writing the path, you can name a route from discord-api-types' `Routes` and pass its parameters in order, then the body: `$api[channel;GET;$channelID]` requests `/channels/<id>`. An unknown route name stops the command with `Unknown route \"...\"`.",
+    "It needs `allowUnsafe`, because it can do anything the bot's token allows. In sandbox mode unsafe functions are always refused at compile time, whatever `allowUnsafe` says: `$api is unsafe and disabled (enable allowUnsafe to use it)`."
   ],
   "$coroutine": [
     "Starts a piece of code and moves on immediately, so the command's reply is sent without waiting for it. The background code can still send messages, for example with `$send`, once it is done.",
@@ -21,7 +23,7 @@
       "output": "Started",
       "code": "$coroutine[$wait[5s]$send[Done in the background]]Started"
     },
-    "The bot replies `Started` right away, then sends `Done in the background` five seconds later. Anything the background code returns is discarded, and errors inside it are silently ignored, so it fails without a trace: test the code normally before moving it into `$coroutine`."
+    "The bot replies `Started` right away, then sends `Done in the background` five seconds later. Anything the background code returns is discarded. It takes its steps from the same budget as the command that started it. An error inside it does not reach the channel; it goes to the bot's error handler (`onError`, or an `error` command), like errors in `$setTimeout` code."
   ],
   "$djsEval": [
     "Runs JavaScript on the bot's host with `client` (the DefeatClient) and `ctx` (the current run) in scope, and returns the value of the last expression. Strings come back as they are; other values are printed the way Node's `util.inspect` shows them.",
@@ -37,18 +39,18 @@
     {
       "input": "!eval Hello $sum[1;2]",
       "output": "Hello 3",
-      "code": "$onlyIf[$authorID==300;]$eval[$message]"
+      "code": "$onlyIf[$authorID==682590203624357891;]$eval[$message]"
     },
-    "The evaluated code is always compiled without `unsafe` functions, even when the bot allows them: `!eval $exec[ls]` stops with `$exec is unsafe and disabled`. Code with a syntax error or an unknown function also stops the command with an error. The second argument is accepted for compatibility and does nothing."
+    "The evaluated code is always compiled without `unsafe` functions, even when the bot allows them: `!eval $exec[ls]` stops with `$eval: 1 error(s): $exec is unsafe and disabled (enable allowUnsafe to use it)`. Code with a syntax error or an unknown function also stops the command, with the compiler's message after `$eval:`. In sandbox mode the evaluated code follows the sandbox rules too. The second argument is accepted for compatibility and does nothing."
   ],
   "$exec": [
     "Runs a shell command on the machine hosting the bot and returns what it printed to standard output, including the final line break.",
     {
       "input": "!version",
-      "output": "Running commit 2a79e9e",
+      "output": "Running commit 7cbdc53",
       "code": "Running commit $exec[git rev-parse --short HEAD]"
     },
-    "The command waits for the process to finish. A non-zero exit code stops the command with an error, and what the process writes to standard error is not returned. Never build the command from user input."
+    "The reply above really ends with that line break; Discord hides it. The command waits for the process to finish. A non-zero exit code stops the command with an error, and what the process writes to standard error is not returned. Never build the command from user input."
   ],
   "$function": [
     "Runs the arguments one by one as separate blocks and stops at the first `$return`, giving back its value. That lets you write early exits, like a small inline function.",
@@ -75,13 +77,13 @@
       "output": "Message, then User",
       "code": "$instanceName, then $loadUserContext[301]$instanceName"
     },
-    "It is empty in runs that have no message and nothing loaded, such as `$schedule` code."
+    "It is empty in runs that have no message and nothing loaded, such as `$schedule` code. Despite the module name, `$instanceName` and the `$load...Context` functions are ordinary functions: they work without `allowUnsafe`."
   ],
   "$loadChannelContext": [
-    "Fetches a channel and makes it the data that functions such as `$channelID`, `$channelName` and `$guildID` read for the rest of the run. The original message is dropped from the context, so message functions such as `$authorIsBot` no longer work afterwards.",
+    "Fetches a channel (from the cache when it can) and makes it the data that functions such as `$channelID`, `$channelName` and `$guildID` read for the rest of the run. The original message is dropped from the context, so message and author functions such as `$authorIsBot` and `$authorID` stop with an error afterwards.",
     {
       "input": "!peek",
-      "output": "logs (201) in server 400",
+      "output": "reports (201) in server 400",
       "code": "$loadChannelContext[201]$channelName ($channelID) in server $guildID"
     },
     "The reply still goes to the channel where the command was used; use `$useChannel` to change that. An unknown channel stops the command with an error."
@@ -91,7 +93,7 @@
     {
       "input": "!emojictx",
       "output": "Emoji server: 400",
-      "code": "$loadEmojiContext[123456789012345678]Emoji server: $guildID"
+      "code": "$loadEmojiContext[1190000000000000001]Emoji server: $guildID"
     },
     "Only server emojis from the cache are searched; an emoji that is not found stops the command with `$loadEmojiContext: emoji <id> not found`."
   ],
@@ -99,17 +101,17 @@
     "Fetches a server and makes it the context of the run, so functions such as `$guildID` and `$guildName` read that server. Useful in code that has no server of its own, like DMs or `$schedule` code.",
     {
       "input": "!servername",
-      "output": "Guild 400: Defeat Lab",
+      "output": "Guild 400: Defeat Lounge",
       "code": "$loadGuildContext[400]$instanceName $guildID: $guildName"
     },
-    "The loaded context has no user and no channel, so `$authorID` stops with an error and `$channelID` is empty afterwards."
+    "The loaded context has no user and no channel, so `$authorID` stops with `$authorID needs a user, pass a user ID` and `$channelID` is empty afterwards. In sandbox mode, functions that read a server other than the script's own still stop with `Guild ... is outside this script's sandbox`."
   ],
   "$loadMemberContext": [
     "Fetches a member and makes them the context of the run: `$authorID` and user functions read that user, and `$guildID` reads that server. Note the order: server first, then user.",
     {
       "input": "!as",
-      "output": "Member 300 in 400: vani",
-      "code": "$loadMemberContext[400;300]$instanceName $authorID in $guildID: $username"
+      "output": "Member 301 in 400: minh",
+      "code": "$loadMemberContext[400;301]$instanceName $authorID in $guildID: $username"
     },
     "A user who is not in the server stops the command with an error."
   ],
@@ -127,9 +129,9 @@
     {
       "input": "!rolectx",
       "output": "Role 400",
-      "code": "$loadRoleContext[400;500]$instanceName $guildID"
+      "code": "$loadRoleContext[400;1180000000000000002]$instanceName $guildID"
     },
-    "The server ID comes first, then the role ID."
+    "The server ID comes first, then the role ID. A role that is neither cached nor found on Discord stops the command with an error."
   ],
   "$loadStickerContext": [
     "Fetches a sticker by ID and makes it the context of the run. For a server sticker, `$guildID` then reads the sticker's server.",
@@ -147,6 +149,6 @@
       "output": "User 301: minh",
       "code": "$loadUserContext[301]$instanceName $authorID: $username"
     },
-    "The loaded context has no server or channel, so server functions without an explicit ID no longer work after it. An unknown user stops the command with an error."
+    "The loaded context has no server or channel: `$guildID` and `$channelID` are empty after it, and server functions without an explicit ID no longer work. An unknown user stops the command with an error."
   ]
 }

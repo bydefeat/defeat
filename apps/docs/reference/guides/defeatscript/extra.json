@@ -1,31 +1,32 @@
 {
   "$schedule": [
-    "Runs code later, in the same channel, server and user context as the command that scheduled it. The code is stored exactly as written and only runs when the time comes, so the functions inside it are evaluated then, not now. The schedule name, however, is evaluated now, which is why `remind-$authorID` gives each user their own reminder.",
+    "Runs code later, in the same channel, server and user context as the command that scheduled it. The code is kept exactly as written and only runs when the time comes, so the functions inside it are evaluated then, not now. The schedule name, however, is evaluated now, which is why `remind-$authorID` gives each user their own reminder.",
     {
       "input": "!remind stretch your legs",
       "output": "Got it, I will remind you in 10 minutes.",
       "code": "$setUserVar[reminder;$message]$schedule[remind-$authorID;10m;<@$authorID> reminder: $getUserVar[reminder]]Got it, I will remind you in 10 minutes."
     },
-    "Ten minutes later the bot sends `<@300> reminder: stretch your legs` in the same channel. The scheduled run has no message, so `$message` and `$let` values from the command are not available there: save what you need with a variable such as `$setUserVar` first, as above.",
-    "Scheduling the same name again replaces the old schedule. The code is checked for errors when you schedule it, and an invalid duration stops the command with an error. Use `$cancelSchedule` to cancel it and `$scheduleTimeLeft` to see when it will run."
+    "Ten minutes later the bot sends `<@682590203624357891> reminder: stretch your legs` in the same channel (or in the channel chosen with `$useChannel` before `$schedule`). The scheduled run has no message, so `$message` is empty there and `$let` values from the command are gone: save what you need with a variable such as `$setUserVar` first, as above.",
+    "Schedules are saved in the client's store and set up again when the bot logs in, so with a persistent store (such as `sqliteStore`) they survive a restart; with the default memory store they do not. There is no upper limit on the delay: one longer than about 24.8 days simply waits in several steps.",
+    "Scheduling the same name again replaces the old schedule. The code is checked when the command is compiled (and again when it is scheduled), so an unknown function inside it is reported before anything runs. An invalid duration, or code longer than 100,000 characters, stops the command with an error. In sandbox mode each server sees only its own schedule names and may have at most 100 waiting (the `schedules` quota, see `$sandboxLimit`). Use `$cancelSchedule` to cancel one and `$scheduleTimeLeft` to see when it will run."
   ],
   "$cancelSchedule": [
-    "Removes a schedule before it runs. Nothing happens if the name does not exist, so it is safe to call without checking first.",
+    "Removes a schedule before it runs, from memory and from the store, so it does not come back after a restart. Nothing happens if the name does not exist, so it is safe to call without checking first.",
     {
       "input": "!cancelreminder",
       "output": "You have no reminder.",
       "code": "$if[$scheduleTimeLeft[remind-$authorID]==-1;You have no reminder.;$cancelSchedule[remind-$authorID]Reminder canceled.]"
     },
-    "After a `!remind` it replies `Reminder canceled.` instead. The schedule is also removed from the store, so it does not come back after a restart."
+    "After a `!remind` it replies `Reminder canceled.` instead."
   ],
   "$scheduleTimeLeft": [
-    "Returns the milliseconds left before a schedule runs, or `-1` when there is no schedule with that name (including once it has already run).",
+    "Returns the milliseconds left before a schedule runs, or `-1` when there is no schedule with that name (including once it has already run or was cancelled).",
     {
       "input": "!reminder",
       "output": "Your reminder fires in about 10 minutes.",
       "code": "$schedule[remind-$authorID;10m;<@$authorID> time is up!]Your reminder fires in about $round[$divide[$scheduleTimeLeft[remind-$authorID];60000]] minutes."
     },
-    "The value is exact to the millisecond, so `$parseMS` on a fresh 10 minute schedule gives `9 minutes 59 seconds 999 milliseconds`. Round it as above, or limit the parts with the second argument of `$parseMS`."
+    "The value is exact to the millisecond, so a schedule made a moment ago reads a little under its full delay. Round it as above, or limit the parts with the second argument of `$parseMS`."
   ],
   "$event": [
     "Returns the raw data Discord sent for the event that started the run. For a message command that is the message itself; for other events it is that event's payload. Read fields with dot notation.",
@@ -34,7 +35,7 @@
       "output": "Content: !raw hello\nAuthor: vani",
       "code": "Content: $event.content\nAuthor: $event.author.username"
     },
-    "The fields follow Discord's API names (`channel_id`, `guild_id`, ...), so check Discord's documentation for the event you handle."
+    "The fields follow Discord's API names (`channel_id`, `guild_id`, ...), so check Discord's documentation for the event you handle. Where there is no event data, such as in `$schedule` code, the result is empty."
   ],
   "$messageData": [
     "Returns the full message object that triggered the command, as Discord sent it. Use it to read fields that have no dedicated function.",
@@ -58,7 +59,7 @@
     "Returns a user's data as JSON. Besides Discord's own fields (`id`, `username`, `global_name`, ...) it adds `mention`, `tag`, `displayName` (global name, or username when there is none), `avatarURL` (the default avatar when none is set), `createdAt` in milliseconds and `bot` as `true` or `false`.",
     {
       "input": "!profile",
-      "output": "Vani (vani) <@300>\nAvatar: https://cdn.discordapp.com/embed/avatars/0.png",
+      "output": "Vani (vani) <@682590203624357891>\nAvatar: https://cdn.discordapp.com/avatars/682590203624357891/5f2b8c1d9e0a7b3c4d6e8f0a1b2c3d4e.png?size=1024",
       "code": "$user.displayName ($user.tag) $user.mention\nAvatar: $user.avatarURL"
     },
     "Without an ID it uses the user of the current event. The user is cached after the first fetch, but storing the result with `$let` keeps the code short when you read many fields. An unknown ID stops the command with an error."
@@ -67,10 +68,10 @@
     "Returns a server's data as JSON, with three extra fields: `iconURL` (empty when the server has no icon), `createdAt` in milliseconds, and `memberCount`.",
     {
       "input": "!server",
-      "output": "Defeat Lab has 128 members.",
+      "output": "Defeat Lounge has 42 members.",
       "code": "$guild.name has $guild.memberCount members."
     },
-    "Without an ID it uses the current server. Servers the bot is in come from the cache; others are fetched from Discord each time, so store the result with `$let` when you read it more than once."
+    "Without an ID it uses the current server. Servers the bot is in come from the cache; others are fetched from Discord. In sandbox mode only the server the script runs for may be named; any other ID stops the command with `Guild ... is outside this script's sandbox`."
   ],
   "$channel": [
     "Returns a channel's data as JSON, with `mention` and `createdAt` (milliseconds) added to Discord's fields such as `name`, `topic` and `type`.",
@@ -79,7 +80,7 @@
       "output": "<#200> topic: Say hi!",
       "code": "$channel.mention topic: $channel.topic"
     },
-    "Without an ID it uses the current channel, or the one chosen with `$useChannel`. Fetched channels are cached, so calling it several times is cheap."
+    "Without an ID it uses the channel of the current event. It does not follow `$useChannel`: pass the ID when you want the output channel. Fetched channels are cached, so calling it several times is cheap."
   ],
   "$member": [
     "Returns a member's data in a server as JSON: Discord's member fields (`nick`, `roles`, ...) plus `id`, `user` (the same object as `$user`), `displayName` (nickname, then global name, then username), `mention`, and `joinedAt` in milliseconds.",
@@ -88,16 +89,16 @@
       "output": "Vani the Great joined <t:1705312800:D>",
       "code": "$let[m;$member]$get[m].displayName joined <t:$floor[$divide[$get[m].joinedAt;1000]]:D>"
     },
-    "The user comes first and the server second, unlike many functions; leave either empty to use the current one. Each call asks Discord again, so store the result with `$let` as above when you read several fields. A user who is not in the server stops the command with an error."
+    "The user comes first and the server second, unlike many functions; leave either empty to use the current one. Store the result with `$let` as above when you read several fields. A user who is not in the server stops the command with an error."
   ],
   "$role": [
     "Finds a role by ID or exact name (case-sensitive) and returns it as JSON, with `mention` and `hexColor` added to Discord's fields such as `name`, `color` and `position`.",
     {
       "input": "!role Moderator",
-      "output": "<@&500> uses #3498db",
+      "output": "<@&1180000000000000002> uses #3498db",
       "code": "$role[$message].mention uses $role[$message].hexColor"
     },
-    "A role that does not exist stops the command with an error. When several roles share a name, the first match is used, so prefer IDs for anything important."
+    "A role that does not exist stops the command with `Role \"...\" not found`. When several roles share a name, the first match is used, so prefer IDs for anything important."
   ],
   "$clientID": [
     "Returns the bot's own user ID, the same value as `$botID`. Handy for checking whether the bot was mentioned or for building an invite link.",
@@ -107,23 +108,42 @@
       "code": "https://discord.com/oauth2/authorize?client_id=$clientID&scope=bot"
     }
   ],
+  "$lastError": [
+    "Many functions that change things on Discord, such as `$kick`, `$ban` or `$memberAddRoles`, answer `false` or empty instead of stopping the command when Discord refuses. `$lastError` tells you why the most recent of them failed in this run.",
+    {
+      "input": "!kick",
+      "output": "Kicked: false\nWhy: Discord API 404: Unknown route\nStatus: 404, name: DiscordAPIError",
+      "code": "$let[ok;$kick[$guildID;301;spam]]Kicked: $get[ok]\nWhy: $lastError\nStatus: $lastError[status], name: $lastError[name]"
+    },
+    "The example ran against a test server that answers 404 to every unknown request. With the real Discord API the message carries Discord's own text, for example `Discord API 403: Missing Permissions`, and `$lastError[code]` gives Discord's JSON error code (such as `50013`). `status` is the HTTP status; `code` is empty when Discord sent none.",
+    "Before anything has failed the result is empty. Each run has its own record, so a failure in one command is never seen by another; code started with `$async` or a timer from the run shares it. A later success does not clear it: call `$clearLastError` before the function you want to check, or compare the function's own result first as above. Errors that stop the command, including ones caught with `$try`, are not recorded here."
+  ],
+  "$clearLastError": [
+    "Forgets the recorded failure, so `$lastError` is empty until a function fails again. Use it between two checks in the same run, so an old failure is not mistaken for a new one.",
+    {
+      "input": "!kick",
+      "output": "First: Discord API 404: Unknown route\nAfter clearing: []",
+      "code": "$let[a;$kick[$guildID;301]]First: $lastError$clearLastError\nAfter clearing: [$lastError]"
+    },
+    "It returns nothing, so it can sit anywhere in the text."
+  ],
   "$useChannel": [
-    "Sends the command's reply to another channel instead of the one where the command was used. It also changes the default channel for `$send`, `$sendMessage` and functions that read the current channel such as `$channelID`, for the rest of the run.",
+    "Sends the command's reply to another channel instead of the one where the command was used. `$send`, `$sendMessage` without a channel, and `$schedule` use the new channel too, for the rest of the run.",
     {
       "input": "!report spam in general",
-      "output": "New report from <@300>: spam in general",
+      "output": "New report from <@682590203624357891>: spam in general",
       "code": "$useChannel[201]New report from <@$authorID>: $message"
     },
-    "Above, the reply is posted in channel `201` and nothing is posted where the command was used. The bot needs permission to send messages in the target channel."
+    "Above, the reply is posted in channel `201` and nothing is posted where the command was used. Functions that read the event, such as `$channelID` and `$channel`, still give the channel where the command was used. The bot needs permission to send messages in the target channel."
   ],
   "$send": [
     "Sends a message right away, in the middle of the command, and returns its ID. The command's normal reply still comes at the end, so `$send` is how you post progress updates or several separate messages.",
     {
       "input": "!work",
-      "output": "Processing...",
+      "output": "Processing...\nDone. The first message was m1",
       "code": "$let[id;$send[Processing...]]Done. The first message was $get[id]"
     },
-    "The bot then replies `Done. The first message was m1`. Because it returns the ID, writing `$send[...]` on its own puts the ID in the reply: store it with `$let` as above when you do not want that. The message only pings users; role and `@everyone` mentions are shown but do not notify anyone."
+    "These are two messages: `Processing...` first, then the reply (the test server gives message IDs like `m1`; on Discord it is a snowflake). Because it returns the ID, writing `$send[...]` on its own puts the ID in the reply: store it with `$let` as above when you do not want that. The message only pings users; role and `@everyone` mentions are shown but do not notify anyone."
   ],
   "$react": [
     "Adds reactions to the message that triggered the command, one after another in the order given. Use Unicode emojis directly, and custom emojis in the `<:name:id>` form (`<a:name:id>` for animated ones).",
@@ -132,24 +152,24 @@
       "output": "Vote!",
       "code": "$react[👍;👎]Vote!"
     },
-    "The bot must be able to use the emoji; a custom emoji from a server it is not in, or a missing permission, stops the command with an error. To react to another message, use `$addMessageReactions`."
+    "Where there is no message, such as in a slash command or `$schedule` code, it stops with `$react can only be used where there is a message`. The bot must be able to use the emoji; a custom emoji from a server it is not in, or a missing permission, stops the command with an error. To react to another message, use `$addMessageReactions`."
   ],
   "$dm": [
-    "Sends a direct message to a user and returns the ID of the sent message. It works anywhere, not only in the user's server, as long as the user shares a server with the bot and accepts DMs.",
+    "Sends a direct message to a user and returns the ID of the sent message. The user must share a server with the bot and accept DMs from it.",
     {
       "input": "!welcome",
-      "output": "Check your DMs.",
+      "output": "Thanks for joining!\nCheck your DMs.",
       "code": "$let[id;$dm[$authorID;Thanks for joining!]]Check your DMs."
     },
-    "Store the result with `$let` as above, otherwise the message ID ends up in the reply. If the user blocks DMs from the bot, the command stops with an error: wrap it in `$try` to send a fallback instead."
+    "The first line is the DM, the second the reply in the channel. Store the result with `$let` as above, otherwise the message ID ends up in the reply. If the user blocks DMs from the bot, the command stops with an error: wrap it in `$try` to send a fallback instead."
   ],
   "$removeRole": [
-    "Removes a role from a member of the current server. Both IDs are required. The reason, if given, appears in the server's audit log.",
+    "Removes a role from a member of the current server. The reason, if given, appears in the server's audit log. Leave the user empty to use the user of the current event.",
     {
       "input": "!unmute",
       "output": "Unmuted <@301>.",
-      "code": "$removeRole[301;501;Mute expired]Unmuted <@301>."
+      "code": "$removeRole[301;1180000000000000005;Mute expired]Unmuted <@301>."
     },
-    "Removing a role the member does not have succeeds without doing anything. A role above the bot's highest role, a missing permission, or an unknown ID stops the command with an error."
+    "Removing a role the member does not have succeeds without doing anything. Unlike `$memberRemoveRoles`, a failure (a role above the bot's highest role, a missing permission, an unknown ID) stops the command with an error instead of being recorded for `$lastError`."
   ]
 }
