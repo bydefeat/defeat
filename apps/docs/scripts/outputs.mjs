@@ -77,16 +77,19 @@ function outputs(dir) {
     return found;
   };
   const factoryKind = (call) => {
+    let sym = checker.getSymbolAtLocation(call.expression);
+    if (sym && sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym);
+    const run = innerRun(sym?.valueDeclaration);
+    const inner = run && returnType(ts, checker, run);
+    // the factory's own run prints nothing (e.g. letOp's scope.set), whatever its callback returns
+    if (run && !inner) return undefined;
     const fn = call.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a));
     if (fn) return returnType(ts, checker, fn);
     for (const a of call.arguments.slice(1)) {
       const sig = checker.getTypeAtLocation(a).getCallSignatures()[0];
       if (sig) return kindOf(checker, sig.getReturnType());
     }
-    let sym = checker.getSymbolAtLocation(call.expression);
-    if (sym && sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym);
-    const run = innerRun(sym?.valueDeclaration);
-    return run ? returnType(ts, checker, run) : undefined;
+    return inner;
   };
   // Name templates as strings with \0 where a value is unknown; a parameter bound to a literal argument is filled in.
   const templateText = (t, bind = new Map()) => {

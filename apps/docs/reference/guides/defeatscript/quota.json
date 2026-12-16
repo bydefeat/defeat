@@ -1,0 +1,34 @@
+{
+  "$sandboxUsage": [
+    "Only meaningful when the bot runs with the `sandbox` client option, where each server (and each DM channel) gets its own quotas so one busy or hostile server cannot use up the bot's shared capacity. It reads the counter for the server the script runs for. Outside sandbox mode nothing is counted and the result is always empty.",
+    {
+      "input": "!save",
+      "output": "Stored: 1 keys, 36 bytes",
+      "code": "$setUserVar[coins;100]Stored: $sandboxUsage[storeKeys] keys, $sandboxUsage[storeBytes] bytes"
+    },
+    "Bytes count each stored key and its value as JSON text. Stored keys and bytes are counted from the store on the server's first write and kept up to date after that, so before anything was written in this bot session they read `0` even when older keys exist.",
+    {
+      "input": "!usage",
+      "output": "Working...\nRequests this minute: 1/300\nRuns at once: 1/25",
+      "code": "$sendMessage[$channelID;Working...]Requests this minute: $sandboxUsage[requests]/$sandboxLimit[requests]\nRuns at once: $sandboxUsage[runs]/$sandboxLimit[runs]"
+    },
+    "These are two messages. `requests` counts the server's Discord requests in the current one-minute window, which starts with the first request after the previous window ended; the `$sendMessage` above is one, and the command's own reply counts too, once it is sent. `runs` includes the run that asks, so it is at least `1`.",
+    "`schedules` is how many `$schedule` entries of the server are waiting (replacing one by name does not add one), and `invalidRequests` how many of its Discord requests were refused with 401, 403 or 429 in the current 10-minute window.",
+    "When a quota is used up, the action that would go over it stops the command, for example `This server's scripts sent 300 Discord requests within a minute: the sandbox quota is reached` or `This server's scripts would store more than 10000 keys or 10485760 bytes: the sandbox quota is reached`. In a DM the message starts with `This DM's scripts`. A kind that is not in the list fails when the code is compiled."
+  ],
+  "$sandboxLimit": [
+    "Returns the limit a sandboxed server has for one kind of quota: the default, or the value the bot owner set in the `tenantLimits` client option. Compare it with `$sandboxUsage` to warn before a server runs out.",
+    {
+      "input": "!limits",
+      "output": "Requests per minute: 300\nRuns at once: 25\nStored keys: 10000\nStored bytes: 10485760\nWaiting schedules: 100\nRefused requests per 10 minutes: 1000",
+      "code": "Requests per minute: $sandboxLimit[requests]\nRuns at once: $sandboxLimit[runs]\nStored keys: $sandboxLimit[storeKeys]\nStored bytes: $sandboxLimit[storeBytes]\nWaiting schedules: $sandboxLimit[schedules]\nRefused requests per 10 minutes: $sandboxLimit[invalidRequests]"
+    },
+    "The output shows the defaults. Every server has the same limits; they are not per server.",
+    "The result is empty outside sandbox mode, and also for a quota the owner turned off by setting it to `Infinity`, so test for empty before doing arithmetic with it:",
+    {
+      "input": "!room",
+      "output": "Keys left: 9999",
+      "code": "$setUserVar[coins;100]$if[$charCount[$sandboxLimit[storeKeys]]==0;No key limit.;Keys left: $sub[$sandboxLimit[storeKeys];$sandboxUsage[storeKeys]]]"
+    }
+  ]
+}
