@@ -15,7 +15,7 @@
       "output": "200\nKey: abc123\nAccept: */*",
       "code": "$httpAddHeader[X-Api-Key;abc123]\n$httpAddHeader[Accept;application/json]\n$httpRemoveHeader[Accept]\n$httpRequest[https://httpbin.org/headers;GET]\nKey: $httpResult[headers;X-Api-Key]\nAccept: $httpResult[headers;Accept]"
     },
-    "The name is stored exactly as written, so `$httpAddHeader[accept;...]` and `$httpAddHeader[Accept;...]` are two entries; stick to one spelling."
+    "The name is stored exactly as written, so `$httpAddHeader[accept;a]` and `$httpAddHeader[Accept;b]` are two entries, which the server receives joined as `a, b`; stick to one spelling. `$httpRemoveHeader` also needs the exact spelling."
   ],
   "$httpAppendFile": [
     "Downloads the file at the URL during the command and adds it to the form under `key`. The file name sent is the last part of the URL path (without the query), or `file` if the path is empty.",
@@ -24,7 +24,7 @@
       "output": "Status: 200\nFile received: yes",
       "code": "$httpAddForm\n$httpAppendFile[file;https://httpbin.org/image/png]\nStatus: $httpRequest[https://httpbin.org/post;POST;res]\nFile received: $if[$charCount[$jsonGet[$get[res];files.file]]>0;yes;no]"
     },
-    "Only `http://` and `https://` URLs are accepted; anything else stops the command, even without a form. The download follows the same network rules as `$httpRequest`: private and local addresses are refused unless the bot enables `allowPrivateNetwork`, and the file may be at most 25 MiB. Without `$httpAddForm` first, nothing is downloaded or added."
+    "Only `http://` and `https://` URLs are accepted; anything else stops the command with `$httpAppendFile needs an http(s) URL`, even without a form. The download follows the same network rules as `$httpRequest`: private and local addresses are refused unless the bot enables `allowPrivateNetwork`, the file may be at most 25 MiB, and it must arrive within 30 seconds. Without `$httpAddForm` first, nothing is downloaded or added."
   ],
   "$httpAppendValue": [
     "Adds a text field to the form. The same key can be added several times; the server receives every value.",
@@ -69,13 +69,13 @@
       "output": "200 Leanne Graham (Gwenborough)",
       "code": "$httpRequest[https://jsonplaceholder.typicode.com/users/$message;GET] $httpResult[name] ($httpResult[address;city])"
     },
-    "Error statuses such as `404` are returned like any other; check the code before reading the result. When the server cannot be reached (a host that does not resolve, a refused connection, or no answer within 30 seconds), the result is empty and the variable is not set. Requests the script itself got wrong stop the command instead: an invalid URL (`Invalid URL \"...\"`), a scheme other than http or https, a body or form on `GET` or `HEAD` (`$httpRequest: a GET request cannot have a body`), and a response body over 25 MiB. Large integers in a JSON response, such as Discord IDs, keep every digit as text. Use `$!httpRequest` when you do not want the status code in the reply.",
+    "Error statuses such as `404` are returned like any other; check the code before reading the result. When the server cannot be reached (a host that does not resolve, a refused connection, or no answer within 30 seconds), the result is empty and the variable is not set. Requests the script itself got wrong stop the command instead: an invalid URL (`Invalid URL \"...\"`), a scheme other than http or https (`Only http, https URLs are allowed, got \"...\"`), a body or form on `GET` or `HEAD` (`$httpRequest: a GET request cannot have a body`), a response body over 25 MiB (`Response is over the limit of 26214400 bytes`), and more than 5 redirects (`Too many redirects fetching ...`). Large integers in a JSON response, such as Discord IDs, keep every digit. The variable is an ordinary one, so `$get[result]` reads it too. Use `$!httpRequest` when you do not want the status code in the reply.",
     {
       "input": "!post Hello there",
       "output": "Status: 201\nNew post ID: 101",
       "code": "$httpAddHeader[Content-Type;application/json]\n$httpSetBody[{\"title\":\"$message\",\"userId\":1}]\nStatus: $httpRequest[https://jsonplaceholder.typicode.com/posts;POST]\nNew post ID: $httpResult[id]"
     },
-    "Scripts can only reach public hosts: an address that is or resolves to loopback, a private network or link-local space (such as `127.0.0.1` or cloud metadata at `169.254.169.254`) stops the command with `... is a private or local address, scripts may only reach public hosts`, unless the bot enables `allowPrivateNetwork`. Redirects are followed up to 5 times, each hop checked by the same rule, and `Authorization` and `Cookie` headers are dropped when a redirect leads to another origin."
+    "Scripts can only reach public hosts: an address that is or resolves to loopback, a private network, link-local or another non-public range (such as `localhost`, `127.0.0.1`, `::1` or cloud metadata at `169.254.169.254`) stops the command with `... is a private or local address, scripts may only reach public hosts`, unless the bot enables the `allowPrivateNetwork` client option. Redirects are followed up to 5 times, each hop checked by the same rule, and `Authorization`, `Cookie` and `Proxy-Authorization` headers are dropped when a redirect leads to another origin. A `303` redirect, or a `301`/`302` after `POST`, continues as a `GET` without the body."
   ],
   "$httpResult": [
     "Walks into the response stored in `result` one key per argument; use numbers for array items. Without arguments (or without brackets) it returns the whole response.",
@@ -102,6 +102,6 @@
       "output": "200 | 83 characters | title:",
       "code": "$httpSetContentType[Text]\n$httpRequest[https://jsonplaceholder.typicode.com/todos/1;GET] | $charCount[$httpResult] characters | title: $httpResult[title]"
     },
-    "With `Text`, `$httpResult` with keys returns empty because the result is a string. With `Json` on a body that is not JSON, the request stops with an error."
+    "With `Text`, `$httpResult` with keys returns empty because the result is a string. With `Json` on a body that is not JSON, the command stops with the parser's error, for example `$httpRequest: JSON Parse error: Unrecognized token '<'`."
   ]
 }

@@ -7,10 +7,10 @@
       "code": "$let[sock;$ws[wss://echo.websocket.org]]\n$wsOn[$get[sock];open;$wsSend[$get[sock];$message];]\n$wsOn[$get[sock];message;$if[$get[data]==$message;$sendMessage[$channelID;Echo: $get[data] (socket is $wsState[$get[sock]])]$wsClose[$get[sock];1000]];data]"
     },
     "Listener code runs after the reply, so its output is not sent anywhere; reply with `$sendMessage` as above. This echo server first sends a greeting, which the `$if` skips.",
-    "Only public hosts can be reached: a private or local address stops the command with `... is a private or local address, scripts may only reach public hosts`, unless the bot enables `allowPrivateNetwork`. Host names must use `wss://`; plain `ws://` is only allowed to an IP address (`$ws: use wss:// for example.com, plain ws:// is only allowed to IP addresses`). A bot (or, in sandbox mode, each server) can have at most 50 sockets open at once; one more stops the command with `$ws: too many sockets open (limit 50); close some first`."
+    "Only `ws://` and `wss://` URLs are accepted (`Only ws, wss URLs are allowed, got \"...\"`), and only public hosts can be reached: a private or local address stops the command with `... is a private or local address, scripts may only reach public hosts`, unless the bot enables `allowPrivateNetwork`. Host names must use `wss://`; plain `ws://` is only allowed to an IP address (`$ws: use wss:// for echo.websocket.org, plain ws:// is only allowed to IP addresses`). A host name that does not resolve stops the command with `$ws: Could not resolve ...`. A bot (or, in sandbox mode, each server) can have at most 50 sockets open or opening at once; one more stops the command with `$ws: too many sockets open (limit 50); close some first`. Sockets are closed when the bot shuts down."
   ],
   "$wsClose": [
-    "Starts closing the socket; `$wsState` reports `Closing` until the server confirms, and the `close` listeners then fire. Once closed, the ID is forgotten and the other socket functions return empty for it.",
+    "Starts closing the socket; `$wsState` reports `Closing` until the server confirms, which can take a few seconds, and the `close` listeners then fire. Once closed, the ID is forgotten (already inside the `close` listener) and the other socket functions return empty for it.",
     {
       "input": "!echo hello socket",
       "output": "Echo: hello socket (socket is Open)",

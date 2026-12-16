@@ -1,6 +1,6 @@
 {
   "$createComponentCollector": {
-    "description": "Runs code each time a user clicks a button or picks from a select menu on a message, for a period of time, without a separate `interactionCreate` command. Clicks the code does not reply to (or where the code errors) are acknowledged automatically, so \"This interaction failed\" never appears. Each client (in a sandbox, each server) runs at most 100 collectors and paginators at once.",
+    "description": "Runs code each time a user clicks a button or picks from a select menu on a message, for a period of time, without a separate `interactionCreate` command. Clicks the code does not reply to (or where the code errors) are acknowledged automatically, so \"This interaction failed\" never appears for them; clicks the filter rejects are not answered. Each client (in a sandbox, each server) runs at most 100 collectors and paginators at once.",
     "args": [
       {
         "name": "messageID",
@@ -8,7 +8,7 @@
       },
       {
         "name": "filter",
-        "description": "Condition checked for each event, in that event's context (`$customID`, `$authorID`, `$message`...). Leave empty to accept every event."
+        "description": "Condition checked for each click, in that click's context (`$customID`, `$selectMenuValues`...). In a collector made by a prefix command, `$authorID` and `$message` still describe the command's message; read the clicker with `$jsonGet[$event;member.user.id]`. Leave empty to accept every click."
       },
       {
         "name": "code",
@@ -28,7 +28,7 @@
       }
     ],
     "returns": "The collector ID, for use with `$stopCollector`.",
-    "example": "$addActionRow$addButton[vote;Vote;Primary]Voting is open for 1 minute\n$let[id;$createComponentCollector[$messageID;$customID == vote;$interactionReply[Vote recorded!]$ephemeral;1m;;Total: $collectedCount votes]]"
+    "example": "$addActionRow$addButton[vote;Vote;Primary]\n$let[msg;$sendMessage[$channelID;Voting is open for 1 minute;true]]\n$let[id;$createComponentCollector[$get[msg];$customID == vote;Vote recorded!$ephemeral;1m;;Total: $collectedCount votes]]"
   },
   "$createMessageCollector": {
     "description": "Runs code for each new message in a channel, for a period of time. The bot's own messages are never collected, and messages are handled one at a time in order. Each client (in a sandbox, each server) runs at most 100 collectors and paginators at once.",
@@ -59,10 +59,10 @@
       }
     ],
     "returns": "The collector ID, for use with `$stopCollector`.",
-    "example": "Guess a number from 1 to 10 within 30 seconds!\n$let[n;$randomNumber[1;11]]$createMessageCollector[$channelID;$message == $get[n];<@$authorID> guessed it!;30s;1;$if[$collectorEndReason == time;Time's up! The number was $get[n];]]"
+    "example": "Guess a number from 1 to 10 within 30 seconds!\n$let[n;$randomNumber[1;11]]$!createMessageCollector[$channelID;$message == $get[n];<@$authorID> guessed it!;30s;1;$if[$collectorEndReason == time;Time's up! The number was $get[n];]]"
   },
   "$stopCollector": {
-    "description": "Stops a collector or paginator immediately; its end code still runs with the reason `stopped`.",
+    "description": "Stops a collector immediately; its end code still runs with the reason `stopped`.",
     "args": [
       {
         "name": "id",
@@ -82,7 +82,7 @@
     "returns": "The number of events, `0` outside a collector."
   },
   "$collectorEndReason": {
-    "description": "Returns why the collector stopped, for use in the end code. Only has a value in a collector's code or end code.",
+    "description": "Returns why the collector stopped, for use in the end code. Only has a value in a collector's end code.",
     "args": [],
     "returns": "`time` (time ran out), `limit` (reached `max`), or `stopped` (stopped by `$stopCollector`)."
   },
