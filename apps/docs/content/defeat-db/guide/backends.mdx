@@ -1,17 +1,21 @@
 ---
 title: Choosing a database
-description: "Use SQLite on Bun, Node and Deno, or PostgreSQL, MySQL and MongoDB through a URL, or write your own backend."
+description: "Use SQLite on Bun, Node and Deno, or PostgreSQL, MySQL, MariaDB, libSQL/Turso and MongoDB through a URL, or write your own backend."
 ---
 
 Every DefeatDB function behaves the same on every database. You pick the database with one `defeatDB()` option, and your DefeatScript code stays the same.
 
-| Database   | How to select                  | Sync?        | Best for                                                        |
-| ---------- | ------------------------------ | ------------ | --------------------------------------------------------------- |
-| SQLite     | `path` (default) or `database` | Synchronous  | Single-process, single-machine bots. Fastest, no server to run. |
-| PostgreSQL | `url: "postgres://..."`        | Asynchronous | Several processes or machines sharing the same data.            |
-| MySQL      | `url: "mysql://..."`           | Asynchronous | When your infrastructure already runs MySQL/MariaDB.            |
-| MongoDB    | `url: "mongodb://..."`         | Asynchronous | When your infrastructure already runs MongoDB.                  |
-| Custom     | `backend: new MyBackend()`     | Up to you    | Storing data in another system.                                 |
+| Database      | How to select                    | Sync?        | Best for                                                         |
+| ------------- | -------------------------------- | ------------ | ---------------------------------------------------------------- |
+| SQLite        | `path` (default) or `database`   | Synchronous  | Single-process, single-machine bots. Fastest, no server to run.  |
+| PostgreSQL    | `url: "postgres://..."`          | Asynchronous | Several processes or machines sharing the same data.             |
+| MySQL         | `url: "mysql://..."`             | Asynchronous | When your infrastructure already runs MySQL.                     |
+| MariaDB       | `url: "mariadb://..."`           | Asynchronous | When your infrastructure already runs MariaDB.                   |
+| libSQL, Turso | `url: "libsql://..."` or `file:` | Asynchronous | A hosted SQLite (Turso) shared by several processes or machines. |
+| MongoDB       | `url: "mongodb://..."`           | Asynchronous | When your infrastructure already runs MongoDB.                   |
+| Custom        | `backend: new MyBackend()`       | Up to you    | Storing data in another system.                                  |
+
+MariaDB and libSQL need `@bydefeat/defeat.db` 1.1.0 or later.
 
 ## SQLite
 
@@ -71,6 +75,30 @@ defeatDB({ url: "mysql://user:pass@localhost:3306/bot" });
   apart.
 </Callout>
 
+## MariaDB
+
+```ts
+defeatDB({ url: "mariadb://user:pass@localhost:3306/bot" });
+```
+
+- MariaDB goes through the MySQL driver: on Bun the built-in `Bun.SQL`, on Node and Deno `mysql2` (version 3 or later).
+- DefeatDB asks the server for its version when it connects, so a `mysql://` URL that reaches a MariaDB server works the same way.
+- Tables, collation and the [MySQL limits](#mysql) above are the same on MariaDB.
+
+## libSQL and Turso
+
+```ts
+defeatDB({ url: "libsql://bot-yourname.turso.io?authToken=..." }); // Turso
+defeatDB({ url: "libsql://127.0.0.1:8080?tls=0" }); // your own sqld server, without TLS
+defeatDB({ url: "file:data/bot.db" }); // a local file, through libSQL
+```
+
+- Always requires the `@libsql/client` package, even on Bun.
+- For Turso, copy the database URL and a token from the Turso dashboard or `turso db show` and `turso db tokens create`. Keep the token out of your code, for example `` url: `${process.env.TURSO_URL}?authToken=${process.env.TURSO_TOKEN}` ``.
+- libSQL is asynchronous like the other servers, even with a `file:` URL. For a local file used by one process, the plain [SQLite](#sqlite) backend (`path`) is faster and synchronous.
+- Names and IDs compare byte by byte and are case-sensitive, like PostgreSQL.
+- Transactions and nested savepoints work like on PostgreSQL and MySQL, also on a remote server: DefeatDB keeps each transaction on one libSQL transaction stream.
+
 ## MongoDB
 
 ```ts
@@ -92,7 +120,7 @@ docker exec -it $(docker ps -q -f ancestor=mongo:8) mongosh --eval "rs.initiate(
 
 ## Synchronous and asynchronous
 
-SQLite returns results synchronously. PostgreSQL, MySQL and MongoDB return Promises. DefeatScript handles both transparently, so your `$...` code does not change.
+SQLite returns results synchronously. PostgreSQL, MySQL, MariaDB, libSQL and MongoDB return Promises. DefeatScript handles both transparently, so your `$...` code does not change.
 
 In JavaScript, `db.db` has the same methods on every database. On SQLite they return results immediately, on other databases they return Promises. `await` works for both:
 

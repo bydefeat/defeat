@@ -687,7 +687,7 @@
     }
   ],
   "$dbPing": [
-    "Times a tiny read against the database, so it shows the database's speed, not Discord's. On SQLite it is usually well below a millisecond; on PostgreSQL, MySQL or MongoDB it includes the network round trip. The output below is one real sample on SQLite.",
+    "Times a tiny read against the database, so it shows the database's speed, not Discord's. On SQLite it is usually well below a millisecond; on PostgreSQL, MySQL, MariaDB, a remote libSQL server or MongoDB it includes the network round trip. The output below is one real sample on SQLite.",
     {
       "input": "!dbping",
       "output": "Database: 0.1 ms",
@@ -821,7 +821,7 @@
       "output": "Transfer failed: Variable \"coins\" does not hold a number. You still have 500 coins.",
       "code": "$try[\n  $dbTransaction[\n    $let[a;$incrementVar[user;coins;-100]]\n    $let[b;$incrementVar[user;coins;100;$message[0]]]\n  ]Sent!\n;Transfer failed: $get[err]. You still have $getUserVar[coins] coins.;err]"
     },
-    "On SQLite the code must not wait: `$wait` or another asynchronous function inside fails the command with `Transaction code must be synchronous`. The writes made before the wait are rolled back, and writes the code still makes after the wait are refused, so nothing is saved. PostgreSQL and MySQL allow waiting inside. On MongoDB, writes are only rolled back on a replica set or sharded cluster; on a standalone server they stay even when the code fails."
+    "On SQLite the code must not wait: `$wait` or another asynchronous function inside fails the command with `Transaction code must be synchronous`. The writes made before the wait are rolled back, and writes the code still makes after the wait are refused, so nothing is saved. PostgreSQL, MySQL, MariaDB and libSQL allow waiting inside. On MongoDB, writes are only rolled back on a replica set or sharded cluster; on a standalone server they stay even when the code fails."
   ],
   "$dbExport": [
     "Returns a JSON backup with every live variable (`vars`) and every key such as cooldowns (`kv`), each with its expiry. Feed the text to `$dbImport` to restore it, on the same backend or another one.",

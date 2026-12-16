@@ -40,7 +40,7 @@ On SQLite, the transaction holds the connection while `code` runs, so `code` mus
 
 Do the waiting (sending messages, calling APIs) **outside** the transaction, before or after it.
 
-On PostgreSQL, MySQL and MongoDB, `code` is allowed to wait.
+On PostgreSQL, MySQL, MariaDB, libSQL and MongoDB, `code` is allowed to wait.
 
 ## Nested transactions
 
@@ -58,7 +58,7 @@ $dbTransaction[
 ]
 ```
 
-On PostgreSQL, MySQL and SQLite, nested transactions use **savepoints**:
+On PostgreSQL, MySQL, MariaDB, libSQL and SQLite, nested transactions use **savepoints**:
 
 - A failing child transaction only rolls back **its own writes**, and only its events are dropped. The parent transaction can still commit.
 - Child transactions started at the same time run **one after another**, without interleaving.
@@ -71,7 +71,7 @@ Two parts of the same transaction can wait on each other forever. For example: a
 
 DefeatDB detects this: when the connection does nothing for `deadlockTimeout` milliseconds (default **10 seconds**), the waiting part throws an error instead of hanging.
 
-`deadlockTimeout` is a property of the SQL backend (PostgreSQL and MySQL). Change it from JavaScript:
+`deadlockTimeout` is a property of the SQL backend (PostgreSQL, MySQL, MariaDB and libSQL). Change it from JavaScript:
 
 ```ts
 import { defeatDB, type SqlBackend } from "@bydefeat/defeat.db";
@@ -97,7 +97,7 @@ A write arriving exactly while `COMMIT` is running waits for it: it is written i
 - On a standalone server, `code` still runs but **does not roll back**: whatever was written before the error is kept, and its events are still emitted.
 - MongoDB has no savepoints. A nested transaction is part of the outer one, and its writes **are kept** even if it fails.
 
-If your bot needs real rollback, run MongoDB as a replica set, or use PostgreSQL, MySQL or SQLite.
+If your bot needs real rollback, run MongoDB as a replica set, or use PostgreSQL, MySQL, MariaDB, libSQL or SQLite.
 
 ## From JavaScript
 
