@@ -2,7 +2,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@d
 import { Accordion as FdAccordion, Accordions } from "fumadocs-ui/components/accordion";
 import { ImageZoom } from "fumadocs-ui/components/image-zoom";
 import { Step, Steps } from "fumadocs-ui/components/steps";
-import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import { flowIcon, type FlowIcon } from "@defeat/ui/lib/flow-icons";
+import { Tab, Tabs as FdTabs, TabsList, TabsTrigger } from "fumadocs-ui/components/tabs";
 import { TypeTable } from "fumadocs-ui/components/type-table";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
@@ -24,6 +25,24 @@ function Tech({ icon, children }: { icon: string; children: ReactNode }) {
       ))}
       {children}
     </span>
+  );
+}
+
+const TAB_ICONS: Record<string, FlowIcon> = { bun: "bun", npm: "npm", pnpm: "pnpm", deno: "deno", node: "nodejs" };
+
+function Tabs({ items, children }: { items: string[]; children: ReactNode }) {
+  return (
+    <FdTabs defaultValue={items[0]}>
+      <TabsList>
+        {items.map((item) => (
+          <TabsTrigger key={item} value={item}>
+            {TAB_ICONS[item] && <img src={flowIcon(TAB_ICONS[item])} alt="" width={16} height={16} className="not-prose m-0 size-4 shrink-0 object-contain" />}
+            {item}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {children}
+    </FdTabs>
   );
 }
 
