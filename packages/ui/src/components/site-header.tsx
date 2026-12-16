@@ -53,8 +53,8 @@ function ThemeButton() {
       className={ICON}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <Sun className="size-5 dark:hidden" />
-      <Moon className="hidden size-5 dark:block" />
+      <Sun className="size-5 dark:hidden text-zinc-500" />
+      <Moon className="hidden size-5 dark:block text-zinc-500" />
     </Button>
   );
 }
@@ -65,7 +65,7 @@ function MobileMenu({ nav }: { nav: HeaderNavItem[] }) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" aria-label="Mở menu" className={`${ICON} md:hidden`}>
-          <MenuBars className="size-5" />
+          <MenuBars className="size-5 text-zinc-500" />
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -78,7 +78,7 @@ function MobileMenu({ nav }: { nav: HeaderNavItem[] }) {
           <span />
           <SheetClose asChild>
             <Button variant="ghost" aria-label="Đóng" className={ICON}>
-              <Xmark className="size-5" />
+              <Xmark className="size-5 text-zinc-500" />
             </Button>
           </SheetClose>
         </div>
@@ -129,7 +129,7 @@ export function SiteHeader({ nav, label, onSearch }: { nav: HeaderNavItem[]; lab
         </NavigationMenu>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" aria-label="Tìm kiếm" className={ICON} onClick={onSearch}>
-            <Magnifier className="size-5" />
+            <Magnifier className="size-5 text-zinc-500" />
           </Button>
           <ThemeButton />
           <MobileMenu nav={nav} />

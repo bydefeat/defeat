@@ -72,7 +72,7 @@ export function VersionSelect({
                     {[v.title, i.framework, i.language].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                {active && <Check className="size-4 shrink-0" />}
+                {active && <Check className="size-4 shrink-0 text-zinc-500" />}
               </DropdownMenuItem>
             );
           }),
@@ -92,8 +92,8 @@ function ThemeToggle() {
       className={ICON_BTN}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <Sun className="size-5 dark:hidden" />
-      <Moon className="hidden size-5 dark:block" />
+      <Sun className="size-5 dark:hidden text-zinc-500" />
+      <Moon className="hidden size-5 dark:block text-zinc-500" />
     </Button>
   );
 }
@@ -162,7 +162,7 @@ export function Header({
 
         <div className="flex items-center justify-end gap-1.5 lg:flex-1">
           <Button variant="ghost" size="icon" aria-label="Tìm kiếm" className={ICON_BTN} onClick={() => setOpenSearch(true)}>
-            <Magnifier className="size-5" />
+            <Magnifier className="size-5 text-zinc-500" />
           </Button>
           <ThemeToggle />
           <Button asChild variant="ghost" size="icon" className={ICON_BTN}>
@@ -173,7 +173,7 @@ export function Header({
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label="Mở menu" className={`${ICON_BTN} lg:hidden`}>
-                <MenuBars className="size-5" />
+                <MenuBars className="size-5 text-zinc-500" />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-fd-background p-0 sm:max-w-sm">

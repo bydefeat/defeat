@@ -9,7 +9,7 @@ import { isPlainClick, scrollToId } from "@defeat/ui/hooks/use-lenis";
 function Heading({ label }: { label: string }) {
   return (
     <h3 className="inline-flex items-center gap-1.5 text-sm text-fd-muted-foreground">
-      <TextAlignLeft className="size-4" />
+      <TextAlignLeft className="size-4 text-zinc-500" />
       {label}
     </h3>
   );
@@ -53,10 +53,10 @@ export function PageAside({ toc, label }: { toc: TOCItemType[]; label: string })
             <Collapsible open={open} onOpenChange={setOpen} className="flex flex-col border-b pt-4 pb-2.5 sm:pt-6 sm:pb-4.5 lg:hidden">
               <CollapsibleTrigger className="group flex items-center justify-between gap-1.5 text-sm text-fd-muted-foreground focus-visible:outline-none">
                 <span className="inline-flex items-center gap-1.5">
-                  <TextAlignLeft className="size-4" />
+                  <TextAlignLeft className="size-4 text-zinc-500" />
                   {label}
                 </span>
-                <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
+                <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180 text-zinc-500" />
               </CollapsibleTrigger>
               <CollapsibleContent className="mt-3">
                 <TocList />

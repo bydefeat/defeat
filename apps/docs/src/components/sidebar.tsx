@@ -84,7 +84,7 @@ function CollapsibleFolder({ folder, url, nested }: { folder: Folder; url: strin
       >
         <Icon icon={folder.icon} />
         <span className="flex-1 truncate text-start">{folder.name}</span>
-        <ChevronRight className={`size-3.5 shrink-0 transition-transform ${open ? "rotate-90" : ""}`} />
+        <ChevronRight className={`size-3.5 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-90" : ""}`} />
       </button>
       {open && (
         <div className="pb-1.5">

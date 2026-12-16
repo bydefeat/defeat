@@ -116,9 +116,9 @@ function SurroundItem({ item, next }: { item: { url: string; name: ReactNode }; 
       className={`group flex flex-col gap-1 rounded-2xl border p-4 text-sm transition-colors hover:bg-fd-accent/40 @max-md:col-span-full ${next ? "col-start-2 items-end text-end" : ""}`}
     >
       <span className="inline-flex items-center gap-1.5 text-fd-muted-foreground">
-        {!next && <Icon className="size-3.5" />}
+        {!next && <Icon className="size-3.5 text-zinc-500" />}
         {next ? t.next : t.prev}
-        {next && <Icon className="size-3.5" />}
+        {next && <Icon className="size-3.5 text-zinc-500" />}
       </span>
       <span className="font-medium">{item.name}</span>
     </Link>
@@ -176,7 +176,14 @@ export function DocShell({
       <DocsLayout
         nav={{ title: <SiteLogo />, url: "/" }}
         links={SITES.map((s) => ({ text: s.text, url: s.url, external: true }))}
-        tree={{ name: pkg?.title ?? "", children: folder?.children ?? [] }}
+        tree={{
+          name: pkg?.title ?? "",
+          children: tabsOfPackage(slug).map((t): Folder => {
+            if (t === tab && folder) return folder;
+            if (isGenerated(t)) return generatedFolder(slug, t);
+            return { type: "folder", name: TAB_TITLES[t], root: true, icon: tabIcon(t), index: { type: "page", name: TAB_TITLES[t], url: `/${slug}/${t}` }, children: [] };
+          }),
+        }}
       >
         <DocsPage toc={toc}>
           <DocsTitle>{title}</DocsTitle>

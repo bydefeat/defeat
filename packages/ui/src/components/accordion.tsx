@@ -25,11 +25,11 @@ function AccordionTrigger({ className, children, ...props }: React.ComponentProp
         {children}
         <ChevronDown
           data-slot="accordion-trigger-icon"
-          className="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden"
+          className="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden text-zinc-500"
         />
         <ChevronUp
           data-slot="accordion-trigger-icon"
-          className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
+          className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline text-zinc-500"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>

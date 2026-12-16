@@ -91,7 +91,7 @@ function DropdownMenuCheckboxItem({
         data-slot="dropdown-menu-checkbox-item-indicator"
       >
         <DropdownMenuPrimitive.ItemIndicator>
-          <Check />
+          <Check className="text-zinc-500" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -126,7 +126,7 @@ function DropdownMenuRadioItem({
         data-slot="dropdown-menu-radio-item-indicator"
       >
         <DropdownMenuPrimitive.ItemIndicator>
-          <Check />
+          <Check className="text-zinc-500" />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -197,7 +197,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRight className="ml-auto" />
+      <ChevronRight className="ml-auto text-zinc-500" />
     </DropdownMenuPrimitive.SubTrigger>
   );
 }

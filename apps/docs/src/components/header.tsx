@@ -39,9 +39,7 @@ export function PackageSelect({ pkg }: { pkg?: Package }) {
           type="button"
           className="inline-flex h-7 max-w-56 min-w-0 items-center gap-1.5 rounded-full bg-fd-background ps-1 pe-2 text-xs font-medium text-fd-foreground shadow-[0_0_0_1px_var(--color-fd-border)] transition-colors hover:bg-fd-accent data-[state=open]:bg-fd-accent"
         >
-          <span className="grid size-5 place-items-center rounded-full bg-fd-muted">
-            {pkg && <InfraIcon src={pkg.icon} className="size-3" />}
-          </span>
+          {pkg && <InfraIcon src={pkg.icon} className="size-5 rounded-full" />}
           <span className="truncate">{pkg ? pkg.title : t.choosePackage}</span>
           <ChevronDown className="size-3 shrink-0 text-fd-muted-foreground" />
         </button>
@@ -50,14 +48,12 @@ export function PackageSelect({ pkg }: { pkg?: Package }) {
         <DropdownMenuLabel className="px-2.5 pt-1.5 pb-2 text-xs font-medium text-fd-muted-foreground">{t.packages}</DropdownMenuLabel>
         {catalog.map((p) => (
           <DropdownMenuItem key={p.slug} onSelect={() => navigate(`/${p.slug}/guide`)} className="gap-3 rounded-xl px-2.5 py-2">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-fd-background shadow-[0_0_0_1px_var(--color-fd-border)]">
-              <InfraIcon src={p.icon} className="size-4.5" />
-            </span>
+            <InfraIcon src={p.icon} className="size-9 rounded-lg" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-medium">{p.title}</span>
               <span className="block truncate text-xs text-fd-muted-foreground">{[p.tagline, p.npm].join(" · ")}</span>
             </span>
-            {p.slug === pkg?.slug && <Check className="size-4 shrink-0" />}
+            {p.slug === pkg?.slug && <Check className="size-4 shrink-0 text-zinc-500" />}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -75,8 +71,8 @@ function ThemeToggle() {
       className={ICON_BTN}
       onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
     >
-      <Sun className="size-5 dark:hidden" />
-      <Moon className="hidden size-5 dark:block" />
+      <Sun className="size-5 dark:hidden text-zinc-500" />
+      <Moon className="hidden size-5 dark:block text-zinc-500" />
     </Button>
   );
 }
@@ -134,7 +130,7 @@ export function Header({ tabs, pkg, sidebar }: { tabs: Tab[]; pkg?: Package; sid
 
         <div className="flex items-center justify-end gap-1.5 lg:flex-1">
           <Button variant="ghost" size="icon" aria-label={t.search} className={ICON_BTN} onClick={() => setOpenSearch(true)}>
-            <Magnifier className="size-5" />
+            <Magnifier className="size-5 text-zinc-500" />
           </Button>
           <ThemeToggle />
           <Button asChild variant="ghost" size="icon" className={ICON_BTN}>
@@ -145,7 +141,7 @@ export function Header({ tabs, pkg, sidebar }: { tabs: Tab[]; pkg?: Package; sid
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" aria-label={t.openMenu} className={`${ICON_BTN} lg:hidden`}>
-                <MenuBars className="size-5" />
+                <MenuBars className="size-5 text-zinc-500" />
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-full gap-0 overflow-y-auto bg-fd-background p-0 sm:max-w-sm">

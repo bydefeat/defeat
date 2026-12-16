@@ -68,7 +68,7 @@ function External({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener" className={LINK}>
       {children}
-      <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover:opacity-70" />
+      <ArrowUpRight className="size-3 opacity-0 transition-opacity group-hover:opacity-70 text-zinc-500" />
     </a>
   );
 }

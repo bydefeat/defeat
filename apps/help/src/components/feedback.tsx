@@ -166,7 +166,7 @@ export function Feedback({ path }: { path: string }) {
                     <Button asChild size="sm" className="group">
                       <a href={links.contact}>
                         Liên hệ hỗ trợ
-                        <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                        <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 text-zinc-500" />
                       </a>
                     </Button>
                     <Button variant="ghost" size="sm" className="text-fd-muted-foreground" onClick={() => save(null)}>

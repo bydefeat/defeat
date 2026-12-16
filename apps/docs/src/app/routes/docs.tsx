@@ -104,7 +104,7 @@ function Hero({ total }: { total: number }) {
       <HeroFibers />
       <div className={`${HOME_CONTAINER} flex flex-col items-center gap-7 pt-20 pb-16 text-center md:pt-28 md:pb-20`}>
         <Badge variant="outline" className="h-7 gap-1.5 rounded-full bg-fd-background/80 px-3 text-fd-muted-foreground backdrop-blur">
-          <BookOpen />
+          <BookOpen className="text-zinc-500" />
           {t.heroBadge(total)}
         </Badge>
         <h1 className="max-w-4xl text-4xl font-semibold tracking-tighter md:text-6xl lg:text-7xl">
@@ -118,7 +118,7 @@ function Hero({ total }: { total: number }) {
           onClick={() => setOpenSearch(true)}
           className="h-14 w-full max-w-xl justify-start gap-3 rounded-2xl bg-fd-background/80 px-5 text-base text-fd-muted-foreground shadow-xl shadow-black/5 backdrop-blur hover:bg-fd-accent"
         >
-          <Magnifier className="size-5" />
+          <Magnifier className="size-5 text-zinc-500" />
           <span className="flex-1 truncate text-left">{t.searchHint}</span>
           <Kbd className="max-sm:hidden">⌘ K</Kbd>
         </Button>
