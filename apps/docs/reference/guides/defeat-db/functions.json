@@ -6,7 +6,7 @@
       "output": "Bio saved: I like cats",
       "code": "$setUserVar[bio;$message]Bio saved: $getUserVar[bio]"
     },
-    "Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
+    "Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
     {
       "input": "!setcoins lots",
       "output": "Variable \"coins\" expects number, got lots",
@@ -37,7 +37,7 @@
       "output": "Bio cleared.",
       "code": "$if[$deleteUserVar[bio];Bio cleared.;You have no bio.]"
     },
-    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply."
+    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as above) or `$let` to keep it out of the reply."
   ],
   "$setGuildVar": [
     "Server variables hold one value per server, which makes them the place for settings such as a prefix or a log channel. `$setServerVar` is the same function and writes the same data.",
@@ -46,7 +46,7 @@
       "output": "Prefix is now ?",
       "code": "$setGuildVar[prefix;$message[0]]Prefix is now $getGuildVar[prefix]"
     },
-    "Without `guildID` the current server is used; in a DM, where there is no server, the command fails unless you pass one. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
+    "Without `guildID` the current server is used; in a DM, where there is no server, the command fails unless you pass one. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
     "In sandbox mode a script can only write its own server's variables; any other `guildID` fails:",
     {
       "input": "!setprefix 401",
@@ -70,7 +70,7 @@
       "output": "Prefix reset to !",
       "code": "$let[deleted;$deleteGuildVar[prefix]]Prefix reset to $getGuildVar[prefix;;!]"
     },
-    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply. It emits `variableDelete` when a value was removed."
+    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` or `$let` (as above) to keep it out of the reply. It emits `variableDelete` when a value was removed."
   ],
   "$setServerVar": [
     "Another name for `$setGuildVar`: both write the same `guild` variable, so a value set with one is read by the other.",
@@ -103,7 +103,7 @@
       "output": "<@301> now has 1 warning(s)",
       "code": "$setMemberVar[warns;$sum[$getMemberVar[warns;$message[0];;0];1];$message[0]]<@$message[0]> now has $getMemberVar[warns;$message[0]] warning(s)"
     },
-    "Reading and writing back like this can lose a count when two commands run at the same moment. `$incrementVar[member;warns;1;$message[0]]` does the same in one atomic step. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail. In sandbox mode a `guildID` other than the script's own server makes the command fail."
+    "Reading and writing back like this can lose a count when two commands run at the same moment. `$incrementVar[member;warns;1;$message[0]]` does the same in one atomic step. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail. In sandbox mode a `guildID` other than the script's own server makes the command fail."
   ],
   "$getMemberVar": [
     "The default comes fourth, after the user and server IDs, so leave the ones you do not need empty: `$getMemberVar[warns;;;0]` for the author.",
@@ -121,7 +121,7 @@
       "output": "Warnings of <@301> cleared.",
       "code": "$if[$deleteMemberVar[warns;$message[0]];Warnings of <@$message[0]> cleared.;<@$message[0]> has no warnings.]"
     },
-    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply."
+    "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as above) or `$let` to keep it out of the reply."
   ],
   "$setChannelVar": [
     "Channel variables hold one value per channel, for per-channel settings such as a topic or a counting game. Without `channelID` the current channel is used.",
@@ -130,7 +130,7 @@
       "output": "Topic for <#200> saved.",
       "code": "$setChannelVar[topic;$message]Topic for <#$channelID> saved."
     },
-    "Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+    "Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
   ],
   "$getChannelVar": [
     "Leave `channelID` empty to read the current channel and still pass a default.",
@@ -156,7 +156,7 @@
       "output": "Message 123456789012345678 is now a giveaway for Nitro",
       "code": "$setMessageVar[prize;$message[1];$message[0]]Message $message[0] is now a giveaway for $getMessageVar[prize;$message[0]]"
     },
-    "Outside an event that has a message (a slash command, for example), `messageID` is required. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+    "Outside an event that has a message (a slash command, for example), `messageID` is required. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
   ],
   "$getMessageVar": [
     "Pass the message ID, and a default for messages that have nothing stored.",
@@ -176,13 +176,13 @@
     }
   ],
   "$setRoleVar": [
-    "Role variables attach data to a role in a server, such as the price of a shop role. The role ID is required, unlike the other types, and the server is always the current one: there is no `guildID` argument.",
+    "Role variables attach data to a role in a server, such as the price of a shop role. The role ID is required, like the ID of `$setVar`, and the server is always the current one: there is no `guildID` argument.",
     {
       "input": "!setprice 777 5000",
       "output": "<@&777> now costs 5000 coins",
       "code": "$setRoleVar[price;$message[1];$message[0]]<@&$message[0]> now costs $getRoleVar[price;$message[0]] coins"
     },
-    "The role is not checked against Discord, so any ID is accepted. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+    "The role is not checked against Discord, so any ID is accepted. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
   ],
   "$getRoleVar": [
     "The role ID is required; passing an empty one makes the command fail with `$getRoleVar needs a role ID`.",
@@ -208,7 +208,7 @@
       "output": "Maintenance mode: on",
       "code": "$setGlobalVar[maintenance;$message[0]]Maintenance mode: $getGlobalVar[maintenance]"
     },
-    "For a counter, `$incrementVar[global;uses]` is atomic, while reading and writing back can lose counts when commands run at once. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
+    "For a counter, `$incrementVar[global;uses]` is atomic, while reading and writing back can lose counts when commands run at once. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
     "In sandbox mode \"global\" means global to the server: each server has its own copy, and no server can read another's."
   ],
   "$getGlobalVar": [
@@ -235,7 +235,7 @@
       "output": "Order A-17: pizza",
       "code": "$setVar[order;$message[0];$message[1]]Order $message[0]: $getVar[order;$message[0]]"
     },
-    "Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+    "Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
   ],
   "$getVar": [
     "The ID is required. The default comes third.",
@@ -295,7 +295,7 @@
     }
   ],
   "$bulkSetVar": [
-    "Writes one variable for many IDs at once, all in one transaction: either every entry is written or, on an error, none. Use it for imports or resets instead of a loop of set calls.",
+    "Writes one variable for many IDs at once, all in one transaction: either every entry is written or, on an error, none (on Redis, Deno KV and a standalone MongoDB server, which cannot roll back, the entries written before the error stay). Use it for imports or resets instead of a loop of set calls.",
     {
       "input": "!seed",
       "output": "Wrote 2 records. <@301> has 50 coins",
@@ -541,7 +541,7 @@
       "output": "The event is on cooldown, 1 hour left.",
       "code": "$globalCooldown[event;1h;The event is on cooldown, $parseMS[$round[$get[cooldown];-3]] left.]The event has started!"
     },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail.",
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as above, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail.",
     "In sandbox mode each server keeps its own cooldowns, so a \"global\" cooldown runs per server, and running cooldowns count against the server's `storeKeys` and `storeBytes` limits like variables do."
   ],
   "$getGlobalCooldownTime": [
@@ -561,13 +561,13 @@
     }
   ],
   "$userCooldown": [
-    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per user, across all servers (use `$memberCooldown` for one per server), and the name is the key, so two commands using the same name share one cooldown.",
+    "The cooldown is stored in the database (as a key, not a variable), so it survives a restart. Put it near the top of the command: on the first run it starts the timer and the command continues; while the timer runs, the command stops at this point. The timer is per user, across all servers (use `$memberCooldown` for one per server; in sandbox mode each server keeps its own timers), and the name is the key, so two commands using the same name share one cooldown.",
     {
       "input": "!daily",
       "output": "Come back in 1 day!",
       "code": "$userCooldown[daily;1d;Come back in $parseMS[$round[$get[cooldown];-3]]!]You got $incrementVar[user;coins;100] coins!"
     },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail. `userID` lets a command put someone else on cooldown."
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as above, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail. `userID` lets a command put someone else on cooldown."
   ],
   "$getUserCooldownTime": [
     "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$userCooldown`, so the name must match.",
@@ -592,7 +592,7 @@
       "output": "This server already raided today.",
       "code": "$guildCooldown[raid;1d;This server already raided today.]Raid started!"
     },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail. In a DM there is no server, so pass `guildID` or the command fails."
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first with `$round[$get[cooldown];-3]` to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail. In a DM there is no server, so pass `guildID` or the command fails."
   ],
   "$getGuildCooldownTime": [
     "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$guildCooldown`, so the name must match.",
@@ -617,7 +617,7 @@
       "output": "Slow down, next meme in 30 seconds.",
       "code": "$channelCooldown[meme;30s;Slow down, next meme in $parseMS[$round[$get[cooldown];-3]].]Here is a meme."
     },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as above, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
   ],
   "$getChannelCooldownTime": [
     "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$channelCooldown`, so the name must match.",
@@ -642,7 +642,7 @@
       "output": "You can rob again in 2 hours.",
       "code": "$memberCooldown[rob;2h;You can rob again in $parseMS[$round[$get[cooldown];-3]].]You robbed the bank!"
     },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as above, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
   ],
   "$getMemberCooldownTime": [
     "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$memberCooldown`, so the name must match.",
@@ -735,7 +735,7 @@
       "output": "[{\"type\":\"member\",\"name\":\"warns\",\"id\":\"301\",\"guildId\":\"400\",\"value\":2,\"expires\":0}]",
       "code": "$searchDB[warns;;member;;$guildID]"
     },
-    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned.",
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%` (case is ignored and `_` matches any one character); otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned.",
     "In sandbox mode only the server's own records are searched: its user, global and custom variables show an empty `guildId`, and a `guildID` filter naming another server gives `[]`."
   ],
   "$searchRecords": [
@@ -745,7 +745,7 @@
       "output": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0}]",
       "code": "$searchRecords[;;custom;pi%]"
     },
-    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned."
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%` (case is ignored and `_` matches any one character); otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned."
   ],
   "$searchDataBase": [
     "Another name for `$searchDB`. A number in `value` is compared by value, so `50.0` finds a stored `50`:",
@@ -754,7 +754,7 @@
       "output": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
       "code": "$searchDataBase[coins;;user;50.0]"
     },
-    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned."
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%` (case is ignored and `_` matches any one character); otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned."
   ],
   "$deleteRecords": [
     "Deletes every variable matching the filters, which work like `$searchDB`, and returns how many were removed. Use it to reset one variable for a whole server:",
@@ -784,7 +784,7 @@
     "If `$message[0]` were empty here, every filter would be empty and the command would fail rather than delete everything."
   ],
   "$wipeDB": [
-    "Deletes every variable and every key (cooldowns included) in one go. It emits no `variableDelete` events and cannot be undone, so keep it behind an owner check and take a `$dbExport` first.",
+    "Deletes every variable and every key (cooldowns and saved `$schedule` entries included) in one go. It emits no `variableDelete` events and cannot be undone, so keep it behind an owner check and take a `$dbExport` first.",
     {
       "input": "!wipe",
       "output": "Database wiped. Coins: 0",
@@ -833,7 +833,7 @@
     "The whole database ends up in one value, so for large bots write it to a file (`$writeFile`, an unsafe function) rather than sending it to a channel. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$dbExport acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$dbImport": [
-    "Loads a backup from `$dbExport` in one transaction: if any record is invalid, nothing is loaded. Existing records with the same key are overwritten, others are kept; pass `true` as `clear` to wipe the database first.",
+    "Loads a backup from `$dbExport` in one transaction: if any record is invalid, nothing is loaded (on Redis, Deno KV and a standalone MongoDB server, which cannot roll back, the records before it stay loaded, and with `clear` the wipe stays too). Existing records with the same key are overwritten, others are kept; pass `true` as `clear` to wipe the database first.",
     {
       "input": "!restore",
       "output": "Restored 1 records, coins: 50",

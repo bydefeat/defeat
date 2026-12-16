@@ -3,7 +3,7 @@ title: Leaderboards
 description: "Print top users, members, channels and servers by a numeric variable, with pagination, custom row formatting and rank lookups."
 ---
 
-DefeatDB leaderboards rank IDs by the numeric value of a variable. Queries go straight to a covering index, so fetching the top 10 or page 50 never scans the whole table and never re-sorts.
+DefeatDB leaderboards rank IDs by the numeric value of a variable. Queries go straight to an index ordered by value, so fetching the top 10 or page 50 never scans the whole table and never re-sorts.
 
 ## Four kinds of leaderboard
 
@@ -40,7 +40,7 @@ Each row has the form `position. name ~ value`. The name is the username (or ser
 ## Ranking rules
 
 - Only **numeric** values are ranked. Variables holding strings, JSON or booleans are skipped.
-- Ties are ordered by ID.
+- Ties are ordered by ID, in the same direction as the values: descending with `desc`, ascending with `asc`.
 - Expired variables do not appear.
 - Declaring a variable as `number` (see [Variables and data types](/defeat-db/guide/variables)) guarantees every value is ranked.
 
@@ -129,4 +129,4 @@ const total = await db.db.count("user", "coins"); // number of IDs with a numeri
 
 ## Performance
 
-Fetching a page is one index query, independent of the number of rows in the table. A rank lookup counts the entries ahead of the ID in the index, so its cost grows with the rank (O(rank)), but it never scans the table or sorts. Measurements are in [Performance](/defeat-db/guide/performance).
+Fetching a page is one index query, independent of the number of rows in the table. A rank lookup counts the entries ahead of the ID in the index, so its cost grows with the rank (O(rank)), but it never scans the table or sorts. On Redis it is a sorted-set rank lookup (O(log n)). Measurements are in [Performance](/defeat-db/guide/performance).

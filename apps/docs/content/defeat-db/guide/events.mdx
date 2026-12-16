@@ -8,7 +8,7 @@ DefeatDB adds three event types to DefeatScript. They are ordinary **command typ
 | Event            | When                                                    | Read data with                         |
 | ---------------- | ------------------------------------------------------- | -------------------------------------- |
 | `variableCreate` | A variable with no value is written for the first time. | `$data[field?]`                        |
-| `variableUpdate` | A variable that has a value is given a new value.       | `$newData[field?]`, `$oldData[field?]` |
+| `variableUpdate` | A variable that has a value is written again.           | `$newData[field?]`, `$oldData[field?]` |
 | `variableDelete` | A variable is deleted.                                  | `$data[field?]`                        |
 
 Each record has these fields:
@@ -66,7 +66,7 @@ Replace `123456789012345678` with the ID of your announcement channel.
 ## When events fire
 
 - Outside a transaction: the event fires right after the write completes.
-- Inside `$dbTransaction`: events wait until the transaction **commits**. If the transaction rolls back, its events are dropped. See [Transactions](/defeat-db/guide/transactions).
+- Inside `$dbTransaction`: events wait until the transaction **commits**. If the transaction rolls back, its events are dropped. On backends without rollback (Redis, Deno KV, MongoDB on a standalone server), a failed transaction keeps its writes and their events fire. See [Transactions](/defeat-db/guide/transactions).
 - A handler that throws is reported to the client's `onError`. The change is kept, and other handlers still run.
 
 <Callout type="warn" title="Watch out for loops">

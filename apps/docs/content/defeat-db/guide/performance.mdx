@@ -22,8 +22,8 @@ Results vary by machine, disk and database. PostgreSQL, MySQL, MariaDB, a remote
 ## Why it is fast
 
 - **Synchronous SQLite**: no Promises, no event loop in between. Statements are prepared once and reused.
-- **One statement per write**: every write is an upsert. `$incrementVar` is a single statement with no read beforehand.
-- **A covering index for leaderboards**: the `vars_rank` index already contains the scope, name, server, value and ID. Fetching a page goes straight to the index, without reading the table or sorting.
+- **One statement per write**: every write is an upsert. `$incrementVar` adds to the stored value in that same statement instead of writing back a value read earlier.
+- **A covering index for leaderboards**: the `vars_rank` index already contains the type, name, server, value, ID and expiry. Fetching a page goes straight to the index, without reading the table or sorting.
 - **Rank lookups without a table scan**: they count the entries ahead of the ID in the index, costing O(rank) index steps. Looking up someone at rank 10 is faster than someone at rank 10,000.
 
 ## Tips
@@ -37,9 +37,15 @@ Results vary by machine, disk and database. PostgreSQL, MySQL, MariaDB, a remote
 
 ## Measure on your machine
 
+DefeatDB's repository installs DefeatScript from a `DefeatScript` folder next to it, so clone and build both:
+
 ```sh
+git clone https://github.com/bydefeat/DefeatScript
 git clone https://github.com/bydefeat/DefeatDB
-cd DefeatDB
+cd DefeatScript
+bun install
+bun run build
+cd ../DefeatDB
 bun install
 bun run bench
 ```

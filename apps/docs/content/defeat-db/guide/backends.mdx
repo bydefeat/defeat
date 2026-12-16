@@ -129,9 +129,9 @@ defeatDB({ url: "rediss://default:password@your-host:6380" }); // TLS
 
 - On Bun it uses the built-in `Bun.RedisClient`. On Node and Deno you need to install `redis` (version 5 or later).
 - Every key DefeatDB writes starts with `defeatdb:`. `$wipeDB` deletes only those keys.
-- A leaderboard is a sorted set, so pages and positions stay fast. Every write is one Lua script, so `$incrementVar` and every other write are atomic across processes.
+- A leaderboard is a sorted set, so pages and positions stay fast. Every variable write is one Lua script, so `$incrementVar` and every other write are atomic across processes.
 - Redis keeps data in memory. Turn on persistence (AOF or RDB snapshots) on the server if variables must survive a Redis restart.
-- Redis Cluster is not supported. Use a single server, or a hosted one such as Upstash.
+- Redis Cluster is not supported: use a single server.
 
 <Callout type="warn" title="Redis-specific limits">
   Redis cannot undo writes: a `$dbTransaction` that fails keeps what it wrote before the error, and its events still fire. See
@@ -156,7 +156,8 @@ defeatDB({ url: "denokv:https://api.deno.com/databases/<id>/connect" }); // a ho
 
 <Callout type="warn" title="Deno KV-specific limits">
   Deno KV cannot undo writes either: a `$dbTransaction` that fails keeps what it wrote. One value can be at most 64 KiB once written as
-  JSON, so keep large objects out of single variables. Counting a leaderboard (`$getUserLeaderboardLength` and the like) walks all its
+  JSON, and text with characters outside Latin-1 (Vietnamese letters, emoji) takes 2 bytes per character, so keep large objects out of
+  single variables. Keys are limited to 2 KiB, so very long variable names or IDs are refused. Counting a leaderboard (`$getUserLeaderboardLength` and the like) walks all its
   entries.
 </Callout>
 
@@ -173,7 +174,7 @@ await db.db.set("user", "coins", userId, 500);
 
 ## Several processes sharing a database
 
-Every write is a single atomic upsert, and `$incrementVar` is a single statement, so several processes (shards, clusters) incrementing the same variable still get the right result.
+Every write is atomic, and so is `$incrementVar`: one statement on SQLite, PostgreSQL and libSQL, a transaction on MySQL and MariaDB, one update on MongoDB, a Lua script on Redis and a checked commit on Deno KV. Several processes (shards, clusters) incrementing the same variable still get the right result.
 
 Two things are only protected **within one process**:
 
@@ -212,7 +213,7 @@ Required methods:
 - `remove` only deletes live rows. `increment` returns `undefined` when the current value is not a number.
 - `transaction` can be nested inside a running transaction. When `fn` throws and its writes were not rolled back, set `outcome.rolledBack = false` so their events are still emitted.
 
-The package also exports `SqliteBackend`, `SqlBackend` and `MongoBackend`. Read their source in `src/backends.ts` in the [DefeatDB repository](https://github.com/bydefeat/DefeatDB) before writing a new backend.
+The package also exports `SqliteBackend`, `SqlBackend`, `MongoBackend`, `RedisBackend` and `DenoKvBackend`. Read their source in `src/backends.ts` in the [DefeatDB repository](https://github.com/bydefeat/DefeatDB) before writing a new backend.
 
 ## Closing the connection
 

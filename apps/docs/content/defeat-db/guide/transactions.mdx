@@ -22,7 +22,7 @@ $!dbTransaction[
 
 <Callout type="warn" title="Transactions do not replace $incrementVar">
   Transactions use the database's default isolation level. A "read the value, compute, write it back" pattern inside a transaction can still
-  lose updates when two commands run at the same time. To add or subtract, always use `$incrementVar`, which is a single atomic statement.
+  lose updates when two commands run at the same time. To add or subtract, always use `$incrementVar`, which is atomic on every database.
 </Callout>
 
 ## Events wait for commit
@@ -67,7 +67,7 @@ On PostgreSQL, MySQL, MariaDB, libSQL and SQLite, nested transactions use **save
 
 ## deadlockTimeout
 
-Two parts of the same transaction can wait on each other forever. For example: a child transaction waits for work the parent code started, while that work waits for its turn on the connection (another child transaction, or `$incrementVar` on MySQL). Left alone, they never finish.
+Two parts of the same transaction can wait on each other forever. For example: a child transaction waits for work the parent code started, while that work waits for its turn on the connection (another child transaction, or `$incrementVar` on MySQL and MariaDB). Left alone, they never finish.
 
 DefeatDB detects this: when the connection does nothing for `deadlockTimeout` milliseconds (default **10 seconds**), the waiting part throws an error instead of hanging.
 

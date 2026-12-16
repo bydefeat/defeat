@@ -73,7 +73,7 @@ console.log(`Loaded ${count} records`);
 
 ## How importing works
 
-- All records are loaded in **one transaction**. If one record fails, none are loaded (except on MongoDB without a replica set, see [Transactions](/defeat-db/guide/transactions#mongodb)).
+- All records are loaded in **one transaction**. If one record fails, none are loaded, except on MongoDB without a replica set, Redis and Deno KV, which keep what was loaded before the error (see [Transactions](/defeat-db/guide/transactions#mongodb)).
 - Without `clear`, records with the same key are overwritten and other records are kept.
 - Values are loaded as-is and do **not** go through the type checks of declared variables.
 - `$dbImport` does **not emit** `variableCreate` or `variableUpdate` events.
@@ -98,6 +98,6 @@ await to.db.close();
 Run this script once while the bot is stopped, then switch the bot's configuration to the new `url`.
 
 <Callout type="warn" title="Moving to MySQL or MariaDB">
-  MySQL and MariaDB limit names and IDs to 255 characters and treats `"a"` and `"a "` as the same. Data with longer names, or names that differ only by
+  MySQL and MariaDB limit names and IDs to 255 characters and treat `"a"` and `"a "` as the same. Data with longer names, or names that differ only by
   trailing spaces, will fail or overwrite each other. See [Choosing a database](/defeat-db/guide/backends#mysql).
 </Callout>
