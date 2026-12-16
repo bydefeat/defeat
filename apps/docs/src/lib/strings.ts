@@ -16,6 +16,7 @@ export const STRINGS = {
   functions: (n: number) => `${n} functions`,
   choosePackage: "Choose a package",
   packages: "Packages",
+  comingSoon: "Coming soon",
   prev: "Previous",
   next: "Next",
   onThisPage: "On this page",

@@ -15,7 +15,7 @@ import { InfraIcon } from "~/components/header";
 import { useMDXComponents } from "~/components/mdx";
 import { COUNTS, DocShell, NAV, TAB_TITLES, tabsOfPackage } from "~/components/shell";
 import { site, urls } from "~/config/site";
-import { catalog, packageOf, type Package } from "~/lib/catalog";
+import { catalog, packageOf, type Package, type Upcoming, upcoming } from "~/lib/catalog";
 import { STRINGS } from "~/lib/strings";
 import { settled } from "~/lib/reference";
 import { docs, source } from "~/lib/source";
@@ -250,6 +250,24 @@ function PackageCard({ pkg }: { pkg: Package }) {
   );
 }
 
+function UpcomingCard({ pkg }: { pkg: Upcoming }) {
+  return (
+    <li className="relative flex flex-col rounded-2xl bg-fd-muted/60 p-1.5 dark:bg-fd-foreground/[0.035]">
+      <InfraCover stack={[{ label: pkg.title, icon: pkg.icon }]} accent={pkg.icon} />
+      <div className="flex flex-1 flex-col px-4 pt-5 pb-4">
+        <p className="text-lg leading-snug font-medium tracking-tight">{pkg.title}</p>
+        <p className="mt-1 text-xs text-fd-muted-foreground">{pkg.tagline}</p>
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-fd-muted-foreground">{pkg.description}</p>
+        <div className="mt-auto pt-5">
+          <span className="inline-flex h-6 items-center rounded-full bg-fd-background px-2.5 text-xs font-medium text-fd-muted-foreground shadow-[0_0_0_1px_var(--color-fd-border)]">
+            {STRINGS.comingSoon}
+          </span>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 function Catalog() {
   const t = STRINGS;
   return (
@@ -259,9 +277,12 @@ function Catalog() {
         <h2 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">{t.catalogTitle}</h2>
         <p className="mt-2 text-pretty text-fd-muted-foreground">{t.catalogText}</p>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {catalog.map((p) => (
           <PackageCard key={p.slug} pkg={p} />
+        ))}
+        {upcoming.map((p) => (
+          <UpcomingCard key={p.slug} pkg={p} />
         ))}
       </ul>
     </section>

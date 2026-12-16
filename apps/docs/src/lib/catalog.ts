@@ -57,4 +57,30 @@ export const catalog: Package[] = [
   },
 ];
 
+export type Upcoming = Pick<Package, "slug" | "title" | "icon" | "tagline" | "description">;
+
+export const upcoming: Upcoming[] = [
+  {
+    slug: "defeat-minecraft",
+    title: "DefeatMinecraft",
+    icon: "/products/defeat-minecraft/icon.svg",
+    tagline: "Minecraft",
+    description: "Minecraft for your bot: server status, player profiles and RCON from DefeatScript.",
+  },
+  {
+    slug: "defeat-linked",
+    title: "DefeatLinked",
+    icon: "/products/defeat-linked/icon.svg",
+    tagline: "Linked roles",
+    description: "Discord linked roles: the OAuth2 flow and role connection metadata, written in DefeatScript.",
+  },
+  {
+    slug: "defeat-mcp",
+    title: "DefeatMCP",
+    icon: "/products/defeat-mcp/icon.svg",
+    tagline: "AI tools",
+    description: "A Model Context Protocol server: AI assistants read the docs, then write and check DefeatScript.",
+  },
+];
+
 export const packageOf = (slug?: string) => catalog.find((p) => p.slug === slug);
