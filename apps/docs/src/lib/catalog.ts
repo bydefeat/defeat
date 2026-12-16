@@ -25,7 +25,7 @@ export const catalog: Package[] = [
     repo: "https://github.com/bydefeat/DefeatDB",
     icon: "/products/defeat-db/icon.svg",
     tagline: "Database",
-    description: "The database extension: SQLite, PostgreSQL, MySQL, MariaDB, libSQL/Turso, MongoDB, transactions and leaderboards.",
+    description: "The database extension: SQLite, PostgreSQL, MySQL, MariaDB, libSQL/Turso, MongoDB, Redis, Deno KV, transactions and leaderboards.",
   },
   {
     slug: "defeat-canvas",

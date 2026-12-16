@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: "Install DefeatDB alongside DefeatScript, plus the optional driver for PostgreSQL, MySQL, MariaDB, libSQL/Turso or MongoDB."
+description: "Install DefeatDB alongside DefeatScript, plus the optional driver for PostgreSQL, MySQL, MariaDB, libSQL/Turso, MongoDB, Redis or Deno KV."
 ---
 
 DefeatDB is an npm package. Install it next to `@bydefeat/defeatscript`, then add it to the client's `extensions`.
@@ -52,15 +52,17 @@ That is all you need for SQLite. SQLite is built into the runtime (`bun:sqlite` 
 
 ## Drivers for other databases
 
-`postgres`, `mysql2`, `@libsql/client` and `mongodb` are **optional peer dependencies**. DefeatDB only loads them when you use the matching URL, so install only the one you need.
+`postgres`, `mysql2`, `@libsql/client`, `mongodb`, `redis` and `@deno/kv` are **optional peer dependencies**. DefeatDB only loads them when you use the matching URL, so install only the one you need.
 
-| Database      | URL                                    | On Bun                                      | On Node and Deno                     |
-| ------------- | -------------------------------------- | ------------------------------------------- | ------------------------------------ |
-| PostgreSQL    | `postgres://...` or `postgresql://...` | Nothing to install, uses built-in `Bun.SQL` | `npm install postgres` (3+)          |
-| MySQL         | `mysql://...`                          | Nothing to install, uses built-in `Bun.SQL` | `npm install mysql2` (3+)            |
-| MariaDB       | `mariadb://...` or `mysql://...`       | Nothing to install, uses built-in `Bun.SQL` | `npm install mysql2` (3+)            |
-| libSQL, Turso | `libsql://...` or `file:...`           | `bun add @libsql/client`                    | `npm install @libsql/client` (0.15+) |
-| MongoDB       | `mongodb://...` or `mongodb+srv://...` | `bun add mongodb` (6+)                      | `npm install mongodb` (6+)           |
+| Database      | URL                                    | On Bun                                      | On Node and Deno                                                              |
+| ------------- | -------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| PostgreSQL    | `postgres://...` or `postgresql://...` | Nothing to install, uses built-in `Bun.SQL` | `npm install postgres` (3+)                                                   |
+| MySQL         | `mysql://...`                          | Nothing to install, uses built-in `Bun.SQL` | `npm install mysql2` (3+)                                                     |
+| MariaDB       | `mariadb://...` or `mysql://...`       | Nothing to install, uses built-in `Bun.SQL` | `npm install mysql2` (3+)                                                     |
+| libSQL, Turso | `libsql://...` or `file:...`           | `bun add @libsql/client`                    | `npm install @libsql/client` (0.15+)                                          |
+| MongoDB       | `mongodb://...` or `mongodb+srv://...` | `bun add mongodb` (6+)                      | `npm install mongodb` (6+)                                                    |
+| Redis         | `redis://...` or `rediss://...`        | Nothing to install, uses `Bun.RedisClient`  | `npm install redis` (5+)                                                      |
+| Deno KV       | `denokv:...`                           | `bun add @deno/kv` (0.14+)                  | Node: `npm install @deno/kv` (0.14+). Deno: nothing, run with `--unstable-kv` |
 
 If a driver is missing, the error names the package to install:
 
@@ -92,13 +94,13 @@ With no options (`defeatDB()`), data is stored in a `defeatdb.sqlite` file in th
 
 ## defeatDB() options
 
-| Option      | Meaning                                                                                                                                                                     |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `path`      | SQLite file, default `defeatdb.sqlite`. Use `":memory:"` to run in memory (lost when the bot stops).                                                                        |
-| `database`  | A synchronous SQLite driver you open yourself, with `exec(sql)`, `prepare(sql)` returning `{ get, all, run }`, and `close()` (the shape of `bun:sqlite` and `node:sqlite`). |
-| `url`       | A `postgres://`, `mysql://`, `mariadb://`, `libsql://`, `file:` or `mongodb://` connection string. See [Choosing a database](/defeat-db/guide/backends).                    |
-| `backend`   | Your own object implementing the `Backend` interface the package exports.                                                                                                   |
-| `variables` | Variable declarations with types and default values. See [Variables and data types](/defeat-db/guide/variables).                                                            |
+| Option      | Meaning                                                                                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`      | SQLite file, default `defeatdb.sqlite`. Use `":memory:"` to run in memory (lost when the bot stops).                                                                            |
+| `database`  | A synchronous SQLite driver you open yourself, with `exec(sql)`, `prepare(sql)` returning `{ get, all, run }`, and `close()` (the shape of `bun:sqlite` and `node:sqlite`).     |
+| `url`       | A `postgres://`, `mysql://`, `mariadb://`, `libsql://`, `file:`, `mongodb://`, `redis://` or `denokv:` connection string. See [Choosing a database](/defeat-db/guide/backends). |
+| `backend`   | Your own object implementing the `Backend` interface the package exports.                                                                                                       |
+| `variables` | Variable declarations with types and default values. See [Variables and data types](/defeat-db/guide/variables).                                                                |
 
 Use only **one** of `path`, `database`, `url`, `backend`. Precedence: `backend`, then `url`, then `database`, and finally `path`.
 

@@ -1,6 +1,6 @@
 ---
 title: Choosing a database
-description: "Use SQLite on Bun, Node and Deno, or PostgreSQL, MySQL, MariaDB, libSQL/Turso and MongoDB through a URL, or write your own backend."
+description: "Use SQLite on Bun, Node and Deno, or PostgreSQL, MySQL, MariaDB, libSQL/Turso, MongoDB, Redis and Deno KV through a URL, or write your own backend."
 ---
 
 Every DefeatDB function behaves the same on every database. You pick the database with one `defeatDB()` option, and your DefeatScript code stays the same.
@@ -13,9 +13,11 @@ Every DefeatDB function behaves the same on every database. You pick the databas
 | MariaDB       | `url: "mariadb://..."`           | Asynchronous | When your infrastructure already runs MariaDB.                   |
 | libSQL, Turso | `url: "libsql://..."` or `file:` | Asynchronous | A hosted SQLite (Turso) shared by several processes or machines. |
 | MongoDB       | `url: "mongodb://..."`           | Asynchronous | When your infrastructure already runs MongoDB.                   |
+| Redis         | `url: "redis://..."`             | Asynchronous | When your infrastructure already runs Redis. No rollback.        |
+| Deno KV       | `url: "denokv:..."`              | Asynchronous | Bots on Deno or Deno Deploy. No rollback.                        |
 | Custom        | `backend: new MyBackend()`       | Up to you    | Storing data in another system.                                  |
 
-MariaDB and libSQL need `@bydefeat/defeat.db` 1.1.0 or later.
+MariaDB and libSQL need `@bydefeat/defeat.db` 1.1.0 or later, Redis and Deno KV 1.2.0 or later.
 
 ## SQLite
 
@@ -118,9 +120,49 @@ docker run -d -p 27017:27017 mongo:8 --replSet rs0
 docker exec -it $(docker ps -q -f ancestor=mongo:8) mongosh --eval "rs.initiate()"
 ```
 
+## Redis
+
+```ts
+defeatDB({ url: "redis://localhost:6379/0" });
+defeatDB({ url: "rediss://default:password@your-host:6380" }); // TLS
+```
+
+- On Bun it uses the built-in `Bun.RedisClient`. On Node and Deno you need to install `redis` (version 5 or later).
+- Every key DefeatDB writes starts with `defeatdb:`. `$wipeDB` deletes only those keys.
+- A leaderboard is a sorted set, so pages and positions stay fast. Every write is one Lua script, so `$incrementVar` and every other write are atomic across processes.
+- Redis keeps data in memory. Turn on persistence (AOF or RDB snapshots) on the server if variables must survive a Redis restart.
+- Redis Cluster is not supported. Use a single server, or a hosted one such as Upstash.
+
+<Callout type="warn" title="Redis-specific limits">
+  Redis cannot undo writes: a `$dbTransaction` that fails keeps what it wrote before the error, and its events still fire. See
+  [Transactions](/defeat-db/guide/transactions#redis-and-deno-kv). Searches (`$getDB`, `$deleteRecords`) and key listings walk every key in
+  the database with `SCAN`, so give the bot a Redis database of its own.
+</Callout>
+
+## Deno KV
+
+```ts
+defeatDB({ url: "denokv:" }); // Deno's default database: on Deno Deploy, the project's KV
+defeatDB({ url: "denokv:data/bot.kv" }); // a local file
+defeatDB({ url: "denokv::memory:" }); // in memory, lost when the bot stops
+defeatDB({ url: "denokv:https://api.deno.com/databases/<id>/connect" }); // a hosted database from anywhere
+```
+
+- On Deno it uses the built-in `Deno.openKv`. Deno KV is still unstable in Deno, so run with `--unstable-kv`, or add `"unstable": ["kv"]` to `deno.json`.
+- On Node and Bun you need to install `@deno/kv` (version 0.14 or later). Outside Deno, `denokv:` needs a path, `:memory:` or a URL.
+- A hosted database (KV Connect) reads its access token from the `DENO_KV_ACCESS_TOKEN` environment variable.
+- Data written from Deno, Node or Bun reads back the same on the other two.
+- Writes check what they read and retry when something changed in between, so `$incrementVar` is atomic across processes.
+
+<Callout type="warn" title="Deno KV-specific limits">
+  Deno KV cannot undo writes either: a `$dbTransaction` that fails keeps what it wrote. One value can be at most 64 KiB once written as
+  JSON, so keep large objects out of single variables. Counting a leaderboard (`$getUserLeaderboardLength` and the like) walks all its
+  entries.
+</Callout>
+
 ## Synchronous and asynchronous
 
-SQLite returns results synchronously. PostgreSQL, MySQL, MariaDB, libSQL and MongoDB return Promises. DefeatScript handles both transparently, so your `$...` code does not change.
+SQLite returns results synchronously. Every other database returns Promises. DefeatScript handles both transparently, so your `$...` code does not change.
 
 In JavaScript, `db.db` has the same methods on every database. On SQLite they return results immediately, on other databases they return Promises. `await` works for both:
 

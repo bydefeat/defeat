@@ -40,7 +40,7 @@ On SQLite, the transaction holds the connection while `code` runs, so `code` mus
 
 Do the waiting (sending messages, calling APIs) **outside** the transaction, before or after it.
 
-On PostgreSQL, MySQL, MariaDB, libSQL and MongoDB, `code` is allowed to wait.
+On every other database, `code` is allowed to wait.
 
 ## Nested transactions
 
@@ -98,6 +98,14 @@ A write arriving exactly while `COMMIT` is running waits for it: it is written i
 - MongoDB has no savepoints. A nested transaction is part of the outer one, and its writes **are kept** even if it fails.
 
 If your bot needs real rollback, run MongoDB as a replica set, or use PostgreSQL, MySQL, MariaDB, libSQL or SQLite.
+
+## Redis and Deno KV
+
+- Neither can undo writes. `code` runs, and whatever it wrote before an error is **kept**, and its events are still emitted, like MongoDB on a standalone server.
+- Each single write is still atomic, so a transfer written as two `$incrementVar` can only be left half done by an error between them.
+- Nested transactions are part of the outer one.
+
+If a write must never be left half done, check everything that can fail (balances, types) **before** the first write, or use a database with rollback.
 
 ## From JavaScript
 
