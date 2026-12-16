@@ -7,6 +7,12 @@
       "output": "Done: true",
       "code": "Done: $addChannelPerms[;$message;ViewChannel;SendMessages]"
     },
+    "Like every function on this page that answers `true` or `false`, it returns `false` when Discord refuses the change instead of stopping the command, and `$lastError` then holds Discord's reason:",
+    {
+      "input": "!letin 1180000000000000300",
+      "output": "Done: false (Discord API 403: Missing Permissions)",
+      "code": "Done: $addChannelPerms[;$message;ViewChannel;SendMessages] ($lastError)"
+    },
     "To allow and deny in one call, use `$modifyChannelPerms`."
   ],
   "$removeChannelPerms": [
@@ -44,7 +50,7 @@
     }
   ],
   "$clearChannelPerms": [
-    "With a `targetID`, deletes that role's or member's overwrite only. Without one, it sets the channel's overwrite list to empty, so the channel follows the server roles (or its category's sync is lost) for everyone.",
+    "With a `targetID`, deletes that role's or member's overwrite only. Without one, it sets the channel's overwrite list to empty, so every role and member falls back to their server-wide permissions in that channel.",
     {
       "input": "!reset-perms",
       "output": "Overwrites cleared: true",
@@ -100,11 +106,12 @@
     }
   ],
   "$archiveThread": [
-    "Works without brackets to act on the current channel. The channel is fetched first: if it is not a thread, the function returns `false` without calling Discord. An unknown or malformed ID stops the command with an `invalid channel` error.",
+    "Works without brackets to act on the current channel. The channel is read first (from the cache, or fetched by ID): if it is not a thread, the function returns `false` without calling Discord. A malformed ID stops the command with an `invalid channel` error, and so does an ID Discord does not know.",
+    "The command's reply is sent after the code finishes, and a message posted in an archived thread that is not locked reopens it. To say goodbye and then close the thread, send the text first with `$sendMessage` and keep the result of `$archiveThread` out of the reply:",
     {
       "input": "!close",
       "output": "Closing this thread.",
-      "code": "Closing this thread.\n$archiveThread[;Closed by $username]"
+      "code": "$sendMessage[;Closing this thread.]\n$let[closed;$archiveThread[;Closed by $username]]"
     },
     "An archived thread is reopened automatically when someone posts in it, unless it is also locked (see `$lockThread`)."
   ],
@@ -117,11 +124,11 @@
     }
   ],
   "$lockThread": [
-    "Locking does not archive the thread; members can still read it, but only members with Manage Threads can post or unarchive it. Combine it with `$archiveThread` to close a thread for good.",
+    "Locking does not archive the thread; members can still read it, but only members with Manage Threads can post, or unarchive it once it is archived. Combine it with `$archiveThread` to close a thread for good.",
     {
-      "input": "!lockdown",
-      "output": "Thread locked and archived.",
-      "code": "$lockThread\n$archiveThread\nThread locked and archived."
+      "input": "!lock",
+      "output": "Locked: true",
+      "code": "Locked: $lockThread[;Heated discussion]"
     }
   ],
   "$unlockThread": [
@@ -267,13 +274,13 @@
     }
   ],
   "$fetchChannels": [
-    "Cache-based functions only know channels the gateway has delivered. Call this once before them when you need channels that might be missing, for example in a guild that was not cached. Works without brackets for the current server.",
+    "Cache-based functions only know channels the gateway has delivered. Call this once before them when you need channels that might be missing, for example in a guild that was not cached. Works without brackets for the current server, and returns nothing.",
     {
       "input": "!count",
-      "output": "Channels: 24",
+      "output": "Channels: 9",
       "code": "$fetchChannels\nChannels: $channelCount"
     },
-    "With a `channelID`, only that channel is requested. It is stored under the given (or current) server ID, so pass a channel of that server."
+    "With a `channelID`, only that channel is requested. It must belong to the given (or current) server: a channel of another server stops the command with an error such as `$fetchChannels: channel 1180000000000000777 is not in guild 1300000000000000001`, and is not cached. A request Discord refuses also stops the command."
   ],
   "$fetchThreads": [
     "Without `archived`, it loads every active thread of the channel's server in one request. With `archived` set to `true`, it pages through the channel's archived public threads (or private ones with `private`) until Discord reports no more. Failed requests are ignored.",
@@ -292,7 +299,7 @@
     }
   ],
   "$sendMessage": [
-    "Use it to post to another channel, or to send a message before the command's own reply. Everything added so far (embeds, components, files, mention settings) goes into this message and is then reset, so the reply starts fresh. If there is nothing to send, no request is made.",
+    "Use it to post to another channel, or to send a message before the command's own reply. With the channel ID empty it posts to the channel chosen with `$useChannel`, or else the current one. Everything added so far (embeds, components, files, mention settings) goes into this message and is then reset, so the reply starts fresh. If there is nothing to send, no request is made.",
     {
       "input": "!announce",
       "output": "@everyone",
@@ -411,7 +418,7 @@
     }
   ],
   "$setVoiceRegion": [
-    "Regions include `brazil`, `hongkong`, `india`, `japan`, `rotterdam`, `singapore`, `south-korea`, `southafrica`, `sydney`, `us-central`, `us-east`, `us-south` and `us-west`. An empty region sets it back to automatic.",
+    "Regions are `brazil`, `hongkong`, `india`, `japan`, `rotterdam`, `russia`, `singapore`, `south-korea`, `southafrica`, `sydney`, `us-central`, `us-east`, `us-south` and `us-west` (case-insensitive). An empty region sets it back to automatic.",
     {
       "input": "!region japan",
       "output": "true",
@@ -475,7 +482,7 @@
     }
   ],
   "$transcript": [
-    "Fetches the whole channel history in pages of 100, then runs your code once per message from oldest to newest, with the variable set to the message ID (or the full message JSON when `full` is `true`, so you can read fields like `$get[m].content`). Large channels mean many requests, so use it on tickets and small channels.",
+    "Reads the channel history in pages of 100, up to 100,000 messages, then runs your code once per message from oldest to newest, with the variable set to the message ID (or the full message JSON when `full` is `true`, so you can read fields like `$get[m].content`). Large channels mean many requests, so use it on tickets and small channels. A page Discord refuses stops the command with an error.",
     {
       "input": "!log",
       "output": "vani: Hi, I need help\ndefeat: A staff member will be with you soon.\nvani: !log",
@@ -518,7 +525,7 @@
     "The separator trick above wraps every ID in a channel mention: each separator closes one mention and opens the next."
   ],
   "$channelCount": [
-    "Counts every channel in the bot's cache, across all servers, threads included. Pass one or more `ChannelType` names to count only those types. Use `$guildChannelCount` for a single server or `$channelChildrenCount` for a category.",
+    "Counts every channel in the bot's cache, across all servers, threads included. With sandbox mode on, a script only sees the channels of the server it runs for, so the count is that server's. Pass one or more `ChannelType` names to count only those types. Use `$guildChannelCount` for a single server or `$channelChildrenCount` for a category.",
     {
       "input": "!channels",
       "output": "Total: 6 | Text: 2 | Voice or forum: 2",
@@ -543,7 +550,7 @@
     "Use it as a guard before `$deleteChannels`."
   ],
   "$channelExists": [
-    "Only looks at the bot's cache and never calls the API, so it is cheap but returns `false` for channels the bot has not seen (for example in servers it is not in). Anything that is not a 16 to 20 digit ID gives `false`.",
+    "Only looks at the bot's cache and never calls the API, so it is cheap but returns `false` for channels the bot has not seen (for example in servers it is not in, or, with sandbox mode on, in any server other than the current one). Anything that is not a 16 to 20 digit ID gives `false`.",
     {
       "input": "!exists 1300000000000000040",
       "output": "true",
@@ -593,7 +600,7 @@
     "Pass `$clientID` as the target to check the bot itself before doing something that needs permissions. An unknown role or member gives an empty result."
   ],
   "$channelID": [
-    "Without arguments it returns the channel the code runs in. With a name, it searches the whole channel cache (every server) for an exact, case-sensitive match and returns the first one; use `$guildChannelID` to limit the search to one server.",
+    "Without arguments it returns the channel the code runs in. With a name, it searches the whole channel cache (every server, or only the current one with sandbox mode on) for an exact, case-sensitive match and returns the first one; use `$guildChannelID` to limit the search to one server.",
     {
       "input": "!help",
       "output": "Ask your question in <#1300000000000000040>",
@@ -602,7 +609,7 @@
     "A name that matches nothing gives an empty result."
   ],
   "$channelIDs": [
-    "Lists every channel ID in the bot's cache across all servers, threads included, in cache order. For one server, use `$channelNames` or `$randomGuildChannelID`; for one category, `$channelChildrenIDs`.",
+    "Lists every channel ID in the bot's cache across all servers, threads included, in cache order (with sandbox mode on, only the current server's). For one server, use `$channelNames` or `$randomGuildChannelID`; for one category, `$channelChildrenIDs`.",
     {
       "input": "!ids",
       "output": "1300000000000000010, 1300000000000000020, 1300000000000000030, 1300000000000000040, 1300000000000000060, 1300000000000000050",
@@ -634,7 +641,7 @@
     }
   ],
   "$channelMembers": [
-    "What \"members\" means depends on the channel: for voice and stage channels it is the users connected right now (from cached voice states), for threads it asks the API for the thread members, and for other server channels it fetches the first 1000 server members and keeps those who can view the channel. The last case makes an API call and needs the Server Members intent to be useful on large servers.",
+    "What \"members\" means depends on the channel: for voice and stage channels it is the users connected right now (from cached voice states), for threads it asks the API for the thread members, and for other server channels it fetches the first 1000 server members and keeps those who can view the channel. Listing server members needs the Server Members intent, and a refused request in that last case stops the command.",
     {
       "input": "!who 1300000000000000030",
       "output": "In Lounge: <@1300000000000000101> <@1300000000000000102>",
@@ -933,7 +940,7 @@
     }
   ],
   "$randomChannelID": [
-    "Picks a random channel from the bot's whole cache, every server included. Pass `ChannelType` names to restrict the pick. Use `$randomGuildChannelID` to stay in one server. No match gives an empty result.",
+    "Picks a random channel from the bot's whole cache, every server included (only the current server with sandbox mode on). Pass `ChannelType` names to restrict the pick. Use `$randomGuildChannelID` to stay in one server. No match gives an empty result.",
     {
       "input": "!randomvc",
       "output": "Hop into <#1300000000000000030>",
