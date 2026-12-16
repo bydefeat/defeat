@@ -12,7 +12,14 @@
       "output": "Variable \"coins\" expects number, got lots",
       "code": "$c[coins is declared as a number]$try[$setUserVar[coins;$message[0]]Coins set.;$get[error];error]"
     },
-    "To add to a number, `$incrementVar[user;coins;10]` is shorter and stays correct when two commands run at once. Each write emits `variableCreate` the first time and `variableUpdate` after that."
+    "To add to a number, `$incrementVar[user;coins;10]` is shorter and stays correct when two commands run at once. Each write emits `variableCreate` the first time and `variableUpdate` after that.",
+    "In sandbox mode each server keeps its own copy of user variables, so a value set in one server is not seen in another. The variables and cooldowns a server stores also count against its `tenantLimits` (`storeKeys` and `storeBytes`, by default 10,000 keys and 10 MiB). Overwriting a variable adds no key; a write that would go over the limit fails:",
+    {
+      "input": "!setbio I like cats",
+      "output": "Could not save: This server's scripts would store more than 2 keys or 10485760 bytes: the sandbox quota is reached",
+      "code": "$c[sandbox on, tenantLimits.storeKeys = 2, two variables already stored]$try[$setUserVar[bio;$message]Bio saved.;Could not save: $get[e];e]"
+    },
+    "`$sandboxLimit[storeKeys]` gives the same limit, but `$sandboxUsage[storeKeys]` counts only the client's own store, not DefeatDB's variables and cooldowns."
   ],
   "$getUserVar": [
     "The arguments are the name, the user ID, then the default. To read the author's value with a default, leave the ID empty: `$getUserVar[coins;;0]`.",
@@ -39,7 +46,13 @@
       "output": "Prefix is now ?",
       "code": "$setGuildVar[prefix;$message[0]]Prefix is now $getGuildVar[prefix]"
     },
-    "Without `guildID` the current server is used; in a DM, where there is no server, the command fails unless you pass one. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+    "Without `guildID` the current server is used; in a DM, where there is no server, the command fails unless you pass one. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
+    "In sandbox mode a script can only write its own server's variables; any other `guildID` fails:",
+    {
+      "input": "!setprefix 401",
+      "output": "Guild 401 is outside this script's sandbox (guild 400 only)",
+      "code": "$c[sandbox on, this server is 400]$try[$setGuildVar[prefix;?;$message[0]]Saved.;$get[e];e]"
+    }
   ],
   "$getGuildVar": [
     "Leave `guildID` empty to read the current server and still pass a default: `$getGuildVar[prefix;;!]`.",
@@ -90,7 +103,7 @@
       "output": "<@301> now has 1 warning(s)",
       "code": "$setMemberVar[warns;$sum[$getMemberVar[warns;$message[0];;0];1];$message[0]]<@$message[0]> now has $getMemberVar[warns;$message[0]] warning(s)"
     },
-    "Reading and writing back like this can lose a count when two commands run at the same moment. `$incrementVar[member;warns;1;$message[0]]` does the same in one atomic step. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+    "Reading and writing back like this can lose a count when two commands run at the same moment. `$incrementVar[member;warns;1;$message[0]]` does the same in one atomic step. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail. In sandbox mode a `guildID` other than the script's own server makes the command fail."
   ],
   "$getMemberVar": [
     "The default comes fourth, after the user and server IDs, so leave the ones you do not need empty: `$getMemberVar[warns;;;0]` for the author.",
@@ -163,7 +176,7 @@
     }
   ],
   "$setRoleVar": [
-    "Role variables attach data to a role in a server, such as the price of a shop role. The role ID is required, unlike the other types; the server defaults to the current one.",
+    "Role variables attach data to a role in a server, such as the price of a shop role. The role ID is required, unlike the other types, and the server is always the current one: there is no `guildID` argument.",
     {
       "input": "!setprice 777 5000",
       "output": "<@&777> now costs 5000 coins",
@@ -195,7 +208,8 @@
       "output": "Maintenance mode: on",
       "code": "$setGlobalVar[maintenance;$message[0]]Maintenance mode: $getGlobalVar[maintenance]"
     },
-    "For a counter, `$incrementVar[global;uses]` is atomic, while reading and writing back can lose counts when commands run at once. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
+    "For a counter, `$incrementVar[global;uses]` is atomic, while reading and writing back can lose counts when commands run at once. Values keep their type: `100` is stored as a number, `007` stays the text `007`, and JSON objects and arrays are stored as JSON. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
+    "In sandbox mode \"global\" means global to the server: each server has its own copy, and no server can read another's."
   ],
   "$getGlobalVar": [
     "Takes only the name and a default, since there is one value for the whole bot.",
@@ -247,16 +261,16 @@
       "output": "You are married.",
       "code": "$if[$hasVar[user;married];You are married.;You are single.]"
     },
-    "The type comes first, then the name. `id` and `guildID` work like in the matching get function; they are required for `role` and `custom`, and ignored for `global`."
+    "The type comes first, then the name. `id` and `guildID` work like in the matching get function: `id` is required for `role` and `custom`, and both are ignored for `global`."
   ],
   "$incrementVar": [
-    "Adds to the stored number in one database operation, so two commands running at the same moment cannot overwrite each other. A missing variable starts from its declared default (if it is a number) or `0`.",
+    "Adds to the stored number in one database operation, so two commands running at the same moment cannot overwrite each other. A missing or expired variable starts from its declared default (if it is a number) or `0`.",
     {
       "input": "!daily",
       "output": "You now have 100 coins",
       "code": "You now have $incrementVar[user;coins;100] coins"
     },
-    "Pass a negative `amount` to subtract. `id` and `guildID` come after the amount, so for another member write `$incrementVar[member;xp;5;$message[0]]`. The command fails if the stored value is not a number or the variable is declared with a non-number type. Emits `variableCreate` or `variableUpdate` like a normal set.",
+    "Pass a negative `amount` to subtract. `id` and `guildID` come after the amount, so for another member write `$incrementVar[member;xp;5;$message[0]]`. The command fails if the stored value is not a number (`Variable \"coins\" does not hold a number`) or the variable is declared with a type other than `number` or `any` (`Variable \"inv\" is json, it cannot be incremented`). Emits `variableCreate` or `variableUpdate` like a normal set.",
     {
       "input": "!pay",
       "output": "Paid 30, 170 left",
@@ -270,7 +284,7 @@
       "output": "2x boost active for 1 hour",
       "code": "$setUserVar[boost;2]$let[ok;$expireVar[user;boost;1h]]$getUserVar[boost]x boost active for $parseMS[$round[$getVarExpiry[user;boost];-3]]"
     },
-    "The result is `true` when the expiry was set and `false` when the variable does not exist. `0` removes the expiry. Setting the variable again with a set function also removes its expiry. No `variableDelete` event is emitted when it expires."
+    "The result is `true` when the expiry was set and `false` when the variable does not exist. `0` removes the expiry. Setting the variable again with a set function also removes its expiry, while `$incrementVar` keeps it. No `variableDelete` event is emitted when it expires."
   ],
   "$getVarExpiry": [
     "Returns milliseconds, ready for `$parseMS`. It returns `0` both for a variable without expiry and for one that does not exist, so use `$hasVar` if you need to tell them apart.",
@@ -287,10 +301,10 @@
       "output": "Wrote 2 records. <@301> has 50 coins",
       "code": "$let[n;$bulkSetVar[user;coins;{\"301\":50,\"302\":75}]]Wrote $get[n] records. <@301> has $getUserVar[coins;301] coins"
     },
-    "The JSON keys are the IDs and the values are stored with their JSON type. For `member` and `role`, `guildID` defaults to the current server. Each entry still emits its own `variableCreate` or `variableUpdate` event, after the transaction succeeds. `global` has no ID, so it is not a useful type here."
+    "The JSON keys are the IDs and the values are stored with their JSON type. For `member`, `role` and `channel`, `guildID` defaults to the current server; the other types ignore it. Each entry still emits its own `variableCreate` or `variableUpdate` event, after the transaction succeeds. `global` has no ID, so it fails with `$bulkSetVar sets a variable for many IDs, and global variables have none: use $setGlobalVar`. Text that is not a JSON object fails with `$bulkSetVar expects a JSON object of id: value`."
   ],
   "$userLeaderboard": [
-    "Ranks every user who has a numeric value for the variable. Users are global, so the list mixes everyone across servers; use `$memberLeaderboard` for a per-server ranking.",
+    "Ranks every user who has a numeric value for the variable. Users are global, so the list mixes everyone across servers; use `$memberLeaderboard` for a per-server ranking. In sandbox mode user variables are kept per server, so the board only holds values set in the current server.",
     {
       "input": "!top",
       "output": "1. <@303> - 450 coins\n2. <@301> - 450 coins\n3. <@300> - 120 coins\n4. <@302> - 80 coins",
@@ -439,7 +453,7 @@
       "code": "$guildLeaderboard[votes;desc;10;1;;;;$get[position]. $env[row;id] - $env[row;value] votes]"
     },
     "In a real bot, use `$env[row;label]` for the server name. Without `code`, each line is `position. label ~ value`, where the label is the server name taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
-    "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1."
+    "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1. In sandbox mode a server only sees its own records, so the board holds just that server."
   ],
   "$getGuildLeaderboardID": [
     "Returns the server ID at one rank. A rank past the end, or below 1, returns empty.",
@@ -527,7 +541,8 @@
       "output": "The event is on cooldown, 1 hour left.",
       "code": "$globalCooldown[event;1h;The event is on cooldown, $parseMS[$round[$get[cooldown];-3]] left.]The event has started!"
     },
-    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail."
+    "With `code`, its output is sent instead and the command ends; inside it, `$get[cooldown]` is the remaining time in milliseconds, ready for `$parseMS` (round it first, as below, to hide the milliseconds). Without `code`, the command stops silently. An invalid duration such as `soon` makes the command fail.",
+    "In sandbox mode each server keeps its own cooldowns, so a \"global\" cooldown runs per server, and running cooldowns count against the server's `storeKeys` and `storeBytes` limits like variables do."
   ],
   "$getGlobalCooldownTime": [
     "Use it to show a timer without triggering the cooldown. The result is `0` both when the cooldown is over and when it was never started. It reads the same key as `$globalCooldown`, so the name must match.",
@@ -652,7 +667,7 @@
       "output": "New user variable coins for 300: 50",
       "code": "$c[A variableCreate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[222222222222222222;New $data[type] variable $data[name] for $data[id]: $data[value]]"
     },
-    "`guildId` is empty for `user`, `global` and `custom` variables. Outside these events the function reads the current event instead, so in a message command it returns the message data: keep it to variable events. `$wipeDB` and `$dbImport` emit no events."
+    "`guildId` is set only for `member`, `role` and `channel` variables; it is empty for `user`, `guild`, `message`, `global` and `custom` ones (a `guild` variable has the server ID in `id`). Outside these events the function reads the current event instead, so in a message command it returns the message data: keep it to variable events. `$dbImport` emits no events, and neither does `$wipeDB` outside sandbox mode."
   ],
   "$newData": [
     "In `variableUpdate` it is the record after the change, and `$oldData` the record before; in the other two events it is the same as `$data`.",
@@ -672,20 +687,20 @@
     }
   ],
   "$dbPing": [
-    "Times a tiny read against the database, so it shows the database's speed, not Discord's. On SQLite it is usually well below a millisecond; on PostgreSQL, MySQL or MongoDB it includes the network round trip.",
+    "Times a tiny read against the database, so it shows the database's speed, not Discord's. On SQLite it is usually well below a millisecond; on PostgreSQL, MySQL or MongoDB it includes the network round trip. The output below is one real sample on SQLite.",
     {
       "input": "!dbping",
-      "output": "Database: 0.17 ms",
+      "output": "Database: 0.1 ms",
       "code": "Database: $dbPing ms"
     },
-    "Pass `true` to keep every decimal."
+    "The result is rounded to 2 decimals; pass `true` to keep every decimal."
   ],
   "$dbLatency": [
-    "Another name for `$dbPing`.",
+    "Another name for `$dbPing`. With `true` every decimal is kept; the output below is one real sample on SQLite.",
     {
-      "input": "!ping",
-      "output": "Discord: 42 ms | Database: 0.03 ms",
-      "code": "Discord: $ping ms | Database: $dbLatency ms"
+      "input": "!dblatency",
+      "output": "Database: 0.07930000000000348 ms",
+      "code": "Database: $dbLatency[true] ms"
     }
   ],
   "$getDB": [
@@ -695,7 +710,7 @@
       "output": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0},{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
       "code": "$getDB"
     },
-    "`expires` is a timestamp in milliseconds, or `0` for no expiry."
+    "`expires` is a timestamp in milliseconds, or `0` for no expiry. In sandbox mode only the server's own records are returned, and its user, global and custom variables show an empty `guildId`."
   ],
   "$getDataBase": [
     "Another name for `$getDB`. Combine it with the JSON functions to count or inspect records:",
@@ -720,7 +735,8 @@
       "output": "[{\"type\":\"member\",\"name\":\"warns\",\"id\":\"301\",\"guildId\":\"400\",\"value\":2,\"expires\":0}]",
       "code": "$searchDB[warns;;member;;$guildID]"
     },
-    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. `value` is compared as text, so `50` finds the number 50 but `50.0` does not. Expired records are never returned."
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned.",
+    "In sandbox mode only the server's own records are searched: its user, global and custom variables show an empty `guildId`, and a `guildID` filter naming another server gives `[]`."
   ],
   "$searchRecords": [
     "Another name for `$searchDB`. A `%` turns `name` or `value` into a pattern, here every `custom` record whose value starts with `pi`:",
@@ -729,16 +745,16 @@
       "output": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0}]",
       "code": "$searchRecords[;;custom;pi%]"
     },
-    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. `value` is compared as text, so `50` finds the number 50 but `50.0` does not. Expired records are never returned."
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned."
   ],
   "$searchDataBase": [
-    "Another name for `$searchDB`. Values are matched as text:",
+    "Another name for `$searchDB`. A number in `value` is compared by value, so `50.0` finds a stored `50`:",
     {
       "input": "!rich",
       "output": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
-      "code": "$searchDataBase[coins;;user;50]"
+      "code": "$searchDataBase[coins;;user;50.0]"
     },
-    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. `value` is compared as text, so `50` finds the number 50 but `50.0` does not. Expired records are never returned."
+    "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%`; otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned."
   ],
   "$deleteRecords": [
     "Deletes every variable matching the filters, which work like `$searchDB`, and returns how many were removed. Use it to reset one variable for a whole server:",
@@ -747,7 +763,7 @@
       "output": "Deleted 2 warning records",
       "code": "Deleted $deleteRecords[warns;;member;;$guildID] warning records"
     },
-    "Be careful with empty filters: `$deleteRecords[]` deletes every variable in the database. Cooldowns are not variables, so they survive; `$wipeDB` removes those too. Each removed record emits `variableDelete`."
+    "At least one filter is required: with every filter empty (for example a single variable that happened to be empty) the command fails with `$deleteRecords needs at least one filter, use $wipeDB to delete everything` instead of deleting everything. Cooldowns are not variables, so they survive; `$wipeDB` removes those too. Each removed record emits `variableDelete`. In sandbox mode only the server's own records are deleted."
   ],
   "$deleteVars": [
     "Another name for `$deleteRecords`. A `%` pattern clears a family of variables at once:",
@@ -756,7 +772,7 @@
       "output": "Removed 2",
       "code": "Removed $deleteVars[temp%]"
     },
-    "With every filter empty it deletes all variables."
+    "With every filter empty the command fails instead of deleting anything; use `$wipeDB` to clear the whole database."
   ],
   "$deleteVariables": [
     "Another name for `$deleteRecords`. Filtering by ID removes everything stored for one user (all servers' member variables included):",
@@ -765,7 +781,7 @@
       "output": "Removed 2 records of <@301>",
       "code": "Removed $deleteVariables[;$message[0]] records of <@$message[0]>"
     },
-    "With every filter empty it deletes all variables."
+    "If `$message[0]` were empty here, every filter would be empty and the command would fail rather than delete everything."
   ],
   "$wipeDB": [
     "Deletes every variable and every key (cooldowns included) in one go. It emits no `variableDelete` events and cannot be undone, so keep it behind an owner check and take a `$dbExport` first.",
@@ -773,10 +789,11 @@
       "input": "!wipe",
       "output": "Database wiped. Coins: 0",
       "code": "$onlyIf[$authorID==300;Owner only.]$wipeDB[]Database wiped. Coins: $getUserVar[coins;;0]"
-    }
+    },
+    "In sandbox mode it is allowed but only clears the current server's own variables and cooldowns. There it deletes them one by one, so each deleted variable does emit `variableDelete`."
   ],
   "$deleteDB": [
-    "Another name for `$wipeDB`: deletes all variables and cooldowns, without events.",
+    "Another name for `$wipeDB`: deletes all variables and cooldowns, without events (in sandbox mode, only the current server's, with events).",
     {
       "input": "!reset",
       "output": "Everything is gone: []",
@@ -784,7 +801,7 @@
     }
   ],
   "$clearDB": [
-    "Another name for `$wipeDB`: deletes all variables and cooldowns, without events.",
+    "Another name for `$wipeDB`: deletes all variables and cooldowns, without events (in sandbox mode, only the current server's, with events).",
     {
       "input": "!clear",
       "output": "Cleared. Daily cooldown left: 0",
@@ -804,7 +821,7 @@
       "output": "Transfer failed: Variable \"coins\" does not hold a number. You still have 500 coins.",
       "code": "$try[\n  $dbTransaction[\n    $let[a;$incrementVar[user;coins;-100]]\n    $let[b;$incrementVar[user;coins;100;$message[0]]]\n  ]Sent!\n;Transfer failed: $get[err]. You still have $getUserVar[coins] coins.;err]"
     },
-    "On SQLite the code must not wait: `$wait` or another asynchronous function inside fails with `Transaction code must be synchronous`, and writes after the wait are not part of the transaction."
+    "On SQLite the code must not wait: `$wait` or another asynchronous function inside fails the command with `Transaction code must be synchronous`. The writes made before the wait are rolled back, and writes the code still makes after the wait are refused, so nothing is saved. PostgreSQL and MySQL allow waiting inside. On MongoDB, writes are only rolled back on a replica set or sharded cluster; on a standalone server they stay even when the code fails."
   ],
   "$dbExport": [
     "Returns a JSON backup with every live variable (`vars`) and every key such as cooldowns (`kv`), each with its expiry. Feed the text to `$dbImport` to restore it, on the same backend or another one.",
@@ -813,7 +830,7 @@
       "output": "{\"version\":1,\"vars\":[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}],\"kv\":[]}",
       "code": "$dbExport"
     },
-    "The whole database ends up in one value, so for large bots write it to a file (`$writeFile`, an unsafe function) rather than sending it to a channel."
+    "The whole database ends up in one value, so for large bots write it to a file (`$writeFile`, an unsafe function) rather than sending it to a channel. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$dbExport acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$dbImport": [
     "Loads a backup from `$dbExport` in one transaction: if any record is invalid, nothing is loaded. Existing records with the same key are overwritten, others are kept; pass `true` as `clear` to wipe the database first.",
@@ -822,6 +839,6 @@
       "output": "Restored 1 records, coins: 50",
       "code": "$let[backup;$dbExport]$wipeDB[]Restored $dbImport[$get[backup]] records, coins: $getUserVar[coins]"
     },
-    "The result counts variables and keys together. Text that is not JSON, or JSON that is not a version 1 backup, makes the command fail. No variable events are emitted, and declared `variables` types are not re-checked."
+    "The result counts variables and keys together. Text that is not JSON fails with `$dbImport expects a JSON backup`, and JSON that is not a version 1 backup with `Invalid DefeatDB backup`. No variable events are emitted, and declared `variables` types are not re-checked. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$dbImport acts on the whole bot and is disabled in sandbox mode`)."
   ]
 }
