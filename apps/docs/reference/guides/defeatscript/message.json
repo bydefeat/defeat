@@ -6,7 +6,7 @@
       "output": "Hello there",
       "code": "$onlyIf[$argCount > 0;Usage: !say <text>]$message"
     },
-    "With one number you get a single word, counting from `0`. With two you get the words from `index` up to before `end`. A position past the last word gives an empty result, and negative positions are not supported here: use `$messageSlice` for those.",
+    "With one number you get a single word, counting from `0`. With two you get the words from `index` up to before `end`. A position past the last word gives an empty result, and so does a negative position on its own: use `$messageSlice` to count from the end.",
     {
       "input": "!ticket 300 500 refund",
       "output": "From 300 to 500: 300 500",
@@ -44,15 +44,26 @@
     }
   ],
   "$messageContent": [
-    "Without arguments it reads the message of the current event, so in a prefix command you get the whole text including the prefix and command name. Pass a channel and message ID to read another message. That makes an API call, so the bot needs to see the channel, and reading other users' text also needs the Message Content intent.",
+    "Without arguments it reads the message of the current event, so in a prefix command you get the whole text including the prefix and command name.",
+    {
+      "input": "!t hello there",
+      "output": "!t hello there",
+      "code": "$messageContent"
+    },
+    "Pass a channel and message ID to read another message. That makes an API call, so the bot needs to see the channel, and reading other users' text also needs the Message Content intent. If the message cannot be fetched (deleted, wrong channel, no access), the command stops with the API error, so check it first with `$messageExists` when the ID comes from a user.",
     {
       "input": "!quote 1180000000000000001",
       "output": "> Welcome to the server!",
       "code": "> $messageContent[;$message]"
+    },
+    {
+      "input": "!quote 1180000000000000009",
+      "output": "That message is gone.",
+      "code": "$if[$messageExists[;$message];> $messageContent[;$message];That message is gone.]"
     }
   ],
   "$messageCreatedAt": [
-    "The time comes from the message ID itself, so no API call is made for the current message. Divide by 1000 to use it in a Discord timestamp.",
+    "The time comes from the message ID itself, so nothing is fetched for the current message (another message is still fetched first). Divide by 1000 to use it in a Discord timestamp.",
     {
       "input": "!when",
       "output": "Sent at <t:1701404323:f>, ID 1180000000000000000",
@@ -180,10 +191,16 @@
     }
   ],
   "$messageEmojis": [
-    "Finds custom emojis (`<:name:id>` and animated `<a:name:id>`) and Unicode emojis in the text. Unicode emojis are matched one code point at a time, so a flag comes back as two letters and a skin tone modifier comes back as a separate item.",
+    "Finds custom emojis (`<:name:id>` and animated `<a:name:id>`) and Unicode emojis in the text, in the order they appear.",
     {
       "input": "!emojis hi 😀 <:pog:123456789012345678> <a:dance:223456789012345678>",
       "output": "😀, <:pog:123456789012345678>, <a:dance:223456789012345678>",
+      "code": "$messageEmojis[;;, ]"
+    },
+    "Composed emojis stay whole: a flag, a skin tone, a family or a keycap comes back as one item, not as the code points it is made of.",
+    {
+      "input": "!emojis 🇫🇷 👍🏽 👨‍👩‍👧 1️⃣",
+      "output": "🇫🇷, 👍🏽, 👨‍👩‍👧, 1️⃣",
       "code": "$messageEmojis[;;, ]"
     },
     "Set `returnIDs` to `true` to keep only custom emoji IDs, for example to fetch their images:",
@@ -218,11 +235,11 @@
     }
   ],
   "$messageExists": [
-    "Both arguments are required: an empty channel ID does not fall back to the current channel and gives `false`. An ID that is not a snowflake returns `false` without calling the API. A message the bot cannot see also returns `false`.",
+    "An empty channel ID falls back to the current channel. An ID that is not a snowflake returns `false` without calling the API, and so does a message that is deleted or that the bot cannot see. Use it before functions that fetch a message, because those stop the command when the fetch fails.",
     {
       "input": "!exists 1180000000000000009",
       "output": "Not found.",
-      "code": "$if[$messageExists[$channelID;$message];Found it.;Not found.]"
+      "code": "$if[$messageExists[;$message];Found it.;Not found.]"
     }
   ],
   "$getMessage": [
@@ -302,7 +319,7 @@
     }
   ],
   "$reply": [
-    "Without brackets the response replies to the message that ran the command and pings its author. Pass a message ID to reply to another message in the same channel, and `true` as the third argument to reply without the ping. If the target message is gone, the response is sent as a normal message.",
+    "Without brackets the response replies to the message that ran the command and pings its author. Pass a message ID to reply to another message, and `true` as the third argument to reply without the ping. A reply has to go to the channel of the message it quotes: if `$useChannel` sends the response elsewhere, it goes out as a normal message. If the target message is gone, the response is also sent as a normal message.",
     {
       "input": "!ping",
       "output": "Pong!",
@@ -334,7 +351,7 @@
     }
   ],
   "$deleteIn": [
-    "The timer starts after the response is sent. Durations use units like `10s`, `5m` or `1h30m`. A plain number is read as milliseconds. If the bot restarts before the timer ends, the message stays.",
+    "The timer starts after the response is sent. Durations use units like `10s`, `5m` or `1h30m`, and a plain number is read as milliseconds. A duration that cannot be read stops the command with an error. If the bot restarts before the timer ends, the message stays.",
     {
       "input": "!temp",
       "output": "This message deletes itself in 10 seconds.",
@@ -348,15 +365,16 @@
       "output": "Here is your file",
       "code": "$attachment[Hello world;hello.txt;true]Here is your file"
     },
-    "Otherwise `source` is downloaded from an http(s) URL, and the command fails if the download fails. Local paths only work when the client allows unsafe functions. Call it several times to attach several files."
+    "Otherwise `source` is downloaded from an http(s) URL, and the command stops with an error if the download fails. The download follows the client's network policy: addresses on the local or private network are refused unless the client sets `allowPrivateNetwork`, and a file larger than 25 MB or slower than 30 seconds is refused too. Local paths only work when the client allows unsafe functions. Call it several times to attach several files."
   ],
   "$loadEmbeds": [
-    "Takes embeds in Discord's JSON format, as one object or an array, and adds them after embeds already built with `$title`, `$description` and friends. Nothing is validated: an element that is not an embed object is either dropped or rejected by Discord.",
+    "Takes embeds in Discord's JSON format, as one object or an array, and adds them after embeds already built with `$title`, `$description` and friends.",
     {
       "input": "!hello",
-      "output": "",
-      "code": "$loadEmbeds[{\"title\":\"Hello\",\"color\":5793266}]"
-    }
+      "output": "First\nSecond\nThird",
+      "code": "$title[First]$loadEmbeds[[{\"title\":\"Second\"},{\"title\":\"Third\"}]]"
+    },
+    "Every element must be an object: anything else stops the command with an error such as `$loadEmbeds: embed 2 is not an object`. The fields inside are not checked here, but the usual size limits (title, description, 6000 characters in total) are checked before the message is sent."
   ],
   "$loadComponents": [
     "A single component or a flat array is wrapped in one action row for you. An array of arrays becomes one row per inner array. Components that are already top-level (an action row, or Components V2 parts such as containers and sections) are added as they are.",
@@ -370,12 +388,12 @@
     "Copies the embeds into the response you are building, so you can resend or modify them. Leave the index empty to copy all of them.",
     {
       "input": "!copy 1180000000000000001",
-      "output": "Copied:",
+      "output": "Copied:\nSecond\nCopied",
       "code": "$fetchEmbeds[;$message;1]Copied:"
     }
   ],
   "$fetchComponents": [
-    "Replaces the components already added to the response. The message flags are not copied, so copying from a Components V2 message does not turn the response into one.",
+    "Replaces the components already added to the response. When the source is a Components V2 message, its flag is copied too, so the response is sent as Components V2 (without the text and embeds of a classic message).",
     {
       "input": "!copy 1180000000000000001",
       "output": "Same buttons:",
@@ -383,10 +401,10 @@
     }
   ],
   "$fetchResponse": [
-    "Copies everything except the text: embeds, components, files (downloaded again and re-uploaded) and stickers. Write the new text yourself in the command.",
+    "Copies everything except the text: embeds, components, files and stickers. Files are downloaded again and re-uploaded, through the same network policy as `$attachment`, so a file that cannot be downloaded stops the command. Write the new text yourself in the command.",
     {
       "input": "!repost 1180000000000000001",
-      "output": "copy",
+      "output": "copy\nRules\n1: No spam",
       "code": "$fetchResponse[;$message]copy"
     }
   ],
@@ -394,7 +412,7 @@
     "Copies embeds, components, files and stickers of a forwarded message's snapshot into the response. The snapshot's text is replaced by your command's own output, so read it with `$getSnapshots` if you want to repeat it.",
     {
       "input": "!unwrap 1180000000000000001",
-      "output": "Forwarded: Server maintenance tonight at 22:00",
+      "output": "Forwarded: Server maintenance tonight at 22:00\nRules\n1: No spam",
       "code": "$fetchSnapshot[;$message]Forwarded: $getSnapshots[;$message;0;content]"
     },
     "When the message has no snapshot at that position, nothing is copied."
@@ -408,7 +426,7 @@
     }
   ],
   "$editMessage": [
-    "Everything built before the call (embeds, components, files, and the text when `content` is empty) goes into the edit and is then cleared, so it does not also appear in the command's reply. Only the bot's own messages can be edited.",
+    "Embeds, components and files built before the call go into the edit and are then cleared, so they do not also appear in the command's reply. The command's own text is not part of the edit: pass the new text as `content`. Leaving `content` empty sends an empty text, which removes the text the message had. Only the bot's own messages can be edited, and a rejected edit returns `false` with the reason in `$lastError`.",
     {
       "input": "!update 1180000000000000001",
       "output": "Edited: true",
@@ -416,7 +434,7 @@
     }
   ],
   "$deleteMessage": [
-    "One ID is deleted with a normal request. Several IDs use bulk delete in batches of 100, and a batch either succeeds fully or counts as 0 (for example when a message is older than 14 days). Duplicates are ignored. The bot needs Manage Messages to delete other users' messages.",
+    "One ID is deleted with a normal request. Several IDs use bulk delete in batches of 100, and a batch either succeeds fully or counts as 0 (for example when a message is older than 14 days); `$lastError` then holds Discord's reason. Duplicates are ignored. The bot needs Manage Messages to delete other users' messages.",
     {
       "input": "!purge",
       "output": "Deleted 2 message(s)",
@@ -424,7 +442,7 @@
     }
   ],
   "$forwardMessage": [
-    "Forwards keep the original message as a snapshot and show where it came from. The bot needs to read the source channel and send messages in the target channel.",
+    "Forwards keep the original message as a snapshot and show where it came from. Without a target channel the forward goes to the channel chosen with `$useChannel`, else to the channel of the current message. The bot needs to read the source channel and send messages in the target channel. In sandbox mode both channels must belong to the server the script runs for, otherwise it returns `false` and `$lastError` says why.",
     {
       "input": "!share 1180000000000000001",
       "output": "Forwarded: true",
@@ -464,11 +482,16 @@
     }
   ],
   "$unpinMessage": [
-    "Returns `false` when Discord rejects the request, for example when the bot lacks permission.",
+    "Returns `false` when Discord rejects the request, for example when the bot lacks permission or the message is not pinned. `$lastError` holds the reason.",
     {
       "input": "!unpin 1180000000000000001",
       "output": "Unpinned: true",
       "code": "Unpinned: $unpinMessage[;$message]"
+    },
+    {
+      "input": "!unpin 1180000000000000001",
+      "output": "Unpinned: false (Discord API 404: Unknown Message)",
+      "code": "Unpinned: $unpinMessage[;$message] ($lastError)"
     }
   ],
   "$publishMessage": [

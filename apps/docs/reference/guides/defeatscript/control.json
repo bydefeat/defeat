@@ -1,6 +1,6 @@
 {
   "$if": [
-    "The condition can compare with `==`, `!=`, `>`, `>=`, `<`, `<=` and combine checks with `&&` and `||`. A condition with no operator is true unless it is empty, `false` or `0`, which is also how to test for empty text: a comparison with nothing on one side (`$message == `) does not compile.",
+    "The condition can compare with `==`, `!=`, `>`, `>=`, `<`, `<=` and combine checks with `&&` and `||`. A condition with no operator is true unless it is empty, `false` or the number `0` written in the code; the text `0` from a message counts as true. To test for empty text, compare with `\"\"` (`$message == \"\"`): a comparison with nothing on one side (`$message == `) does not compile.",
     {
       "input": "!buy 80",
       "output": "You are 20 coins short.",
@@ -45,7 +45,7 @@
       "output": "Pick rock, paper or scissors.",
       "code": "$switch[$toLowerCase[$message];\n  $case[rock;You chose rock. I chose paper, I win!]\n  $case[paper;You chose paper. I chose scissors, I win!]\n  $case[scissors;You chose scissors. I chose rock, I win!]\n  $case[default;Pick rock, paper or scissors.]\n]"
     },
-    "With no match and no default, the result is empty. Whitespace around the cases is trimmed."
+    "With no match and no default, no case prints anything. Whitespace around the cases is trimmed."
   ],
   "$case": [
     "One branch of `$switch`. If two cases have the same value, only the first one runs. The value `default` marks the fallback branch.",
@@ -225,7 +225,7 @@
       "output": "Generating the report, this takes a moment...\nDone! The report is ready.",
       "code": "$async[$wait[2s]$sendMessage[$channelID;Done! The report is ready.]]Generating the report, this takes a moment..."
     },
-    "The reply above arrives as two messages: the command's own reply first, then the one from the background block. Errors in the block are ignored silently, and the block counts toward the same 100,000 step limit as the command."
+    "The reply above arrives as two messages: the command's own reply first, then the one from the background block. An error in the block does not stop the command that started it; it is reported like any failed command (to the client's `onError` and the `error` commands). The block counts toward the same 100,000 step limit as the command, and at most 1,000 `$async` blocks and `$wait` calls can be waiting at once."
   ],
   "$fn": [
     "Defines a function you can call several times in the same run with `$call`. Parameters become variables inside the body; parameters you do not pass are empty.",
@@ -280,7 +280,7 @@
       "output": "<===> (---) <==-)",
       "code": "$bar[100;100;5;=;-;false;<;>;(;)] $bar[0;100;5;=;-;false;<;>;(;)] $bar[60;100;5;=;-;false;<;>;(;)]"
     },
-    "`max` must be above 0: with `0` the result is empty."
+    "With a `max` of `0` or less, the bar is full when `current` is above 0 and empty otherwise."
   ],
   "$advancedBar": [
     "Like `$bar`, but each cell can be partly filled. List the characters from emptiest to fullest; each cell uses the character that matches how full it is, so with four characters a cell that is 70% full gets the third.",
@@ -289,6 +289,6 @@
       "output": "HP: ███▓░░░░░░ 37/100",
       "code": "HP: $advancedBar[$message;100;10;░;▒;▓;█] $message/100"
     },
-    "Leave `length` empty for 10 cells. With only two characters you get a plain bar where a partly filled cell shows as empty."
+    "Leave `length` empty (or `0`) for 10 cells. With only two characters you get a plain bar: a cell that is more than half full shows the second character, anything less the first."
   ]
 }

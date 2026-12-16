@@ -15,6 +15,12 @@
 - `scripts/check-mdx.mjs` chấp nhận CRLF. Badge/callout Admin, câu Unsafe có sandbox, "sandbox mode" trong catalog: đã khôi phục.
 - Memory: luôn `git pull` 4 repo Defeat trước khi dùng làm chuẩn.
 
+## Tiến độ phiên tiếp (16/12/2026)
+- Docs home (`/`) dùng `SiteHeader` giống io/help; đã deploy docs/main/io/help. Help prerender phải để `concurrency: 1` (index search 5 MB bị timeout 10s của React Router).
+- Đợt 1 (đang chạy): 7 agent soát guide + description DefeatScript theo `guide-brief-v2.md`:
+  B1 array,string,math,number,json,condition,control,variable,vars · B2 time,crypto,buffer,formatting,logging,extra,system,unsafe,file,http,websocket,limiter,cooldown,quota · B3 guild,audit,automod,invite,entitlement · B4 channel,webhook,voice,soundboard,poll,reaction · B5 message,embed,component,collector,mention,lookup · B6 member,role,user,emoji,sticker · B7 interaction,bot,state,command,event.
+- Đợt 2 (đang chạy song song): guide events (defeatscript-events), defeat-db, defeat-canvas + 4 batch MDX (`mdx-brief-v2.md`): DefeatScript A (cli…interactions), DefeatScript B (messages-and-embeds…without-discord), DefeatDB, Canvas+LSP.
+
 ## Chưa xong
 1. **Guides (`reference/guides/`) chưa kiểm lại với code mới.** Chúng được viết + chạy ví dụ trên code CŨ, nên có câu sai kiểu "không có sandbox/giới hạn/`$lastError`". Cần: soát từng câu, chạy lại mọi ví dụ trên code mới.
    - Brief cho agent: `C:\Users\Vani\AppData\Local\Temp\claude\s\038886160773\scratchpad\guide-brief-v2.md` (8 batch như cũ).

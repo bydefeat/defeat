@@ -82,7 +82,7 @@
       "output": "User 300 is banned.",
       "code": "$arrayLoad[banned;,;100,300,500]\n$if[$arrayIncludes[banned;$message[0]];User $message[0] is banned.;Welcome!]"
     },
-    "Text elements, such as those from `$arrayLoad`, must match exactly: case matters, and `05` does not match `5`. A missing variable gives `false`."
+    "Two texts must match exactly: case matters, and the text `05` from a message does not match a text element `5`. A number written in the code is a number, though, so `$arrayIncludes[list;5]` does match a text element `05`. A missing variable gives `false`."
   ],
   "$arrayIndexOf": [
     "Returns the position of the first match, or `-1`. Add 1 to show it as a rank.",
@@ -192,7 +192,7 @@
     "Puts the elements in a random order (a fair Fisher-Yates shuffle) and saves the result in the same variable. It prints nothing.",
     {
       "input": "!deal",
-      "output": "Your hand: 7, K, 2",
+      "output": "Your hand: J, 2, K",
       "code": "$arrayLoad[deck;,;2,7,9,J,K,A]$arrayShuffle[deck]$arraySlice[deck;hand;0;3]\nYour hand: $arrayJoin[hand]"
     },
     "The order is random; the output above is one possible result."
@@ -239,7 +239,7 @@
       "output": "[\"10\",\"2\",\"33\"] [\"2\",\"10\",\"33\"] [\"33\",\"10\",\"2\"]",
       "code": "$arrayLoad[n;,;10,2,33]$arraySort[n] $arraySort[n;;asc] $arraySort[n;;desc]"
     },
-    "Text sorting is by character code, so uppercase letters come before lowercase ones. The result is also printed; use `$!arraySort` when you only want the variable sorted. To sort objects or by a custom rule, use `$arrayAdvancedSort`."
+    "Text sorting is by character code, so uppercase letters come before lowercase ones. With `asc` or `desc`, elements that are not numbers make the order unreliable. When `output` is empty the sorted array is also printed; use `$!arraySort` when you only want the variable sorted. To sort objects or by a custom rule, use `$arrayAdvancedSort`."
   ],
   "$arrayAdvancedSort": [
     "Sorts with your own comparison. The code runs for pairs of elements, which it reads from the two variables you name; it must output a number: below 0 puts the first element before the second, above 0 puts it after. Subtracting two values is the usual pattern.",
@@ -266,7 +266,7 @@
       "output": "ANN, BOB",
       "code": "$arrayLoad[names;,;ann,bob]$arrayMap[names;n;$toUpperCase[$get[n]];upper]$arrayJoin[upper]"
     },
-    "If the code calls `$return`, its value becomes the element and keeps its type: `$arrayMap[n;x;$return[$multi[$get[x];2]]]` on `1,2,3` gives `[2,4,6]`."
+    "Each new element keeps the type of what the code gives: a code made of a single call, like `$multi[$get[x];2]` on `1,2,3`, gives the numbers `[2,4,6]`, while code that mixes text and calls gives text. `$return[value]` ends the code for that element early and uses `value`."
   ],
   "$arrayFilter": [
     "Keeps the elements for which the condition is true. The condition uses the same syntax as `$if`, with the current element in the variable you name. The original array is not changed.",

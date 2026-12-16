@@ -114,16 +114,16 @@
     }
   ],
   "$addSticker": [
-    "Downloads the file and uploads it as a server sticker. Pass the server ID explicitly, such as `$guildID`; an empty ID is not replaced with the current server. `tags` is required by Discord: give the name of a related emoji, such as `wave`. The new sticker's ID is returned.",
+    "Downloads the file and uploads it as a server sticker. Leave the server ID empty for the current server. `tags` is required by Discord: give the name of a related emoji, such as `wave`. The new sticker's ID is returned.",
     {
       "input": "!addsticker https://cdn.discordapp.com/embed/avatars/0.png",
       "output": "Added sticker 1200000000000000003",
       "code": "Added sticker $addSticker[$guildID;$message;Wumpus;wave;The default avatar]"
     },
-    "If Discord rejects the upload (wrong size or format, no free slots, missing permission) the result is empty. A file URL that cannot be downloaded stops the command with an error."
+    "If Discord rejects the upload (wrong size or format, no free slots, missing permission) the result is empty, and `$lastError` tells you why. A file URL that cannot be downloaded, or that points to a private or local address (unless the client sets `allowPrivateNetwork`), stops the command with an error. Local file paths need `allowUnsafe`."
   ],
   "$deleteStickers": [
-    "Deletes each sticker in turn and returns how many succeeded; failures are skipped. The server ID must be given explicitly.",
+    "Deletes each sticker in turn and returns how many succeeded; failures are skipped, and `$lastError` holds the reason of the last one. Leave the server ID empty for the current server.",
     {
       "input": "!removesticker 1200000000000000001",
       "output": "Deleted 1 sticker",
@@ -137,7 +137,7 @@
       "output": "true",
       "code": "$editSticker[$message;Waving cat;A cat that says hi;wave]"
     },
-    "To change a single field, `$setStickerName`, `$setStickerDescription`, and `$setStickerTags` are shorter. All of them return `false` when Discord refuses the change."
+    "To change a single field, `$setStickerName`, `$setStickerDescription`, and `$setStickerTags` are shorter. All of them return `false` when Discord refuses the change (read the reason with `$lastError`), which is also what happens for a standard sticker, since it belongs to no server. A sticker ID Discord does not know stops the command with an error, because the sticker has to be looked up first."
   ],
   "$setStickerName": [
     "Renames a server sticker. The server is found from the sticker, so only its ID is needed.",

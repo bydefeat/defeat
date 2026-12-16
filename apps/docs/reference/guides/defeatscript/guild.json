@@ -484,7 +484,7 @@
       "output": "Left: true",
       "code": "$onlyIf[$authorID == 987654321098765432;Owner only.]Left: $guildLeave[$message[0]]"
     },
-    "It returns `false` instead of stopping the command when Discord refuses the request, for example when the bot is the server owner; `$lastError` then gives the reason."
+    "It returns `false` instead of stopping the command when Discord refuses the request, for example when the bot is the server owner; `$lastError` then gives the reason. In sandbox mode the bot can only leave the server the script runs for: another server ID stops the command with an error."
   ],
   "$guildIcon": [
     "Builds the CDN link of the server's icon. `size` defaults to 2048 and `extension` to `gif` for animated images and `png` otherwise. With no server ID it reads the server the command runs in; pass a server ID to read another server the bot is in.",
@@ -698,7 +698,7 @@
       "output": "abcDEF was used 12 times, made by <@987654321098765432>.",
       "code": "$message[0] was used $getGuildInvite[;$message[0];uses] times, made by <@$getGuildInvite[;$message[0];authorID]>."
     },
-    "Each call fetches the list again, so for several properties it is cheaper to take the JSON once and read it with `$jsonGet`. A code that is not in the list gives empty."
+    "Each call fetches the list again, so for several properties it is cheaper to take the JSON once and read it with `$jsonGet`. A code that is not in the list gives empty, but a refused request (for example without Manage Server) stops the command with an error."
   ],
   "$guildHasFeatures": [
     "Returns `true` only if the server has every feature you list. Features use readable names from the `GuildFeature` enum (`Community`, `News`, `VanityURL`...), which are matched against Discord's raw flags for you.",
@@ -763,7 +763,7 @@
     "If Discord rejects the request, for example because a permission is missing, the result is empty instead of an error. An empty list gives empty text with a separator, or `[]` without one."
   ],
   "$guildStageInstances": [
-    "Lists the stages currently live in the server. It reads the cached server data, kept up to date by gateway events, so it needs no API call. Pick a property such as `topic` or `channelID` to get one value per stage.",
+    "Lists the stages currently live in the server. It reads the stage list that came with the cached server data, so it needs no API call, but stages started or ended after the server was loaded are not reflected. Pick a property such as `topic` or `channelID` to get one value per stage.",
     {
       "input": "!stages",
       "output": "Live: Weekly Q&A in <#1180000000000000103>",
@@ -797,7 +797,7 @@
       "output": "Deleted: true",
       "code": "Deleted: $deleteGuild[$message[0]]"
     },
-    "It returns `false` instead of stopping the command when Discord refuses."
+    "It returns `false` instead of stopping the command when Discord refuses, and `$lastError` gives the reason. In sandbox mode only the script's own server can be targeted: any other ID returns `false`, with an error saying it is outside the sandbox in `$lastError`."
   ],
   "$createGuildTemplate": [
     "Saves the server's current channels, roles and settings as a template and returns its code. Turn the code into a link with `https://discord.new/<code>`. The bot needs the Manage Server permission.",
@@ -809,7 +809,7 @@
     "A server can only have one template, so this fails (empty result) when one exists; update it with `$syncGuildTemplate` instead."
   ],
   "$getGuildTemplate": [
-    "Looks up a template by code and returns one property, or the whole template as JSON. Properties come from `TemplateProperty`: `name`, `description`, `usageCount`, `guildID`, `authorID`, `url`, `timestamp`, `updatedTimestamp` and `unSynced` (whether the source server changed since the last sync).",
+    "Looks up a template by code and returns one property, or the whole template as JSON. Properties come from `TemplateProperty`: `code`, `name`, `description`, `usageCount`, `guildID`, `authorID`, `url`, `timestamp`, `updatedTimestamp` and `unSynced` (whether the source server changed since the last sync).",
     {
       "input": "!template hgM48av5Q69A",
       "output": "Starter layout has been used 7 times.",
@@ -857,7 +857,7 @@
     {
       "input": "!sync",
       "output": "Commands registered.",
-      "code": "$registerGuildApplicationCommands\nCommands registered."
+      "code": "$registerGuildApplicationCommands[$guildID]Commands registered."
     },
     "It prints nothing. If Discord rejects the list (for example an invalid command definition) the command stops with an error, so wrap it in `$try` to report the problem."
   ],
@@ -1006,7 +1006,7 @@
     {
       "input": "!t",
       "output": "true",
-      "code": "$setGuildPreferredLocale[;EnglishUS;Raid precautions]"
+      "code": "$setGuildPreferredLocale[;EnglishUS;Server language update]"
     },
     "The name is converted to Discord's code (`EnglishUS` becomes `en-US`), which `$guildPreferredLocale` returns."
   ],
@@ -1038,7 +1038,7 @@
     "Needs the Manage Server permission. Returns `false` when Discord refuses."
   ],
   "$setGuildDmsDisabled": [
-    "Pauses direct messages between server members for a while, as the security actions in the Discord client do. Give a duration such as `30m`, `2h` or `1d` (Discord allows up to 24 hours); leave it empty to lift the pause right away. The other pause, set with `$setGuildInvitesDisabled`, is kept as it is.",
+    "Pauses direct messages between server members for a while, as the security actions in the Discord client do. Give a duration such as `30m`, `2h` or `1d` (Discord allows up to 24 hours); leave it empty (`$setGuildDmsDisabled[;]`) to lift the pause right away. The other pause, set with `$setGuildInvitesDisabled`, is kept as it is.",
     {
       "input": "!lockdown 2h",
       "output": "Locked down: true",
@@ -1047,7 +1047,7 @@
     "A plain number is read as milliseconds. An invalid duration stops the command with an error; a refusal from Discord returns `false`."
   ],
   "$setGuildInvitesDisabled": [
-    "Pauses joining through invites for a while, as the security actions in the Discord client do. Give a duration such as `30m`, `2h` or `1d` (Discord allows up to 24 hours); leave it empty to lift the pause right away. The other pause, set with `$setGuildDmsDisabled`, is kept as it is.",
+    "Pauses joining through invites for a while, as the security actions in the Discord client do. Give a duration such as `30m`, `2h` or `1d` (Discord allows up to 24 hours); leave it empty (`$setGuildInvitesDisabled[;]`) to lift the pause right away. The other pause, set with `$setGuildDmsDisabled`, is kept as it is.",
     {
       "input": "!lockdown 2h",
       "output": "Locked down: true",
