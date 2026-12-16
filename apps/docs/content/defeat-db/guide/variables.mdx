@@ -123,7 +123,7 @@ $incrementVar[member;warns;1;$mentioned[0]]
 $incrementVar[global;commandsUsed]
 ```
 
-`$incrementVar` is **one** statement in the database, so two commands running at the same time (even in two different processes) do not overwrite each other. Always use it instead of `$setUserVar[coins;$sum[$getUserVar[coins];50]]`, because read-then-write can lose an increment when two commands run at once.
+`$incrementVar` is **one** atomic write in the database, so two commands running at the same time (even in two different processes) do not overwrite each other. Always use it instead of `$setUserVar[coins;$sum[$getUserVar[coins];50]]`, because read-then-write can lose an increment when two commands run at once.
 
 - Variable with no value: starts from the declared default (if numeric) or `0`, then adds `amount`.
 - Variable declared with a type other than `number` or `any`: throws `Variable "x" is string, it cannot be incremented`.
@@ -151,7 +151,7 @@ $bulkSetVar[user;coins;{"111111111111111111": 500, "222222222222222222": 300}]
 
 Each record has `type`, `name`, `id`, `guildId`, `value`, `expires`. Matching rules:
 
-- `name` and `value` match exactly, or as an SQL `LIKE` pattern when they contain `%`. For example, a `name` of `quest_%` matches every variable starting with `quest_`.
+- `name` and `value` match exactly, or as an SQL `LIKE` pattern when they contain `%`. For example, a `name` of `quest_%` matches every variable starting with `quest_`. A pattern ignores case, and `_` in it matches any single character, so `quest_%` also matches `QUEST_a` and `questX`.
 - A `value` written as a number (`0.5`, `1e21`) matches numeric values equal to it, so results are the same on every database.
 - An empty filter means no filtering on that field.
 
@@ -159,8 +159,8 @@ Each record has `type`, `name`, `id`, `guildId`, `value`, `expires`. Matching ru
 $c[Every variable of one user]
 $searchDB[;$mentioned[0];user]
 
-$c[Delete every quest_ variable of this server]
-Deleted $deleteRecords[quest_%;;;;$guildID] records
+$c[Delete every quest_ member variable of this server]
+Deleted $deleteRecords[quest_%;;member;;$guildID] records
 ```
 
 <Callout type="warn" title="$deleteRecords needs at least one filter">
@@ -200,4 +200,4 @@ await db.delete("guild", "prefix", guildId);
 
 For `guild` variables, the ID is the server ID and `guild` is left empty. For `member`, the ID is the user ID and `guild` is the server ID. For `global`, the ID is an empty string.
 
-On SQLite the methods return results immediately, on other databases they return Promises. Write `await` so your code works with both.
+On the built-in SQLite (`path` or `database`) the methods return results immediately, on other databases (libSQL included) they return Promises. Write `await` so your code works with both.
