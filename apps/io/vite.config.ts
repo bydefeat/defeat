@@ -36,4 +36,5 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  ssr: { noExternal: ["defeat-icons-react"] },
 });

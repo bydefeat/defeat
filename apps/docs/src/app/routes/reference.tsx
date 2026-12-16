@@ -2,6 +2,7 @@ import type { TOCItemType } from "fumadocs-core/toc";
 import { Callout } from "fumadocs-ui/components/callout";
 import { DynamicCodeBlock } from "fumadocs-ui/components/dynamic-codeblock.core";
 import { Heading } from "fumadocs-ui/components/heading";
+import { MarkdownCopyButton, ViewOptionsPopover } from "fumadocs-ui/layouts/spacious/page";
 import { HeroFibers } from "@defeat/ui/components/hero-fibers";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@defeat/ui/components/hover-card";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
@@ -66,8 +67,23 @@ function Page({
   slug,
   ...props
 }: { pkg: string; tab: Generated; slug?: string } & Omit<React.ComponentProps<typeof DocShell>, "pkg" | "tab" | "folder" | "url">) {
-  const base = `/${pkg}/${tab}`;
-  return <DocShell pkg={pkg} tab={tab} folder={generatedFolder(pkg, tab)} url={slug ? `${base}/${slug}` : base} {...props} />;
+  const url = slug ? `/${pkg}/${tab}/${slug}` : `/${pkg}/${tab}`;
+  const markdownUrl = `/llms.mdx${url}.md`;
+  return (
+    <DocShell
+      pkg={pkg}
+      tab={tab}
+      folder={generatedFolder(pkg, tab)}
+      url={url}
+      actions={
+        <>
+          <MarkdownCopyButton markdownUrl={markdownUrl} />
+          <ViewOptionsPopover markdownUrl={markdownUrl} />
+        </>
+      }
+      {...props}
+    />
+  );
 }
 
 function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {

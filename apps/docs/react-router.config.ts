@@ -1,7 +1,7 @@
 import type { Config } from "@react-router/dev/config";
 import { createGetUrl, getSlugs } from "fumadocs-core/source";
 import { availableParallelism } from "node:os";
-import { glob } from "node:fs/promises";
+import { glob, readFile } from "node:fs/promises";
 
 const getUrl = createGetUrl("/");
 
@@ -17,6 +17,12 @@ export default {
         paths.add(url);
         paths.add(`/llms.mdx${url}.md`);
       }
+      const { nav } = JSON.parse(await readFile("src/generated/nav.json", "utf8")) as { nav: Record<string, Record<string, string[]>> };
+      for (const [pkg, tabs] of Object.entries(nav))
+        for (const [tab, names] of Object.entries(tabs)) {
+          paths.add(`/llms.mdx/${pkg}/${tab}.md`);
+          for (const n of names) if (!n.startsWith("---")) paths.add(`/llms.mdx/${pkg}/${tab}/${n.replace(/^\$/, "").toLowerCase()}.md`);
+        }
       return [...paths];
     },
   },

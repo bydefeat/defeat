@@ -8,8 +8,6 @@ export default {
   appDirectory: "src/app",
   ssr: false,
   prerender: {
-    // Sequential on purpose: the 5 MB search index shares one Node process with every page render, and at any
-    // parallelism its request can exceed React Router's hardcoded 10s prerender timeout.
     concurrency: 1,
     async paths({ getStaticPaths }) {
       const paths = [...getStaticPaths()];

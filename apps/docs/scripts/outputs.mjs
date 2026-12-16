@@ -81,7 +81,6 @@ function outputs(dir) {
     if (sym && sym.flags & ts.SymbolFlags.Alias) sym = checker.getAliasedSymbol(sym);
     const run = innerRun(sym?.valueDeclaration);
     const inner = run && returnType(ts, checker, run);
-    // the factory's own run prints nothing (e.g. letOp's scope.set), whatever its callback returns
     if (run && !inner) return undefined;
     const fn = call.arguments.find((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a));
     if (fn) return returnType(ts, checker, fn);
