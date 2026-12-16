@@ -259,7 +259,7 @@ function Catalog() {
         <h2 className="mt-2 text-2xl font-semibold tracking-tight md:text-3xl">{t.catalogTitle}</h2>
         <p className="mt-2 text-pretty text-fd-muted-foreground">{t.catalogText}</p>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {catalog.map((p) => (
           <PackageCard key={p.slug} pkg={p} />
         ))}

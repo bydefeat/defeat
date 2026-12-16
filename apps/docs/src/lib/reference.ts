@@ -91,7 +91,7 @@ export const T = {
   dispatch: "Discord dispatch",
   intents: "Intents",
   noIntents: "Needs no intent.",
-  byDefeat: "made by DefeatScript",
+  byDefeat: (pkg: string) => `made by ${pkg}`,
   eventUsage: "Put the event name in a command's `type`:",
   eventsIntro:
     "Put an event name in a command's `type` to run code when it happens. The client asks Discord for the intents its commands need.",

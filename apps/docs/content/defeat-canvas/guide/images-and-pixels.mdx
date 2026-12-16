@@ -89,11 +89,12 @@ Details in [Options and limits](/defeat-canvas/guide/options-and-limits).
 
 ## Pixels
 
-| Function                                           | What it does                                                                                |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `$getPixel[x;y;format?]`                           | The color of one pixel. Hex by default (`#rrggbb`, with alpha if transparent).              |
-| `$getPixels[x;y;w;h;hex\|rgba?]`                   | An array of colors for a region. `rgba` gives 4 numbers per pixel. At most 1,000,000 items. |
-| `$setPixels[x;y;w;h;colours]` (alias `$putPixels`) | Writes `w×h` colors, separated by commas.                                                   |
+| Function                                           | What it does                                                                                     |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `$getPixel[x;y;format?]`                           | The color of one pixel. Hex by default (`#rrggbb`, with alpha if transparent).                   |
+| `$getPixels[x;y;w;h;hex\|rgba?]`                   | An array of colors for a region. `rgba` gives 4 numbers per pixel. At most 1,000,000 items.      |
+| `$setPixels[x;y;w;h;colours]` (alias `$putPixels`) | Writes `w×h` colors, separated by commas.                                                        |
+| `$dominantColor[source;format?]`                   | The most common color of an image (URL, user ID, loaded name, `canvas:name`...). Hex by default. |
 
 ```text
 $createCanvas[p;2;2]
@@ -103,19 +104,25 @@ Top-left color: $getPixel[0;0]
 
 The region read must use positive integers and be no larger than the canvas.
 
-## Colors
-
-| Function                                              | What it does                                                                                       |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `$parseColor[colour;format?]` (alias `$convertColor`) | Converts a color to another format: `hex` (default), `hexa`, `rgb`, `rgba`, `hsl`, `int`, `array`. |
-| `$isColor[colour]`                                    | `true` if it is a valid color.                                                                     |
-| `$hexToRgb` `$hexToRgba` `$rgbToHex` `$rgbaToHex`     | Quick conversions between hex and rgb.                                                             |
+`$dominantColor` reads a whole image instead of one pixel: it shrinks it to 64×64, skips pixels that are more than half transparent, groups similar colors and returns the average of the biggest group. It works on any image source, so an embed can take its color from the user's avatar:
 
 ```text
-$parseColor[rebeccapurple]             → #663399
-$parseColor[#5865f2;int]               → 5793266
-$parseColor[hsl(210 80% 50%);rgb]      → rgb(25, 128, 230)
-$if[$isColor[$message[0]];Valid color;Not a color]
+$color[$dominantColor[$authorID]]
+$createCanvas[d;10;10;#3366ff]$drawRect[0;0;3;3;#ff0000]
+$dominantColor[canvas:d;rgb]           → rgb(51, 102, 255)
 ```
 
-Colors accept CSS names, hex, `rgb()`, `hsl()` and Discord color numbers. An invalid color is an error; it is not silently turned into black.
+An image with no opaque pixels stops the command with `The image has no opaque pixels`.
+
+## Colors
+
+Drawing functions read colors the way CSS does: CSS names (`rebeccapurple`, `red`), hex, `rgb()`, `hsl()`, Discord color numbers, and CSS gradients. An invalid color is an error; it is not silently turned into black.
+
+To convert, check, mix, lighten or darken a color, use DefeatScript's [color functions](/defeatscript/functions#color), which work with or without DefeatCanvas: [`$convertColor`](/defeatscript/functions/convertcolor) (alias `$parseColor`), `$isColor`, `$hexToRgb`, `$rgbToHex`, `$mixColors`, `$lighten`, `$darken`, `$invertColor` and the rest. They take Discord color names (`Blurple`, `Fuchsia`) rather than CSS names, plus hex, integers, `rgb()` and `hsl()`, and output `hex`, `hexa`, `rgb`, `rgba`, `hsl`, `int` or `array`, the same formats as `$getPixel` and `$dominantColor`.
+
+```text
+$convertColor[#5865f2;int]             → 5793266
+$convertColor[hsl(210 80% 50%);rgb]    → rgb(25, 128, 230)
+$lighten[$dominantColor[$authorID];20]
+$if[$isColor[$message[0]];Valid color;Not a color]
+```

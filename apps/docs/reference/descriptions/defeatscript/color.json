@@ -1,0 +1,152 @@
+{
+  "$convertColor": {
+    "description": "Reads a colour written in any supported way (a Discord colour name, hex, an integer, `rgb()`, `hsl()`) and writes it in the format you ask for. Without a format it gives `#rrggbb` hex.",
+    "args": [
+      {
+        "name": "color",
+        "description": "The colour to read: a Discord colour name (`Blurple`, `Fuchsia`, `DarkGold`, ...; not case sensitive), `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `0xrrggbb`, `rrggbb` without `#`, an integer from `0` to `16777215`, or `rgb()`, `rgba()`, `hsl()`, `hsla()` with commas or spaces, `%` and `deg` units and an optional `/ alpha`."
+      },
+      {
+        "name": "format",
+        "description": "Output format: `hex` (`#5865f2`), `hexa` (`#5865f2ff`), `rgb` (`rgb(88, 101, 242)`), `rgba` (`rgba(88, 101, 242, 1)`), `hsl` (`hsl(235, 86%, 65%)`, or `hsla(...)` when the colour is not opaque), `int` (`5793266`, the number Discord uses for embed and role colours) or `array` (`[88,101,242,1]`). Defaults to `hex`."
+      }
+    ],
+    "returns": "The colour in the chosen format. Text that is not a colour stops the command with `\"...\" is not a colour`.",
+    "example": "$convertColor[Blurple;rgb] → rgb(88, 101, 242)"
+  },
+  "$parseColor": {
+    "description": "Reads a colour written in any supported way and returns it in the format you ask for. It does exactly what `$convertColor` does; use whichever name reads better in your code.",
+    "args": [
+      {
+        "name": "color",
+        "description": "The colour to read: a Discord colour name, `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `0xrrggbb`, an integer up to `16777215`, or `rgb()`, `rgba()`, `hsl()`, `hsla()`."
+      },
+      {
+        "name": "format",
+        "description": "Output format: `hex`, `hexa`, `rgb`, `rgba`, `hsl`, `int` or `array`. Defaults to `hex`."
+      }
+    ],
+    "returns": "The colour in the chosen format. Text that is not a colour stops the command with `\"...\" is not a colour`.",
+    "example": "$parseColor[rgb(88 101 242);array] → [88,101,242,1]"
+  },
+  "$isColor": {
+    "description": "Checks whether text is a colour that the colour functions, embeds and roles accept.",
+    "args": [{ "name": "color", "description": "The text to check, for example `Blurple`, `#5865f2` or `rgb(88, 101, 242)`." }],
+    "returns": "`true` if the text can be read as a colour, otherwise `false`.",
+    "example": "$isColor[#5865f2] → true"
+  },
+  "$hexToRgb": {
+    "description": "Converts a colour to `rgb(r, g, b)` text. Despite the name it takes any colour input, not only hex; the alpha channel is dropped.",
+    "args": [
+      {
+        "name": "color",
+        "description": "The colour to convert, usually hex such as `#ff8000` or `#f80`, but names, integers, `rgb()` and `hsl()` work too."
+      }
+    ],
+    "returns": "The colour as `rgb(r, g, b)` with whole numbers from 0 to 255.",
+    "example": "$hexToRgb[#ff8000] → rgb(255, 128, 0)"
+  },
+  "$hexToRgba": {
+    "description": "Converts a colour to `rgba(r, g, b, a)` text, keeping its transparency. Takes any colour input, not only hex.",
+    "args": [
+      { "name": "color", "description": "The colour to convert, for example `#5865f280` (8-digit hex with alpha), `#f808` or `#5865f2`." }
+    ],
+    "returns": "The colour as `rgba(r, g, b, a)`, with alpha from 0 to 1 rounded to 3 decimals (`1` for an opaque colour).",
+    "example": "$hexToRgba[#5865f280] → rgba(88, 101, 242, 0.502)"
+  },
+  "$hexToHsl": {
+    "description": "Converts a colour to `hsl(h, s%, l%)` text. Takes any colour input, not only hex.",
+    "args": [{ "name": "color", "description": "The colour to convert, for example `#ff8000`." }],
+    "returns": "The colour as `hsl(h, s%, l%)` with whole numbers, or `hsla(h, s%, l%, a)` when the colour is not fully opaque.",
+    "example": "$hexToHsl[#ff8000] → hsl(30, 100%, 50%)"
+  },
+  "$rgbToHex": {
+    "description": "Converts a colour to `#rrggbb` hex. Meant for `rgb(...)` text, but takes any colour input; the alpha channel is dropped.",
+    "args": [
+      {
+        "name": "color",
+        "description": "The colour to convert, for example `rgb(255, 128, 0)`, `rgb(100%, 50%, 0%)` or `rgb(255 128 0 / 50%)`."
+      }
+    ],
+    "returns": "The colour as lowercase `#rrggbb`.",
+    "example": "$rgbToHex[rgb(255, 128, 0)] → #ff8000"
+  },
+  "$rgbaToHex": {
+    "description": "Converts a colour to 8-digit `#rrggbbaa` hex, keeping its transparency. Meant for `rgba(...)` text, but takes any colour input.",
+    "args": [{ "name": "color", "description": "The colour to convert, for example `rgba(88, 101, 242, 0.5)`." }],
+    "returns": "The colour as lowercase `#rrggbbaa`; an opaque colour ends in `ff`.",
+    "example": "$rgbaToHex[rgba(88, 101, 242, 0.5)] → #5865f280"
+  },
+  "$rgbToHsl": {
+    "description": "Converts a colour to `hsl(h, s%, l%)` text. Meant for `rgb(...)` text, but takes any colour input.",
+    "args": [{ "name": "color", "description": "The colour to convert, for example `rgb(88, 101, 242)`." }],
+    "returns": "The colour as `hsl(h, s%, l%)`, or `hsla(h, s%, l%, a)` when it is not fully opaque.",
+    "example": "$rgbToHsl[rgb(88, 101, 242)] → hsl(235, 86%, 65%)"
+  },
+  "$hslToHex": {
+    "description": "Converts a colour to `#rrggbb` hex. Meant for `hsl(...)` text, but takes any colour input; the alpha channel is dropped.",
+    "args": [
+      {
+        "name": "color",
+        "description": "The colour to convert, for example `hsl(30, 100%, 50%)` or `hsl(30deg 100% 50%)`. The hue wraps around 360."
+      }
+    ],
+    "returns": "The colour as lowercase `#rrggbb`.",
+    "example": "$hslToHex[hsl(30, 100%, 50%)] → #ff8000"
+  },
+  "$hslToRgb": {
+    "description": "Converts a colour to `rgb(r, g, b)` text. Meant for `hsl(...)` text, but takes any colour input; the alpha channel is dropped.",
+    "args": [{ "name": "color", "description": "The colour to convert, for example `hsl(120, 100%, 25%)`." }],
+    "returns": "The colour as `rgb(r, g, b)` with whole numbers from 0 to 255.",
+    "example": "$hslToRgb[hsl(120, 100%, 25%)] → rgb(0, 128, 0)"
+  },
+  "$mixColors": {
+    "description": "Blends two colours channel by channel (red, green, blue and alpha). The weight says how far to move from the first colour towards the second.",
+    "args": [
+      { "name": "color1", "description": "The first colour, in any supported form." },
+      { "name": "color2", "description": "The second colour, in any supported form." },
+      {
+        "name": "weight",
+        "description": "How much of the second colour to use, from `0` (only the first colour) to `100` (only the second). Defaults to `50`, an even mix. Values outside 0 to 100 stop the command."
+      },
+      { "name": "format", "description": "Output format: `hex`, `hexa`, `rgb`, `rgba`, `hsl`, `int` or `array`. Defaults to `hex`." }
+    ],
+    "returns": "The mixed colour in the chosen format.",
+    "example": "$mixColors[#000000;#ffffff;25] → #404040"
+  },
+  "$lighten": {
+    "description": "Makes a colour lighter by raising its HSL lightness by a number of percentage points, keeping hue and saturation.",
+    "args": [
+      { "name": "color", "description": "The colour to lighten, in any supported form." },
+      {
+        "name": "amount",
+        "description": "Percentage points to add to the lightness, for example `10` turns 40% into 50%. The result is kept between 0% and 100%, so `100` always gives white. A negative amount darkens."
+      },
+      { "name": "format", "description": "Output format: `hex`, `hexa`, `rgb`, `rgba`, `hsl`, `int` or `array`. Defaults to `hex`." }
+    ],
+    "returns": "The lighter colour in the chosen format, with the same transparency as the input.",
+    "example": "$lighten[hsl(0, 100%, 40%);10;hsl] → hsl(0, 100%, 50%)"
+  },
+  "$darken": {
+    "description": "Makes a colour darker by lowering its HSL lightness by a number of percentage points, keeping hue and saturation.",
+    "args": [
+      { "name": "color", "description": "The colour to darken, in any supported form." },
+      {
+        "name": "amount",
+        "description": "Percentage points to take from the lightness, for example `10` turns 65% into 55%. The result is kept between 0% and 100%, so `100` always gives black. A negative amount lightens."
+      },
+      { "name": "format", "description": "Output format: `hex`, `hexa`, `rgb`, `rgba`, `hsl`, `int` or `array`. Defaults to `hex`." }
+    ],
+    "returns": "The darker colour in the chosen format, with the same transparency as the input.",
+    "example": "$darken[Blurple;10] → #2939ee"
+  },
+  "$invertColor": {
+    "description": "Inverts a colour: each of red, green and blue becomes 255 minus its value. Transparency is kept.",
+    "args": [
+      { "name": "color", "description": "The colour to invert, in any supported form." },
+      { "name": "format", "description": "Output format: `hex`, `hexa`, `rgb`, `rgba`, `hsl`, `int` or `array`. Defaults to `hex`." }
+    ],
+    "returns": "The inverted colour in the chosen format.",
+    "example": "$invertColor[#ff8000] → #007fff"
+  }
+}

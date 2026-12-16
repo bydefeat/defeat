@@ -1,0 +1,121 @@
+---
+title: Lavalink setup
+description: "Run a Lavalink v4 server for DefeatMusic: Java or Docker, application.yml, YouTube and other sources, search engines, resuming and reconnecting."
+---
+
+[Lavalink](https://lavalink.dev) is a standalone audio server. It searches YouTube, SoundCloud and other sources, decodes the audio and streams it to Discord's voice servers. Your bot only tells it what to play, which keeps the bot process light: one Lavalink server can play in thousands of voice channels.
+
+DefeatMusic speaks the **Lavalink v4** protocol (REST `/v4/...` and the `/v4/websocket` connection). Lavalink 3 is not supported.
+
+## Run Lavalink
+
+<Tabs items={["java", "docker"]}>
+<Tab value="java">
+
+Install Java 17 or later, download `Lavalink.jar` from the [Lavalink releases](https://github.com/lavalink-devs/Lavalink/releases) (a 4.x release), put an `application.yml` (below) next to it and start it:
+
+```sh
+java -jar Lavalink.jar
+```
+
+</Tab>
+<Tab value="docker">
+
+Put an `application.yml` (below) in a folder with this `compose.yml` and run `docker compose up -d`:
+
+```yaml
+services:
+  lavalink:
+    image: ghcr.io/lavalink-devs/lavalink:4
+    restart: unless-stopped
+    environment:
+      - _JAVA_OPTIONS=-Xmx1G
+    volumes:
+      - ./application.yml:/opt/Lavalink/application.yml
+      - ./plugins/:/opt/Lavalink/plugins/
+    ports:
+      - "2333:2333"
+```
+
+</Tab>
+</Tabs>
+
+When the log shows `Lavalink is ready to accept connections`, the server is up.
+
+## application.yml
+
+```yaml
+server:
+  port: 2333
+  address: 0.0.0.0
+lavalink:
+  plugins:
+    - dependency: "dev.lavalink.youtube:youtube-plugin:VERSION"
+      snapshot: false
+  server:
+    password: "youshallnotpass"
+    sources:
+      youtube: false
+      soundcloud: true
+      bandcamp: true
+      twitch: true
+      vimeo: true
+      http: true
+      local: false
+plugins:
+  youtube:
+    enabled: true
+```
+
+- `password` is what you pass to `defeatMusic({ password })`. Pick a long random one when Lavalink is reachable from the internet.
+- Lavalink 4's built-in YouTube source is deprecated and no longer works reliably, so it is turned off (`youtube: false`) and replaced with the official [youtube-source plugin](https://github.com/lavalink-devs/youtube-source). Replace `VERSION` with its latest release; Lavalink downloads the plugin on start.
+- `http: true` lets the bot play direct links to audio files (`https://example.com/song.mp3`).
+- Keep `local: false`: it would let anyone who can run `$playTrack` read files from the Lavalink machine.
+
+Then connect the bot:
+
+```ts
+defeatMusic({ url: "http://localhost:2333", password: "youshallnotpass" });
+```
+
+If Lavalink runs behind HTTPS (a reverse proxy, a hosted node), use `https://...`: DefeatMusic connects the WebSocket with `wss://` in that case.
+
+## Search engines
+
+When [`$playTrack`](/defeat-music/functions/playtrack) or [`$searchTrack`](/defeat-music/functions/searchtrack) get text that is not a URL, DefeatMusic asks Lavalink for `<engine>:<text>`. The engine is the function's last argument, or the `search` option (`ytsearch` by default).
+
+| Engine      | Source                            | Needs                                                          |
+| ----------- | --------------------------------- | -------------------------------------------------------------- |
+| `ytsearch`  | YouTube                           | the youtube-source plugin                                      |
+| `ytmsearch` | YouTube Music                     | the youtube-source plugin                                      |
+| `scsearch`  | SoundCloud                        | nothing, built into Lavalink                                   |
+| `spsearch`  | Spotify (played from YouTube)     | a plugin such as [LavaSrc](https://github.com/topi314/LavaSrc) |
+| `amsearch`  | Apple Music (played from YouTube) | LavaSrc                                                        |
+| `dzsearch`  | Deezer                            | LavaSrc                                                        |
+
+An engine Lavalink does not know gives an error such as `Could not load "...": ...` or simply no results. URLs (`https://...`) ignore the engine: Lavalink picks the source from the link, so a YouTube playlist link, a SoundCloud track or a Spotify album (with LavaSrc) all work with the same `$playTrack`.
+
+```text
+$playTrack[$voiceID[$guildID;$authorID];$message;scsearch]
+```
+
+## Resuming and reconnecting
+
+DefeatMusic keeps one WebSocket connection to Lavalink for the whole bot:
+
+1. When the bot is ready, it connects with the bot's user ID and `password`, and marks the session as **resumable** for `resumeTimeout` (60 seconds by default).
+2. If the connection drops, it reconnects after 1 second, then 2, 4, 8... up to 30 seconds between tries, sending its session ID.
+3. If Lavalink still had the session, the players never stopped. If the session was lost (Lavalink restarted, or the timeout passed), DefeatMusic sends every player back: voice connection, volume, pause, filters, and the current track at its position.
+
+While Lavalink is unreachable, functions that need it fail with `Lavalink is unreachable: ...` or `Lavalink is not connected`; [`$musicConnected`](/defeat-music/functions/musicconnected) tells you which state you are in. Restarting **the bot** loses the players and queues: they live in the bot's memory.
+
+## Where to run it
+
+- Run Lavalink close to the bot (same machine or same datacenter). [`$musicPing`](/defeat-music/functions/musicping) shows the delay between Lavalink and Discord's voice server.
+- Give it about 1 GB of memory for a small bot (`-Xmx1G`); more servers playing at once need more.
+- Do not expose port 2333 to the internet unless you have to; if you do, use a strong password or a reverse proxy with HTTPS.
+- Public Lavalink nodes exist, but their uptime and source support vary. Self-hosting is the reliable option.
+
+## Network policy
+
+The Lavalink `url` comes from your code and is trusted. URLs that **scripts** pass to `$playTrack` and `$searchTrack` are not: they go through DefeatScript's [network checks](/defeatscript/guide/security) first, so a script cannot make Lavalink fetch a private address (`http://127.0.0.1/...`, `http://192.168.1.5/...`) unless the client allows it.

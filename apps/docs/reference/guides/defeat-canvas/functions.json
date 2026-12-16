@@ -711,6 +711,22 @@
     },
     "This is handy to size a canvas after an image, for example a canvas at half the size of a background: `$createCanvas[thumb;$divide[$imageSize[bg;width];2];$divide[$imageSize[bg;height];2]]`."
   ],
+  "$dominantColor": [
+    "Loads the image (from the cache when it is already there) and shrinks it to 64×64 pixels. Pixels that are more than half transparent (alpha under 128) are skipped, and the rest are sorted into buckets of similar colours, 16 levels per red, green and blue channel. The biggest bucket wins, and the result is the average of the pixels in it, so you get a real colour from the image rather than a muddy average of everything.",
+    {
+      "input": "!dominant",
+      "output": "#3366ff\nrgb(51, 102, 255)",
+      "code": "$createCanvas[d;10;10;#3366ff]\n$drawRect[0;0;3;3;#ff0000]\n$dominantColor[canvas:d]\n$dominantColor[canvas:d;rgb]"
+    },
+    "The red square covers 9 of the 100 pixels, so blue wins. A large area of one flat colour always beats details, which is usually what you want for a background or an avatar. On a gradient, the colour of the biggest band is picked: a `linear-gradient(to right, #5865f2, #eb459e)` canvas gives `#875ad7`.",
+    "Pass a user ID to read that user's avatar, and `int` to get the number Discord uses for embed colours (embeds also take the hex form directly). Darken or lighten the result with the core colour functions when text has to stay readable on it:",
+    {
+      "input": "!profile",
+      "output": "(an embed with Vani's avatar, its border in the avatar's main colour)",
+      "code": "$let[accent;$dominantColor[$authorID]]\n$title[$username]\n$thumbnail[$userAvatar]\n$color[$get[accent]]\n$footer[Accent colour: $get[accent]]"
+    },
+    "The format is applied the same way as in `$getPixel`, and the colour is always opaque, so `hexa` ends in `ff` and `rgba`/`array` have alpha `1`. A fully transparent image, such as a new canvas nothing was drawn on, has no colour to pick and stops the command with `The image has no opaque pixels`."
+  ],
   "$deleteImage": [
     "Use it when the image behind a URL changed and you want the next load to download it again. It accepts the same source you loaded, or the short name given with `$loadImage`; a name is removed too, so a second call with that name finds nothing.",
     {
@@ -827,68 +843,6 @@
       "input": "!flag",
       "output": "[\"#ff0000ff\",\"#ffffffff\",\"#0000ffff\"]",
       "code": "$createCanvas[flag;3;1]\n$putPixels[0;0;3;1;red,white,blue]\n$getPixels[0;0;3;1]"
-    }
-  ],
-  "$parseColor": [
-    "Accepts CSS color names, `#rgb`/`#rrggbb`/`#rrggbbaa`, `rgb()`, `rgba()`, `hsl()`, a 6-digit hex without `#` (`ff8800`), and Discord color numbers (`5793266`). Use it to normalize what users type before passing it to an embed or to a drawing function.",
-    {
-      "input": "!color gold",
-      "output": "Hex: #ffd700\nRGB: rgb(255, 215, 0)\nHSL: hsl(51, 100%, 50%)\nDiscord: 16766720",
-      "code": "Hex: $parseColor[$message]\nRGB: $parseColor[$message;rgb]\nHSL: $parseColor[$message;hsl]\nDiscord: $parseColor[$message;int]"
-    },
-    "An invalid color stops the command with `Invalid colour \"...\"`. Check user input with `$isColor` first. The `hsl` format becomes `hsla(...)` when the color is transparent, and `array` returns `[r,g,b,alpha]` with alpha from 0 to 1."
-  ],
-  "$convertColor": [
-    "Same as `$parseColor`. Without a format it returns `#rrggbb`.",
-    {
-      "input": "!convert",
-      "output": "#5865f2 | #aabbccff | hsla(0, 0%, 0%, 0.5)",
-      "code": "$convertColor[5793266] | $convertColor[#abc;hexa] | $convertColor[rgba(0,0,0,0.5);hsl]"
-    }
-  ],
-  "$isColor": [
-    "Returns `true` for anything `$parseColor` accepts (names, hex, `rgb()`, `hsl()`, Discord color numbers) and `false` otherwise, without throwing. Use it to validate input before drawing or converting.",
-    {
-      "input": "!setcolor blurple",
-      "output": "That is not a color.",
-      "code": "$if[$isColor[$message];Color set to $parseColor[$message];That is not a color.]"
-    },
-    {
-      "input": "!setcolor #5865f2",
-      "output": "Color set to #5865f2",
-      "code": "$if[$isColor[$message];Color set to $parseColor[$message];That is not a color.]"
-    }
-  ],
-  "$hexToRgb": [
-    "Despite the name, it accepts any color, not only hex. Transparency is dropped: `#5865f280` also gives `rgb(88, 101, 242)`. Use `$hexToRgba` to keep it. An invalid color throws an error.",
-    {
-      "input": "!rgb #5865f2",
-      "output": "rgb(88, 101, 242)",
-      "code": "$hexToRgb[$message]"
-    }
-  ],
-  "$hexToRgba": [
-    "Like `$hexToRgb`, but keeps the alpha channel as a number from 0 to 1. Opaque colors get an alpha of `1`.",
-    {
-      "input": "!rgba #5865f280",
-      "output": "rgba(88, 101, 242, 0.5) | rgba(255, 0, 0, 1)",
-      "code": "$hexToRgba[$message] | $hexToRgba[red]"
-    }
-  ],
-  "$rgbToHex": [
-    "Accepts any color and always returns 6-digit hex, so transparency is lost: `rgba(0,0,0,0.5)` gives `#000000`. Use `$rgbaToHex` to keep it.",
-    {
-      "input": "!hex rgb(88, 101, 242)",
-      "output": "#5865f2",
-      "code": "$rgbToHex[$message]"
-    }
-  ],
-  "$rgbaToHex": [
-    "Always returns 8-digit `#rrggbbaa`, even for opaque colors (which end in `ff`).",
-    {
-      "input": "!hexa",
-      "output": "#00000080 | #000080ff",
-      "code": "$rgbaToHex[rgba(0, 0, 0, 0.5)] | $rgbaToHex[navy]"
     }
   ],
   "$addFrame": [

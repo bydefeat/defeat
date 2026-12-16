@@ -1,4 +1,4 @@
-// GitHub social preview images (1280×640) for the four Defeat repos.
+// GitHub social preview images (1280×640) for the five Defeat repos.
 // Usage: bun install && bun social.ts [path to the folder holding the Defeat repos]
 // Writes <repo>/.github/social-preview.png in each repo; upload it in Settings → General → Social preview.
 import { readFileSync, writeFileSync } from "node:fs"
@@ -220,6 +220,56 @@ const pages: Record<string, Node> = {
             { display: "flex", gap: 18, padding: "9px 14px", borderTop: "1px solid #3f3f46", color: "#60a5fa", fontSize: 14 },
             h("span", {}, "Quick Fix: Change to $title"),
             h("span", { color: "#71717a" }, "View Problem"),
+          ),
+        ),
+      ),
+    ),
+  ),
+  DefeatMusic: page(
+    "DefeatMusic",
+    "DefeatMusic",
+    "Lavalink music, queues and filters for DefeatScript.",
+    h(
+      "div",
+      { display: "flex", flexDirection: "column", gap: 16 },
+      panel("commands/play.ds", code("$onlyIf[$voiceID;Join a voice channel first]\n$playTrack[$voiceID;$message]\n$toggleFilters[bassboost]\nQueued **$trackInfo[title;-1]**")),
+      h(
+        "div",
+        { display: "flex", flexDirection: "column", background: "#111113", border: "1px solid #27272a", borderRadius: 14, padding: "20px 22px", gap: 16 },
+        h(
+          "div",
+          { display: "flex", alignItems: "center", gap: 18 },
+          img(icon("DefeatMusic"), { width: 84, height: 84, borderRadius: 12 }),
+          h(
+            "div",
+            { display: "flex", flexDirection: "column", flexGrow: 1, gap: 4 },
+            h("div", { display: "flex", color: "#ff1f7a", fontSize: 13, fontWeight: 600, letterSpacing: 1 }, "NOW PLAYING"),
+            h("div", { display: "flex", fontSize: 22, fontWeight: 600, color: "#fafafa" }, "Neon Skyline"),
+            h("div", { display: "flex", fontSize: 16, color: "#a1a1aa" }, "Aurora Drive"),
+          ),
+          h("div", { display: "flex", padding: "5px 10px", border: "1px solid #27272a", borderRadius: 999, fontSize: 13, color: "#d4d4d8" }, "bassboost"),
+        ),
+        h(
+          "div",
+          { display: "flex", flexDirection: "column", gap: 6 },
+          h("div", { display: "flex", height: 6, borderRadius: 3, background: "#27272a" }, h("div", { width: "42%", height: 6, borderRadius: 3, background: "#ff1f7a" })),
+          h("div", { display: "flex", justifyContent: "space-between", fontSize: 13, color: "#71717a" }, h("span", {}, "1:42"), h("span", {}, "4:03")),
+        ),
+        h(
+          "div",
+          { display: "flex", flexDirection: "column", borderTop: "1px solid #27272a", paddingTop: 10 },
+          ...[
+            ["1", "Lowlight", "Paper Coast", "3:18"],
+            ["2", "Afterglow", "Nova Lane", "4:41"],
+          ].map(([n, title, author, time]) =>
+            h(
+              "div",
+              { display: "flex", alignItems: "center", gap: 14, padding: "5px 0", fontSize: 15 },
+              h("span", { color: "#71717a", width: 12 }, n as string),
+              h("span", { color: "#e4e4e7", fontWeight: 500 }, title as string),
+              h("span", { color: "#71717a", flexGrow: 1 }, author as string),
+              h("span", { color: "#71717a" }, time as string),
+            ),
           ),
         ),
       ),

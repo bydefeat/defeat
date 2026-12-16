@@ -1,0 +1,50 @@
+{
+  "trackStart": [
+    "Every DefeatMusic event has `$event.guild_id` (the server, also returned by `$guildID`), `$event.channel_id` (the text channel where `$playTrack` last ran for that server) and `$event.voice_channel_id` (the voice channel the bot plays in). The command's output is sent to `channel_id`; use `$useChannel` to send it elsewhere. When `$playTrack` ran without a channel (for example from another event), there is no channel and plain output is dropped, so send with `$sendMessage` instead.",
+    "`$event.track` holds the track: `title`, `author`, `uri`, `identifier`, `length` (milliseconds), `isStream`, `isSeekable`, `artworkUrl`, `isrc`, `sourceName` and `requester` (the ID of the user who ran `$playTrack`, or empty). Read them with property access such as `$event.track.title`, or with `$jsonGet[$event;track.title]`.",
+    {
+      "input": "(the next track in the queue starts)",
+      "output": "Now playing **Yellow** by Coldplay (04:26), requested by <@300>",
+      "code": "Now playing **$event.track.title** by $event.track.author ($parseDigital[$event.track.length]), requested by <@$event.track.requester>"
+    },
+    "It runs for every start, not only for new tracks: loop mode `track` starts the same track again, and `$playPrevious`, `$skipTrack` and `$skipTo` start a track too. `$authorID` is empty in this event; use `$event.track.requester` for the user."
+  ],
+  "trackEnd": [
+    "`$event.reason` is Lavalink's end reason: `finished` (played to the end), `loadFailed` (it could not be played), `replaced` (another track was started over it: `$skipTrack`, `$skipTo`, `$playPrevious`, or a stuck track being skipped), `stopped` (the player was emptied, for example by skipping the last track) or `cleanup`. Only `finished` and `loadFailed` of the track that is playing move the queue on by themselves; for the others, the function that ended the track already chose what plays next.",
+    "`$event.track` is the track that ended: DefeatMusic matches the track Lavalink reports against the playing track and then the history, newest first. After `$skipTrack` or `$skipTo` it is the skipped track (reason `replaced`), and skipping the last track runs `trackEnd` with `stopped`. `$stopTrack` empties the player without keeping the track in the history, so it usually runs no `trackEnd`. `$playPrevious` puts the replaced track back at the front of the queue rather than in the history, so in that one case `$event.track` falls back to the track now playing.",
+    {
+      "input": "(a track plays to the end)",
+      "output": "Finished **Clocks**.",
+      "code": "$onlyIf[$event.reason == finished]\nFinished **$event.track.title**."
+    },
+    "With loop mode `track`, `trackEnd` with `finished` runs each time the track ends, followed by `trackStart` for the same track."
+  ],
+  "trackError": [
+    "Two kinds of Lavalink problems run this event. When the track throws an exception (a video is blocked in the server's region, a source is down, ...), `$event.error` is Lavalink's message, or `The track failed` when there is none; Lavalink then ends the track with `loadFailed` and the queue moves on. When the track gets stuck (no audio for a while), `$event.error` is `The track got stuck` and DefeatMusic skips it right away.",
+    "`$event.track` is the failing track, and `guild_id`, `channel_id` and `voice_channel_id` are there as in every DefeatMusic event.",
+    {
+      "input": "(a queued track is not available)",
+      "output": "Could not play **Some Song**: This video is not available. Skipping.",
+      "code": "Could not play **$event.track.title**: $event.error. Skipping."
+    },
+    "A track that ends with `loadFailed` counts as skipped: even with loop mode `track` it is not started again, so a broken track cannot loop forever. With loop mode `queue` it still goes to the back of the queue and is tried again on the next lap; remove it with `$removeTrack` if it keeps failing."
+  ],
+  "queueEnd": [
+    "Runs when the player moves on from a track and the queue is empty: after a track finishes or fails to load, or after `$skipTrack` or `$skipTo` with nothing left. It does not run for `$stopTrack`, nor with loop mode `track` or `queue`, which never run out. `$event` holds only `guild_id`, `channel_id` and `voice_channel_id`; the last track is the newest in `$queueHistory`.",
+    "The bot stays in the voice channel, so a new `$playTrack` starts at once. To leave when the music is over, call `$leaveMusic` here, or wait first with `$wait` and leave only if nothing was added in the meantime.",
+    {
+      "input": "(the last track in the queue ends)",
+      "output": "The queue is over, see you next time!",
+      "code": "$wait[2m]\n$onlyIf[$isTrackPlaying == false]\n$leaveMusic\nThe queue is over, see you next time!"
+    }
+  ],
+  "playerDisconnect": [
+    "Runs when Discord reports that the bot left the voice channel without `$leaveMusic`: a moderator disconnected it, or the channel was deleted. DefeatMusic destroys the player before the event runs, so the queue, history, loop mode, volume and filters are gone and `$hasPlayer` is `false`. `$leaveMusic` does not run this event.",
+    "`$event` holds `guild_id`, `channel_id` (the text channel where `$playTrack` last ran) and `voice_channel_id` (the voice channel the bot was in).",
+    {
+      "input": "(a moderator disconnects the bot from voice channel 500)",
+      "output": "I was disconnected from <#500>, the queue was cleared.",
+      "code": "I was disconnected from <#$event.voice_channel_id>, the queue was cleared."
+    }
+  ]
+}

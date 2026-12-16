@@ -1,0 +1,126 @@
+{
+  "$playTrack": {
+    "description": "Loads a track, a playlist or the first search result from Lavalink and plays it in a voice channel, or adds it to the queue when something is already playing. Creates the server's music player and joins the channel on first use.",
+    "args": [
+      {
+        "name": "channel",
+        "description": "ID of the voice or Stage channel to play in, usually `$voiceID[$guildID;$authorID]`. A different channel than the one the bot is in moves the bot."
+      },
+      {
+        "name": "query",
+        "description": "An `http(s)://` URL of a track or playlist, or words to search for. A URL is checked against the client's network policy before Lavalink loads it."
+      },
+      {
+        "name": "engine",
+        "description": "Search prefix for a word search, such as `ytsearch`, `ytmsearch`, `scsearch` or `spsearch`. Leave empty to use the `search` option of `defeatMusic()` (`ytsearch` by default). Ignored for URLs. Which prefixes work depends on the sources and plugins of your Lavalink server."
+      }
+    ],
+    "returns": "Nothing. Read what was queued with `$trackInfo[...]` or `$queue`."
+  },
+  "$searchTrack": {
+    "description": "Searches Lavalink and returns the matching tracks without playing anything.",
+    "args": [
+      {
+        "name": "query",
+        "description": "Words to search for, or an `http(s)://` URL of a track or playlist (checked against the client's network policy)."
+      },
+      {
+        "name": "limit",
+        "description": "Most tracks to return. Defaults to 10."
+      },
+      {
+        "name": "engine",
+        "description": "Search prefix such as `ytsearch`, `ytmsearch`, `scsearch` or `spsearch`. Leave empty to use the `search` option of `defeatMusic()` (`ytsearch` by default). Ignored for URLs."
+      }
+    ],
+    "returns": "A JSON array of track objects, Lavalink's track info as it sends it: `identifier`, `isSeekable`, `author`, `length` (milliseconds), `isStream`, `position`, `title`, `uri`, `artworkUrl`, `isrc` and `sourceName`. Empty `[]` when nothing matches."
+  },
+  "$skipTrack": {
+    "description": "Skips the playing track, or several tracks at once, and starts the next one in the queue.",
+    "args": [
+      {
+        "name": "amount",
+        "description": "How many tracks to skip, counting the playing one: `1` (the default) skips only the playing track, `3` also drops the next two in the queue. A whole number of 1 or more."
+      }
+    ],
+    "returns": "Nothing."
+  },
+  "$skipTo": {
+    "description": "Jumps to a track in the queue, dropping every track before it, and plays it now.",
+    "args": [
+      {
+        "name": "position",
+        "description": "Position in the queue, from 1 (the next track) to `$queueLength`."
+      }
+    ],
+    "returns": "Nothing."
+  },
+  "$playPrevious": {
+    "description": "Plays the last track that finished or was skipped again. The track that was playing goes back to the front of the queue.",
+    "returns": "Nothing."
+  },
+  "$stopTrack": {
+    "description": "Stops playback and empties the queue. The bot stays in the voice channel and the player keeps its volume, loop mode, filters and history.",
+    "returns": "Nothing."
+  },
+  "$leaveMusic": {
+    "description": "Leaves the voice channel and destroys the server's music player: queue, history, volume, loop mode and filters are all discarded.",
+    "returns": "Nothing."
+  },
+  "$pauseTrack": {
+    "description": "Pauses the playing track. Does nothing if it is already paused.",
+    "returns": "Nothing."
+  },
+  "$resumeTrack": {
+    "description": "Resumes a paused track. Does nothing if it is not paused.",
+    "returns": "Nothing."
+  },
+  "$isPaused": {
+    "description": "Tells whether the server's music player is paused.",
+    "returns": "`true` when paused, otherwise `false` (also when the server has no player)."
+  },
+  "$isTrackPlaying": {
+    "description": "Tells whether a DefeatMusic track is playing right now in the server: a track is loaded and the player is not paused.",
+    "returns": "`true` or `false`."
+  },
+  "$hasPlayer": {
+    "description": "Tells whether the server has a DefeatMusic player.",
+    "returns": "`true` or `false`."
+  },
+  "$seekTrack": {
+    "description": "Jumps to a position in the playing track.",
+    "args": [
+      {
+        "name": "position",
+        "description": "Position in milliseconds from the start of the track. Rounded, and kept between 0 and the track's length. `$duration[1m30s]` or `$unparseDigital[01:30]` turn a written time into milliseconds."
+      }
+    ],
+    "returns": "Nothing."
+  },
+  "$playerPosition": {
+    "description": "Gets how far into the playing track the player is.",
+    "returns": "Milliseconds from the start of the track, or `0` when nothing is playing or the server has no player."
+  },
+  "$setVolume": {
+    "description": "Sets the volume of the server's music player. It applies to every following track until it is changed again or the player is destroyed.",
+    "args": [
+      {
+        "name": "volume",
+        "description": "A whole number from 0 to 1000, where `100` is the track's own volume, `50` half and `200` twice as loud."
+      }
+    ],
+    "returns": "Nothing."
+  },
+  "$getVolume": {
+    "description": "Gets the volume of the server's music player.",
+    "returns": "A number from 0 to 1000; `100` when the server has no player."
+  },
+  "$musicPing": {
+    "description": "Gets the latency between the Lavalink server and Discord's voice server for this server's player, as last reported by Lavalink.",
+    "returns": "Milliseconds, or `-1` when the server has no player or Lavalink has not measured it yet."
+  },
+  "$musicConnected": {
+    "description": "Tells whether the bot is connected to the Lavalink server and its session is ready.",
+    "returns": "`true` or `false`."
+  }
+}

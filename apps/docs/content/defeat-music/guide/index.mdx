@@ -1,0 +1,54 @@
+---
+title: Overview
+description: "Music for DefeatScript: Lavalink v4 playback, queues, loop modes, filters and track events, with no dependencies."
+kind: product
+---
+
+DefeatMusic (`@bydefeat/defeat.music`) is the official music extension for [DefeatScript](/defeatscript/guide). It connects your bot to a [Lavalink](https://lavalink.dev) v4 server, which searches and streams the audio, and gives your scripts `$...` functions to play, queue, skip, loop and filter music in every server the bot is in.
+
+```text
+$playTrack[$voiceID[$guildID;$authorID];$message]
+Queued **$trackInfo[title;-1]** by $trackInfo[author;-1].
+```
+
+Two lines give you a `!play` command that searches YouTube, joins the caller's voice channel and starts playing, or queues the song when something is already playing.
+
+## What DefeatMusic does
+
+- **Search and play**: [`$playTrack`](/defeat-music/functions/playtrack) takes a search or a URL (track or playlist) and queues it. [`$searchTrack`](/defeat-music/functions/searchtrack) lists results without playing, for pick-a-song menus.
+- **One player per server**: each server has its own queue, history (the last 50 tracks), volume, loop mode and filters. The first `$playTrack` creates it, [`$leaveMusic`](/defeat-music/functions/leavemusic) destroys it.
+- **Queue control**: skip, skip to a position, play the previous track, remove, move, shuffle, clear, and loop the track or the whole queue.
+- **Filters**: eight presets (`nightcore`, `vaporwave`, `bassboost`, `8d`, `karaoke`, `tremolo`, `vibrato`, `lowpass`) toggled with one function, plus any raw Lavalink filter with [`$setFilter`](/defeat-music/functions/setfilter).
+- **Events**: `trackStart`, `trackEnd`, `trackError`, `queueEnd` and `playerDisconnect` run commands with the track in `$event`, for "now playing" messages and leaving when the music is over.
+- **Survives restarts of Lavalink**: the session is resumable, so a dropped connection reconnects (backing off from 1 to 30 seconds) and every player is restored where it was.
+- **No dependencies**: it talks to Lavalink with the runtime's own `fetch` and `WebSocket`, and to Discord through DefeatScript's gateway.
+- **Safe with untrusted scripts**: URLs go through DefeatScript's network policy before Lavalink sees them, and every function only acts on the server the script runs in.
+
+## Where to start
+
+<Cards>
+  <Card title="Installation" href="/defeat-music/guide/installation" description="Install the package and add it to the client." />
+  <Card
+    title="Lavalink setup"
+    href="/defeat-music/guide/lavalink"
+    description="Run a Lavalink v4 server with YouTube, Spotify and SoundCloud."
+  />
+  <Card title="Quick start" href="/defeat-music/guide/quick-start" description="Play, skip, stop, queue and now-playing commands." />
+  <Card
+    title="Playback and queue"
+    href="/defeat-music/guide/playback-and-queue"
+    description="How the player, the queue, history and loop modes work."
+  />
+  <Card title="Events" href="/defeat-music/guide/events" description="Now-playing messages, errors and leaving when the queue ends." />
+  <Card title="Function reference" href="/defeat-music/functions" description="Every function DefeatMusic adds to DefeatScript." />
+</Cards>
+
+## Requirements
+
+| Component                | Version                                                      |
+| ------------------------ | ------------------------------------------------------------ |
+| `@bydefeat/defeatscript` | 1.x (peer dependency)                                        |
+| Runtime                  | Bun, Node.js 22.13 or later, or Deno 2                       |
+| Lavalink                 | [Lavalink](https://lavalink.dev) **v4**, on Java 17 or later |
+
+DefeatMusic is released under the LGPL-3.0-or-later license. The source code is at [github.com/bydefeat/DefeatMusic](https://github.com/bydefeat/DefeatMusic).

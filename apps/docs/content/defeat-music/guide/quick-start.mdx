@@ -1,0 +1,149 @@
+---
+title: Quick start
+description: "Build a music bot with DefeatMusic: play, skip, stop, pause, queue, now playing and volume commands, as prefix and slash commands."
+popular: true
+---
+
+This page builds a complete music bot: `!play`, `!skip`, `!stop`, `!pause`, `!queue`, `!np`, `!volume` and `!leave`, then the same `play` as a slash command. Install the package and start Lavalink first, as described in [Installation](/defeat-music/guide/installation) and [Lavalink setup](/defeat-music/guide/lavalink).
+
+## 1. The play command
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatMusic } from "@bydefeat/defeat.music";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [defeatMusic({ url: "http://localhost:2333", password: "youshallnotpass" })],
+  commands: [
+    {
+      name: "play",
+      aliases: ["p"],
+      code: `$onlyIf[$voiceID[$guildID;$authorID] != "";Join a voice channel first.]
+$onlyIf[$message != "";Usage: !play <song name or URL>]
+$playTrack[$voiceID[$guildID;$authorID];$message]
+Queued **$trackInfo[title;-1]** by $trackInfo[author;-1] ($parseDigital[$trackInfo[length;-1]])`,
+    },
+  ],
+});
+await client.login();
+```
+
+Line by line:
+
+1. [`$voiceID`](/defeatscript/functions/voiceid)`[$guildID;$authorID]` is the voice channel the caller is in, empty when they are in none. `$onlyIf` stops with a message in that case.
+2. Stop when there is nothing to search for.
+3. [`$playTrack`](/defeat-music/functions/playtrack)`[voice channel;query]` searches YouTube (or loads the URL), joins the channel if the bot is not there yet, and adds the track to the queue. When nothing plays, it starts right away.
+4. [`$trackInfo`](/defeat-music/functions/trackinfo)`[title;-1]` reads the last track in the queue, which is the one just added (or the playing one when the queue is empty). [`$parseDigital`](/defeatscript/functions/parsedigital) turns its length in milliseconds into `03:32`.
+
+Typing `!play never gonna give you up` in a server, while in a voice channel, answers `Queued **Never Gonna Give You Up** by Rick Astley (03:32)` and the bot joins and starts playing.
+
+Errors from `$playTrack` (nothing found, Lavalink down, cannot join the channel) stop the command with the error message. Catch them with `$try` for a friendlier answer:
+
+```text
+$try[$playTrack[$voiceID[$guildID;$authorID];$message]Queued **$trackInfo[title;-1]**.;Could not play that: $error]
+```
+
+## 2. Skip, stop, pause and leave
+
+```ts
+commands: [
+  { name: "skip", code: '$skipTrack\n$if[$trackInfo[title] != "";Now playing **$trackInfo[title]**.;Skipped, the queue is empty.]' },
+  { name: "stop", code: "$stopTrack\nStopped and cleared the queue." },
+  { name: "pause", code: "$pauseTrack\nPaused." },
+  { name: "resume", code: "$resumeTrack\nResumed." },
+  { name: "leave", code: "$leaveMusic\nBye!" },
+];
+```
+
+- [`$skipTrack`](/defeat-music/functions/skiptrack) plays the next track; `$skipTrack[3]` skips three. When the queue is empty the player stops.
+- [`$stopTrack`](/defeat-music/functions/stoptrack) stops and empties the queue but stays in the channel. [`$leaveMusic`](/defeat-music/functions/leavemusic) leaves the channel and forgets the queue, volume, loop mode and filters.
+- [`$pauseTrack`](/defeat-music/functions/pausetrack) and [`$resumeTrack`](/defeat-music/functions/resumetrack) do nothing when the track is already in that state.
+
+Functions that need a player fail with `... needs a music player, use $playTrack first` when nothing was played in the server yet, and those that need a track with `... needs a track to be playing`. Guard them with [`$hasPlayer`](/defeat-music/functions/hasplayer) or [`$isTrackPlaying`](/defeat-music/functions/istrackplaying) to answer in your own words:
+
+```text
+$onlyIf[$isTrackPlaying;Nothing is playing.]
+$pauseTrack
+Paused **$trackInfo[title]**.
+```
+
+## 3. Now playing and the queue
+
+```ts
+{
+  name: "np",
+  code: `$onlyIf[$trackInfo;Nothing is playing.]
+$title[$trackInfo[title];$trackInfo[uri]]
+$description[by $trackInfo[author], requested by <@$trackInfo[requester]>]
+$addField[Position;$parseDigital[$playerPosition] / $parseDigital[$trackInfo[length]];true]
+$addField[Up next;$queueLength tracks;true]
+$thumbnail[$trackInfo[artworkUrl]]
+$color[Blurple]`,
+},
+{
+  name: "queue",
+  code: `$onlyIf[$trackInfo;Nothing is playing.]
+$let[q;$queue[1;10]]
+$arrayMap[q;t;$get[t].title by $get[t].author;lines]
+Now playing: **$trackInfo[title]**
+Up next ($queueLength, $parseDigital[$queueDuration] in total):
+$arrayJoin[lines;\n]`,
+},
+```
+
+- [`$trackInfo`](/defeat-music/functions/trackinfo) with no arguments is the playing track as JSON (empty when nothing plays); with a property it is that property. Position `1` is the next track, `-1` the last.
+- [`$playerPosition`](/defeat-music/functions/playerposition) is how far into the track the player is, in milliseconds.
+- [`$queue`](/defeat-music/functions/queue)`[start;limit]` is an array of upcoming tracks, [`$queueDuration`](/defeat-music/functions/queueduration) the time left until the queue is over (streams count as 0).
+
+## 4. Volume and loop
+
+```ts
+{
+  name: "volume",
+  code: `$onlyIf[$hasPlayer;Nothing is playing.]
+$onlyIf[$isNumber[$message];The volume is $getVolume%.]
+$setVolume[$message]
+Volume set to $getVolume%.`,
+},
+{
+  name: "loop",
+  code: `$setLoopMode[$default[$message;none]]
+Loop mode: $getLoopMode`,
+},
+```
+
+Volume is a whole number from 0 to 1000; 100 is the track's own level and anything above it amplifies (and distorts). Loop modes are `none`, `track` and `queue`; a wrong value is an error when the bot starts, because the argument is an [enum](/defeat-music/functions/setloopmode).
+
+## 5. The same play as a slash command
+
+With `applicationCommands` pointing at a `slash` folder, `slash/play.ts`:
+
+```ts
+export default {
+  data: {
+    name: "play",
+    description: "Play a song or add it to the queue",
+    options: [{ name: "query", description: "A song name or a URL", type: 3, required: true }],
+  },
+  code: `$onlyIf[$voiceID[$guildID;$authorID] != "";Join a voice channel first.]
+$defer
+$playTrack[$voiceID[$guildID;$authorID];$option[query]]
+Queued **$trackInfo[title;-1]**.`,
+};
+```
+
+Searching and joining can take more than the 3 seconds Discord gives an interaction to answer, so [`$defer`](/defeatscript/functions/defer) acknowledges it first. The rest is the prefix command with `$option[query]` instead of `$message`. Events triggered later by this player (such as `trackStart`) post in the channel the slash command was used in.
+
+## Next steps
+
+<Cards>
+  <Card title="Events" href="/defeat-music/guide/events" description="Announce each track and leave when the queue ends." />
+  <Card
+    title="Playback and queue"
+    href="/defeat-music/guide/playback-and-queue"
+    description="Loop modes, history, moving and removing tracks."
+  />
+  <Card title="Filters" href="/defeat-music/guide/filters" description="Nightcore, bass boost, 8D and raw Lavalink filters." />
+</Cards>

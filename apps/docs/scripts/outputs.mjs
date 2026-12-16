@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const defeat = process.argv[2];
 if (!defeat) throw new Error("usage: node scripts/outputs.mjs <path to Defeat folder>");
 
-const REPOS = { defeatscript: "DefeatScript", "defeat-db": "DefeatDB", "defeat-canvas": "DefeatCanvas" };
+const REPOS = { defeatscript: "DefeatScript", "defeat-db": "DefeatDB", "defeat-canvas": "DefeatCanvas", "defeat-music": "DefeatMusic" };
 
 function kindOf(checker, type) {
   if (type.isUnion()) {
@@ -122,16 +122,20 @@ function outputs(dir) {
     const call = decl && ts.isBindingElement(decl) && decl.parent.parent.initializer;
     if (!call || !ts.isCallExpression(call)) return [];
     let sym = checker.getSymbolAtLocation(call.expression);
-    const fn = sym?.valueDeclaration && ts.isVariableDeclaration(sym.valueDeclaration) ? sym.valueDeclaration.initializer : sym?.valueDeclaration;
+    const fn =
+      sym?.valueDeclaration && ts.isVariableDeclaration(sym.valueDeclaration) ? sym.valueDeclaration.initializer : sym?.valueDeclaration;
     if (!fn || !ts.isFunctionLike(fn)) return [];
-    const bind = new Map(fn.parameters.map((p, i) => [p, call.arguments[i] && ts.isStringLiteral(call.arguments[i]) ? call.arguments[i].text : undefined]));
+    const bind = new Map(
+      fn.parameters.map((p, i) => [p, call.arguments[i] && ts.isStringLiteral(call.arguments[i]) ? call.arguments[i].text : undefined]),
+    );
     return [...templatesIn(fn.body, bind), ...call.arguments.flatMap((a) => templatesIn(a))];
   };
   for (const file of program.getSourceFiles()) {
     if (file.isDeclarationFile || !file.fileName.includes("/src/")) continue;
     const visit = (node) => {
       const parent = node.parent;
-      const isName = parent && ts.isPropertyAssignment(parent) && parent.name.getText() === "name" && ts.isObjectLiteralExpression(parent.parent);
+      const isName =
+        parent && ts.isPropertyAssignment(parent) && parent.name.getText() === "name" && ts.isObjectLiteralExpression(parent.parent);
       if (ts.isStringLiteral(node) && /^\$[A-Za-z_]\w*$/.test(node.text) && !(node.text in named)) {
         if (isName) {
           const run = runOf(parent.parent);
@@ -146,7 +150,13 @@ function outputs(dir) {
           patterns.push({ re: new RegExp(`^${parts.map(esc).join("(.+)")}$`), weight: parts.join("").length, kind });
         }
       }
-      if (ts.isStringLiteral(node) && /^\$[A-Za-z_]\w*$/.test(node.text) && !(node.text in named) && ts.isCallExpression(parent) && parent.arguments.indexOf(node) > 0) {
+      if (
+        ts.isStringLiteral(node) &&
+        /^\$[A-Za-z_]\w*$/.test(node.text) &&
+        !(node.text in named) &&
+        ts.isCallExpression(parent) &&
+        parent.arguments.indexOf(node) > 0
+      ) {
         const first = parent.arguments[0];
         if (ts.isCallExpression(first) && first.arguments[0]) {
           const a = first.arguments[0];
@@ -173,6 +183,8 @@ for (const [pkg, repo] of Object.entries(REPOS)) {
     if (kind === undefined) missing.push(f.name);
     else if (kind) result[pkg][f.name] = kind;
   }
-  console.log(`${pkg}: ${data.functions.length - missing.length}/${data.functions.length} resolved${missing.length ? `, unresolved: ${missing.join(" ")}` : ""}`);
+  console.log(
+    `${pkg}: ${data.functions.length - missing.length}/${data.functions.length} resolved${missing.length ? `, unresolved: ${missing.join(" ")}` : ""}`,
+  );
 }
 writeFileSync(join(root, "reference/outputs.json"), `${JSON.stringify(result, null, 2)}\n`);

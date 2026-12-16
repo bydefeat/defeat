@@ -1,0 +1,129 @@
+{
+  "$setLoopMode": {
+    "description": "Sets how the server's player repeats: `none` plays the queue once, `track` repeats the current track, `queue` sends each finished track to the back of the queue.",
+    "args": [
+      {
+        "name": "mode",
+        "description": "`none`, `track` or `queue`."
+      }
+    ]
+  },
+  "$getLoopMode": {
+    "description": "Gets the loop mode of the server's player.",
+    "returns": "`none`, `track` or `queue`. `none` when the server has no player."
+  },
+  "$shuffleQueue": {
+    "description": "Shuffles the upcoming tracks of the server's queue in random order. The track that is playing keeps playing."
+  },
+  "$clearQueue": {
+    "description": "Removes every upcoming track from the server's queue. The track that is playing keeps playing until it ends."
+  },
+  "$removeTrack": {
+    "description": "Removes one track from the server's queue and returns it.",
+    "args": [
+      {
+        "name": "position",
+        "description": "Position in the queue, from `1` (the next track) to `$queueLength`."
+      }
+    ],
+    "returns": "The removed track as an object: `title`, `author`, `uri`, `identifier`, `length`, `isStream`, `isSeekable`, `artworkUrl`, `isrc`, `sourceName`, `requester`."
+  },
+  "$moveTrack": {
+    "description": "Moves a track to another position in the server's queue.",
+    "args": [
+      {
+        "name": "from",
+        "description": "Current position of the track, from `1` to `$queueLength`."
+      },
+      {
+        "name": "to",
+        "description": "Position the track ends up at. Values below `1` move it to the front, values past the end move it to the back."
+      }
+    ]
+  },
+  "$queue": {
+    "description": "Gets the upcoming tracks of the server's queue, without the track that is playing.",
+    "args": [
+      {
+        "name": "start",
+        "description": "First position to return, from `1`. Defaults to `1`."
+      },
+      {
+        "name": "limit",
+        "description": "How many tracks to return. Defaults to every track from `start` to the end."
+      }
+    ],
+    "returns": "An array of track objects (`title`, `author`, `uri`, `identifier`, `length`, `isStream`, `isSeekable`, `artworkUrl`, `isrc`, `sourceName`, `requester`). An empty array when the server has no player or the queue is empty."
+  },
+  "$queueLength": {
+    "description": "Counts the upcoming tracks in the server's queue, without the track that is playing.",
+    "returns": "A number, `0` when the server has no player."
+  },
+  "$queueDuration": {
+    "description": "Gets how long the server's queue still plays: the time left on the current track plus the length of every upcoming track. Streams count as 0.",
+    "returns": "Milliseconds, `0` when the server has no player."
+  },
+  "$queueHistory": {
+    "description": "Gets the tracks the server's player already played, newest first. The player keeps the last 50.",
+    "args": [
+      {
+        "name": "limit",
+        "description": "How many tracks to return. Defaults to all of them (at most 50)."
+      }
+    ],
+    "returns": "An array of track objects, newest first. An empty array when nothing has played yet."
+  },
+  "$trackInfo": {
+    "description": "Gets information about the playing track or a track in the server's queue.",
+    "args": [
+      {
+        "name": "property",
+        "description": "`title`, `author`, `uri`, `identifier`, `length`, `isStream`, `isSeekable`, `artworkUrl`, `isrc`, `sourceName` or `requester`. Leave empty to get the whole track object."
+      },
+      {
+        "name": "position",
+        "description": "`0` (default) for the playing track, `1` and up for a track in the queue, `-1` for the last track in the queue (the playing track when the queue is empty)."
+      }
+    ],
+    "returns": "The property, or the whole track as an object. Empty when there is no track at that position."
+  },
+  "$toggleFilters": {
+    "description": "Turns audio filter presets on or off for the server's player: each preset that is off is turned on, each one that is on is turned off.",
+    "args": [
+      {
+        "name": "presets",
+        "description": "One or more presets: `nightcore`, `vaporwave`, `bassboost`, `8d`, `karaoke`, `tremolo`, `vibrato`, `lowpass`."
+      }
+    ]
+  },
+  "$setFilter": {
+    "description": "Sets one Lavalink filter to your own values, or removes it. Your own filters are applied on top of the presets.",
+    "args": [
+      {
+        "name": "filter",
+        "description": "The Lavalink filter: `volume`, `equalizer`, `karaoke`, `timescale`, `tremolo`, `vibrato`, `rotation`, `distortion`, `channelMix`, `lowPass` or `pluginFilters`."
+      },
+      {
+        "name": "json",
+        "description": "The filter's settings as JSON, in Lavalink's format, such as `{\"speed\":1.2}` for `timescale`. Leave empty to remove the filter."
+      }
+    ]
+  },
+  "$clearFilters": {
+    "description": "Turns off every filter preset and removes every filter set with `$setFilter`, so the server's player plays the original audio."
+  },
+  "$getFilters": {
+    "description": "Lists the filter presets that are on for the server's player.",
+    "returns": "An array of preset names, in the order they were turned on. Filters set with `$setFilter` are not listed."
+  },
+  "$isFilterEnabled": {
+    "description": "Checks whether a filter preset is on for the server's player.",
+    "args": [
+      {
+        "name": "preset",
+        "description": "`nightcore`, `vaporwave`, `bassboost`, `8d`, `karaoke`, `tremolo`, `vibrato` or `lowpass`."
+      }
+    ],
+    "returns": "`true` or `false`. `false` when the server has no player."
+  }
+}

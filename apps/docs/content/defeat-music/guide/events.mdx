@@ -1,0 +1,109 @@
+---
+title: Events
+description: "React to DefeatMusic's player events: now-playing messages, end reasons, track errors, leaving when the queue is over and disconnects."
+---
+
+DefeatMusic adds five events. Like any DefeatScript event, you handle them with a command whose `type` is the event name:
+
+```ts
+commands: [
+  { type: "trackStart", code: "Now playing **$event.track.title** by $event.track.author" },
+  { type: "queueEnd", code: "The queue is over." },
+];
+```
+
+| Event                                                       | Runs when                                                                                 |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [`trackStart`](/defeat-music/events/trackstart)             | A track starts playing, including a track repeated by loop mode `track`.                  |
+| [`trackEnd`](/defeat-music/events/trackend)                 | A track ends: finished, failed to load, replaced by a skip, or stopped.                   |
+| [`trackError`](/defeat-music/events/trackerror)             | Lavalink reports an exception while playing, or the track gets stuck.                     |
+| [`queueEnd`](/defeat-music/events/queueend)                 | The player moved on from a track and the queue was empty.                                 |
+| [`playerDisconnect`](/defeat-music/events/playerdisconnect) | The bot was disconnected from the voice channel by someone else; the player is destroyed. |
+
+They need no extra gateway intent: the client always asks for `GuildVoiceStates`, which DefeatMusic uses.
+
+## Event data
+
+[`$event`](/defeatscript/functions/event) holds the event's data. Read a field with property access (`$event.track.title`) or [`$jsonGet`](/defeatscript/functions/jsonget)`[$event;track.title]`.
+
+| Field              | In                                     | Content                                                                                                                                 |
+| ------------------ | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `guild_id`         | all                                    | The server. `$guildID` returns it too.                                                                                                  |
+| `channel_id`       | all                                    | The text channel where `$playTrack` last ran for this server. The command's output is sent there.                                       |
+| `voice_channel_id` | all                                    | The voice channel the bot plays in.                                                                                                     |
+| `track`            | `trackStart`, `trackEnd`, `trackError` | The track: `title`, `author`, `uri`, `identifier`, `length`, `isStream`, `isSeekable`, `artworkUrl`, `isrc`, `sourceName`, `requester`. |
+| `reason`           | `trackEnd`                             | `finished`, `loadFailed`, `replaced`, `stopped` or `cleanup`.                                                                           |
+| `error`            | `trackError`                           | Lavalink's error message, `The track failed` when it gave none, or `The track got stuck`.                                               |
+
+The track object is the same one [`$trackInfo`](/defeat-music/functions/trackinfo) returns, so everything on the [track data](/defeat-music/guide/playback-and-queue#track-data) table applies.
+
+## Where the output goes
+
+An event command's output goes to `channel_id`, the channel the last `$playTrack` for that server was used in, so "now playing" lands next to the `!play` that started the music. Use [`$useChannel`](/defeatscript/functions/usechannel) to post somewhere else, such as a fixed music channel. When `$playTrack` ran without a channel (from another event, for example), there is no channel and plain output is dropped; send with [`$sendMessage`](/defeatscript/functions/sendmessage) instead.
+
+`$authorID` is empty in these events: the user who queued the track is `$event.track.requester`.
+
+## Now playing
+
+```ts
+{
+  type: "trackStart",
+  code: `$title[Now playing;$event.track.uri]
+$description[**$event.track.title** by $event.track.author]
+$addField[Length;$if[$event.track.isStream;Live;$parseDigital[$event.track.length]];true]
+$addField[Requested by;<@$event.track.requester>;true]
+$thumbnail[$event.track.artworkUrl]
+$color[Blurple]`,
+}
+```
+
+`trackStart` runs for every start: the next track in the queue, a skip, `$playPrevious`, and loop mode `track` repeating the same track. To announce a repeated track only once, compare with the previous one stored in a variable, or switch the message off while looping with `$onlyIf[$getLoopMode != track]`.
+
+## End reasons
+
+`trackEnd` tells you why a track stopped in `$event.reason`:
+
+| Reason       | Cause                                                                                       | Queue moves on by itself |
+| ------------ | ------------------------------------------------------------------------------------------- | ------------------------ |
+| `finished`   | The track played to the end.                                                                | yes                      |
+| `loadFailed` | The track could not be played (see `trackError`).                                           | yes                      |
+| `replaced`   | Another track was started over it: `$skipTrack`, `$skipTo`, `$playPrevious`, a stuck track. | already done             |
+| `stopped`    | The player was emptied, for example by skipping the last track.                             | no                       |
+| `cleanup`    | Lavalink cleaned the player up.                                                             | no                       |
+
+`$event.track` is the track that ended (DefeatMusic looks it up in the playing track and the history), so after a skip it is the skipped track.
+
+## Errors
+
+```ts
+{
+  type: "trackError",
+  code: "Could not play **$event.track.title**: $event.error. Skipping.",
+}
+```
+
+A track that throws an exception (blocked in the server's region, removed, a source down) runs `trackError`, then Lavalink ends it with `loadFailed` and the queue moves on. A stuck track (no audio for a while) runs `trackError` with `The track got stuck` and DefeatMusic skips it at once. A failed track is never repeated by loop mode `track`.
+
+## Leaving when the music is over
+
+`queueEnd` runs when the player moves on from a track and nothing is left. It does not run for `$stopTrack`, and never in loop modes `track` or `queue`, whose queue does not run out. The bot stays in the voice channel, so a new `!play` starts at once. To leave after a few idle minutes:
+
+```ts
+{
+  type: "queueEnd",
+  code: `$wait[3m]
+$onlyIf[$trackInfo[title] == ""]
+$leaveMusic
+Nothing played for 3 minutes, so I left the voice channel.`,
+}
+```
+
+The `$onlyIf` after the wait checks that nobody queued something in the meantime.
+
+## Disconnects
+
+`playerDisconnect` runs when the bot is removed from the voice channel by something other than [`$leaveMusic`](/defeat-music/functions/leavemusic): a moderator disconnecting it, the channel being deleted, Discord dropping the connection. The player is destroyed before the event runs, so the queue is gone; `$hasPlayer` is `false`.
+
+```ts
+{ type: "playerDisconnect", code: "I was disconnected from <#$event.voice_channel_id>, the queue was cleared." }
+```

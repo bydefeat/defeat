@@ -277,9 +277,7 @@ function FunctionPage({ pkg, slug }: { pkg: string; slug: string }) {
           <Heading as="h2" id="returns" className="mb-2">
             {t.returns}
           </Heading>
-          {fn.output && (
-            <Badge>{fn.output}</Badge>
-          )}
+          {fn.output && <Badge>{fn.output}</Badge>}
           {fn.returns && (
             <p>
               <Text>{fn.returns}</Text>
@@ -396,7 +394,7 @@ function Events({ pkg, slug }: { pkg: string; slug?: string }) {
           </thead>
           <tbody>
             <tr>
-              <td>{e.dispatch ? <code>{e.dispatch}</code> : t.byDefeat}</td>
+              <td>{e.dispatch ? <code>{e.dispatch}</code> : t.byDefeat(packageOf(pkg)?.title ?? pkg)}</td>
               <td>
                 {e.intents.length
                   ? e.intents.map((i, j) => (

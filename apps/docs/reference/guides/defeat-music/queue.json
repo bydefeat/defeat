@@ -1,0 +1,161 @@
+{
+  "$setLoopMode": [
+    "The mode is read each time the playing track ends on its own (reason `finished` or `loadFailed`). With `none`, the finished track goes to `$queueHistory` and the next one starts; when the queue is empty, `queueEnd` runs. With `track`, a track that finished starts again, `trackStart` runs again and the queue never moves. With `queue`, the finished track goes to the history **and** to the back of the queue, so the queue cycles forever and `queueEnd` never runs.",
+    "`$skipTrack` and `$skipTo` always move on, even in `track` mode. In `queue` mode the skipped track also goes to the back of the queue. The mode belongs to the server's player: if the server has no player yet, one is created with that mode, and it is kept until the player is destroyed by `$leaveMusic` or a disconnect.",
+    {
+      "input": "!loop queue",
+      "output": "Loop mode: queue",
+      "code": "$setLoopMode[$message]\nLoop mode: $getLoopMode"
+    },
+    "In `track` mode a track that fails to load (reason `loadFailed`) is treated like a skip: it goes to the history and the next track starts, so a broken track cannot repeat forever. In `queue` mode it also goes to the back of the queue and is tried again on the next lap."
+  ],
+  "$getLoopMode": [
+    "Returns the mode set with `$setLoopMode`. A server without a player, including one whose player was destroyed by `$leaveMusic` or a disconnect, is always `none`.",
+    {
+      "input": "!loop",
+      "output": "Loop mode is now track.",
+      "code": "$setLoopMode[$if[$getLoopMode == none;track;none]]\nLoop mode is now $getLoopMode."
+    }
+  ],
+  "$shuffleQueue": [
+    "Every upcoming track gets a random place (Fisher–Yates shuffle). The playing track, the history and the loop mode are not touched. It returns nothing.",
+    "The server needs a player: without one the command fails with `$shuffleQueue needs a music player, use $playTrack first`. Guard it with `$hasPlayer` for a friendlier reply.",
+    {
+      "input": "!shuffle",
+      "output": "Shuffled 12 tracks. Up next: **Clocks**",
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$shuffleQueue\nShuffled $queueLength tracks. Up next: **$trackInfo[title;1]**"
+    }
+  ],
+  "$clearQueue": [
+    "Only the upcoming tracks are removed. The playing track keeps playing; when it finishes, `queueEnd` runs (with loop mode `none`). Use `$stopTrack` to stop the current track as well, or `$leaveMusic` to leave the voice channel. The history is kept, so `$playPrevious` still works.",
+    "The server needs a player, otherwise the command fails with `$clearQueue needs a music player, use $playTrack first`.",
+    {
+      "input": "!clear",
+      "output": "Removed 8 tracks. The current track keeps playing.",
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$let[n;$queueLength]\n$clearQueue\nRemoved $get[n] tracks. The current track keeps playing."
+    }
+  ],
+  "$removeTrack": [
+    "Positions start at `1`, the track that plays next, and match `$queue` and `$trackInfo[;position]`. The playing track cannot be removed this way: use `$skipTrack`. Everything after the removed track moves up by one.",
+    "A position that is not a whole number between `1` and `$queueLength` is an error such as `$removeTrack: no track at position 9, the queue has 3`. The removed track comes back as an object, so you can read its properties right away with property access.",
+    {
+      "input": "!remove 2",
+      "output": "Removed **Viva la Vida** by Coldplay.",
+      "code": "$let[t;$removeTrack[$message]]\nRemoved **$get[t].title** by $get[t].author."
+    }
+  ],
+  "$moveTrack": [
+    "Takes the track at `from` out of the queue and puts it back so that it ends up at position `to`. With the queue `A, B, C, D`, `$moveTrack[4;1]` gives `D, A, B, C` and `$moveTrack[1;3]` gives `B, C, A, D`.",
+    "`from` must be a track in the queue, otherwise it is an error like `$moveTrack: no track at position 7, the queue has 4`. `to` is never an error: it is rounded and clamped, so `0` moves the track to the front and `99` to the back. It returns nothing.",
+    {
+      "input": "!playnext 5",
+      "output": "**Yellow** plays next.",
+      "code": "$moveTrack[$message;1]\n**$trackInfo[title;1]** plays next."
+    }
+  ],
+  "$queue": [
+    "Returns the upcoming tracks as an array of objects; the playing track is not included (read it with `$trackInfo`). Positions start at `1`, so `$queue[11;10]` is the second page of ten. A `start` below `1` counts as `1`, and a range past the end just returns fewer tracks.",
+    "Printed directly, the array is JSON. To list it, store it in a variable and turn each track into a line with `$arrayMap`:",
+    {
+      "input": "!queue",
+      "output": "Now playing: **Clocks**\nUp next (3):\nYellow by Coldplay\nViva la Vida by Coldplay\nFix You by Coldplay",
+      "code": "$onlyIf[$trackInfo;Nothing is playing.]\n$let[q;$queue[1;10]]\n$arrayMap[q;t;$get[t].title by $get[t].author;lines]\nNow playing: **$trackInfo[title]**\nUp next ($queueLength):\n$arrayJoin[lines;\n]"
+    },
+    "Each track has `title`, `author`, `uri`, `identifier`, `length` (milliseconds), `isStream`, `isSeekable`, `artworkUrl`, `isrc`, `sourceName` (such as `youtube` or `soundcloud`) and `requester` (the ID of the user who ran `$playTrack`, or empty when it was not run by a user). `uri`, `artworkUrl` and `isrc` can be empty, depending on the source. A server without a player gives an empty array."
+  ],
+  "$queueLength": [
+    "Counts only the tracks waiting in the queue: the playing track is not included, so a player with one track playing and nothing queued gives `0`. Use `$trackInfo` or `$isTrackPlaying` to check for the current track.",
+    {
+      "input": "!np",
+      "output": "Now playing **Clocks**, 4 more in the queue.",
+      "code": "$onlyIf[$trackInfo;Nothing is playing.]\nNow playing **$trackInfo[title]**, $queueLength more in the queue."
+    }
+  ],
+  "$queueDuration": [
+    "Adds the time left on the playing track (its length minus `$playerPosition`) to the length of every upcoming track. Live streams have no end, so they add nothing, whether they are playing or queued. With loop mode `track` or `queue` the music actually never ends; the value is still one pass through the queue.",
+    "The result is in milliseconds; format it with `$parseDigital` or `$formatDuration`.",
+    {
+      "input": "!queue time",
+      "output": "6 tracks, 00:21:47 left.",
+      "code": "$queueLength tracks, $parseDigital[$queueDuration] left."
+    }
+  ],
+  "$queueHistory": [
+    "A track enters the history when it ends and the player moves on: when it finishes, fails to load, is skipped or gets stuck. A track repeated by loop mode `track` is not added again, and `$stopTrack` does not add the track it stops. The player keeps the last 50; older ones are dropped. `$playPrevious` takes the newest track out of the history and plays it again.",
+    "The newest track comes first. `limit` keeps only that many of the newest tracks. The history belongs to the player, so it is gone after `$leaveMusic` or a disconnect.",
+    {
+      "input": "!history",
+      "output": "Recently played:\nYellow\nClocks\nFix You",
+      "code": "$let[h;$queueHistory[5]]\n$onlyIf[$arrayLength[h] > 0;Nothing has played yet.]\n$arrayMap[h;t;$get[t].title;titles]\nRecently played:\n$arrayJoin[titles;\n]"
+    }
+  ],
+  "$trackInfo": [
+    "Position `0` (the default) is the playing track, `1` is the next track, and so on, like `$queue`. `-1` is the last track in the queue, or the playing track when the queue is empty, handy right after `$playTrack` to read what was just added. Any position without a track, and a server without a player, gives an empty result rather than an error, so `$trackInfo` alone is a quick check that something is loaded.",
+    {
+      "input": "!np",
+      "output": "**Clocks** by Coldplay\n01:12 / 05:07 · requested by <@300>",
+      "code": "$onlyIf[$trackInfo;Nothing is playing.]\n**$trackInfo[title]** by $trackInfo[author]\n$parseDigital[$playerPosition] / $parseDigital[$trackInfo[length]] · requested by <@$trackInfo[requester]>"
+    },
+    "`length` is in milliseconds and has no meaning for a live stream: check `isStream` first. `requester` is the ID of the user who ran `$playTrack`, or empty when the command had no user. `uri`, `artworkUrl` and `isrc` are empty when the source does not provide them. `artworkUrl` works well as an embed thumbnail:",
+    {
+      "input": "!play coldplay yellow",
+      "output": "[embed] Added to the queue: Yellow (Coldplay)",
+      "code": "$playTrack[$voiceID[$guildID;$authorID];$message]\n$title[Added to the queue]\n$description[$trackInfo[title;-1] ($trackInfo[author;-1])]\n$thumbnail[$trackInfo[artworkUrl;-1]]"
+    }
+  ],
+  "$toggleFilters": [
+    "Each preset in the list is flipped: turned on if it was off, off if it was on. Naming the same preset twice in one call turns it on and back off. After the change, every active preset and every `$setFilter` filter is sent to Lavalink together, so the new sound starts after Lavalink's short buffer.",
+    "The presets and the Lavalink filters they set:",
+    "`nightcore`: `timescale` speed 1.25, pitch 1.25. `vaporwave`: `timescale` speed 0.85, pitch 0.8. `bassboost`: `equalizer` bands 0 to 4 with gains 0.25, 0.2, 0.15, 0.1 and 0.05. `8d`: `rotation` at 0.2 Hz. `karaoke`: `karaoke` level 1, mono level 1, filter band 220 Hz, width 100. `tremolo`: frequency 4, depth 0.75. `vibrato`: frequency 4, depth 0.75. `lowpass`: `lowPass` smoothing 20.",
+    "Presets that use the same Lavalink filter do not add up: `nightcore` and `vaporwave` both set `timescale`, and the one turned on last wins. A filter set with `$setFilter` replaces the preset's value for that filter. The server needs a player (`$toggleFilters needs a music player, use $playTrack first`).",
+    {
+      "input": "!nightcore",
+      "output": "Nightcore is now on.",
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$toggleFilters[nightcore]\nNightcore is now $if[$isFilterEnabled[nightcore];on;off]."
+    },
+    {
+      "input": "!party",
+      "output": "Active filters: bassboost, 8d",
+      "code": "$toggleFilters[bassboost;8d]\n$let[f;$getFilters]\nActive filters: $arrayJoin[f]"
+    }
+  ],
+  "$setFilter": [
+    "For full control over one Lavalink filter. The JSON is sent as is, in [Lavalink's filter format](https://lavalink.dev/api/rest.html#filters): for example `timescale` takes `speed`, `pitch` and `rate`, `rotation` takes `rotationHz`, `volume` is a number such as `0.8`. Invalid JSON is an error such as `$setFilter: timescale needs JSON, such as {\"speed\":1.2}`; values Lavalink rejects come back as a `Lavalink: ...` error.",
+    "The filters sent to Lavalink are the active presets first, then your own filters on top, so a `$setFilter[timescale;...]` overrides the `timescale` of `nightcore` or `vaporwave` while it is set. Leave the JSON empty to remove your filter; the preset value comes back if a preset still uses it. Your filters are not listed by `$getFilters` and are removed by `$clearFilters`.",
+    {
+      "input": "!speed",
+      "output": "Playing at 1.5x speed.",
+      "code": "$setFilter[timescale;{\"speed\":1.5}]\nPlaying at 1.5x speed."
+    },
+    "JSON with an array needs its square brackets escaped with `\\[` and `\\]`, because `]` would otherwise close the call:",
+    {
+      "input": "!treble",
+      "output": "Treble boosted.",
+      "code": "$setFilter[equalizer;\\[{\"band\":12,\"gain\":0.3},{\"band\":13,\"gain\":0.3},{\"band\":14,\"gain\":0.3}\\]]\nTreble boosted."
+    }
+  ],
+  "$clearFilters": [
+    "Turns off every preset and removes every `$setFilter` filter in one go, then tells Lavalink to play without filters. Volume set with `$setVolume` is not a filter and is kept. The server needs a player (`$clearFilters needs a music player, use $playTrack first`).",
+    {
+      "input": "!reset",
+      "output": "Filters cleared.",
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$clearFilters\nFilters cleared."
+    }
+  ],
+  "$getFilters": [
+    "Lists the presets turned on with `$toggleFilters`, in the order they were turned on. Filters set with `$setFilter` are not included. A server without a player gives an empty array.",
+    {
+      "input": "!filters",
+      "output": "Active: nightcore, bassboost",
+      "code": "$let[f;$getFilters]\nActive: $if[$arrayLength[f] > 0;$arrayJoin[f];none]"
+    }
+  ],
+  "$isFilterEnabled": [
+    "Checks a single preset from `$toggleFilters`. It only knows presets: a filter set with `$setFilter` does not count, even if it sets the same Lavalink filter. A server without a player gives `false`.",
+    {
+      "input": "!8d",
+      "output": "8D audio is off.",
+      "code": "$toggleFilters[8d]\n8D audio is $if[$isFilterEnabled[8d];on;off]."
+    }
+  ]
+}

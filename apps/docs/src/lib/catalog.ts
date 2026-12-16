@@ -25,7 +25,8 @@ export const catalog: Package[] = [
     repo: "https://github.com/bydefeat/DefeatDB",
     icon: "/products/defeat-db/icon.svg",
     tagline: "Database",
-    description: "The database extension: SQLite, PostgreSQL, MySQL, MariaDB, libSQL/Turso, MongoDB, Redis, Deno KV, transactions and leaderboards.",
+    description:
+      "The database extension: SQLite, PostgreSQL, MySQL, MariaDB, libSQL/Turso, MongoDB, Redis, Deno KV, transactions and leaderboards.",
   },
   {
     slug: "defeat-canvas",
@@ -35,6 +36,15 @@ export const catalog: Package[] = [
     icon: "/products/defeat-canvas/icon.svg",
     tagline: "Image generation",
     description: "The image extension: rank and welcome cards, text boxes, GIF, Lottie and CSS gradients.",
+  },
+  {
+    slug: "defeat-music",
+    title: "DefeatMusic",
+    npm: "@bydefeat/defeat.music",
+    repo: "https://github.com/bydefeat/DefeatMusic",
+    icon: "/products/defeat-music/icon.svg",
+    tagline: "Music playback",
+    description: "The music extension: Lavalink v4 playback, queues, loop modes, filters and track events, with no dependencies.",
   },
   {
     slug: "defeat-lsp",

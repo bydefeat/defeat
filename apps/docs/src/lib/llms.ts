@@ -11,7 +11,12 @@ const md = (page: Page) => `/llms.mdx${page.url}.md`;
 export const pageMarkdown = async (page: Page) => `# ${page.data.title} (${page.url})\n\n${await page.data.getText("processed")}`;
 
 export function index() {
-  const lines = ["# DefeatScript documentation", "", "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas and DefeatLSP.", ""];
+  const lines = [
+    "# DefeatScript documentation",
+    "",
+    "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas, DefeatMusic and DefeatLSP.",
+    "",
+  ];
   for (const pkg of catalog) {
     lines.push(`## ${pkg.title}`, "");
     for (const p of source.getPages().filter((p) => p.slugs[0] === pkg.slug))
@@ -42,7 +47,8 @@ function fnMarkdown(fn: Fn, url: string) {
       "| Name | Type | Required | Description |",
       "| --- | --- | --- | --- |",
       ...fn.args.map(
-        (a) => `| ${a.rest ? "..." : ""}${a.name} | ${a.enum ?? a.kind} | ${a.optional ? "No" : "Yes"} | ${cell(a.description)}${a.values?.length ? ` One of: ${a.values.join(", ")}.` : ""} |`,
+        (a) =>
+          `| ${a.rest ? "..." : ""}${a.name} | ${a.enum ?? a.kind} | ${a.optional ? "No" : "Yes"} | ${cell(a.description)}${a.values?.length ? ` One of: ${a.values.join(", ")}.` : ""} |`,
       ),
     );
   if (fn.output || fn.returns) out.push("", "## Output", "", [fn.output && `\`${fn.output}\``, fn.returns].filter(Boolean).join(": "));
@@ -52,17 +58,28 @@ function fnMarkdown(fn: Fn, url: string) {
   return out.join("\n");
 }
 
-function eventMarkdown(e: Event, url: string) {
-  const out = [`# ${e.name} (${url})`, "", e.description ?? e.summary, "", `Dispatch: ${e.dispatch ? `\`${e.dispatch}\`` : T.byDefeat}`];
+function eventMarkdown(e: Event, url: string, pkg: string) {
+  const out = [
+    `# ${e.name} (${url})`,
+    "",
+    e.description ?? e.summary,
+    "",
+    `Dispatch: ${e.dispatch ? `\`${e.dispatch}\`` : T.byDefeat(packageOf(pkg)?.title ?? pkg)}`,
+  ];
   if (e.intents.length) out.push("", `Intents: ${e.intents.join(", ")}`);
   if (e.guide?.length) out.push("", "## Guide", "", guideMd(e.guide).join("\n\n"));
   return out.join("\n");
 }
 
 const enumMarkdown = (e: Enum, url: string) =>
-  [`# ${e.name} (${url})`, "", "## Values", "", ...e.values.map((v) => `- \`${v}\``), ...(e.usedBy.length ? ["", "## Used by", "", ...e.usedBy.map((n) => `- ${n}`)] : [])].join(
-    "\n",
-  );
+  [
+    `# ${e.name} (${url})`,
+    "",
+    "## Values",
+    "",
+    ...e.values.map((v) => `- \`${v}\``),
+    ...(e.usedBy.length ? ["", "## Used by", "", ...e.usedBy.map((n) => `- ${n}`)] : []),
+  ].join("\n");
 
 export async function referenceMarkdown([pkg, tab, slug, ...rest]: string[]) {
   if (!pkg || !isGenerated(tab) || rest.length || !NAV[pkg]?.[tab]?.length) return;
@@ -80,5 +97,5 @@ export async function referenceMarkdown([pkg, tab, slug, ...rest]: string[]) {
   const list = await chunk<(Event | Enum)[]>(`${pkg}/${tab}`);
   const item = list?.find((x) => pageSlug(x.name) === slug);
   if (!item) return;
-  return tab === "events" ? eventMarkdown(item as Event, url) : enumMarkdown(item as Enum, url);
+  return tab === "events" ? eventMarkdown(item as Event, url, pkg) : enumMarkdown(item as Enum, url);
 }

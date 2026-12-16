@@ -1,0 +1,58 @@
+---
+title: FAQ
+description: "Short answers to common DefeatMusic problems: Lavalink not connected, nothing found, silent bot, joining voice, DefeatScript's own voice functions."
+---
+
+## Connecting to Lavalink
+
+<Faq>
+  <FaqItem q="Every function says Lavalink is not connected?">
+    The WebSocket to Lavalink is not open. Check that Lavalink is running and its log shows `Lavalink is ready to accept connections`, that
+    `url` has the right address, port (`2333` by default) and `http://` or `https://`, and that `password` matches
+    `lavalink.server.password` in `application.yml`. DefeatMusic connects when the bot is ready, so `$musicConnected` is `false` before
+    login, and it keeps retrying (every 30 seconds at most) while Lavalink refuses. `Lavalink is unreachable: ...` is the same problem seen
+    from a REST request.
+  </FaqItem>
+  <FaqItem q="What happens when Lavalink restarts?">
+    DefeatMusic reconnects by itself. If Lavalink kept the session (within `resumeTimeout`), nothing stopped; otherwise every player is sent
+    back with its voice connection, volume, pause state, filters and the current track at its position. See [Resuming and
+    reconnecting](/defeat-music/guide/lavalink#resuming-and-reconnecting).
+  </FaqItem>
+</Faq>
+
+## Playing
+
+<Faq>
+  <FaqItem q="Searches find nothing, or fail with Could not load?">
+    `Nothing found for "..."` means the engine returned no results; `Could not load "...": ...` carries Lavalink's own error. YouTube needs
+    the youtube-source plugin, because Lavalink's built-in YouTube source no longer works reliably, and Spotify, Apple Music and Deezer need
+    a plugin such as LavaSrc ([Lavalink setup](/defeat-music/guide/lavalink#search-engines)). Try `$searchTrack[lofi;3;scsearch]`
+    (SoundCloud, built in) to tell a source problem from a connection problem.
+  </FaqItem>
+  <FaqItem q="The bot joins the channel but no sound plays?">
+    The bot needs **Speak** in the channel and must not be server-muted. Check `$getVolume` (it may be `0`), `$getFilters` (`lowpass` is
+    very quiet) and `$isPaused` (pausing carries over to the next track). Lavalink must also be able to reach Discord's voice servers over
+    UDP, which some hosts block.
+  </FaqItem>
+  <FaqItem q="Could not join the voice channel in 15 seconds?">
+    Discord did not confirm the voice connection: the bot lacks **Connect**, the channel is full, or the bot does not receive voice events.
+    DefeatScript always requests the `GuildVoiceStates` intent, unless you set `intents` on the client yourself; then include it.
+  </FaqItem>
+  <FaqItem q="The queue is gone after restarting the bot?">
+    Players and queues live in the bot's memory. A Lavalink restart is survived, a bot restart is not. To keep a queue, save each track's
+    `uri` from `$queue` with [DefeatDB](/defeat-db/guide) and play them again on start.
+  </FaqItem>
+</Faq>
+
+## Other packages
+
+<Faq>
+  <FaqItem q="Can I use DefeatMusic with $joinVC and $playAudio?">
+    Not in the same server at the same time: both control the bot's single voice connection there, so one moves the other out. You can load
+    both and use each in different servers. DefeatMusic's `$isTrackPlaying` is named so that it does not clash with core's `$isPlaying`.
+  </FaqItem>
+  <FaqItem q="Does DefeatLSP know the music functions?">
+    Yes, once you add `@bydefeat/defeat.music` to `defeatscript.extensions`. DefeatMusic exports `definitions()`, which lists its functions
+    without connecting to Lavalink. See [DefeatLSP extensions](/defeat-lsp/guide/extensions).
+  </FaqItem>
+</Faq>

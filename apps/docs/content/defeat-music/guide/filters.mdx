@@ -1,0 +1,48 @@
+---
+title: Filters
+description: "Change how the music sounds with DefeatMusic: nightcore, vaporwave, bass boost, 8D and other presets, and raw Lavalink filters."
+---
+
+Filters are applied by Lavalink to the audio of the server's player. They stay on across tracks until you turn them off, and are dropped with the player ([`$leaveMusic`](/defeat-music/functions/leavemusic) or a disconnect).
+
+## Presets
+
+[`$toggleFilters`](/defeat-music/functions/togglefilters)`[name;...]` turns each preset on if it is off and off if it is on:
+
+```text
+$onlyIf[$hasPlayer;Nothing is playing.]
+$toggleFilters[nightcore]
+Nightcore is now $if[$isFilterEnabled[nightcore];on;off].
+```
+
+| Preset      | Sound                              | Lavalink filter                                                |
+| ----------- | ---------------------------------- | -------------------------------------------------------------- |
+| `nightcore` | Faster and higher                  | `timescale` speed 1.25, pitch 1.25                             |
+| `vaporwave` | Slower and lower                   | `timescale` speed 0.85, pitch 0.8                              |
+| `bassboost` | Stronger bass                      | `equalizer` bands 0 to 4 with gains 0.25, 0.2, 0.15, 0.1, 0.05 |
+| `8d`        | Sound circling around the listener | `rotation` 0.2 Hz                                              |
+| `karaoke`   | Removes most of the vocals         | `karaoke` level 1, mono level 1, band 220 Hz, width 100        |
+| `tremolo`   | Wavering volume                    | `tremolo` frequency 4, depth 0.75                              |
+| `vibrato`   | Wavering pitch                     | `vibrato` frequency 4, depth 0.75                              |
+| `lowpass`   | Muffled, as if through a wall      | `lowPass` smoothing 20                                         |
+
+Several presets can be on together (`$toggleFilters[bassboost;8d]`). Two presets that use the same Lavalink filter do not add up: `nightcore` and `vaporwave` both set `timescale`, so the one enabled last wins.
+
+[`$getFilters`](/defeat-music/functions/getfilters) lists the presets that are on, [`$isFilterEnabled`](/defeat-music/functions/isfilterenabled)`[name]` checks one, and [`$clearFilters`](/defeat-music/functions/clearfilters) turns everything off, presets and custom filters alike.
+
+## Raw Lavalink filters
+
+[`$setFilter`](/defeat-music/functions/setfilter)`[filter;json]` sets one of Lavalink's filters directly, with the JSON from [Lavalink's filter documentation](https://lavalink.dev/api/rest#filters): `volume`, `equalizer`, `karaoke`, `timescale`, `tremolo`, `vibrato`, `rotation`, `distortion`, `channelMix`, `lowPass` or `pluginFilters`. Leaving the JSON empty removes it again.
+
+```text
+$setFilter[timescale;{"speed":1.5}]
+$setFilter[timescale;]
+```
+
+Custom filters are applied **on top of** the presets: a custom `timescale` replaces the one from `nightcore` while it is set. JSON that does not parse is an error (`$setFilter: timescale needs JSON, such as {"speed":1.2}`); JSON that Lavalink rejects comes back as a `Lavalink: ...` error.
+
+Arrays in an argument need their brackets escaped, because `[` and `]` are DefeatScript syntax:
+
+```text
+$setFilter[equalizer;\[{"band":0,"gain":0.3},{"band":1,"gain":0.3}\]]
+```
