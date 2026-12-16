@@ -1,21 +1,21 @@
 {
   "clientReady": [
-    "The place for startup work: a status message, a log line, loading data. It runs each time a shard receives Discord's `READY`: once at startup for a single-shard bot, once per shard for a sharded bot, and again whenever a shard has to log in from scratch after a failed resume. A resumed connection does not run it (that is `shardResume`).",
+    "The place for startup work: a status message, a log line, loading data. It runs once, when every shard has received Discord's `READY`, whatever the number of shards. A shard that resumes or logs in again later does not run it again (see `shardResume` and `shardReady`); only `destroy()` followed by a new `login()` does.",
     {
       "input": "(the bot starts)",
       "output": "Back online!",
       "code": "$useChannel[200]\nBack online!"
     },
-    "There is no channel, user or server in this event. Pass IDs explicitly, and use `$useChannel` to choose where the command's text goes. `$event` holds the raw `READY` data, including the bot `user` and, when sharded, `shard` as `[id, total]`."
+    "There is no channel or server in this event, so pass IDs explicitly and use `$useChannel` to choose where the command's text goes. `$event` holds the raw `READY` data of the last shard to connect, including the bot `user` (so `$authorID` is the bot's own ID) and, when sharded, `shard` as `[id, total]`. Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
   ],
   "shardResume": [
-    "When a shard loses its connection, DefeatScript first tries to resume the old session. If Discord accepts, this event runs and the events missed in between are replayed; nothing is lost. If the resume fails, the shard logs in again and `shardReady` runs instead.",
+    "When a shard's connection drops, or Discord asks it to reconnect, DefeatScript tries to resume the old session. If Discord accepts, this event runs and the events missed in between are replayed, so nothing is lost. If the resume is refused, the shard logs in again and `shardReady` runs instead; `clientReady` does not run again either way.",
     {
       "input": "(the connection drops and comes back)",
       "output": "Connection resumed.",
       "code": "$useChannel[200]\nConnection resumed."
     },
-    "`$event` holds Discord's `RESUMED` data, which is empty."
+    "`$event` holds Discord's `RESUMED` data, which carries nothing useful."
   ],
   "guildCreate": [
     "Runs when the bot joins a new server. Servers that arrive while the bot is starting are not counted as joins, and a server returning after an outage runs `guildAvailable` instead, so this event really means \"added to a server\".",
@@ -35,13 +35,13 @@
     }
   ],
   "guildDelete": [
-    "The bot is no longer in the server, so you cannot send messages there. Use it for cleanup or to log to a channel in another server. `$oldGuild[...]` reads the cached server. `$event` only holds the server's `id`, and `$guildID` stops with an error here, so read the ID with `$oldGuild[id]` or `$event.id`.",
+    "The bot is no longer in the server, so you cannot send messages there. Use it for cleanup or to log to a channel in another server. `$oldGuild[...]` reads the cached server. `$event` only holds the server's `id`, which `$guildID` and `$oldGuild[id]` also return.",
     {
       "input": "(the bot is removed from Defeat)",
       "output": "Removed from Defeat (400)",
       "code": "$useChannel[200]\nRemoved from $oldGuild[name] ($oldGuild[id])"
     },
-    "Outages do not run this event; they run `guildUnavailable`."
+    "Outages do not run this event; they run `guildUnavailable`. Under `sandbox` the script is confined to the server that was left, so the log to another server's channel is refused."
   ],
   "guildAuditLogEntryCreate": [
     "Every moderation action logged by Discord arrives here, with the moderator (`executorID`), the target, the action name and the reason. It is the reliable way to know who kicked, banned or edited something.",
@@ -123,15 +123,22 @@
       "output": "Welcome <@300>! You are Vani.",
       "code": "$useChannel[200]\nWelcome <@$authorID>! You are $newMember[displayName]."
     },
-    "With the client's `trackInvites` option the event waits until the invite used is known, so `$inviterID` and `$inviterCode` work here. The event needs the privileged Server Members intent turned on in the Developer Portal."
+    "With the client's `trackInvites` option, DefeatScript records every server's invite uses when it receives the server, compares them again on each join, and only then runs the event, so `$inviterID` and `$inviterCode` tell which invite was used. Reading invites needs the Manage Server permission.",
+    {
+      "input": "(Vani joins with Bao's invite abc123)",
+      "output": "Welcome <@300>, invited by <@301> (abc123)",
+      "code": "$c[client option: trackInvites: true]\n$useChannel[200]\nWelcome <@$authorID>, invited by <@$inviterID> ($inviterCode)"
+    },
+    "DefeatScript requests the privileged Server Members intent for this command type; turn it on in the Developer Portal, or Discord refuses the connection (close code 4014) and `login()` fails."
   ],
   "guildMemberRemove": [
-    "Runs for leaves, kicks and bans alike; use `guildBanAdd` or the audit log to tell them apart. `$event` only holds `guild_id` and `user`, so roles and nickname are no longer known. `$authorID` is the user who left.",
+    "Runs for leaves, kicks and bans alike; use `guildBanAdd` or the audit log to tell them apart. `$event` only holds `guild_id` and `user`, so roles and nickname are no longer known, but `$newMember[displayName]` and `$newMember[id]` still work. `$authorID` is the user who left.",
     {
       "input": "(Vani leaves)",
       "output": "vani left the server.",
       "code": "$useChannel[200]\n$event.user.username left the server."
-    }
+    },
+    "Like `guildMemberAdd`, it needs the privileged Server Members intent enabled in the Developer Portal."
   ],
   "guildMemberUpdate": [
     "`$newMember[...]` reads the member after the change: nickname, roles, timeout, boost and so on. DefeatScript does not cache members, so `$oldMember[...]` is empty and `$newMember[addedRoles]` lists every role the member has; compare against your own stored data if you need the exact change.",
@@ -140,7 +147,7 @@
       "output": "<@300> is now Vani the Great (1 roles)",
       "code": "$useChannel[200]\n<@$authorID> is now $newMember[nickname] ($newMember[roleCount] roles)"
     },
-    "Needs the privileged Server Members intent."
+    "Needs the privileged Server Members intent, which DefeatScript requests for this command type; enable it in the Developer Portal."
   ],
   "roleCreate": [
     "`$newRole[...]` reads the new role: name, color, permissions, position.",
@@ -207,7 +214,7 @@
     }
   ],
   "channelCreate": [
-    "`$newChannel[...]` reads the new channel. The channel's ID is `$newChannel[id]`; `$channelID` is empty here because the event is not inside a channel.",
+    "`$newChannel[...]` reads the new channel. `$channelID` and `$newChannel[id]` both return the new channel's ID, but the command's text is not sent there by default: pick the channel with `$useChannel`.",
     {
       "input": "(#announcements is created)",
       "output": "New channel <#202> (GuildNews)",
@@ -285,7 +292,7 @@
       "output": "Thread <#210> now has 3 members.",
       "code": "$useChannel[200]\nThread <#$event.id> now has $event.member_count members."
     },
-    "Requires the privileged Server Members intent for other users' joins."
+    "Without the privileged Server Members intent, Discord only sends it when the bot itself joins or leaves a thread. DefeatScript requests that intent for this command type, so enable it in the Developer Portal."
   ],
   "integrationCreate": [
     "`$event` is the integration as Discord sends it, with `id`, `name`, `type` (`twitch`, `youtube`, `discord`, ...) and `guild_id`.",
@@ -334,7 +341,7 @@
       "output": "Hi <@300>!",
       "code": "$c[{ code: ... } with no name: runs on every message]\n$onlyIf[$checkContains[$toLowerCase[$messageContent];hello]]\nHi <@$authorID>!"
     },
-    "The bot's own messages are always ignored, other bots' messages unless `allowBots` is set. Reading message text needs the privileged Message Content intent, which DefeatScript requests automatically."
+    "The bot's own messages are always ignored, other bots' messages unless `allowBots` is set (on the command or the client). Reading message text needs the privileged Message Content intent, which DefeatScript requests automatically: enable it in the Developer Portal, or Discord refuses the connection (close code 4014)."
   ],
   "messageUpdate": [
     "`$newMessage[...]` reads the message after the edit. Discord may send only part of it (for example when an embed loads), so check that `$newMessage[content]` is there. The edited message has no previous version in the cache, so `$oldMessage[...]` is empty.",
@@ -343,14 +350,14 @@
       "output": "<@300> edited: hello wrold, fixed: world",
       "code": "<@$authorID> edited: $newMessage[content]"
     },
-    "When Discord sends the author, the reply goes to the message's channel without `$useChannel`. This command type is separate from the `respondOnEdit` option, which reruns prefix commands on edit."
+    "When Discord sends the author, the reply goes to the message's channel without `$useChannel`. Unlike `messageCreate`, edits by bots, the bot itself included, also run it. This command type is separate from the `respondOnEdit` option, which reruns prefix commands on edit."
   ],
   "messageDelete": [
-    "Only `$event.id`, `$channelID` and `$guildID` are known: the content and author are gone and DefeatScript does not cache messages. `$messageID` is empty here; use `$event.id`.",
+    "Only the message ID, the channel and the server are known: the content and author are gone and DefeatScript does not cache messages. `$messageID` (or `$event.id`), `$channelID` and `$guildID` return them.",
     {
       "input": "(a message is deleted in #general)",
       "output": "Message 100 was deleted in <#200>.",
-      "code": "$useChannel[200]\nMessage $event.id was deleted in <#$channelID>."
+      "code": "$useChannel[200]\nMessage $messageID was deleted in <#$channelID>."
     }
   ],
   "messageDeleteBulk": [
@@ -417,7 +424,7 @@
       "output": "<@300> is online on desktop",
       "code": "$useChannel[200]\n<@$authorID> is $newPresence[status] on $newPresence[platform;, ]"
     },
-    "Needs the privileged Presence intent, and Discord sends many of these events in large servers."
+    "Needs the privileged Presence intent, which DefeatScript requests for this command type; enable it in the Developer Portal. Discord sends many of these events in large servers."
   ],
   "typingStart": [
     "`$authorID` is the user, `$channelID` the channel, and `$event.timestamp` the time in seconds. Discord sends it about every 10 seconds while someone keeps typing.",
@@ -433,7 +440,8 @@
       "input": "(the bot is renamed again, to defeat-bot)",
       "output": "Username: defeat → defeat-bot",
       "code": "$useChannel[200]\nUsername: $oldUser[username] → $newUser[username]"
-    }
+    },
+    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
   ],
   "voiceStateUpdate": [
     "`$newState[...]` reads the member's voice state after the change: `channelID` (empty after leaving), `muted`, `deaf`, `streaming` and so on. The previous state is not passed to the command, so `$oldState[...]` is empty; you can tell a leave by the empty channel, but not which channel was left.",
@@ -452,7 +460,7 @@
     }
   ],
   "voiceChannelEffectSend": [
-    "`$effect[emoji]`, `$effect[userID]`, `$effect[channelID]` and `$effect[soundID]` read the effect. Only effects in channels the bot can see are sent.",
+    "`$effect[emoji]`, `$effect[userID]`, `$effect[channelID]` and `$effect[soundID]` read the effect. Discord only sends effects from the voice channel the bot is connected to.",
     {
       "input": "(Vani sends 🎉 in voice)",
       "output": "<@300> sent 🎉 in <#500>",
@@ -516,7 +524,7 @@
     }
   ],
   "autoModerationActionExecution": [
-    "Runs once per action AutoMod takes, so one blocked message with a block and an alert action runs it twice; check `$event.action.type` (1 block, 2 alert, 3 timeout). `$authorID` is the member, and `$event.content` and `$event.matched_keyword` say what triggered it.",
+    "Runs once per action AutoMod takes, so one blocked message with a block and an alert action runs it twice; check `$event.action.type` (1 block message, 2 alert, 3 timeout, 4 block member interaction). `$authorID` is the member, and `$event.content` and `$event.matched_keyword` say what triggered it. Discord only sends it to bots with the Manage Server permission.",
     {
       "input": "(AutoMod blocks a message)",
       "output": "<@300> tripped discord.gg/*: join discord.gg/xyz",
@@ -530,7 +538,8 @@
       "input": "(Vani buys SKU 1600)",
       "output": "Thanks <@300> for buying 1600!",
       "code": "$useChannel[200]\nThanks <@$newEntitlement[userID]> for buying $newEntitlement[skuID]!"
-    }
+    },
+    "Under `sandbox`, a server entitlement runs for its server, but a user entitlement belongs to no server, so its script may only send to DM channels."
   ],
   "entitlementUpdate": [
     "`$newEntitlement[...]` reads the entitlement after the change, for example a new `endTimestamp` when a subscription is canceled or renewed.",
@@ -554,7 +563,8 @@
       "input": "(Vani subscribes)",
       "output": "<@300> subscribed (Active).",
       "code": "$useChannel[200]\n<@$newSubscription[userID]> subscribed ($newSubscription[status])."
-    }
+    },
+    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
   ],
   "subscriptionUpdate": [
     "Runs for renewals, plan changes and cancellations. `$newSubscription[status]` gives the status name (`Active`, `Ending` or `Inactive`) and `$newSubscription[periodEndTimestamp]` the end of the current period.",
@@ -582,29 +592,31 @@
     "The command's text becomes the interaction response. Read the details with the interaction functions such as `$customID`, `$selectMenuValues` and `$input`."
   ],
   "shardReady": [
-    "Runs every time a shard receives `READY`: at startup (before `clientReady`, once per shard) and after a reconnect that could not resume. `$event.shardId` is the shard.",
+    "Runs every time a shard receives `READY`: at startup (once per shard, the last one just before `clientReady`) and again whenever a shard has to log in from scratch because its session could not be resumed. `$event.shardId` is the shard.",
     {
       "input": "(shard 0 connects)",
       "output": "Shard 0 is ready.",
       "code": "$useChannel[200]\nShard $event.shardId is ready."
-    }
+    },
+    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
   ],
   "shardDisconnect": [
-    "`$event.shardId` is the shard and `$event.code` the WebSocket close code. The shard reconnects on its own unless the code is fatal (such as an invalid token).",
+    "`$event.shardId` is the shard and `$event.code` the WebSocket close code (`1006` when the connection simply dropped). The shard reconnects on its own unless the code is fatal, such as an invalid token (4004) or a privileged intent that is not enabled (4014). Closes DefeatScript makes itself, to reconnect or on `destroy()`, do not run it.",
     {
       "input": "(shard 0 loses its connection)",
       "output": "(logs \"Shard 0 disconnected: 1006\")",
       "code": "$log[Shard $event.shardId disconnected: $event.code]"
     },
-    "Sending a message here may fail while the connection is down; REST still works, but prefer `$log`."
+    "Messages are sent over HTTP, not through the gateway, so they usually still work here; when the whole network is down they fail too, which is why the example logs instead."
   ],
   "shardReconnecting": [
-    "Runs when a shard starts reconnecting; `$event.shardId` is the shard. It is followed by `shardResume` or `shardReady`.",
+    "Runs when DefeatScript drops a shard's connection itself to start a new one: Discord asked it to reconnect, invalidated the session, stopped answering heartbeats, or never said Hello. `$event.shardId` is the shard. A connection that Discord or the network closes runs `shardDisconnect` instead and reconnects without this event.",
     {
       "input": "(shard 0 reconnects)",
       "output": "(logs \"Shard 0 reconnecting\")",
       "code": "$log[Shard $event.shardId reconnecting]"
-    }
+    },
+    "It is followed by `shardResume` when the session can be resumed, or by `shardReady` when the shard has to log in again."
   ],
   "shardError": [
     "Runs when a shard's WebSocket reports an error. `$event.shardId` is the shard and `$event.error` is always the text `WebSocket error`; the browser-style WebSocket gives no details.",
@@ -615,21 +627,22 @@
     }
   ],
   "debug": [
-    "Gateway debug messages, such as each connection attempt. `$debug` returns the text. Useful while diagnosing connection problems; noisy otherwise.",
+    "Gateway debug messages: `Connecting to <host>` on every connection attempt (with ` (resume)` when resuming), `No Hello from the gateway, reconnecting`, and `Ignored a gateway frame that is not JSON`. `$debug` returns the text. Useful while diagnosing connection problems; noisy otherwise.",
     {
       "input": "(the bot connects)",
       "output": "debug: Connecting to gateway.discord.gg",
       "code": "$useChannel[200]\ndebug: $debug"
-    }
+    },
+    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
   ],
   "error": [
-    "Runs when any command or event fails at runtime, after the error has gone to `onError` (or the console). `$error` returns the message. An error inside the `error` command itself only goes to the console, so it cannot loop.",
+    "Runs when a command or event fails at runtime, after the error has gone to `onError` (or the console). It also receives DefeatScript's warnings when Discord refuses too many requests in ten minutes. `$error` returns the message. An error inside the `error` command itself only goes to the console, so it cannot loop.",
     {
       "input": "(another command fails)",
       "output": "Error: $username: Discord API 404: Unknown route (at 1:1)",
       "code": "$useChannel[200]\nError: $error"
     },
-    "Errors stopped by `$disableConsoleErrors` in the failing command do not reach this event."
+    "Errors stopped by `$disableConsoleErrors` in the failing command do not reach this event, and neither do functions that fail softly with `false` or an empty result: read those with `$lastError` in the command itself. The `error` event belongs to no server, so under `sandbox` it may only send to DM channels."
   ],
   "guildAvailable": [
     "A server that was unavailable because of a Discord outage is back. `$newGuild[...]` reads the full server data. Servers loaded at startup do not run it.",
