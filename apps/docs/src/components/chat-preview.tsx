@@ -184,7 +184,7 @@ function Embed({ embed: e }: { embed: DiscordEmbed }) {
             </div>
           ))}
         </div>
-        {e.thumbnail && <Img media={e.thumbnail} className="size-20 shrink-0 rounded-[4px] object-contain" />}
+        {e.thumbnail && <Img media={e.thumbnail} className="h-auto max-h-20 w-20 shrink-0 self-start rounded-[4px] object-contain" />}
       </div>
       {e.image && <Img media={e.image} className="mt-2 h-auto max-h-[300px] w-auto max-w-full rounded-[4px]" />}
       {footer && (
@@ -455,6 +455,7 @@ function Body({ reply: r, labels }: { reply: Reply; labels: Labels }) {
             after={r.edited ? <span className="text-[0.625rem] leading-none text-(--dc-muted)">{labels.edited}</span> : undefined}
           />
         )}
+        {r.edited && !r.content && <div className="text-[0.625rem] leading-none text-(--dc-muted)">{labels.edited}</div>}
         {r.forwarded && <Forwarded reply={r.forwarded} labels={labels} />}
         {r.premiumRequired && (
           <>
