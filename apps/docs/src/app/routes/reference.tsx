@@ -14,7 +14,8 @@ import { DocShell, generatedFolder, isGenerated, functionChunk, NAV, pageSlug, T
 import { site } from "~/config/site";
 import { packageOf } from "~/lib/catalog";
 import { ArgInfo, Badge, Text } from "~/components/arg-info";
-import { ChatPreview } from "~/components/chat-preview";
+import { ChatPreview, PreviewProvider } from "@bydefeat/defeat.preview";
+import { asset, world } from "~/lib/discord";
 import { dsHighlighter } from "~/lib/highlighter";
 import { chunk, T, type Enum, type Event, type Fn, type FnGroup, type GuideBlock } from "~/lib/reference";
 import type { Route } from "./+types/reference";
@@ -361,7 +362,9 @@ function Guide({ blocks }: { blocks: GuideBlock[] }) {
         <Text>{block}</Text>
       </p>
     ) : (
-      <ChatPreview key={i} example={block} labels={T} code={<Code lines>{block.code}</Code>} />
+      <PreviewProvider key={i} world={world} labels={T} asset={asset}>
+        <ChatPreview example={block} code={<Code lines>{block.code}</Code>} />
+      </PreviewProvider>
     ),
   );
 }

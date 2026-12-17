@@ -8,6 +8,7 @@ export default defineConfig({
   plugins: lazyPlugins(() => [fumadocsMdx(), tailwindcss(), reactRouter()]),
   resolve: {
     tsconfigPaths: true,
+    dedupe: ["react", "react-dom", "lucide-react"],
   },
   ssr: { noExternal: ["defeat-icons-react"] },
 });

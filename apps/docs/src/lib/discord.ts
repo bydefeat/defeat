@@ -1,17 +1,6 @@
+import { looseFiles, type DiscordComponent, type Emoji, type Reply, type World } from "@bydefeat/defeat.preview";
 import data from "../../reference/world.json";
-import { T, type DiscordComponent, type Emoji, type Reply } from "~/lib/reference";
-
-type User = { id: string; name: string; displayName?: string | null };
-type World = {
-  guild: { id: string; name: string; icon?: string };
-  bot: User;
-  author: User;
-  users: User[];
-  roles: { id: string; name: string; color: number | string }[];
-  channels: { id: string; name: string; type: number }[];
-  emojis: { id: string; name: string; animated: boolean }[];
-  stickers?: { id: string; name: string }[];
-};
+import { T } from "~/lib/reference";
 
 export const world: World = data;
 const assets = import.meta.glob<string>("../../reference/examples/**/*", { eager: true, query: "?url", import: "default" });
@@ -23,13 +12,6 @@ export const userName = (id: string) => {
 export const role = (id: string) => world.roles.find((r) => r.id === id);
 export const channelName = (id: string) => world.channels.find((c) => c.id === id)?.name ?? (/^\d+$/.test(id) ? "unknown" : id);
 export const stickerName = (id: string) => world.stickers?.find((s) => s.id === id)?.name ?? "Sticker";
-export const fake = (s: string) => /0{6}/.test(s);
-export const hex = (n?: number | string | null) => (typeof n === "string" ? n : n ? `#${n.toString(16).padStart(6, "0")}` : undefined);
-
-export const looseFiles = (r: Reply) => {
-  const used = JSON.stringify([r.embeds, r.components]);
-  return (r.files ?? []).filter((f) => !used.includes(`attachment://${f.name}`));
-};
 
 const plain = (s = "") =>
   s
