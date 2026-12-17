@@ -6,6 +6,7 @@ import { SiteLogo } from "@defeat/ui/components/site-intro";
 import { ArrowLeft, ArrowRight, ChevronRight } from "defeat-icons-react";
 import { createElement, Fragment, useSyncExternalStore, type ReactNode } from "react";
 import { Link } from "react-router";
+import { Text } from "~/components/arg-info";
 import { PageAside } from "~/components/aside";
 import { Footer } from "~/components/footer";
 import { Header, PackageSelect, type Tab } from "~/components/header";
@@ -77,6 +78,16 @@ export function generatedFolder(pkg: string, tab: Generated): Folder {
   };
 }
 
+const spaced = (title: string) =>
+  title.endsWith("[]") ? (
+    <>
+      {title.slice(0, -1)}
+      <span className="ms-[0.12em]">]</span>
+    </>
+  ) : (
+    title
+  );
+
 function Eyebrow({ tab, folders, title }: { tab?: Folder; folders: Folder[]; title: string }) {
   if (!tab) return null;
   if (folders.length === 0) return <p className="mb-2.5 text-sm font-semibold text-brand">{tab.name}</p>;
@@ -99,7 +110,7 @@ function Eyebrow({ tab, folders, title }: { tab?: Folder; folders: Folder[]; tit
           </Fragment>
         ))}
         <li aria-current="page" className="font-semibold text-brand">
-          {title}
+          {spaced(title)}
         </li>
       </ol>
     </nav>
@@ -181,13 +192,23 @@ export function DocShell({
           children: tabsOfPackage(slug).map((t): Folder => {
             if (t === tab && folder) return folder.$id ? folder : { ...folder, $id: `${slug}/${t}` };
             if (isGenerated(t)) return { ...generatedFolder(slug, t), $id: `${slug}/${t}` };
-            return { $id: `${slug}/${t}`, type: "folder", name: TAB_TITLES[t], root: true, icon: tabIcon(t), index: { type: "page", name: TAB_TITLES[t], url: `/${slug}/${t}` }, children: [] };
+            return {
+              $id: `${slug}/${t}`,
+              type: "folder",
+              name: TAB_TITLES[t],
+              root: true,
+              icon: tabIcon(t),
+              index: { type: "page", name: TAB_TITLES[t], url: `/${slug}/${t}` },
+              children: [],
+            };
           }),
         }}
       >
         <DocsPage toc={toc}>
-          <DocsTitle>{title}</DocsTitle>
-          <DocsDescription>{description}</DocsDescription>
+          <DocsTitle>{spaced(title)}</DocsTitle>
+          <DocsDescription>
+            <Text>{description}</Text>
+          </DocsDescription>
           <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
             {actions}
             <PackageSelect pkg={pkg} />
@@ -211,8 +232,12 @@ export function DocShell({
             <div className="min-w-0 lg:col-span-6">
               <div className="relative border-b py-8">
                 <Eyebrow tab={folder} folders={crumbs} title={title} />
-                <h1 className="text-3xl font-bold tracking-tight text-pretty break-words sm:text-4xl">{title}</h1>
-                {description && <p className="mt-4 text-lg text-pretty text-fd-muted-foreground">{description}</p>}
+                <h1 className="text-3xl font-bold tracking-tight text-pretty break-words sm:text-4xl">{spaced(title)}</h1>
+                {description && (
+                  <p className="mt-4 text-lg text-pretty text-fd-muted-foreground [&_code]:rounded [&_code]:bg-fd-muted [&_code]:px-1 [&_code]:text-[0.9em] [&_code]:text-fd-foreground">
+                    <Text>{description}</Text>
+                  </p>
+                )}
                 {actions && <div className="mt-6 flex flex-row flex-wrap items-center gap-2">{actions}</div>}
               </div>
               <div className="mt-8 space-y-12 pb-24">
