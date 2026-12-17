@@ -33,7 +33,9 @@ An event handler that throws is reported to the client's `onError`, and the othe
 
 ## Time limit
 
-A transaction cannot outlast its run. When the run has a time limit (the client's `timeout`, 60 seconds under `sandbox`), a transaction still running at that limit is rolled back with the error `$dbTransaction ran past the time limit of its run, so it was rolled back`. This way a script cannot hold a database connection longer than it is allowed to run.
+A transaction cannot outlast its run. When the run has a time limit (the client's `timeout`), a transaction still running at that limit is rolled back with an error such as `$dbTransaction ran past its time limit of 60000 ms, so it was rolled back`. This way a script cannot hold a database connection longer than it is allowed to run.
+
+Under `sandbox`, a transaction gets at most 5 seconds (less if its run has less time left), and a server runs one transaction at a time: starting a second while one runs fails at once with `$dbTransaction: this server already has a transaction running, and under sandbox a server runs one at a time`. A transaction nested inside the running one is part of it and is allowed. This way one server cannot hold the database, or every connection of the pool, for the others.
 
 ## Waiting inside a transaction
 

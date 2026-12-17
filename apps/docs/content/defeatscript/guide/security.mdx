@@ -31,18 +31,19 @@ $readFile is unsafe and disabled (enable allowUnsafe to use it)
 
 Every script run is limited so that buggy or malicious code cannot hang the bot:
 
-| Limit                       | Value                                                                                                                             |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Steps                       | 100,000 per run. `$async` code shares this budget.                                                                                |
-| Call nesting in source code | 200 levels.                                                                                                                       |
-| Operators in one condition  | 1000.                                                                                                                             |
-| Nested calls at run time    | 500 (`callLimits.frames`), so deep recursion stops with a clear error before overflowing the stack, on Node as well as Bun.       |
-| Time                        | Per `timeout`, unlimited by default (60 seconds in the sandbox). Checked at every step.                                           |
-| Strings                     | 10 million characters. Checked while building, not afterwards.                                                                    |
-| Arrays                      | 1 million elements, including in variables (`$textSplit`, `$arrayConcat`, `$arrayPush`…).                                         |
-| Big integers                | About 24,000 digits.                                                                                                              |
-| Buffers                     | 64 MiB in total per run, 16 MiB per buffer.                                                                                       |
-| Logs                        | `$log`, `$chalkLog` and `$logger` write at most 4000 characters per call, stripping control characters and terminal escape codes. |
+| Limit                       | Value                                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Steps                       | 100,000 per run. `$async` code shares this budget.                                                                                                |
+| Call nesting in source code | 200 levels.                                                                                                                                       |
+| Operators in one condition  | 1000.                                                                                                                                             |
+| Nested calls at run time    | 500 (`callLimits.frames`), so deep recursion stops with a clear error before overflowing the stack, on Node as well as Bun.                       |
+| Time                        | Per `timeout`, unlimited by default (60 seconds in the sandbox). Checked at every step.                                                           |
+| Strings                     | 10 million characters. Checked while building, not afterwards.                                                                                    |
+| Arrays                      | 1 million elements, including in variables (`$textSplit`, `$arrayConcat`, `$arrayPush`…).                                                         |
+| Big integers                | About 24,000 digits.                                                                                                                              |
+| Buffers                     | 64 MiB in total per run, 16 MiB per buffer.                                                                                                       |
+| Variables                   | 64 million characters in all the variables, arrays and JSON of a run (`memoryLimit`; 32 million in the sandbox). Each array item counts one more. |
+| Logs                        | `$log`, `$chalkLog` and `$logger` write at most 4000 characters per call, stripping control characters and terminal escape codes.                 |
 
 Resource limits per client (and per server in the sandbox), in `Resources.limits`:
 

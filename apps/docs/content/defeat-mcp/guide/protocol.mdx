@@ -7,22 +7,29 @@ DefeatMCP speaks the [Model Context Protocol](https://modelcontextprotocol.io) o
 
 ## Revisions
 
-| Revision     | How a session starts                                            |
-| ------------ | --------------------------------------------------------------- |
+| Revision     | How a session starts                                                    |
+| ------------ | ----------------------------------------------------------------------- |
 | `2026-07-28` | Stateless: no handshake. Each request may name its revision in `_meta`. |
-| `2025-11-25` | `initialize`, then `notifications/initialized`                  |
-| `2025-06-18` | `initialize`, then `notifications/initialized`                  |
-| `2025-03-26` | `initialize`, then `notifications/initialized`                  |
-| `2024-11-05` | `initialize`, then `notifications/initialized`                  |
+| `2025-11-25` | `initialize`, then `notifications/initialized`                          |
+| `2025-06-18` | `initialize`, then `notifications/initialized`                          |
+| `2025-03-26` | `initialize`, then `notifications/initialized`                          |
+| `2024-11-05` | `initialize`, then `notifications/initialized`                          |
 
 The server keeps no session state, so both styles work on the same connection and requests can come in any order.
 
 ### The stateless revision
 
-With `2026-07-28`, a client sends requests right away. Each request can carry the revision it was written for in `params._meta["io.modelcontextprotocol/protocolVersion"]`. `server/discover` tells the client what the server supports:
+With `2026-07-28`, a client sends requests right away. Each request can carry the revision it was written for in `params._meta["io.modelcontextprotocol/protocolVersion"]`, together with `params._meta["io.modelcontextprotocol/clientCapabilities"]`. `server/discover` tells the client what the server supports:
 
 ```json
-{ "jsonrpc": "2.0", "id": 3, "method": "server/discover", "params": { "_meta": { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } } }
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "server/discover",
+  "params": {
+    "_meta": { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} }
+  }
+}
 ```
 
 ```json
@@ -55,7 +62,7 @@ A request that names a revision the server does not support gets the error `-320
 }
 ```
 
-Requests without `_meta` are accepted as they are.
+A request that names `2026-07-28` without `clientCapabilities` gets the error `-32602`, as the revision requires. Requests without `_meta` are accepted as they are.
 
 ### The initialize-based revisions
 
@@ -89,15 +96,15 @@ Older clients start with `initialize`. The server answers with the revision the 
 
 ## Methods
 
-| Method            | Result                                                                                 |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| `server/discover` | Supported revisions, capabilities and instructions.                                    |
-| `initialize`      | The chosen revision, capabilities, `serverInfo` and instructions.                      |
-| `ping`            | An empty result.                                                                       |
+| Method            | Result                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------ |
+| `server/discover` | Supported revisions, capabilities and instructions.                                              |
+| `initialize`      | The chosen revision, capabilities, `serverInfo` and instructions.                                |
+| `ping`            | An empty result.                                                                                 |
 | `tools/list`      | The eleven tools with their `inputSchema` and annotations. See [Tools](/defeat-mcp/guide/tools). |
-| `tools/call`      | A tool's result.                                                                       |
-| `prompts/list`    | The `write_defeatscript` prompt.                                                       |
-| `prompts/get`     | The prompt's message, for a `task` argument.                                           |
+| `tools/call`      | A tool's result.                                                                                 |
+| `prompts/list`    | The `write_defeatscript` prompt.                                                                 |
+| `prompts/get`     | The prompt's message, for a `task` argument.                                                     |
 
 The server offers tools and prompts only: no resources, no logging, and it never sends requests to the client. The tool and prompt lists do not change while the server runs (`listChanged: false`). `server/discover`, `tools/list` and `prompts/list` carry `ttlMs: 300000` and `cacheScope: "public"`: a client may reuse them for five minutes, and share them between users.
 
@@ -124,14 +131,14 @@ Every tool is `readOnlyHint: true`. `search_docs` and `read_docs` are `openWorld
 
 ## Errors
 
-| Code     | When                                                                                          |
-| -------- | --------------------------------------------------------------------------------------------- |
-| `-32700` | A line that is not JSON, or longer than 4 MB. The `id` is `null`.                             |
-| `-32600` | Not a JSON-RPC 2.0 request: no `jsonrpc: "2.0"`, no `method`, or an `id` that is not a string or a number. |
-| `-32601` | An unknown method: `Method not found: nope`.                                                   |
-| `-32602` | Bad parameters: `params` not an object, `Unknown tool: nope`, `Unknown prompt: ...`, `The "task" argument is required`. |
-| `-32603` | An unexpected failure inside the server.                                                      |
-| `-32022` | A revision in `_meta` that is not supported.                                                  |
+| Code     | When                                                                                                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-32700` | A line that is not JSON, or longer than 4 MB (the rest of that line is skipped). The `id` is `null`.                                                                                    |
+| `-32600` | Not a JSON-RPC 2.0 request: no `jsonrpc: "2.0"`, no `method`, or an `id` that is not a string or a number.                                                                              |
+| `-32601` | An unknown method: `Method not found: nope`.                                                                                                                                            |
+| `-32602` | Bad parameters: `params` not an object, `Unknown tool: nope`, `Unknown prompt: ...`, `The "task" argument is required`, a `2026-07-28` request without `clientCapabilities` in `_meta`. |
+| `-32603` | An unexpected failure inside the server.                                                                                                                                                |
+| `-32022` | A revision in `_meta` that is not supported.                                                                                                                                            |
 
 A tool that runs but cannot answer (an unknown function, a bad argument, the docs unreachable) does not produce a JSON-RPC error: it returns a normal result with `isError: true` and the reason as text, so the assistant reads it. See [How results look](/defeat-mcp/guide/tools#how-results-look).
 
@@ -140,7 +147,11 @@ A tool that runs but cannot answer (an unknown function, a bad argument, the doc
 - **stdout** carries only JSON-RPC messages, one per line, as the protocol requires.
 - **stderr** gets everything else. At startup the server sends `console.log`, `console.info`, `console.debug` and `console.warn` to stderr, so an extension that logs while it loads cannot break the stream. Usage errors (an unknown flag) also go there. Clients usually show stderr in their MCP log.
 
-Requests are handled as they arrive and run in parallel, so answers can come back in a different order: match them by `id`. When stdin closes, the server finishes the requests in progress, writes their answers and exits with code 0.
+Requests are handled as they arrive and run in parallel, so answers can come back in a different order: match them by `id`. A JSON array of requests (a batch, from the `2025-03-26` revision) gets one array with their answers. When stdin closes, the server finishes the requests in progress, writes their answers and exits with code 0.
+
+## Cancelling
+
+`notifications/cancelled` with the `requestId` of a request in progress cancels it: the request gets no answer at all, and a `run_code` run is stopped at once. Cancelling a request that already finished, or an unknown one, does nothing.
 
 ## Trying it by hand
 

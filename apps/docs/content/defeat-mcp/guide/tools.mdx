@@ -35,7 +35,12 @@ When a tool cannot answer (an unknown name, a missing or wrong argument, the doc
 
 ```json
 {
-  "content": [{ "type": "text", "text": "Unknown function $sendMesage. Did you mean $sendMessage? Use search_functions to find functions by what they do." }],
+  "content": [
+    {
+      "type": "text",
+      "text": "Unknown function $sendMesage. Did you mean $sendMessage? Use search_functions to find functions by what they do."
+    }
+  ],
   "isError": true
 }
 ```
@@ -46,11 +51,11 @@ Arguments are checked against each tool's input schema: a missing required argum
 
 Searches every function by name or by what it does: DefeatScript's core and Discord functions, and the functions of the extensions found in the project. Use it first, then `get_function` for the one you pick.
 
-| Argument  | Type    | Required | Description                                                                                                                    |
-| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `query`   | string  | Yes      | Words describing what the function does, or part of its name, with or without `$`. At most 200 characters.                     |
+| Argument  | Type    | Required | Description                                                                                                                                   |
+| --------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `query`   | string  | Yes      | Words describing what the function does, or part of its name, with or without `$`. At most 200 characters.                                    |
 | `package` | string  | No       | Only one package. `defeatscript` (or `core`) for core and Discord, `defeat.db`, `db`, `DefeatDB` and `@bydefeat/defeat.db` all mean DefeatDB. |
-| `limit`   | integer | No       | 1 to 100, default 20.                                                                                                          |
+| `limit`   | integer | No       | 1 to 100, default 20.                                                                                                                         |
 
 Each result has `name`, `signature` (`kind?` is optional, `...kind` is a rest argument, enum values are listed with `|`), `description` (the first sentence of its docs, for the first 20 results, when the docs can be reached), `package`, and `tier` when the function is not `safe`. With no match, `hint` suggests other words.
 
@@ -100,9 +105,9 @@ A function that is not `safe` says so:
 
 Everything about one function, by exact name. The `$` is optional and case does not matter.
 
-| Argument | Type   | Required | Description                                      |
-| -------- | ------ | -------- | ------------------------------------------------ |
-| `name`   | string | Yes      | The function name, such as `$sendMessage`.       |
+| Argument | Type   | Required | Description                                |
+| -------- | ------ | -------- | ------------------------------------------ |
+| `name`   | string | Yes      | The function name, such as `$sendMessage`. |
 
 The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin` or `unsafe`), `brackets` (`none`, `optional` or `required`), `ignoreArgs: true` when the checker does not check its arguments, and `args`: for each argument its `position`, `kind`, `optional`, `rest` and, for enums, `values`. `docsUrl` and `docsPath` point to its page on docs.defeat.vn, and `documentation` is that page as Markdown (the description, argument names and descriptions, output and examples, up to 12,000 characters). When the docs cannot be reached, `documentation` says so and the rest of the result is unchanged.
 
@@ -110,7 +115,7 @@ The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin
 { "name": "randomNumber" }
 ```
 
-```json
+````json
 {
   "name": "$randomNumber",
   "signature": "$randomNumber[number; number?; bool?]",
@@ -127,7 +132,7 @@ The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin
   "docsPath": "defeatscript/functions/randomnumber",
   "documentation": "# $randomNumber (/defeatscript/functions/randomnumber)\n\nGenerates a random number from `min` (inclusive) to `max` (exclusive). With a single number, the range is from 0 to that number.\n\n## Usage\n\n```defeatscript\n$randomNumber[min;max?;decimals?]\n```\n\n## Arguments\n\n..."
 }
-```
+````
 
 `documentation` is shortened here. An unknown name is an error with suggestions: `Unknown function $sendMesage. Did you mean $sendMessage?`.
 
@@ -135,8 +140,8 @@ The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin
 
 Lists the events a command can listen to (the command's `type`), including the events of installed extensions. Each entry has `name`, `package`, `dispatch` (the Discord gateway dispatch, for Discord events) and `intents` (the gateway intents it needs).
 
-| Argument  | Type   | Required | Description                                              |
-| --------- | ------ | -------- | -------------------------------------------------------- |
+| Argument  | Type   | Required | Description                                                 |
+| --------- | ------ | -------- | ----------------------------------------------------------- |
 | `package` | string | No       | Only the events of one package, such as `defeat.minecraft`. |
 
 ```json
@@ -191,7 +196,17 @@ Lists DefeatScript's named enums, the fixed sets of values some arguments accept
     {
       "name": "AuditLogEvent",
       "count": 69,
-      "preview": ["GuildUpdate", "ChannelCreate", "ChannelUpdate", "ChannelDelete", "ChannelOverwriteCreate", "ChannelOverwriteUpdate", "ChannelOverwriteDelete", "MemberKick", "…"]
+      "preview": [
+        "GuildUpdate",
+        "ChannelCreate",
+        "ChannelUpdate",
+        "ChannelDelete",
+        "ChannelOverwriteCreate",
+        "ChannelOverwriteUpdate",
+        "ChannelOverwriteDelete",
+        "MemberKick",
+        "…"
+      ]
     }
   ]
 }
@@ -203,8 +218,8 @@ The list is shortened here; the real result has all 96 enums.
 
 All values of one enum by name, case-insensitive, the functions whose arguments take it (`usedBy`) and its `docsUrl`. Enum arguments are matched case-insensitively when code is compiled.
 
-| Argument | Type   | Required | Description                          |
-| -------- | ------ | -------- | ------------------------------------ |
+| Argument | Type   | Required | Description                           |
+| -------- | ------ | -------- | ------------------------------------- |
 | `name`   | string | Yes      | The enum name, such as `ButtonStyle`. |
 
 The example is at the top of this page.
@@ -218,8 +233,18 @@ Shows what the user's bot can use: the DefeatScript version DefeatMCP knows, the
   "defeatscript": "1.2.1",
   "root": "/home/me/bot",
   "extensions": [
-    { "package": "@bydefeat/defeat.db", "version": "1.4.0", "functions": 77, "events": ["variableCreate", "variableUpdate", "variableDelete"] },
-    { "package": "@bydefeat/defeat.minecraft", "version": "1.0.0", "functions": 12, "events": ["serverOnline", "serverOffline", "playerCountChange"] }
+    {
+      "package": "@bydefeat/defeat.db",
+      "version": "1.4.0",
+      "functions": 77,
+      "events": ["variableCreate", "variableUpdate", "variableDelete"]
+    },
+    {
+      "package": "@bydefeat/defeat.minecraft",
+      "version": "1.0.0",
+      "functions": 12,
+      "events": ["serverOnline", "serverOffline", "playerCountChange"]
+    }
   ],
   "notInstalled": ["@bydefeat/defeat.canvas", "@bydefeat/defeat.music", "@bydefeat/defeat.linked"],
   "failed": []
@@ -232,12 +257,12 @@ See [Extensions](/defeat-mcp/guide/extensions) for how they are found.
 
 Compiles DefeatScript code with the real checker, without running it, and returns every diagnostic. Pass only the DefeatScript code of one command (the `code` string), not the JavaScript around it.
 
-| Argument      | Type     | Required | Description                                                                                         |
-| ------------- | -------- | -------- | --------------------------------------------------------------------------------------------------- |
-| `code`        | string   | Yes      | The source to check. At most 200,000 characters.                                                    |
+| Argument      | Type     | Required | Description                                                                                          |
+| ------------- | -------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `code`        | string   | Yes      | The source to check. At most 50,000 characters.                                                      |
 | `extensions`  | string[] | No       | Only allow the functions of these extensions, such as `["defeat.db"]`. Default: every one installed. |
-| `sandbox`     | boolean  | No       | Check as in sandbox mode, where `admin` functions are refused. Default `false`.                     |
-| `allowUnsafe` | boolean  | No       | Allow `unsafe` functions such as file access. Default `false`, as in `DefeatClient`.                |
+| `sandbox`     | boolean  | No       | Check as in sandbox mode, where `admin` functions are refused. Default `false`.                      |
+| `allowUnsafe` | boolean  | No       | Allow `unsafe` functions such as file access. Default `false`, as in `DefeatClient`.                 |
 
 ```json
 { "code": "$sendMesage[Hello]\n$randomNumber[1;6;yes]\n$addButton[a;Go;Blue]" }
@@ -301,16 +326,16 @@ Runs core DefeatScript (strings, math, arrays, JSON, time, conditions, loops, lo
 }
 ```
 
-The result has `ok`, `output` (the text the code produced, cut at 20,000 characters, or `null`), `logs` (the `$log` lines), and either `diagnostics` (the code did not compile) or `error` (it failed while running). `stopped: true` means the code ended with `$stop`. See [Running code](/defeat-mcp/guide/running-code).
+The result has `ok`, `output` (the text the code produced, cut at 20,000 characters, or `null`), `logs` (the `$log` lines), and either `diagnostics` (the code did not compile, at most 50, with `omitted` counting the rest) or `error` (it failed while running). `stopped: true` means the code ended with `$stop`. See [Running code](/defeat-mcp/guide/running-code).
 
 ## search_docs
 
 Searches the guide pages of docs.defeat.vn by words in their title, description, package and path, and also returns the five best matching functions.
 
-| Argument | Type    | Required | Description                                        |
-| -------- | ------- | -------- | -------------------------------------------------- |
+| Argument | Type    | Required | Description                                           |
+| -------- | ------- | -------- | ----------------------------------------------------- |
 | `query`  | string  | Yes      | What you want to learn about. At most 200 characters. |
-| `limit`  | integer | No       | Maximum pages, 1 to 30. Default `8`.               |
+| `limit`  | integer | No       | Maximum pages, 1 to 30. Default `8`.                  |
 
 ```json
 { "query": "slash commands", "limit": 3 }
@@ -341,9 +366,17 @@ Searches the guide pages of docs.defeat.vn by words in their title, description,
   "functions": [
     { "name": "$applicationCommands", "signature": "$applicationCommands[string]", "package": "@bydefeat/defeatscript" },
     { "name": "$deleteGlobalApplicationCommands", "signature": "$deleteGlobalApplicationCommands", "package": "@bydefeat/defeatscript" },
-    { "name": "$deleteGuildApplicationCommands", "signature": "$deleteGuildApplicationCommands[string?]", "package": "@bydefeat/defeatscript" },
+    {
+      "name": "$deleteGuildApplicationCommands",
+      "signature": "$deleteGuildApplicationCommands[string?]",
+      "package": "@bydefeat/defeatscript"
+    },
     { "name": "$isSlashCommand", "signature": "$isSlashCommand", "package": "@bydefeat/defeatscript" },
-    { "name": "$registerGuildApplicationCommands", "signature": "$registerGuildApplicationCommands[string?]", "package": "@bydefeat/defeatscript" }
+    {
+      "name": "$registerGuildApplicationCommands",
+      "signature": "$registerGuildApplicationCommands[string?]",
+      "package": "@bydefeat/defeatscript"
+    }
   ]
 }
 ```
@@ -354,10 +387,10 @@ With no page matched, `hint` tells the assistant to read the index with `read_do
 
 Reads one page of docs.defeat.vn as Markdown. This is the only tool that returns plain text, with no `structuredContent`: the first line is the page's URL.
 
-| Argument | Type    | Required | Description                                                                                       |
-| -------- | ------- | -------- | ------------------------------------------------------------------------------------------------- |
+| Argument | Type    | Required | Description                                                                                                                        |
+| -------- | ------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `path`   | string  | Yes      | A docs path such as `defeatscript/guide/syntax`, a full URL, or a `docsPath` from another tool. Empty for the index of every page. |
-| `offset` | integer | No       | Character to start from, for long pages. Default `0`.                                             |
+| `offset` | integer | No       | Character to start from, for long pages. Default `0`.                                                                              |
 
 ```json
 { "path": "https://docs.defeat.vn/defeatscript/guide/sandbox#tiers" }

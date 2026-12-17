@@ -161,6 +161,18 @@ new DefeatClient({
 ### Things to know
 
 - `client.listeners` receives **every** gateway dispatch: `(dispatch name, data, shard)`. A failing listener does not break the others; the error is reported to `onError`. Remove your listener in `destroy`, as above, so a client that logs in again does not count every message twice.
+- If your extension joins voice channels itself (through Lavalink, for example), add a guard to `client.voiceGuards`: `(guildId) => string | undefined`. While a guard returns a name for a server, `$joinVC` and `$leaveVC` fail there with `the bot is in a voice channel in this server through <name>, leave it there first`. Remove the guard in `destroy`.
+
+  ```ts
+  const guard = (guild: string) => (players.has(guild) ? "DefeatMusic" : undefined);
+
+  defineExtension({
+    name: "music",
+    setup: (client) => void client.voiceGuards.add(guard),
+    destroy: (client) => void client.voiceGuards.delete(guard),
+  });
+  ```
+
 - `client.emit(type, { event, message?, old?, channel? })` runs the commands with that `type`. `$event` returns `event`, and `$authorID`, `$guildID` and `$channelID` read `user_id`, `guild_id` and `channel_id` from `event`.
 - The event command's reply is sent to the `channel` passed to `emit`. Without a `channel`, the command needs `$useChannel`.
 - Set the right `tier` on functions that touch the host (`unsafe`) or affect the whole bot (`admin`). See [Security](/defeatscript/guide/security#function-tiers).

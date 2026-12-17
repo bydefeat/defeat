@@ -168,7 +168,8 @@ defeatDB({ url: "denokv:https://api.deno.com/databases/<id>/connect" });
 <Callout type="warn" title="Deno KV-specific limits">
   Deno KV cannot undo writes either: a `$dbTransaction` that fails keeps what it wrote. One value can be at most 64 KiB once written as
   JSON, and text with characters outside Latin-1 (Vietnamese letters, emoji) takes 2 bytes per character, so keep large objects out of
-  single variables. Keys are limited to 2 KiB, so very long variable names or IDs are refused. Counting a leaderboard
+  single variables. Keys are limited to 2 KiB, so very long variable names or IDs are refused. `$dbImport` checks every record of a backup
+  against both limits first, so a backup that does not fit fails before anything is deleted or written. Counting a leaderboard
   (`$getUserLeaderboardLength` and the like) walks all its entries. `$deleteRecords` deletes in atomic commits of up to 100 records (fewer
   when their keys are long) and leaves a record that changed since the search; `$wipeDB` deletes up to 1,000 keys per commit. A delete that
   needs more than one commit is made commit by commit: a crash midway leaves the rest.

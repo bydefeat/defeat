@@ -37,7 +37,7 @@
       "code": "$try[$setRoleConnection[$authorID;{\"level\":$getUserVar[level;$authorID],\"vip\":$getUserVar[vip;$authorID]}]Your linked roles now use level $getUserVar[level;$authorID].;Link your account first: $linkedUrl]"
     },
     "An empty platform name uses the `platformName` option; the platform name is up to 50 characters and the username up to 100. The usual place to call it is the `userLinked` event, where `$authorID` is the user who just linked.",
-    "The user must have linked: otherwise it fails with `$setRoleConnection: user 42 has not linked their account`. When Discord answers `401` because the user removed the app, the token is deleted, `userUnlinked` runs and it fails with `user ... removed the app's access, they are unlinked now`. A `429` waits and tries once more. It is `admin`: refused in sandbox mode."
+    "The user must have linked: otherwise it fails with `$setRoleConnection: user 42 has not linked their account`. When Discord answers `401` because the user removed the app, the token is deleted, `userUnlinked` runs and it fails with `user ... removed the app's access, they are unlinked now`. A `429` waits and tries once more when Discord asks for 5 seconds or less. It is `admin`: refused in sandbox mode."
   ],
   "$setLinkedValue": [
     "Takes the role connection DefeatLinked saved after the last `$setRoleConnection` or `$setLinkedValue` for this user, changes `key` and sends the whole connection again, since Discord only accepts the whole object. The platform name and username are kept. Values of keys that are no longer in the schema are dropped.",
@@ -59,7 +59,7 @@
     "Use it to check what Discord really has when a user does not get a role. The user must have linked (`$getRoleConnection: user ... has not linked their account`). It is `admin`, because it reads data about any user: refused in sandbox mode."
   ],
   "$unlinkUser": [
-    "Clears the user's role connection on Discord (so their linked roles go away), revokes their token, deletes it from the store and runs `userUnlinked`. Failures of the two Discord requests, such as an expired token, go to `onError` and do not stop the unlinking. It returns `true`, or `false` when the user was not linked, without doing anything.",
+    "Clears the user's role connection on Discord (so their linked roles go away), revokes their token, deletes it from the store and runs `userUnlinked`. An expired token is refreshed first. Failures of the Discord requests go to `onError` and do not stop the unlinking. It returns `true`, or `false` when the user was not linked, without doing anything.",
     {
       "input": "!unlink",
       "output": "Your account is unlinked.",

@@ -22,7 +22,8 @@ A server's scripts only see what scripts of **that same server** have written:
 
 - `user`, `global` and `custom` variables are separated per server. `$getGlobalVar[x]` in server A and server B are two different values.
 - `member`, `channel`, `role` and `guild` variables can only be read and written for the current server. Passing another server's ID as the `guild` argument throws an error such as `Guild ... is outside this script's sandbox (guild ... only)`.
-- Leaderboards, `$searchDB` and `$deleteRecords` only see that server's data.
+- Leaderboards, `$searchDB` and `$deleteRecords` only see that server's data. Of what the bot's JavaScript stored for the server, they see only `member`, `channel` and `role` variables, the ones the server's scripts can reach.
+- `$dbTransaction` gets at most 5 seconds, and a server runs one at a time (a nested one is part of it): a second one started while one runs fails at once. See [Transactions](/defeat-db/guide/transactions).
 - Cooldowns are separated per server.
 - Each DM channel is its own space.
 
@@ -56,7 +57,7 @@ A server's scripts can see the core store's usage with `$sandboxUsage[storeKeys]
 
 ## Events under sandbox
 
-`variableCreate`, `variableUpdate` and `variableDelete` handlers run as the server whose script caused the change. Changes made by the bot's JavaScript run as the record's server; if the record belongs to no server, no sandbox handler runs. Details in [Variable change events](/defeat-db/guide/events).
+`variableCreate`, `variableUpdate` and `variableDelete` handlers run as the server whose script caused the change. Changes the bot's JavaScript makes to `member`, `channel` and `role` variables run as the record's server; other changes it makes run no sandbox handler. Details in [Variable change events](/defeat-db/guide/events).
 
 ## The bot's JavaScript
 

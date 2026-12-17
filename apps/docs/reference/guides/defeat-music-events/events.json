@@ -11,7 +11,7 @@
   ],
   "trackEnd": [
     "`$event.reason` is Lavalink's end reason: `finished` (played to the end), `loadFailed` (it could not be played), `replaced` (another track was started over it: `$skipTrack`, `$skipTo`, `$playPrevious`, or a stuck track being skipped), `stopped` (the player was emptied, for example by skipping the last track) or `cleanup`. Only `finished` and `loadFailed` of the track that is playing move the queue on by themselves; for the others, the function that ended the track already chose what plays next.",
-    "`$event.track` is the track that ended: DefeatMusic matches the track Lavalink reports against the playing track and then the history, newest first. After `$skipTrack` or `$skipTo` it is the skipped track (reason `replaced`), and skipping the last track runs `trackEnd` with `stopped`. `$stopTrack` empties the player without keeping the track in the history, so it usually runs no `trackEnd`. `$playPrevious` puts the replaced track back at the front of the queue rather than in the history, so in that one case `$event.track` falls back to the track now playing.",
+    "`$event.track` is the track Lavalink reports as ended. After `$skipTrack`, `$skipTo` or `$playPrevious` it is the replaced track (reason `replaced`), and skipping the last track or `$stopTrack` runs `trackEnd` with `stopped`. Its `requester` comes from the playing track, the queue or the history; `$stopTrack` keeps no history, so after it `requester` is `null`.",
     {
       "input": "(a track plays to the end)",
       "output": "Finished **Clocks**.",
@@ -27,7 +27,7 @@
       "output": "Could not play **Some Song**: This video is not available. Skipping.",
       "code": "Could not play **$event.track.title**: $event.error. Skipping."
     },
-    "A track that ends with `loadFailed` counts as skipped: even with loop mode `track` it is not started again, so a broken track cannot loop forever. With loop mode `queue` it still goes to the back of the queue and is tried again on the next lap; remove it with `$removeTrack` if it keeps failing."
+    "A track that ends with `loadFailed` counts as skipped: even with loop mode `track` it is not started again, so a broken track cannot loop forever. With loop mode `queue` it is not put back in the queue either. A stuck event for a track that was already skipped runs `trackError` but does not skip the track playing now."
   ],
   "queueEnd": [
     "Runs when the player moves on from a track and the queue is empty: after a track finishes or fails to load, or after `$skipTrack` or `$skipTo` with nothing left. It does not run for `$stopTrack`, nor with loop mode `track` or `queue`, which never run out. `$event` holds only `guild_id`, `channel_id` and `voice_channel_id`; the last track is the newest in `$queueHistory`.",

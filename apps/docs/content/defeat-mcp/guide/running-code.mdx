@@ -94,14 +94,15 @@ Start the server with `--allow-network` to let the code make requests. They then
 
 ## Limits
 
-| Limit          | Value                                             |
-| -------------- | ------------------------------------------------- |
-| Steps          | 50,000                                            |
-| Depth          | 50 levels of local functions                      |
-| Time           | `timeoutMs`, default 1000 ms, at least 10, at most 5000 |
-| Output         | 20,000 characters, then cut with `…`              |
-| Log lines      | 200 lines of at most 4,000 characters each        |
-| Code           | 100,000 characters                                |
+| Limit     | Value                                                   |
+| --------- | ------------------------------------------------------- |
+| Steps     | 50,000                                                  |
+| Depth     | 50 levels of local functions                            |
+| Time      | `timeoutMs`, default 1000 ms, at least 10, at most 5000 |
+| Output    | 20,000 characters, then cut with `…`                    |
+| Log lines | 200 lines of at most 4,000 characters each              |
+| Code      | 100,000 characters                                      |
+| Memory    | 256 MB (on Node and Deno)                               |
 
 A run that hits the step or time limit stops with the code `limit`:
 
@@ -133,24 +134,30 @@ A run that hits the step or time limit stops with the code `limit`:
 }
 ```
 
-If a function does not answer the time limit, DefeatMCP gives up 250 ms later with `Run aborted: over its time limit of ... ms`. When the run ends, for any reason, the timers and sockets the code started are cleared, so nothing keeps running in the background.
+Each run gets its own worker thread, and runs go one at a time. If a function does not answer the time limit, DefeatMCP stops the worker 1 second later with `Run aborted: over its time limit of ... ms`. Code that holds more than 256 MB stops with `Run aborted: over its memory limit of 256 MB`, and the server keeps running (Bun does not apply the memory limit). When the run ends, for any reason, the worker is stopped with every timer and socket the code started, so nothing keeps running in the background.
 
 ## The result
 
-| Field        | Meaning                                                                                       |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| `ok`         | `true` when the code compiled and ran to the end.                                             |
-| `output`     | The text the code produced, or `null` when it did not compile, failed or stopped.            |
-| `stopped`    | `true` when the code ended with `$stop`: `ok` is `true` and `output` is `null`.               |
-| `logs`       | The lines written with `$log`, `$chalkLog` and `$logger`.                                     |
-| `diagnostics`| The compile errors, when the code did not compile. Same shape as in `check_code`.            |
-| `error`      | The error that stopped the run: `code`, `message` and its range in the code.                  |
-| `durationMs` | How long the run took, when it started.                                                       |
+| Field         | Meaning                                                                           |
+| ------------- | --------------------------------------------------------------------------------- |
+| `ok`          | `true` when the code compiled and ran to the end.                                 |
+| `output`      | The text the code produced, or `null` when it did not compile, failed or stopped. |
+| `stopped`     | `true` when the code ended with `$stop`: `ok` is `true` and `output` is `null`.   |
+| `logs`        | The lines written with `$log`, `$chalkLog` and `$logger`.                         |
+| `diagnostics` | The compile errors, when the code did not compile. Same shape as in `check_code`. |
+| `error`       | The error that stopped the run: `code`, `message` and its range in the code.      |
+| `durationMs`  | How long the run took, when it started.                                           |
 
 An error raised by a function while running, such as bad JSON, has the code `error`:
 
 ```json
-{ "ok": false, "output": null, "logs": [], "error": { "code": "error", "message": "$jsonParse: Invalid JSON", "line": 1, "column": 1, "endLine": 1, "endColumn": 18 }, "durationMs": 27 }
+{
+  "ok": false,
+  "output": null,
+  "logs": [],
+  "error": { "code": "error", "message": "$jsonParse: Invalid JSON", "line": 1, "column": 1, "endLine": 1, "endColumn": 18 },
+  "durationMs": 27
+}
 ```
 
 ## Logs

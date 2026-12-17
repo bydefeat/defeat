@@ -45,7 +45,7 @@
       "output": "[{\"identifier\":\"dQw4w9WgXcQ\",\"isSeekable\":true,\"author\":\"Rick Astley\",\"length\":212000,\"isStream\":false,\"position\":0,\"title\":\"Never Gonna Give You Up\",\"uri\":\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\",\"artworkUrl\":\"https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg\",\"isrc\":null,\"sourceName\":\"youtube\"}]",
       "code": "$searchTrack[$message;1]"
     },
-    "A URL of a single track gives one item, a playlist URL gives its tracks (up to `limit`, 10 by default). The same errors as `$playTrack` apply to the query and to Lavalink, but finding nothing is not an error: the result is `[]`, as it is for a `limit` of `0` or below. Each call counts toward the `requestsPerMinute` limit shared with `$playTrack` (30 loads per server per rolling minute by default, per user in DMs); over it the call stops with `$searchTrack: this server made 30 music requests in the last minute, try again in 12s`."
+    "A URL of a single track gives one item, a playlist URL gives its tracks (up to `limit`, 10 by default). The same errors as `$playTrack` apply to the query and to Lavalink, but finding nothing is not an error: the result is `[]`, as it is for a `limit` of `0` or below. Each call counts toward the `requestsPerMinute` limit shared with `$playTrack`, `$skipTrack`, `$skipTo`, `$playPrevious` and `$seekTrack` (30 per server per rolling minute by default, per user in DMs); over it the call stops with `$searchTrack: this server made 30 music requests in the last minute, try again in 12s`."
   ],
   "$skipTrack": [
     "Ends the playing track and starts the next one in the queue. A track loop (`$setLoopMode[track]`) does not hold it back: skipping always moves on. The skipped track goes into the history (`$queueHistory`, `$playPrevious`), and with `$setLoopMode[queue]` it is also added back to the end of the queue.",
@@ -66,7 +66,7 @@
       "output": "Now playing: Africa\nUp next: Clocks, Never Gonna Give You Up, Take On Me",
       "code": "$skipTrack[$message]\n$let[q;$queue]\n$arrayMap[q;t;$get[t].title;titles]\nNow playing: $trackInfo[title]\nUp next: $arrayJoin[titles;, ]"
     },
-    "It needs a playing track (`$skipTrack needs a track to be playing`), and in a server without a player it stops with `$skipTrack needs a music player, use $playTrack first`. The amount must be a whole number of 1 or more."
+    "It needs a playing track (`$skipTrack needs a track to be playing`), and in a server without a player it stops with `$skipTrack needs a music player, use $playTrack first`. The amount must be a whole number of 1 or more. It counts toward `requestsPerMinute`, like `$playTrack`, because Lavalink fetches the audio again; over it the call stops with `$skipTrack: this server made 30 music requests in the last minute, try again in 12s`."
   ],
   "$skipTo": [
     "Plays the track at a queue position now. Every track before it is dropped from the queue; the one that was playing goes into the history. Under `$setLoopMode[queue]` nothing is dropped: the track that was playing and the tracks before the position go to the end of the queue, in order.",
@@ -75,7 +75,7 @@
       "output": "Jumped to Bohemian Rhapsody, 2 left after it.",
       "code": "$skipTo[$message]\nJumped to $trackInfo[title], $queueLength left after it."
     },
-    "A position outside the queue stops with `$skipTo: no track at position 9, the queue has 6`. Positions are the same as in `$queue`, `$removeTrack` and `$trackInfo[...;position]`. Like `$skipTrack`, it needs a playing track."
+    "A position outside the queue stops with `$skipTo: no track at position 9, the queue has 6`. Positions are the same as in `$queue`, `$removeTrack` and `$trackInfo[...;position]`. Like `$skipTrack`, it needs a playing track and counts toward `requestsPerMinute`."
   ],
   "$playPrevious": [
     "Takes the last track from the history and plays it from the start. The track that was playing is put back at the front of the queue, so it plays right after. Calling it again goes one more track back.",
@@ -84,7 +84,7 @@
       "output": "Back to Never Gonna Give You Up. Up next: Take On Me",
       "code": "$playPrevious\nBack to $trackInfo[title]. Up next: $trackInfo[title;1]"
     },
-    "The history keeps the last 50 tracks that finished or were skipped. With nothing in it the command stops with `$playPrevious: no track has played yet`. Under `$setLoopMode[queue]` the track is taken out of the end of the queue, where the loop had put it, so it is not queued twice. It works after the queue ended, as long as the player still exists (not after `$leaveMusic` or a disconnect)."
+    "The history keeps the last 50 tracks that finished or were skipped. With nothing in it the command stops with `$playPrevious: no track has played yet`. Under `$setLoopMode[queue]` the track is taken out of the end of the queue, where the loop had put it, so it is not queued twice. It works after the queue ended, as long as the player still exists (not after `$leaveMusic` or a disconnect). It counts toward `requestsPerMinute`, like `$playTrack`, because Lavalink fetches the audio again; over it the call stops with `$playPrevious: this server made 30 music requests in the last minute, try again in 12s`."
   ],
   "$stopTrack": [
     "Stops the playing track and empties the queue, but stays in the voice channel. Volume, loop mode, filters and history are kept, so the next `$playTrack` continues with the same settings. `queueEnd` does not run.",
@@ -161,7 +161,7 @@
       "code": "$seekTrack[$unparseDigital[$message]]\nNow at $parseDigital[$playerPosition]"
     },
     "To go forward or back relative to the current position, add to `$playerPosition`: `$seekTrack[$sum[$playerPosition;10000]]` jumps 10 seconds ahead.",
-    "Live streams and some sources cannot be seeked (`isSeekable` is `false` in `$trackInfo`); the command then stops with `$seekTrack: this track cannot be seeked`. It needs a playing track, and Lavalink must be connected; `$playerPosition` moves only once Lavalink accepted the seek."
+    "Live streams and some sources cannot be seeked (`isSeekable` is `false` in `$trackInfo`); the command then stops with `$seekTrack: this track cannot be seeked`. It needs a playing track, and Lavalink must be connected; `$playerPosition` moves only once Lavalink accepted the seek. It counts toward `requestsPerMinute`, like `$playTrack`, because Lavalink fetches the audio again; over it the call stops with `$seekTrack: this server made 30 music requests in the last minute, try again in 12s`."
   ],
   "$playerPosition": [
     "Lavalink reports the position every few seconds (a `playerUpdate`); between reports DefeatMusic adds the time that passed, so the value is close to what is heard. It does not move while paused and is capped at the track's length (streams keep counting).",

@@ -34,12 +34,12 @@ description: "How check_code compiles DefeatScript without running it: diagnosti
 }
 ```
 
-| Field         | Meaning                                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| `ok`          | `true` when there is no diagnostic.                                                                         |
-| `diagnostics` | Every problem found, in source order.                                                                       |
-| `extensions`  | The extensions whose functions were allowed for this check.                                                 |
-| `warnings`    | Present when `extensions` names a package that is not installed.                                            |
+| Field         | Meaning                                                                                            |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `ok`          | `true` when there is no diagnostic.                                                                |
+| `diagnostics` | Every problem found, in source order, up to 50. Past that, `omitted` says how many more there are. |
+| `extensions`  | The extensions whose functions were allowed for this check.                                        |
+| `warnings`    | Present when `extensions` names a package that is not installed.                                   |
 
 Each diagnostic has a `code`, a `message`, and the range of the call it is about: `line` and `column` where it starts, `endLine` and `endColumn` where it ends, all counted from 1. Unknown functions also have `suggestions`, up to three names close to the one written; the list is empty when nothing is close.
 
@@ -59,17 +59,17 @@ A syntax error stops the parser, so code with an unclosed bracket returns that o
 
 ## Error codes
 
-| `code`             | Meaning                                                               |
-| ------------------ | --------------------------------------------------------------------- |
-| `unknown-function` | The function does not exist, or its extension is not allowed.         |
-| `arity`            | Too few or too many arguments.                                        |
-| `arg-type`         | A literal of the wrong type.                                          |
-| `unknown-enum`     | A value that is not one of the allowed choices.                       |
-| `unsafe`           | An `unsafe` function without `allowUnsafe`.                           |
-| `admin`            | An `admin` function with `sandbox`.                                   |
+| `code`             | Meaning                                                                |
+| ------------------ | ---------------------------------------------------------------------- |
+| `unknown-function` | The function does not exist, or its extension is not allowed.          |
+| `arity`            | Too few or too many arguments.                                         |
+| `arg-type`         | A literal of the wrong type.                                           |
+| `unknown-enum`     | A value that is not one of the allowed choices.                        |
+| `unsafe`           | An `unsafe` function without `allowUnsafe`.                            |
+| `admin`            | An `admin` function with `sandbox`.                                    |
 | `syntax`           | A parse problem, such as `$else` outside `$ifx` or a broken condition. |
-| `unclosed-bracket` | A `[` without its `]`.                                                |
-| `nesting`          | Calls nested more than 200 levels deep.                               |
+| `unclosed-bracket` | A `[` without its `]`.                                                 |
+| `nesting`          | Calls nested more than 200 levels deep.                                |
 
 A problem without a code of its own has the code `error`. These are DefeatScript's codes, described with examples in [Errors](/defeatscript/guide/errors#error-codes). [DefeatLSP](/defeat-lsp/guide/quick-fixes-and-codes) shows the same ones in the editor.
 
@@ -103,7 +103,15 @@ By default, the functions of every extension found in the project are allowed. `
 {
   "ok": false,
   "diagnostics": [
-    { "code": "unknown-function", "message": "Unknown function $getVar", "line": 1, "column": 1, "endLine": 1, "endColumn": 15, "suggestions": [] }
+    {
+      "code": "unknown-function",
+      "message": "Unknown function $getVar",
+      "line": 1,
+      "column": 1,
+      "endLine": 1,
+      "endColumn": 15,
+      "suggestions": []
+    }
   ],
   "extensions": []
 }
@@ -151,7 +159,14 @@ For a bot that sets `allowUnsafe: true`, pass `allowUnsafe`:
 {
   "ok": false,
   "diagnostics": [
-    { "code": "unsafe", "message": "$readFile is unsafe and disabled (enable allowUnsafe to use it)", "line": 1, "column": 1, "endLine": 1, "endColumn": 23 }
+    {
+      "code": "unsafe",
+      "message": "$readFile is unsafe and disabled (enable allowUnsafe to use it)",
+      "line": 1,
+      "column": 1,
+      "endLine": 1,
+      "endColumn": 23
+    }
   ],
   "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft"]
 }
@@ -169,7 +184,14 @@ For a bot with `sandbox: true`, where each server writes its own commands, pass 
 {
   "ok": false,
   "diagnostics": [
-    { "code": "admin", "message": "$cpuCores acts on the whole bot and is disabled in sandbox mode", "line": 1, "column": 1, "endLine": 1, "endColumn": 10 }
+    {
+      "code": "admin",
+      "message": "$cpuCores acts on the whole bot and is disabled in sandbox mode",
+      "line": 1,
+      "column": 1,
+      "endLine": 1,
+      "endColumn": 10
+    }
   ],
   "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft"]
 }
