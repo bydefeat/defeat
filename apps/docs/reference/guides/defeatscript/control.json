@@ -3,8 +3,12 @@
     "The condition can compare with `==`, `!=`, `>`, `>=`, `<`, `<=` and combine checks with `&&` and `||`. A condition with no operator is true unless it is empty, `false` or the number `0` written in the code; the text `0` from a message counts as true. To test for empty text, compare with `\"\"` (`$message == \"\"`): a comparison with nothing on one side (`$message == `) does not compile.",
     {
       "input": "!buy 80",
-      "output": "You are 20 coins short.",
-      "code": "$let[coins;$message]$if[$get[coins] >= 100;You can afford the sword!;You are $sub[100;$get[coins]] coins short.]"
+      "code": "$let[coins;$message]$if[$get[coins] >= 100;You can afford the sword!;You are $sub[100;$get[coins]] coins short.]",
+      "reply": [
+        {
+          "content": "You are 20 coins short."
+        }
+      ]
     },
     "Only the chosen branch runs, so functions with side effects (sending, banning, writing variables) in the other branch never happen. For more than two outcomes, put `$if`, `$elseIf` and `$else` inside `$ifx`, or use `$switch` when you compare one value against fixed options."
   ],
@@ -12,8 +16,12 @@
     "`$elseIf` only makes sense inside `$ifx`: it runs when no earlier branch of the same block ran and its own condition is true. Branches are checked top to bottom and the first match wins, so order them from the most specific to the least.",
     {
       "input": "!grade 72",
-      "output": "Grade: B",
-      "code": "$ifx[\n  $if[$message >= 90;Grade: A]\n  $elseIf[$message >= 70;Grade: B]\n  $elseIf[$message >= 50;Grade: C]\n  $else[Grade: F]\n]"
+      "code": "$ifx[\n  $if[$message >= 90;Grade: A]\n  $elseIf[$message >= 70;Grade: B]\n  $elseIf[$message >= 50;Grade: C]\n  $else[Grade: F]\n]",
+      "reply": [
+        {
+          "content": "Grade: B"
+        }
+      ]
     },
     "Outside `$ifx` there is no chain to follow, so `$elseIf` there does not compile: `$elseIf only works directly inside $ifx, after an $if`."
   ],
@@ -21,29 +29,45 @@
     "The last branch of an `$ifx` block, run when no `$if` or `$elseIf` before it was chosen. `$else` only works directly inside `$ifx`, after an `$if`: anywhere else the code does not compile (`$else only works directly inside $ifx, after an $if`). For a two-way choice without `$ifx`, use the third argument of `$if`.",
     {
       "input": "!grade 30",
-      "output": "Grade: F",
-      "code": "$ifx[\n  $if[$message >= 90;Grade: A]\n  $elseIf[$message >= 70;Grade: B]\n  $else[Grade: F]\n]"
+      "code": "$ifx[\n  $if[$message >= 90;Grade: A]\n  $elseIf[$message >= 70;Grade: B]\n  $else[Grade: F]\n]",
+      "reply": [
+        {
+          "content": "Grade: F"
+        }
+      ]
     }
   ],
   "$ifx": [
     "Groups `$if`, `$elseIf` and `$else` into one if / else if / else chain. Without `$ifx`, each `$if` is checked on its own and several of them can run. Line breaks and indentation around the branches are trimmed from the result, so you can lay the block out over several lines.",
     {
       "input": "!weather 31",
-      "output": "Hot, stay in the shade.",
-      "code": "$ifx[\n  $if[$message >= 30;Hot, stay in the shade.]\n  $elseIf[$message >= 15;Nice weather.]\n  $else[Bring a jacket.]\n]"
+      "code": "$ifx[\n  $if[$message >= 30;Hot, stay in the shade.]\n  $elseIf[$message >= 15;Nice weather.]\n  $else[Bring a jacket.]\n]",
+      "reply": [
+        {
+          "content": "Hot, stay in the shade."
+        }
+      ]
     }
   ],
   "$switch": [
     "Compares one value against fixed options. The comparison is an exact, case-sensitive text match, so normalize user input first (for example with `$toLowerCase`). Only the first matching `$case` runs; `$case[default;...]` runs when nothing matched, wherever it is placed.",
     {
       "input": "!rps rock",
-      "output": "You chose rock. I chose paper, I win!",
-      "code": "$switch[$toLowerCase[$message];\n  $case[rock;You chose rock. I chose paper, I win!]\n  $case[paper;You chose paper. I chose scissors, I win!]\n  $case[scissors;You chose scissors. I chose rock, I win!]\n  $case[default;Pick rock, paper or scissors.]\n]"
+      "code": "$switch[$toLowerCase[$message];\n  $case[rock;You chose rock. I chose paper, I win!]\n  $case[paper;You chose paper. I chose scissors, I win!]\n  $case[scissors;You chose scissors. I chose rock, I win!]\n  $case[default;Pick rock, paper or scissors.]\n]",
+      "reply": [
+        {
+          "content": "You chose rock. I chose paper, I win!"
+        }
+      ]
     },
     {
       "input": "!rps lizard",
-      "output": "Pick rock, paper or scissors.",
-      "code": "$switch[$toLowerCase[$message];\n  $case[rock;You chose rock. I chose paper, I win!]\n  $case[paper;You chose paper. I chose scissors, I win!]\n  $case[scissors;You chose scissors. I chose rock, I win!]\n  $case[default;Pick rock, paper or scissors.]\n]"
+      "code": "$switch[$toLowerCase[$message];\n  $case[rock;You chose rock. I chose paper, I win!]\n  $case[paper;You chose paper. I chose scissors, I win!]\n  $case[scissors;You chose scissors. I chose rock, I win!]\n  $case[default;Pick rock, paper or scissors.]\n]",
+      "reply": [
+        {
+          "content": "Pick rock, paper or scissors."
+        }
+      ]
     },
     "With no match and no default, no case prints anything. Whitespace around the cases is trimmed."
   ],
@@ -51,8 +75,12 @@
     "One branch of `$switch`. If two cases have the same value, only the first one runs. The value `default` marks the fallback branch.",
     {
       "input": "!role mod",
-      "output": "Moderators can timeout and kick members.",
-      "code": "$switch[$message;\n  $case[admin;Admins can do everything.]\n  $case[mod;Moderators can timeout and kick members.]\n  $case[default;Unknown role. Try admin or mod.]\n]"
+      "code": "$switch[$message;\n  $case[admin;Admins can do everything.]\n  $case[mod;Moderators can timeout and kick members.]\n  $case[default;Unknown role. Try admin or mod.]\n]",
+      "reply": [
+        {
+          "content": "Moderators can timeout and kick members."
+        }
+      ]
     },
     "Used outside `$switch`, there is nothing to compare against and the code always runs."
   ],
@@ -60,21 +88,33 @@
     "A short way to give a fallback for a value that may be empty, such as an optional argument or an unset variable. It only checks for empty text: `0` and `false` are kept.",
     {
       "input": "!hello",
-      "output": "Hello, stranger!",
-      "code": "Hello, $default[$message;stranger]!"
+      "code": "Hello, $default[$message;stranger]!",
+      "reply": [
+        {
+          "content": "Hello, stranger!"
+        }
+      ]
     },
     {
-      "input": "!hello Mina",
-      "output": "Hello, Mina!",
-      "code": "Hello, $default[$message;stranger]!"
+      "input": "!hello Bob",
+      "code": "Hello, $default[$message;stranger]!",
+      "reply": [
+        {
+          "content": "Hello, Bob!"
+        }
+      ]
     }
   ],
   "$scope": [
     "Runs a block on a copy of the current variables: the block can read every variable from outside, but anything it creates or changes, including local functions from `$fn`, is thrown away afterwards. Useful for helper code that should not overwrite your variables.",
     {
       "input": "!t",
-      "output": "Inside: 5, outside: 0",
-      "code": "$let[total;0]$scope[Inside: $letSum[total;5]$get[total]], outside: $get[total]"
+      "code": "$let[total;0]$scope[Inside: $letSum[total;5]$get[total]], outside: $get[total]",
+      "reply": [
+        {
+          "content": "Inside: 5, outside: 0"
+        }
+      ]
     },
     "Pass `true` as the second argument to run the block directly in the current scope, so its changes are kept."
   ],
@@ -82,30 +122,46 @@
     "Everything inside `$c[...]` is skipped: functions in it do not run and nothing is printed, so it is also a quick way to switch off a piece of code. Leave it on the same line as other code if you do not want an extra line break in the reply.",
     {
       "input": "!t",
-      "output": "Pong!",
-      "code": "$c[TODO: show the latency here]Pong!"
+      "code": "$c[TODO: show the latency here]Pong!",
+      "reply": [
+        {
+          "content": "Pong!"
+        }
+      ]
     }
   ],
   "$escapeCode": [
     "Prints DefeatScript code as text instead of running it, for help commands that show syntax. Everything between the first `[` and the last `]` is returned as written, nested brackets included.",
     {
       "input": "!syntax",
-      "output": "To read a variable, write $get[name].",
-      "code": "To read a variable, write $escapeCode[$get[name]]."
+      "code": "To read a variable, write $escapeCode[$get[name]].",
+      "reply": [
+        {
+          "content": "To read a variable, write $get[name]."
+        }
+      ]
     }
   ],
   "$loop": [
     "Repeats a block a fixed number of times and joins the output of every iteration. Name a variable in the third argument to get the iteration number: it counts down from `times` to 1, or up from 1 when the fourth argument is `true`.",
     {
       "input": "!countdown 5",
-      "output": "5... 4... 3... 2... 1... Liftoff!",
-      "code": "$loop[$message;$get[n]... ;n]Liftoff!"
+      "code": "$loop[$message;$get[n]... ;n]Liftoff!",
+      "reply": [
+        {
+          "content": "5... 4... 3... 2... 1... Liftoff!"
+        }
+      ]
     },
     "`$continue` skips to the next iteration and `$break` ends the loop. With `-1` the loop has no end of its own and counts up, so it needs a `$break` (every run is still capped at 100,000 steps).",
     {
       "input": "!t",
-      "output": "1 2 4 5",
-      "code": "$loop[5;$if[$get[i] == 3;$continue]$get[i] ;i;true]"
+      "code": "$loop[5;$if[$get[i] == 3;$continue]$get[i] ;i;true]",
+      "reply": [
+        {
+          "content": "1 2 4 5"
+        }
+      ]
     },
     "Variables created inside the loop are gone after it. A variable that already existed before the loop is updated in place, and that includes the counter: if you name it after an existing variable, that variable ends up holding the last iteration number."
   ],
@@ -113,8 +169,12 @@
     "Repeats a block as long as the condition is true; the condition is checked before every iteration, so the block may not run at all. Make sure something in the block changes the condition, otherwise the run stops with `Step limit of 100000 exceeded`.",
     {
       "input": "!collatz 6",
-      "output": "3 10 5 16 8 4 2 1 \nReached 1 in 8 steps.",
-      "code": "$let[n;$message]$let[steps;0]$while[$get[n] != 1;$if[$modulo[$get[n];2] == 0;$let[n;$divide[$get[n];2]];$let[n;$sum[$multi[$get[n];3];1]]]$letSum[steps;1]$get[n] ]\nReached 1 in $get[steps] steps."
+      "code": "$let[n;$message]$let[steps;0]$while[$get[n] != 1;$if[$modulo[$get[n];2] == 0;$let[n;$divide[$get[n];2]];$let[n;$sum[$multi[$get[n];3];1]]]$letSum[steps;1]$get[n] ]\nReached 1 in $get[steps] steps.",
+      "reply": [
+        {
+          "content": "3 10 5 16 8 4 2 1 \nReached 1 in 8 steps."
+        }
+      ]
     },
     "Variables that existed before the loop (like `n` and `steps` above) are updated by the block; variables first created inside it are gone after each iteration. `$break` and `$continue` work as in `$loop`."
   ],
@@ -122,8 +182,12 @@
     "Ends the nearest loop right away. Output from earlier iterations is kept and the code after the loop continues normally.",
     {
       "input": "!t",
-      "output": "1 2 3 done",
-      "code": "$loop[-1;$if[$get[i] > 3;$break]$get[i] ;i]done"
+      "code": "$loop[-1;$if[$get[i] > 3;$break]$get[i] ;i]done",
+      "reply": [
+        {
+          "content": "1 2 3 done"
+        }
+      ]
     },
     "A `$break` inside a local function called with `$call` only ends that function; it does not reach a loop around the call."
   ],
@@ -131,44 +195,60 @@
     "Skips the rest of the current iteration and goes on with the next one; output already produced in that iteration is kept.",
     {
       "input": "!odd",
-      "output": "1 3 5 7 9",
-      "code": "$loop[10;$if[$modulo[$get[i];2] == 0;$continue]$get[i] ;i;true]"
+      "code": "$loop[10;$if[$modulo[$get[i];2] == 0;$continue]$get[i] ;i;true]",
+      "reply": [
+        {
+          "content": "1 3 5 7 9"
+        }
+      ]
     }
   ],
   "$stop": [
     "Ends the command on the spot and sends nothing, not even the text written before it. Actions already done (messages sent with `$sendMessage`, roles given, variables saved) are not undone. Use it as a silent exit; when the user should see why, send a reply with `$return` instead.",
     {
       "input": "!secret",
-      "output": "",
-      "code": "$if[$authorID != 123456789012345678;$stop]The secret is 42."
+      "code": "$if[$authorID != 1180000000000000504;$stop]The secret is 42.",
+      "reply": []
     }
   ],
   "$return": [
     "Inside a local function, `$return` ends the function and its value becomes the function's result. At the top level of a command it ends the run, and the value replaces everything written so far.",
     {
       "input": "!t",
-      "output": "100 0 42",
-      "code": "$fn[clamp;$if[$get[v] > 100;$return[100]]$if[$get[v] < 0;$return[0]]$get[v];v]$call[clamp;150] $call[clamp;-5] $call[clamp;42]"
+      "code": "$fn[clamp;$if[$get[v] > 100;$return[100]]$if[$get[v] < 0;$return[0]]$get[v];v]$call[clamp;150] $call[clamp;-5] $call[clamp;42]",
+      "reply": [
+        {
+          "content": "100 0 42"
+        }
+      ]
     },
     "That makes it a handy early exit with a message:",
     {
       "input": "!pay abc",
-      "output": "Usage: !pay <amount>",
-      "code": "$if[$isNumber[$message] == false;$return[Usage: !pay <amount>]]Paid $message coins."
+      "code": "$if[$isNumber[$message] == false;$return[Usage: !pay <amount>]]Paid $message coins.",
+      "reply": [
+        {
+          "content": "Usage: !pay <amount>"
+        }
+      ]
     }
   ],
   "$error": [
     "Inside the catch branch of `$try`, `$error` returns the message of the error that was caught. Outside one it is empty, unless the run itself carries a message: in an `error` command it is the error that triggered it, in scheduled code the schedule's name (the same value `$debug` gives).",
     {
       "input": "!parse {oops",
-      "output": "Could not read that: $jsonParse: Invalid JSON (at 1:6)",
-      "code": "$try[$jsonParse[$message]Parsed!;Could not read that: $error]"
+      "code": "$try[$jsonParse[$message]Parsed!;Could not read that: $error]",
+      "reply": [
+        {
+          "content": "Could not read that: $jsonParse: Invalid JSON (at 1:6)"
+        }
+      ]
     },
     "An `error` command runs whenever any command fails. It has no channel of its own, so pick one with `$useChannel`:",
     {
       "input": "!broken",
       "output": "Something broke: $jsonParse: Invalid JSON (at 1:1)",
-      "code": "$c[An error command. !broken runs $jsonParse[oops]]$useChannel[222222222222222222]Something broke: $error"
+      "code": "$c[An error command. !broken runs $jsonParse[oops]]$useChannel[1180000000000000104]Something broke: $error"
     }
   ],
   "$debug": [
@@ -176,15 +256,15 @@
     {
       "input": "!broken",
       "output": "Error report: $jsonParse: Invalid JSON (at 1:1)",
-      "code": "$c[An error command. !broken runs $jsonParse[oops]]$useChannel[222222222222222222]Error report: $debug"
+      "code": "$c[An error command. !broken runs $jsonParse[oops]]$useChannel[1180000000000000104]Error report: $debug"
     }
   ],
   "$disableConsoleErrors": [
     "When a command fails, the error is passed to the client's `onError` (or printed to the console) and every `error` command runs. `$disableConsoleErrors` turns all of that off for the current run. The failure still stops the command; it is just not reported.",
     {
       "input": "!lookup",
-      "output": "",
-      "code": "$disableConsoleErrors\n$jsonParse[not json]"
+      "code": "$disableConsoleErrors\n$jsonParse[not json]",
+      "reply": []
     },
     "It only affects the run it is called in. Prefer `$try` when you want to handle the error yourself."
   ],
@@ -193,29 +273,41 @@
     {
       "input": "!broken",
       "output": "Something broke: $jsonParse: Invalid JSON (at 1:42)",
-      "code": "$c[An error command. !broken runs $disableConsoleErrors$enableConsoleErrors$jsonParse[oops]]$useChannel[222222222222222222]Something broke: $error"
+      "code": "$c[An error command. !broken runs $disableConsoleErrors$enableConsoleErrors$jsonParse[oops]]$useChannel[1180000000000000104]Something broke: $error"
     }
   ],
   "$djsVersion": [
     "DefeatScript talks to the Discord API directly and does not use discord.js, so this always returns the API version, `10`.",
     {
       "input": "!t",
-      "output": "API v10",
-      "code": "API v$djsVersion"
+      "code": "API v$djsVersion",
+      "reply": [
+        {
+          "content": "API v10"
+        }
+      ]
     }
   ],
   "$try": [
     "Runs a block and catches any error from it. On an error, the output of the unfinished block is dropped and the catch branch runs instead; read the message with `$error`, or name a variable in the third argument. Messages from functions start with the function's name and end with where it was called (line:column in the code).",
     {
       "input": "!parse {oops",
-      "output": "Error: $jsonParse: Invalid JSON (at 1:6)",
-      "code": "$try[$jsonParse[$message]Valid JSON!;Error: $get[err];err]"
+      "code": "$try[$jsonParse[$message]Valid JSON!;Error: $get[err];err]",
+      "reply": [
+        {
+          "content": "Error: $jsonParse: Invalid JSON (at 1:6)"
+        }
+      ]
     },
     "Leave the catch branch empty to ignore the error. Things the block already did before failing, such as sending a message, are not undone. `$try` blocks can be nested; an error thrown in a catch branch goes to the next `$try` around it.",
     {
       "input": "!t",
-      "output": "outer: $jsonParse: Invalid JSON (at 1:25)",
-      "code": "$try[$try[$jsonParse[x];$jsonParse[y]];outer: $error]"
+      "code": "$try[$try[$jsonParse[x];$jsonParse[y]];outer: $error]",
+      "reply": [
+        {
+          "content": "outer: $jsonParse: Invalid JSON (at 1:25)"
+        }
+      ]
     },
     "The step limit and the time limit are not caught: `$try[$while[true;x];caught]` still stops the command with `$while: Step limit of 100000 exceeded`. The same goes for silent calls (`$#func`)."
   ],
@@ -223,8 +315,15 @@
     "Starts a block in the background and continues with the rest of the command without waiting for it. The output of the block is thrown away, so send anything it produces with `$sendMessage` and similar functions.",
     {
       "input": "!report",
-      "output": "Generating the report, this takes a moment...\nDone! The report is ready.",
-      "code": "$async[$wait[2s]$sendMessage[$channelID;Done! The report is ready.]]Generating the report, this takes a moment..."
+      "code": "$async[$wait[2s]$sendMessage[$channelID;Done! The report is ready.]]Generating the report, this takes a moment...",
+      "reply": [
+        {
+          "content": "Generating the report, this takes a moment..."
+        },
+        {
+          "content": "Done! The report is ready."
+        }
+      ]
     },
     "The reply above arrives as two messages: the command's own reply first, then the one from the background block. An error in the block does not stop the command that started it; it is reported like any failed command (to the client's `onError` and the `error` commands). The block counts toward the same 100,000 step limit as the command, and at most 1,000 `$async` blocks and `$wait` calls can be waiting at once.",
     "The background code starts with the `$setTimezone` and `$setCalendar` settings of the code that started it, and with its pending `$httpAddHeader`, `$httpSetBody` and form, so a time formatted or a request sent inside it behaves as it would have outside."
@@ -233,30 +332,46 @@
     "Defines a function you can call several times in the same run with `$call`. Parameters become variables inside the body; parameters you do not pass are empty.",
     {
       "input": "!t",
-      "output": "Hello Alice! Hello stranger!",
-      "code": "$fn[greet;Hello $default[$get[who];stranger]!;who]$call[greet;Alice] $call[greet]"
+      "code": "$fn[greet;Hello $default[$get[who];stranger]!;who]$call[greet;Alice] $call[greet]",
+      "reply": [
+        {
+          "content": "Hello Alice! Hello stranger!"
+        }
+      ]
     },
     "The body can read and change variables from where the function was defined, and can call itself (up to 100 nested calls). Functions exist only for the current run; define them before calling them.",
     {
       "input": "!fact 5",
-      "output": "5! = 120",
-      "code": "$fn[fact;$if[$get[n] <= 1;$return[1]]$return[$multi[$get[n];$call[fact;$sub[$get[n];1]]]];n]$message! = $call[fact;$message]"
+      "code": "$fn[fact;$if[$get[n] <= 1;$return[1]]$return[$multi[$get[n];$call[fact;$sub[$get[n];1]]]];n]$message! = $call[fact;$message]",
+      "reply": [
+        {
+          "content": "5! = 120"
+        }
+      ]
     }
   ],
   "$localFunction": [
     "Another name for `$fn`; both define the same kind of function and either can be called with `$call` or `$callLocalFunction`.",
     {
       "input": "!t",
-      "output": "5",
-      "code": "$localFunction[add;$sum[$get[a];$get[b]];a;b]$callLocalFunction[add;2;3]"
+      "code": "$localFunction[add;$sum[$get[a];$get[b]];a;b]$callLocalFunction[add;2;3]",
+      "reply": [
+        {
+          "content": "5"
+        }
+      ]
     }
   ],
   "$call": [
     "Runs a function defined earlier in the same run with `$fn` or `$localFunction`. Extra values are ignored and missing ones are empty. The result is the function's output, or the value passed to `$return`.",
     {
       "input": "!t",
-      "output": "100 0 42",
-      "code": "$fn[clamp;$if[$get[v] > 100;$return[100]]$if[$get[v] < 0;$return[0]]$get[v];v]$call[clamp;150] $call[clamp;-5] $call[clamp;42]"
+      "code": "$fn[clamp;$if[$get[v] > 100;$return[100]]$if[$get[v] < 0;$return[0]]$get[v];v]$call[clamp;150] $call[clamp;-5] $call[clamp;42]",
+      "reply": [
+        {
+          "content": "100 0 42"
+        }
+      ]
     },
     "Calling a name that was never defined stops the command with `Function \"name\" is not defined`. Use `$callLocalFunction` when every parameter is required."
   ],
@@ -264,8 +379,12 @@
     "Same as `$call`, but stops the command when fewer values are passed than the function has parameters, instead of leaving them empty.",
     {
       "input": "!t",
-      "output": "5",
-      "code": "$localFunction[add;$sum[$get[a];$get[b]];a;b]$callLocalFunction[add;2;3]"
+      "code": "$localFunction[add;$sum[$get[a];$get[b]];a;b]$callLocalFunction[add;2;3]",
+      "reply": [
+        {
+          "content": "5"
+        }
+      ]
     },
     "With `$callLocalFunction[add;2]` the command stops with `Local function add needs 2 argument(s), got 1`."
   ],
@@ -273,14 +392,22 @@
     "Turns a value into a bar of `length` cells. The number of filled cells is `current / max × length`, rounded to the nearest cell (pass `true` as the sixth argument to round down). `current` is kept between 0 and `max`, so overflowing values give a full bar.",
     {
       "input": "!xp 450",
-      "output": "█████▒▒▒▒▒ 45%\n🟩🟩🟩🟩🟩⬛⬛⬛⬛⬛⬛⬛",
-      "code": "$bar[$message;1000] $math[$message/10]%\n$bar[$message;1000;12;🟩;⬛]"
+      "code": "$bar[$message;1000] $math[$message/10]%\n$bar[$message;1000;12;🟩;⬛]",
+      "reply": [
+        {
+          "content": "█████▒▒▒▒▒ 45%\n🟩🟩🟩🟩🟩⬛⬛⬛⬛⬛⬛⬛"
+        }
+      ]
     },
     "The last four arguments draw end caps: `fillStart` replaces the first cell when it is filled, `emptyStart` when it is empty, `fillEnd` replaces the last cell when the bar is full, `emptyEnd` when it is not. They take the place of a cell, so the bar keeps its length.",
     {
       "input": "!t",
-      "output": "<===> (---) <==-)",
-      "code": "$bar[100;100;5;=;-;false;<;>;(;)] $bar[0;100;5;=;-;false;<;>;(;)] $bar[60;100;5;=;-;false;<;>;(;)]"
+      "code": "$bar[100;100;5;=;-;false;<;>;(;)] $bar[0;100;5;=;-;false;<;>;(;)] $bar[60;100;5;=;-;false;<;>;(;)]",
+      "reply": [
+        {
+          "content": "<===> (---) <==-)"
+        }
+      ]
     },
     "With a `max` of `0` or less, the bar is full when `current` is above 0 and empty otherwise."
   ],
@@ -288,8 +415,12 @@
     "Like `$bar`, but each cell can be partly filled. List the characters from emptiest to fullest; each cell uses the character that matches how full it is, so with four characters a cell that is 70% full gets the third.",
     {
       "input": "!hp 37",
-      "output": "HP: ███▓░░░░░░ 37/100",
-      "code": "HP: $advancedBar[$message;100;10;░;▒;▓;█] $message/100"
+      "code": "HP: $advancedBar[$message;100;10;░;▒;▓;█] $message/100",
+      "reply": [
+        {
+          "content": "HP: ███▓░░░░░░ 37/100"
+        }
+      ]
     },
     "Leave `length` empty (or `0`) for 10 cells. With only two characters you get a plain bar: a cell that is more than half full shows the second character, anything less the first. With a max of 0 the bar is empty, or full when the current value is above 0."
   ]

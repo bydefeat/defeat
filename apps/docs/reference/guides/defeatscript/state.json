@@ -2,57 +2,92 @@
   "$auditLog": [
     "Meant for `guildAuditLogEntryCreate` commands, where the event is the new audit log entry. Anywhere else it reads whatever the current event is, so the values mean nothing there (in a prefix command, `id` is the message ID). The bot needs the View Audit Log permission to receive these events.",
     {
-      "input": "(guildAuditLogEntryCreate command: a moderator bans a user)",
-      "output": "<@682590203624357891> did MemberBanAdd to <@700000000000000001>: spam links",
-      "code": "$useChannel[200]<@$auditLog[executorID]> did $auditLog[action] to <@$auditLog[targetID]>: $auditLog[reason]"
+      "input": "(guildAuditLogEntryCreate command: dana kicks charlie)",
+      "code": "$useChannel[1180000000000000104]<@$auditLog[executorID]> did $auditLog[action] to <@$auditLog[targetID]>: $auditLog[reason]",
+      "reply": [
+        {
+          "content": "<@1180000000000000504> did MemberKick to <@1180000000000000503>: spam",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "`action` is the full action name, such as `MemberBanAdd` or `RoleCreate`. `actionType` keeps only `Create`, `Delete` or `Update` from that name, and is `All` when the name has none of them (as for `MemberBanAdd`). `targetType` is the kind of thing that changed (`User`, `Role`, `Channel`...), `changes` a JSON array of `{ key, old_value, new_value }`, and `extra` the entry's extra options as JSON.",
     {
-      "input": "(guildAuditLogEntryCreate command: someone creates a role)",
-      "output": "RoleCreate (Create on a Role)\n[{\"key\":\"name\",\"new_value\":\"Member\"}]",
-      "code": "$useChannel[200]$auditLog[action] ($auditLog[actionType] on a $auditLog[targetType])\n$auditLog[changes]"
+      "input": "(guildAuditLogEntryCreate command: dana kicks charlie)",
+      "code": "$useChannel[1180000000000000104]$auditLog[action] ($auditLog[actionType] on a $auditLog[targetType])\n$auditLog[changes]",
+      "reply": [
+        {
+          "content": "MemberKick (All on a User)\n[]",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$bulk": [
     "Meant for `messageDeleteBulk` commands. Discord only sends the IDs of the deleted messages, and DefeatScript does not keep a message cache, so in practice `messages`, `timestamps` (read from the IDs) and `count` have data, while `contents`, `attachments`, `stickers` and `users` come back empty.",
     {
       "input": "(messageDeleteBulk command: a moderator purges 3 messages)",
-      "output": "3 messages were purged in <#200>:\n1190000000000000010\n1190000000000000011\n1190000000000000012",
-      "code": "$useChannel[200]$bulk[count] messages were purged in <#$channelID>:\n$bulk[messages;\n]"
+      "code": "$useChannel[1180000000000000104]$bulk[count] messages were purged in <#$channelID>:\n$bulk[messages;\n]",
+      "reply": [
+        {
+          "content": "3 messages were purged in <#1180000000000000101>:\n1180000000000000602\n1180000000000000603\n1180000000000000604",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "With no property at all, the result is the whole list as JSON. List properties come back as a JSON array unless you pass a separator."
   ],
   "$effect": [
     "Reads the voice channel effect from a `voiceChannelEffectSend` command: an emoji reaction or a soundboard sound played in voice. `emoji` is the emoji as text (custom emojis in `<:name:id>` form), `animationType` is `Premium` or `Basic`, and the sound properties are empty when the effect is only an emoji.",
     {
-      "input": "(voiceChannelEffectSend command: someone reacts with 🎉 in voice)",
-      "output": "<@682590203624357891> sent 🎉 in <#700>",
-      "code": "$useChannel[200]<@$effect[userID]> sent $effect[emoji] in <#$effect[channelID]>"
+      "input": "(voiceChannelEffectSend command: alice reacts with 🎉 in Lounge)",
+      "code": "$useChannel[1180000000000000104]<@$effect[userID]> sent $effect[emoji] in <#$effect[channelID]>",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> sent 🎉 in <#1180000000000000105>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newAutomodRule": [
     "In `autoModerationRuleCreate`, `autoModerationRuleUpdate` and `autoModerationRuleDelete` commands, the event is the AutoMod rule itself, so this reads the rule as Discord sends it (for delete, the rule that was removed). `triggerType` and `eventType` are names such as `Keyword` and `MessageSend`; `keywordFilter`, `regexPatterns`, `allowList`, `presets`, `exemptRoles` and `exemptChannels` are lists.",
     {
-      "input": "(autoModerationRuleCreate command: a rule is added)",
-      "output": "New AutoMod rule \"No scams\" (Keyword) by <@682590203624357891>\nBlocks: free nitro, *giveaway*",
-      "code": "$useChannel[200]New AutoMod rule \"$newAutomodRule[name]\" ($newAutomodRule[triggerType]) by <@$newAutomodRule[authorID]>\nBlocks: $newAutomodRule[keywordFilter;, ]"
+      "input": "(autoModerationRuleCreate command: alice adds a rule against invite links)",
+      "code": "$useChannel[1180000000000000104]New AutoMod rule \"$newAutomodRule[name]\" ($newAutomodRule[triggerType]) by <@$newAutomodRule[authorID]>\nBlocks: $newAutomodRule[keywordFilter;, ]",
+      "reply": [
+        {
+          "content": "New AutoMod rule \"No invites\" (Keyword) by <@1180000000000000501>\nBlocks: discord.gg/*",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "List properties come back as a JSON array unless you pass a separator."
   ],
   "$oldAutomodRule": [
     "DefeatScript does not keep previous AutoMod rules, so nothing is passed as the old value and this function returns empty for every property. Use `$newAutomodRule`, which has the rule's current settings in all three AutoMod rule events.",
     {
-      "input": "(autoModerationRuleCreate command: a rule is added)",
-      "output": "No old data for No scams.",
-      "code": "$useChannel[200]$if[$charCount[$oldAutomodRule[name]]==0;No old data for $newAutomodRule[name].;Was: $oldAutomodRule[name]]"
+      "input": "(autoModerationRuleCreate command: alice adds a rule against invite links)",
+      "code": "$useChannel[1180000000000000104]$if[$charCount[$oldAutomodRule[name]]==0;No old data for $newAutomodRule[name].;Was: $oldAutomodRule[name]]",
+      "reply": [
+        {
+          "content": "No old data for No invites.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newChannel": [
     "In `channelCreate`, `channelUpdate` and `channelDelete` commands (and the thread events), the event is the channel, so this reads it as Discord sends it: the new channel, the updated channel, or the deleted one. `type` is a name such as `GuildText` or `GuildNews`, `slowmode` is in seconds, and `url` is the channel link.",
     {
-      "input": "(channelCreate command: an announcement channel is created)",
-      "output": "New channel <#1190000000000000020> (GuildNews)",
-      "code": "$useChannel[200]New channel <#$newChannel[id]> ($newChannel[type])"
+      "input": "(channelCreate command: the announcement channel #events is created)",
+      "code": "$useChannel[1180000000000000104]New channel <#$newChannel[id]> ($newChannel[type])",
+      "reply": [
+        {
+          "content": "New channel <#1180000000000000106> (GuildNews)",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Pair it with `$oldChannel` in `channelUpdate` to see what changed."
   ],
@@ -60,282 +95,468 @@
     "The bot caches every channel of the servers it is in, so in `channelUpdate` and `channelDelete` (and `threadUpdate`, `threadDelete`) this returns the channel as it was before the event. In `channelCreate` there is no old channel, so it is empty.",
     {
       "input": "(channelUpdate command: #general is renamed and gets a slowmode)",
-      "output": "#general was renamed to #chat, slowmode is now 10s",
-      "code": "$useChannel[200]#$oldChannel[name] was renamed to #$newChannel[name], slowmode is now $newChannel[slowmode]s"
+      "code": "$useChannel[1180000000000000104]#$oldChannel[name] was renamed to #$newChannel[name], slowmode is now $newChannel[slowmode]s",
+      "reply": [
+        {
+          "content": "#general was renamed to #chat, slowmode is now 10s",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "A property missing from the cached data is empty."
   ],
   "$newEmoji": [
     "Emoji events are worked out by comparing the server's emoji list before and after Discord's update, so they need the server in the cache. In `emojiCreate` and `emojiUpdate` this is the emoji now; in `emojiDelete` it is the emoji that was removed. `format` gives the emoji ready to send (`<:name:id>` or `<a:name:id>`), `identifier` the `name:id` form used in reactions.",
     {
-      "input": "(emojiCreate command: an animated :wave: emoji is uploaded)",
-      "output": "New emoji: <a:wave:1190000000000000041> (:wave:)",
-      "code": "$useChannel[200]New emoji: $newEmoji[format] (:$newEmoji[name]:)"
+      "input": "(emojiCreate command: a :kek: emoji is uploaded)",
+      "code": "$useChannel[1180000000000000104]New emoji: $newEmoji[format] (:$newEmoji[name]:)",
+      "reply": [
+        {
+          "content": "New emoji: <:kek:1180000000000000303> (:kek:)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldEmoji": [
     "Only `emojiUpdate` has an old emoji: the cached version from before the change. In `emojiCreate` and `emojiDelete` it is empty; in `emojiDelete`, read the removed emoji with `$newEmoji`.",
     {
-      "input": "(emojiUpdate command: :pog: is renamed to :poggers:)",
-      "output": ":pog: was renamed to :poggers: <:poggers:1190000000000000040>",
-      "code": "$useChannel[200]:$oldEmoji[name]: was renamed to :$newEmoji[name]: $newEmoji[format]"
+      "input": "(emojiUpdate command: :pepe: is renamed to :pepe_happy:)",
+      "code": "$useChannel[1180000000000000104]:$oldEmoji[name]: was renamed to :$newEmoji[name]: $newEmoji[format]",
+      "reply": [
+        {
+          "content": ":pepe: was renamed to :pepe_happy: <:pepe_happy:1180000000000000301>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newEntitlement": [
     "In `entitlementCreate`, `entitlementUpdate` and `entitlementDelete` commands, reads the entitlement Discord sends. `type` is a name such as `ApplicationSubscription` or `Purchase`; `active` is `true` while it is not deleted and has not ended; `test` is `true` for test entitlements (no start date); timestamps are in milliseconds.",
     {
-      "input": "(entitlementCreate command: a user subscribes)",
-      "output": "<@682590203624357891> got SKU 1190000000000000071 (ApplicationSubscription), active: true, ends <t:1800093600:D>",
-      "code": "$useChannel[200]<@$newEntitlement[userID]> got SKU $newEntitlement[skuID] ($newEntitlement[type]), active: $newEntitlement[active], ends <t:$round[$math[$newEntitlement[endTimestamp]/1000]]:D>"
+      "input": "(entitlementCreate command: alice subscribes)",
+      "code": "$useChannel[1180000000000000104]<@$newEntitlement[userID]> got SKU $newEntitlement[skuID] ($newEntitlement[type]), active: $newEntitlement[active], ends <t:$round[$math[$newEntitlement[endTimestamp]/1000]]:D>",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> got SKU 1180000000000000822 (ApplicationSubscription), active: true, ends <t:1799983047:D>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldEntitlement": [
     "DefeatScript does not keep previous entitlements, so nothing is passed as the old value and this function returns empty for every property. Read the current data with `$newEntitlement`; for a user's entitlements outside events, see the entitlement functions.",
     {
-      "input": "(entitlementCreate command: a user subscribes)",
-      "output": "No previous entitlement data.",
-      "code": "$useChannel[200]$if[$charCount[$oldEntitlement[skuID]]==0;No previous entitlement data.;Was: $oldEntitlement[skuID]]"
+      "input": "(entitlementCreate command: alice subscribes)",
+      "code": "$useChannel[1180000000000000104]$if[$charCount[$oldEntitlement[skuID]]==0;No previous entitlement data.;Was: $oldEntitlement[skuID]]",
+      "reply": [
+        {
+          "content": "No previous entitlement data.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newGuild": [
     "In `guildCreate`, `guildUpdate` and `guildDelete` commands, reads the server Discord sends. In `guildDelete` Discord only sends the ID, so read the rest with `$oldGuild`. `memberCount` is only in the full server data from `guildCreate`, so it is empty in `guildUpdate`.",
     {
-      "input": "(guildUpdate command: the server is renamed)",
-      "output": "Server renamed from Defeat Lounge to Defeat Hangout (DH)",
-      "code": "$useChannel[200]Server renamed from $oldGuild[name] to $newGuild[name] ($newGuild[nameAcronym])"
+      "input": "(guildUpdate command: the server is renamed to Defeat HQ)",
+      "code": "$useChannel[1180000000000000104]Server renamed from $oldGuild[name] to $newGuild[name] ($newGuild[nameAcronym])",
+      "reply": [
+        {
+          "content": "Server renamed from Defeat's Cool Server to Defeat HQ (DH)",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "List properties come back as a JSON array unless you pass a separator."
   ],
   "$oldGuild": [
     "The server as it was in the cache before the event. It has data in `guildUpdate`, in `guildDelete` (where it is the only source of the name and other details), and in `guildUnavailable`. In `guildCreate` it is empty.",
     {
-      "input": "(guildDelete command: the bot is kicked from a server)",
-      "output": "I was removed from Defeat Lounge (400), which had 42 members.",
-      "code": "$useChannel[200]I was removed from $oldGuild[name] ($newGuild[id]), which had $oldGuild[memberCount] members."
+      "input": "(guildDelete command: the bot is kicked from Defeat's Cool Server)",
+      "code": "$useChannel[1180000000000000104]I was removed from $oldGuild[name] ($newGuild[id]), which had $oldGuild[memberCount] members.",
+      "reply": [
+        {
+          "content": "I was removed from Defeat's Cool Server (1180000000000000000), which had 5 members.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newInvite": [
     "In `inviteCreate` and `inviteDelete` commands, reads the invite Discord sends. Delete events only contain the code, channel and server, so most other properties are empty there. `expiresTimestamp` is worked out from the creation time and `maxAge`, and is empty for invites that never expire.",
     {
-      "input": "(inviteCreate command: a 1-hour invite is created)",
-      "output": "<@682590203624357891> created https://discord.gg/dfeat for <#200> (max 10 uses, expires <t:1797418800:R>)",
-      "code": "$useChannel[200]<@$newInvite[authorID]> created $newInvite[url] for <#$newInvite[channelID]> (max $newInvite[maxUses] uses, expires <t:$round[$math[$newInvite[expiresTimestamp]/1000]]:R>)"
+      "input": "(inviteCreate command: alice creates a 1-hour invite)",
+      "code": "$useChannel[1180000000000000104]<@$newInvite[authorID]> created $newInvite[url] for <#$newInvite[channelID]> (max $newInvite[maxUses] uses, expires <t:$round[$math[$newInvite[expiresTimestamp]/1000]]:R>)",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> created https://discord.gg/abc123 for <#1180000000000000101> (max 5 uses, expires <t:1797394647:R>)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldInvite": [
     "DefeatScript does not keep previous invites, so nothing is passed as the old value and this function returns empty for every property. In `inviteDelete`, the code of the deleted invite is in `$newInvite[code]`.",
     {
       "input": "(inviteDelete command: an invite is revoked)",
-      "output": "Invite dfeat was deleted. Old data: []",
-      "code": "$useChannel[200]Invite $newInvite[code] was deleted. Old data: [$oldInvite[authorID]]"
+      "code": "$useChannel[1180000000000000104]Invite $newInvite[code] was deleted. Old data: [$oldInvite[authorID]]",
+      "reply": [
+        {
+          "content": "Invite abc123 was deleted. Old data: []",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newMember": [
     "In `guildMemberAdd`, `guildMemberUpdate` and `guildMemberRemove` commands, reads the member Discord sends. `displayName` falls back from nickname to global name to username, `roles` lists role IDs, and `permissions` and `displayColor` are worked out from the cached server roles. Read the user part (username, avatar, account age) with `$newUser`.",
     {
-      "input": "(guildMemberAdd command: a user joins)",
-      "output": "Welcome <@700000000000000001>! You are Newbie here.",
-      "code": "$useChannel[200]Welcome $newMember[mention]! You are $newMember[displayName] here."
+      "input": "(guildMemberAdd command: erin joins)",
+      "code": "$useChannel[1180000000000000104]Welcome $newMember[mention]! You are $newMember[displayName] here.",
+      "reply": [
+        {
+          "content": "Welcome <@1180000000000000505>! You are Erin here.",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "`addedRoles` and `removedRoles` compare the member with the one in the client's cache (up to 10,000 members, from server data, joins, earlier updates and message authors). When the member was not cached, both return nothing and `guildMemberAvailable` runs before `guildMemberUpdate`.",
     {
-      "input": "(guildMemberUpdate command: a member gets a role)",
-      "output": "V now has roles: 1180000000000000002, 1180000000000000003\naddedRoles: 1180000000000000003\nremovedRoles: ",
-      "code": "$useChannel[200]$newMember[displayName] now has roles: $newMember[roles;, ]\naddedRoles: $newMember[addedRoles;, ]\nremovedRoles: $newMember[removedRoles;, ]"
+      "input": "(guildMemberUpdate command: charlie gets the Server Booster role)",
+      "code": "$useChannel[1180000000000000104]$newMember[displayName] now has roles: $newMember[roles;, ]\naddedRoles: $newMember[addedRoles;, ]\nremovedRoles: $newMember[removedRoles;, ]",
+      "reply": [
+        {
+          "content": "Chuck now has roles: 1180000000000000203, 1180000000000000204\naddedRoles: 1180000000000000204\nremovedRoles:",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldMember": [
     "Reads the member as the client's cache last saw it, before this update. The cache keeps up to 10,000 members; for a member it has not seen, every property is empty.",
     {
-      "input": "(guildMemberUpdate command: a member gets a nickname)",
-      "output": "Nickname: Vee -> V",
-      "code": "$useChannel[200]Nickname: $if[$charCount[$oldMember[nickname]]==0;(unknown);$oldMember[nickname]] -> $newMember[nickname]"
+      "input": "(guildMemberUpdate command: charlie sets the nickname Chuck)",
+      "code": "$useChannel[1180000000000000104]Display name: $default[$oldMember[displayName];(not cached)] -> $newMember[displayName]",
+      "reply": [
+        {
+          "content": "Display name: Charlie -> Chuck",
+          "channel": "mod-logs"
+        }
+      ]
     },
     {
-      "input": "(guildMemberUpdate command: an uncached member gets a nickname)",
-      "output": "Nickname: (unknown) -> W",
-      "code": "$useChannel[200]Nickname: $if[$charCount[$oldMember[nickname]]==0;(unknown);$oldMember[nickname]] -> $newMember[nickname]"
+      "input": "(guildMemberAvailable command: erin, who was never cached, gets the Member role)",
+      "code": "$useChannel[1180000000000000104]Display name: $default[$oldMember[displayName];(not cached)] -> $newMember[displayName]",
+      "reply": [
+        {
+          "content": "Display name: (not cached) -> Erin",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newMessage": [
     "In `messageCreate`, `messageUpdate` and `messageDelete` commands, reads the message Discord sends. An update usually carries the full edited message; a delete only carries the ID, channel and server, so `content` and `authorID` are empty there. In a regular command, the event is the command's own message.",
     {
-      "input": "(messageUpdate command: a user edits a message)",
-      "output": "<@700000000000000001> edited a message: https://discord.com/channels/400/200/1190000000000000030\nNow: hello world",
-      "code": "$useChannel[200]<@$newMessage[authorID]> edited a message: $newMessage[url]\nNow: $newMessage[content]"
+      "input": "(messageUpdate command: alice fixes a typo in her message)",
+      "code": "$useChannel[1180000000000000104]<@$newMessage[authorID]> edited a message: $newMessage[url]\nNow: $newMessage[content]",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> edited a message: https://discord.com/channels/1180000000000000000/1180000000000000101/1180000000000000601\nNow: hello world",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "`attachments` and `stickers` are lists of URLs. List properties come back as a JSON array unless you pass a separator."
   ],
   "$oldMessage": [
     "Reads the message as the client last saw it: the cache keeps the last 2000 messages the bot received. In `messageUpdate` it is the text before the edit; in `messageDelete` it is the deleted message. For a message that is not cached, every property is empty.",
     {
-      "input": "(messageUpdate command: a user edits a message)",
-      "output": "Edited: hello world\nBefore: hello wrold",
-      "code": "$useChannel[200]Edited: $newMessage[content]\nBefore: $if[$charCount[$oldMessage[content]]==0;(not cached);$oldMessage[content]]"
+      "input": "(messageUpdate command: alice fixes a typo in her message)",
+      "code": "$useChannel[1180000000000000104]Edited: $newMessage[content]\nBefore: $if[$charCount[$oldMessage[content]]==0;(not cached);$oldMessage[content]]",
+      "reply": [
+        {
+          "content": "Edited: hello world\nBefore: hello wrold",
+          "channel": "mod-logs"
+        }
+      ]
     },
     {
-      "input": "(messageUpdate command: a message the bot never saw is edited)",
-      "output": "Edited: old one\nBefore: (not cached)",
-      "code": "$useChannel[200]Edited: $newMessage[content]\nBefore: $if[$charCount[$oldMessage[content]]==0;(not cached);$oldMessage[content]]"
+      "input": "(messageDelete command: alice deletes her message)",
+      "code": "$useChannel[1180000000000000104]Deleted: $default[$oldMessage[content];(not cached)]",
+      "reply": [
+        {
+          "content": "Deleted: hello world",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newPresence": [
     "In a `presenceUpdate` command, reads the new presence. `status` is `online`, `idle`, `dnd` or `offline`, and `platform` lists the clients the user is on (`desktop`, `mobile`, `web`). Presence events need the Guild Presences intent.",
     {
-      "input": "(presenceUpdate command: a user switches to Do Not Disturb)",
-      "output": "<@682590203624357891> is now dnd on desktop, mobile",
-      "code": "$useChannel[200]<@$newPresence[id]> is now $newPresence[status] on $newPresence[platform;, ]"
+      "input": "(presenceUpdate command: alice switches to Do Not Disturb)",
+      "code": "$useChannel[1180000000000000104]<@$newPresence[id]> is now $newPresence[status] on $newPresence[platform;, ]",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> is now dnd on desktop, mobile",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldPresence": [
     "The bot passes no old value for presence events, so this function returns empty for every property. The bot does keep the latest presence of each member, but it is replaced before the command runs. Save statuses yourself if you need to compare.",
     {
-      "input": "(presenceUpdate command: a user switches to Do Not Disturb)",
-      "output": "<@682590203624357891>: unknown -> dnd",
-      "code": "$useChannel[200]<@$newPresence[id]>: $if[$charCount[$oldPresence[status]]==0;unknown;$oldPresence[status]] -> $newPresence[status]"
+      "input": "(presenceUpdate command: alice switches to Do Not Disturb)",
+      "code": "$useChannel[1180000000000000104]<@$newPresence[id]>: $if[$charCount[$oldPresence[status]]==0;unknown;$oldPresence[status]] -> $newPresence[status]",
+      "reply": [
+        {
+          "content": "<@1180000000000000501>: unknown -> dnd",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newRole": [
     "In `roleCreate` and `roleUpdate`, reads the role Discord sends. In `roleDelete` Discord only sends the role's ID, so this reads the cached copy of the deleted role instead, which means name, color and permissions are still available. `color` is a hex code, `permissions` a list of permission names.",
     {
       "input": "(roleUpdate command: the Member role is renamed and recolored)",
-      "output": "Member -> Regular, color #000000 -> #2ecc71\nPermissions: ViewChannel, SendMessages",
-      "code": "$useChannel[200]$oldRole[name] -> $newRole[name], color $oldRole[color] -> $newRole[color]\nPermissions: $newRole[permissions;, ]"
+      "code": "$useChannel[1180000000000000104]$oldRole[name] -> $newRole[name], color $oldRole[color] -> $newRole[color]",
+      "reply": [
+        {
+          "content": "Member -> Members, color #2ecc71 -> #1abc9c",
+          "channel": "mod-logs"
+        }
+      ]
     },
     {
-      "input": "(roleDelete command: the Moderator role is deleted)",
-      "output": "Role deleted: Moderator (1180000000000000002)",
-      "code": "$useChannel[200]Role deleted: $newRole[name] ($newRole[id])"
+      "input": "(roleDelete command: the Server Booster role is deleted)",
+      "code": "$useChannel[1180000000000000104]Role deleted: $newRole[name] ($newRole[id])",
+      "reply": [
+        {
+          "content": "Role deleted: Server Booster (1180000000000000204)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldRole": [
     "The cached role from before the event, in `roleUpdate` and `roleDelete`. In `roleCreate` it is empty.",
     {
-      "input": "(roleUpdate command: the Member role is set to display separately)",
-      "output": "<@&1180000000000000003> is now shown separately.",
-      "code": "$useChannel[200]$if[$oldRole[hoisted]!=$newRole[hoisted];<@&$newRole[id]> is now $if[$newRole[hoisted];shown separately;grouped with online members].;No display change.]"
+      "input": "(roleUpdate command: the Member role is renamed to Members)",
+      "code": "$useChannel[1180000000000000104]$if[$oldRole[name]!=$newRole[name];<@&$newRole[id]> was renamed from $oldRole[name].;No name change.]",
+      "reply": [
+        {
+          "content": "<@&1180000000000000203> was renamed from Member.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newScheduledEvent": [
     "In `guildScheduledEventCreate`, `guildScheduledEventUpdate` and `guildScheduledEventDelete` commands, reads the server event Discord sends. `status` is `Scheduled`, `Active`, `Completed` or `Canceled`, `entityType` is `StageInstance`, `Voice` or `External`, and `location` is only set for external events. Timestamps are in milliseconds.",
     {
-      "input": "(guildScheduledEventCreate command: an event is scheduled)",
-      "output": "New event \"Game night\" starts <t:1797771600:F>\nhttps://discord.com/events/400/1190000000000000080",
-      "code": "$useChannel[200]New event \"$newScheduledEvent[name]\" starts <t:$round[$math[$newScheduledEvent[startTimestamp]/1000]]:F>\n$newScheduledEvent[url]"
+      "input": "(guildScheduledEventCreate command: Movie night is scheduled)",
+      "code": "$useChannel[1180000000000000104]New event \"$newScheduledEvent[name]\" starts <t:$round[$math[$newScheduledEvent[startTimestamp]/1000]]:F>\n$newScheduledEvent[url]",
+      "reply": [
+        {
+          "content": "New event \"Movie night\" starts <t:1797650247:F>\nhttps://discord.com/events/1180000000000000000/1180000000000000801",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldScheduledEvent": [
     "DefeatScript does not keep previous server events, so nothing is passed as the old value and this function returns empty for every property. Watch `$newScheduledEvent[status]` in `guildScheduledEventUpdate` to react when an event starts or ends.",
     {
-      "input": "(guildScheduledEventUpdate command: the event starts)",
-      "output": "\"Game night\" is now Active (was: [])",
-      "code": "$useChannel[200]\"$newScheduledEvent[name]\" is now $newScheduledEvent[status] (was: [$oldScheduledEvent[status]])"
+      "input": "(guildScheduledEventUpdate command: Movie night starts)",
+      "code": "$useChannel[1180000000000000104]\"$newScheduledEvent[name]\" is now $newScheduledEvent[status] (was: [$oldScheduledEvent[status]])",
+      "reply": [
+        {
+          "content": "\"Movie night\" is now Active (was: [])",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newSound": [
     "In `guildSoundboardSoundCreate`, `guildSoundboardSoundUpdate` and `guildSoundboardSoundDelete` commands, reads the soundboard sound Discord sends. `emoji` is the sound's emoji as text, `volume` a number from 0 to 1, and `url` the sound file.",
     {
-      "input": "(guildSoundboardSoundCreate command: a sound is uploaded)",
-      "output": "New sound 📯 airhorn (volume 0.8) by <@682590203624357891>",
-      "code": "$useChannel[200]New sound $newSound[emoji] $newSound[name] (volume $newSound[volume]) by <@$newSound[userID]>"
+      "input": "(guildSoundboardSoundCreate command: alice uploads an airhorn sound)",
+      "code": "$useChannel[1180000000000000104]New sound $newSound[emoji] $newSound[name] (volume $newSound[volume]) by <@$newSound[userID]>",
+      "reply": [
+        {
+          "content": "New sound 📯 airhorn (volume 0.8) by <@1180000000000000501>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldSound": [
     "DefeatScript does not keep previous soundboard sounds, so nothing is passed as the old value and this function returns empty for every property. Use `$newSound` for the sound's current data.",
     {
-      "input": "(guildSoundboardSoundCreate command: a sound is uploaded)",
-      "output": "airhorn: old name []",
-      "code": "$useChannel[200]$newSound[name]: old name [$oldSound[name]]"
+      "input": "(guildSoundboardSoundCreate command: alice uploads an airhorn sound)",
+      "code": "$useChannel[1180000000000000104]$newSound[name]: old name [$oldSound[name]]",
+      "reply": [
+        {
+          "content": "airhorn: old name []",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newStage": [
     "In `stageInstanceCreate`, `stageInstanceUpdate` and `stageInstanceDelete` commands, reads the stage instance: the live session on a stage channel, not the channel itself. `privacyLevel` is `GuildOnly` or `Public`, and `eventId` links to the server event it was started from, if any.",
     {
-      "input": "(stageInstanceCreate command: a stage starts)",
-      "output": "Stage is live in <#701>: Town hall",
-      "code": "$useChannel[200]Stage is live in <#$newStage[channelID]>: $newStage[topic]"
+      "input": "(stageInstanceCreate command: a stage starts in Lounge)",
+      "code": "$useChannel[1180000000000000104]Stage is live in <#$newStage[channelID]>: $newStage[topic]",
+      "reply": [
+        {
+          "content": "Stage is live in <#1180000000000000105>: Weekly Q&A",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldStage": [
     "DefeatScript does not keep previous stage instances, so nothing is passed as the old value and this function returns empty for every property. In `stageInstanceUpdate`, `$newStage` has the topic after the change.",
     {
       "input": "(stageInstanceUpdate command: the stage topic changes)",
-      "output": "Stage topic is now Q&A (before: [])",
-      "code": "$useChannel[200]Stage topic is now $newStage[topic] (before: [$oldStage[topic]])"
+      "code": "$useChannel[1180000000000000104]Stage topic is now $newStage[topic] (before: [$oldStage[topic]])",
+      "reply": [
+        {
+          "content": "Stage topic is now Weekly Q&A: voice bots (before: [])",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newState": [
     "In a `voiceStateUpdate` command, reads the user's voice state after the change. `channelID` is empty when the user left voice. `muted` and `deaf` are `true` for both self and server mute or deafen; `selfMuted`, `guildMuted`, `selfDeaf` and `guildDeaf` tell them apart.",
     {
-      "input": "(voiceStateUpdate command: a user joins a voice channel muted)",
-      "output": "<@682590203624357891> is in <#700> (muted: true)",
-      "code": "$useChannel[200]$if[$charCount[$newState[channelID]]==0;<@$newState[authorID]> left voice.;<@$newState[authorID]> is in <#$newState[channelID]> (muted: $newState[muted])]"
+      "input": "(voiceStateUpdate command: bob joins Lounge muted)",
+      "code": "$useChannel[1180000000000000104]$if[$charCount[$newState[channelID]]==0;<@$newState[authorID]> left voice.;<@$newState[authorID]> is in <#$newState[channelID]> (muted: $newState[muted])]",
+      "reply": [
+        {
+          "content": "<@1180000000000000502> is in <#1180000000000000105> (muted: true)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldState": [
     "The bot passes no old value for voice state events, so this function returns empty for every property, and it cannot tell which channel a user left or moved from. When a user leaves, `$newState[channelID]` is empty; save the channel yourself on join if you need it on leave.",
     {
-      "input": "(voiceStateUpdate command: a user joins a voice channel)",
-      "output": "<@682590203624357891> joined <#700>, previous channel: []",
-      "code": "$useChannel[200]<@$newState[authorID]> joined <#$newState[channelID]>, previous channel: [$oldState[channelID]]"
+      "input": "(voiceStateUpdate command: bob joins Lounge)",
+      "code": "$useChannel[1180000000000000104]<@$newState[authorID]> joined <#$newState[channelID]>, previous channel: [$oldState[channelID]]",
+      "reply": [
+        {
+          "content": "<@1180000000000000502> joined <#1180000000000000105>, previous channel: []",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newSticker": [
     "Sticker events are worked out by comparing the server's sticker list before and after Discord's update, so they need the server in the cache. In `stickerCreate` and `stickerUpdate` this is the sticker now; in `stickerDelete` it is the sticker that was removed. `format` is `PNG`, `APNG`, `Lottie` or `GIF`.",
     {
-      "input": "(stickerCreate command: a sticker is uploaded)",
-      "output": "New sticker hi (PNG): https://cdn.discordapp.com/stickers/1190000000000000050.png",
-      "code": "$useChannel[200]New sticker $newSticker[name] ($newSticker[format]): $newSticker[url]"
+      "input": "(stickerCreate command: the dance sticker is uploaded)",
+      "code": "$useChannel[1180000000000000104]New sticker $newSticker[name] ($newSticker[format]): $newSticker[url]",
+      "reply": [
+        {
+          "content": "New sticker dance (PNG): https://cdn.discordapp.com/stickers/1180000000000000402.png",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldSticker": [
     "Only `stickerUpdate` has an old sticker: the cached version from before the change. In `stickerCreate` and `stickerDelete` it is empty; in `stickerDelete`, read the removed sticker with `$newSticker`.",
     {
-      "input": "(stickerUpdate command: a sticker is renamed)",
-      "output": "Sticker hi was renamed to hello",
-      "code": "$useChannel[200]Sticker $oldSticker[name] was renamed to $newSticker[name]"
+      "input": "(stickerUpdate command: the wave sticker is renamed to wave_hi)",
+      "code": "$useChannel[1180000000000000104]Sticker $oldSticker[name] was renamed to $newSticker[name]",
+      "reply": [
+        {
+          "content": "Sticker wave was renamed to wave_hi",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newSubscription": [
     "In `subscriptionCreate`, `subscriptionUpdate` and `subscriptionDelete` commands, reads the app subscription Discord sends. `status` is `Active`, `Ending` or `Inactive`; `skuIDs`, `renewalSkuIDs` and `entitlementIDs` are lists; the period and cancel times are millisecond timestamps.",
     {
-      "input": "(subscriptionUpdate command: a subscription renews)",
-      "output": "<@682590203624357891>'s subscription is Active, renews <t:1798761600:D>",
-      "code": "$useChannel[200]<@$newSubscription[userID]>'s subscription is $newSubscription[status], renews <t:$round[$math[$newSubscription[periodEndTimestamp]/1000]]:D>"
+      "input": "(subscriptionUpdate command: alice's subscription renews)",
+      "code": "$useChannel[1180000000000000104]<@$newSubscription[userID]>'s subscription is $newSubscription[status], renews <t:$round[$math[$newSubscription[periodEndTimestamp]/1000]]:D>",
+      "reply": [
+        {
+          "content": "<@1180000000000000501>'s subscription is Active, renews <t:1799983047:D>",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "List properties come back as a JSON array unless you pass a separator."
   ],
   "$oldSubscription": [
     "DefeatScript does not keep previous subscriptions, so nothing is passed as the old value and this function returns empty for every property. Use `$newSubscription[status]` to see where the subscription stands after the change.",
     {
-      "input": "(subscriptionUpdate command: a subscription renews)",
-      "output": "Status: Active (before: [])",
-      "code": "$useChannel[200]Status: $newSubscription[status] (before: [$oldSubscription[status]])"
+      "input": "(subscriptionUpdate command: alice's subscription renews)",
+      "code": "$useChannel[1180000000000000104]Status: $newSubscription[status] (before: [$oldSubscription[status]])",
+      "reply": [
+        {
+          "content": "Status: Active (before: [])",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$newUser": [
     "Reads a user from the event: the event itself in `userUpdate` (the bot's own account), or the event's `user` field in events that have one, such as `guildMemberAdd`, `guildMemberUpdate`, `guildMemberRemove` and `presenceUpdate` (where Discord often sends only the ID). Events without a `user` field, such as messages, are read as if they were the user, so the values are wrong there (`id` gives the message ID); use `$newMessage[authorID]` instead.",
     {
-      "input": "(guildMemberAdd command: a user joins)",
-      "output": "Newbie (@newbie) joined. Account created <t:1586963405:R>, bot: false",
-      "code": "$useChannel[200]$newUser[displayName] (@$newUser[username]) joined. Account created <t:$round[$math[$newUser[timestamp]/1000]]:R>, bot: $newUser[bot]"
+      "input": "(guildMemberAdd command: erin joins)",
+      "code": "$useChannel[1180000000000000104]$newUser[displayName] (@$newUser[username]) joined. Account created <t:$round[$math[$newUser[timestamp]/1000]]:R>, bot: $newUser[bot]",
+      "reply": [
+        {
+          "content": "Erin (@erin) joined. Account created <t:1701404323:R>, bot: false",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$oldUser": [
     "Only `userUpdate` passes an old user, and only once the bot's own account is in the user cache: after a first `userUpdate`, or after a function fetched the bot's user by ID. In every other event it is empty.",
     {
-      "input": "(userUpdate command: the bot is renamed twice)",
-      "output": "Bot renamed: [defeat] -> defeat-bot",
-      "code": "$useChannel[200]Bot renamed: [$oldUser[username]] -> $newUser[username]"
+      "input": "(userUpdate command: the bot is renamed to defeat-bot)",
+      "code": "$useChannel[1180000000000000104]Bot renamed: [$oldUser[username]] -> $newUser[username]",
+      "setup": [
+        {
+          "input": "!botname",
+          "code": "$username[$botID]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Bot renamed: [defeat] -> defeat-bot",
+          "channel": "mod-logs"
+        }
+      ]
     },
-    "Above, the first update has no old value; the second shows the name from the first."
+    "Above, `$username[$botID]` in an earlier command had already fetched the bot's user, so the update has the old name. Without it, the first update after the bot starts shows nothing in the brackets."
   ],
   "$voiceServer": [
     "In a `voiceServerUpdate` command, reads the voice server Discord assigned when the bot joined voice in a server. Built-in voice handles this for you; it is only useful for logging or for your own voice connection code. The `token` lets anyone connect as the bot's voice session, so do not post it.",
     {
       "input": "(voiceServerUpdate command: the bot joins voice)",
-      "output": "Voice server for 400: c-ams.discord.media:443",
-      "code": "$useChannel[200]Voice server for $voiceServer[guildID]: $voiceServer[endpoint]"
+      "code": "$useChannel[1180000000000000104]Voice server for $voiceServer[guildID]: $voiceServer[endpoint]",
+      "reply": [
+        {
+          "content": "Voice server for 1180000000000000000: c-sin05.discord.media:443",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ]
 }

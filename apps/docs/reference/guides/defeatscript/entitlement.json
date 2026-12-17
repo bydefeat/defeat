@@ -3,8 +3,8 @@
     "For one-time consumable purchases: call it when the user spends the item, and Discord marks the entitlement as consumed. The ID is looked up in the entitlements Discord sends with the interaction, so it only works in interaction commands (slash commands, buttons...); in a prefix command it is always `false`.",
     {
       "input": "(clicks the Use gem button)",
-      "output": "You used a gem!",
-      "code": "$if[$entitlementConsume[610000000000000002];You used a gem!;You have no gems left]"
+      "code": "$if[$entitlementConsume[1180000000000000821];You used a gem!;You have no gems left]",
+      "output": "You used a gem!"
     },
     "It also returns `false` when Discord refuses the request, for example for a subscription, which cannot be consumed. `$lastError` then holds Discord's reason. An ID that is not among this interaction's entitlements also gives `false`, but without a reason, since no request is sent. In sandbox mode the consume request is refused, so it always returns `false`."
   ],
@@ -12,125 +12,201 @@
     "Tells a subscriber when the current period ends. One-time purchases do not expire, so it is empty for them. Divide by `1000` for a Discord timestamp tag.",
     {
       "input": "(a user subscribes)",
-      "output": "Your Premium plan renews <t:1798761600:R>",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;Your Premium plan renews <t:$floor[$divide[$entitlementEndTimestamp;1000]]:R>]"
+      "code": "$c[entitlementCreate event command]\n$sendDM[$entitlementUserID;Your Premium plan renews <t:$floor[$divide[$entitlementEndTimestamp;1000]]:R>]",
+      "reply": [
+        {
+          "content": "Your Premium plan renews <t:1799983046:R>",
+          "channel": "DM"
+        }
+      ]
     }
   ],
   "$entitlementGuildID": [
     "Server subscriptions belong to a server, and this is its ID; entitlements owned by a user leave it empty. `$entitlementIsGuildSubscription` gives the same information as `true`/`false`. Outside the entitlement events it returns the server of whatever triggered the command, so only use it there.",
     {
       "input": "(a user subscribes)",
-      "output": "Owner: user 300, server []",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;Owner: user $entitlementUserID, server [$entitlementGuildID]]"
+      "code": "$c[entitlementCreate event command]\n$sendMessage[1180000000000000104;Owner: user <@$entitlementUserID>, server [$entitlementGuildID]]",
+      "reply": [
+        {
+          "content": "Owner: user <@1180000000000000501>, server [1180000000000000000]",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementID": [
     "The ID of this one purchase or subscription, not of the product (that is `$entitlementSkuID`). Only use it in the entitlement events: elsewhere it returns the ID of whatever triggered the command.",
     {
       "input": "(a subscription is removed)",
-      "output": "Entitlement 600000000000000001 removed",
-      "code": "$c[entitlementDelete event command]\n$sendMessage[200;Entitlement $entitlementID removed]"
+      "code": "$c[entitlementDelete event command]\n$sendMessage[1180000000000000104;Entitlement $entitlementID removed]",
+      "reply": [
+        {
+          "content": "Entitlement 1180000000000000821 removed",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementIsActive": [
     "`true` when the entitlement is not deleted and its end time, if any, is still in the future. In `entitlementDelete` it is usually `false`. Outside the entitlement events it reads whatever triggered the command, which has no end time, so it gives `true` there.",
     {
       "input": "(a subscription is removed)",
-      "output": "deleted: true, active: false",
-      "code": "$c[entitlementDelete event command]\n$sendMessage[200;deleted: $entitlementIsDeleted, active: $entitlementIsActive]"
+      "code": "$c[entitlementDelete event command]\n$sendMessage[1180000000000000104;deleted: $entitlementIsDeleted, active: $entitlementIsActive]",
+      "reply": [
+        {
+          "content": "deleted: true, active: false",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementIsConsumed": [
     "Only consumable one-time purchases can be consumed, with `$entitlementConsume`. Discord sends `entitlementUpdate` when that happens. Outside the entitlement events it gives `false`, not empty.",
     {
-      "input": "(a user buys a gem)",
-      "output": "Consumed: false",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;Consumed: $entitlementIsConsumed]"
+      "input": "(a user subscribes)",
+      "code": "$c[entitlementCreate event command]\n$sendMessage[1180000000000000104;Consumed: $entitlementIsConsumed]",
+      "reply": [
+        {
+          "content": "Consumed: false",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementIsDeleted": [
     "Discord deletes an entitlement when the purchase is refunded or removed. Empty outside the entitlement events.",
     {
       "input": "(a subscription is removed)",
-      "output": "Entitlement 600000000000000001 removed. deleted: true",
-      "code": "$c[entitlementDelete event command]\n$sendMessage[200;Entitlement $entitlementID removed. deleted: $entitlementIsDeleted]"
+      "code": "$c[entitlementDelete event command]\n$sendMessage[1180000000000000104;Entitlement $entitlementID removed. deleted: $entitlementIsDeleted]",
+      "reply": [
+        {
+          "content": "Entitlement 1180000000000000821 removed. deleted: true",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementIsGuildSubscription": [
     "`true` when the entitlement has a server ID (`$entitlementGuildID`), `false` when a user owns it. Always the opposite of `$entitlementIsUserSubscription`. Outside the entitlement events it tests whatever triggered the command, so in a server command it gives `true`.",
     {
       "input": "(a user subscribes)",
-      "output": "Server: false, user: true",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;Server: $entitlementIsGuildSubscription, user: $entitlementIsUserSubscription]"
+      "code": "$c[entitlementCreate event command]\n$sendMessage[1180000000000000104;Server: $entitlementIsGuildSubscription, user: $entitlementIsUserSubscription]",
+      "reply": [
+        {
+          "content": "Server: true, user: false",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementIsUserSubscription": [
     "`true` when the entitlement has no server ID. Despite the name, this includes one-time purchases, not only subscriptions. Always the opposite of `$entitlementIsGuildSubscription`. Outside the entitlement events it tests whatever triggered the command, so in a server command it gives `false`.",
     {
       "input": "(a user subscribes)",
-      "output": "Server: false, user: true",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;Server: $entitlementIsGuildSubscription, user: $entitlementIsUserSubscription]"
+      "code": "$c[entitlementCreate event command]\n$sendMessage[1180000000000000104;Server: $entitlementIsGuildSubscription, user: $entitlementIsUserSubscription]",
+      "reply": [
+        {
+          "content": "Server: true, user: false",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementSkuID": [
     "The SKU is the product from your app's monetization settings. Compare it to know which plan or item was bought.",
     {
       "input": "(a user subscribes)",
-      "output": "<@300> bought SKU 610000000000000001 (ApplicationSubscription)",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;<@$entitlementUserID> bought SKU $entitlementSkuID ($entitlementType)]"
+      "code": "$c[entitlementCreate event command]\n$sendMessage[1180000000000000104;<@$entitlementUserID> bought SKU $entitlementSkuID ($entitlementType)]",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> bought SKU 1180000000000000822 (ApplicationSubscription)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementStartTimestamp": [
     "A millisecond timestamp; divide by `1000` for a Discord timestamp tag. Test entitlements have no start time, so it is empty for them.",
     {
       "input": "(a user subscribes)",
-      "output": "Started 1796083200000",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;Started $entitlementStartTimestamp]"
+      "code": "$c[entitlementCreate event command]\n$sendMessage[1180000000000000104;Started <t:$floor[$divide[$entitlementStartTimestamp;1000]]:f>]",
+      "reply": [
+        {
+          "content": "Started <t:1797391046:f>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementType": [
     "How the entitlement was obtained, for example `ApplicationSubscription` for a subscription or `Purchase` for a one-time purchase.",
     {
-      "input": "(a user buys a gem)",
-      "output": "Type: Purchase",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;Type: $entitlementType]"
+      "input": "(a user subscribes)",
+      "code": "$c[entitlementCreate event command]\n$sendMessage[1180000000000000104;Type: $entitlementType]",
+      "reply": [
+        {
+          "content": "Type: ApplicationSubscription",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$entitlementUserID": [
     "The user who bought or subscribed, handy to thank them or give a reward.",
     {
       "input": "(a user subscribes)",
-      "output": "Thanks for subscribing, <@300>!",
-      "code": "$c[entitlementCreate event command]\n$sendMessage[200;Thanks for subscribing, <@$entitlementUserID>!]"
+      "code": "$c[entitlementCreate event command]\n$sendDM[$entitlementUserID;Thanks for subscribing, <@$entitlementUserID>!]",
+      "reply": [
+        {
+          "content": "Thanks for subscribing, <@1180000000000000501>!",
+          "channel": "DM"
+        }
+      ]
     }
   ],
   "$hasAllEntitlements": [
     "`true` only when every ID matches one of the user's entitlements, by entitlement ID or SKU ID. Discord sends that list only with interactions, so in prefix commands it is always `false`.",
     {
       "input": "(clicks the Perks button)",
-      "output": "Any: true, all: false",
-      "code": "Any: $hasAnyEntitlement[610000000000000001;610000000000000009], all: $hasAllEntitlements[610000000000000001;610000000000000009]"
+      "code": "Any: $hasAnyEntitlement[1180000000000000822;1180000000000000823], all: $hasAllEntitlements[1180000000000000822;1180000000000000823]",
+      "reply": [
+        {
+          "content": "Any: true, all: false"
+        }
+      ]
     }
   ],
   "$hasAnyEntitlement": [
     "Useful when several SKUs unlock the same feature, such as a monthly and a yearly plan. Each ID can be an entitlement ID or a SKU ID. Always `false` outside interaction commands.",
     {
       "input": "(clicks the Perks button)",
-      "output": "Any: true, all: false",
-      "code": "Any: $hasAnyEntitlement[610000000000000001;610000000000000009], all: $hasAllEntitlements[610000000000000001;610000000000000009]"
+      "code": "Any: $hasAnyEntitlement[1180000000000000822;1180000000000000823], all: $hasAllEntitlements[1180000000000000822;1180000000000000823]",
+      "reply": [
+        {
+          "content": "Any: true, all: false"
+        }
+      ]
     }
   ],
   "$hasEntitlement": [
     "Checks the entitlements Discord sends with the interaction, so use it in a slash command or component command. In a prefix command that list is missing and the result is always `false`.",
     {
       "input": "(clicks the Premium button)",
-      "output": "Welcome back, Premium member!",
-      "code": "$if[$hasEntitlement[610000000000000001];Welcome back, Premium member!;This button is for Premium members]"
+      "code": "$if[$hasEntitlement[1180000000000000822];Welcome back, Premium member!;This button is for Premium members]",
+      "reply": [
+        {
+          "content": "Welcome back, Premium member!"
+        }
+      ]
     },
     {
       "input": "(clicks the Premium button without a subscription)",
-      "output": "This button is for Premium members",
-      "code": "$if[$hasEntitlement[610000000000000001];Welcome back, Premium member!;This button is for Premium members]"
+      "code": "$if[$hasEntitlement[1180000000000000822];Welcome back, Premium member!;This button is for Premium members]",
+      "reply": [
+        {
+          "content": "This button is for Premium members"
+        }
+      ]
     }
   ]
 }

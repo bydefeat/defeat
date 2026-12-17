@@ -1,6 +1,7 @@
 import nav from "~/generated/nav.json";
 import { functionChunk, isGenerated, NAV, pageSlug, TAB_TITLES } from "~/components/shell";
 import { catalog, packageOf } from "~/lib/catalog";
+import { replyText } from "~/lib/discord";
 import { chunk, T, type Enum, type Event, type Fn, type GuideBlock } from "~/lib/reference";
 import { source } from "~/lib/source";
 
@@ -34,7 +35,11 @@ export async function full() {
 const fence = (code: string) => `\`\`\`defeatscript\n${code}\n\`\`\``;
 const cell = (s = "") => s.replaceAll("|", "\\|").replaceAll("\n", " ");
 const guideMd = (blocks: GuideBlock[] = []) =>
-  blocks.map((b) => (typeof b === "string" ? b : `${fence(b.code)}\n\nInput: \`${b.input}\`\n\nOutput:\n\n\`\`\`\n${b.output}\n\`\`\``));
+  blocks.map((b) =>
+    typeof b === "string"
+      ? b
+      : `${fence(b.code)}\n\nInput: \`${b.input}\`\n\nOutput:\n\n\`\`\`\n${b.reply ? b.reply.map(replyText).join("\n\n") : b.output}\n\`\`\``,
+  );
 
 function fnMarkdown(fn: Fn, url: string) {
   const out = [`# ${fn.name} (${url})`, "", fn.description ?? fn.summary, "", "## Usage", "", fence(fn.usage)];

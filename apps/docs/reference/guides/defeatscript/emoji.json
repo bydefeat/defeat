@@ -2,99 +2,143 @@
   "$emoji": [
     "Turns an emoji ID (or a pasted `<:name:id>`) into text you can send. The emoji is looked up in the cache of every server the bot is in first, then in the application's emojis. Anything that contains no emoji ID is treated as a Unicode emoji and returned unchanged, so `$emoji[👍]` gives `👍`.",
     {
-      "input": "!big 1100000000000000002",
-      "output": "<a:dance:1100000000000000002> (animated)",
-      "code": "$emoji[$message] $if[$emojiAnimated[$message];(animated);(static)]"
+      "input": "!big 1180000000000000302",
+      "code": "$emoji[$message] $if[$emojiAnimated[$message];(animated);(static)]",
+      "reply": [
+        {
+          "content": "<a:party:1180000000000000302> (animated)"
+        }
+      ]
     },
     "An ID that is in neither place stops the command with an error, so check it with `$emojiExists` first when the ID comes from a user. Without an argument, the function reads the emoji of the current event, such as `emojiCreate`."
   ],
   "$emojiAnimated": [
     "Returns `true` for GIF emojis. Unicode emojis and emojis without the `animated` field give `false`.",
     {
-      "input": "!animated <a:dance:1100000000000000002>",
-      "output": "dance is animated",
-      "code": "$emojiName[$message] is $if[$emojiAnimated[$message];animated;not animated]"
+      "input": "!animated <a:party:1180000000000000302>",
+      "code": "$emojiName[$message] is $if[$emojiAnimated[$message];animated;not animated]",
+      "reply": [
+        {
+          "content": "party is animated"
+        }
+      ]
     }
   ],
   "$emojiAuthorID": [
     "The emoji data in the gateway cache does not include the uploader, so for server emojis this function asks Discord for the full emoji. That request needs the bot to have the Manage Expressions permission in that server; if it fails, the result is empty instead of an error, and `$lastError` holds the reason. Application emojis already carry their uploader.",
     {
-      "input": "!uploader 1100000000000000001",
-      "output": "<:pepe:1100000000000000001> was uploaded by <@300>",
-      "code": "$emoji[$message] was uploaded by <@$emojiAuthorID[$message]>"
+      "input": "!uploader 1180000000000000301",
+      "code": "$emoji[$message] was uploaded by <@$emojiAuthorID[$message]>",
+      "output": "<:pepe:1180000000000000301> was uploaded by <@1180000000000000501>"
     }
   ],
   "$emojiCreatedAt": [
     "The time is read from the emoji ID itself, so no request is made. It is a millisecond timestamp; divide by 1000 for a Discord `<t:...>` tag. Unicode emojis have no ID and give an empty result.",
     {
-      "input": "!emojiage 1100000000000000001",
-      "output": "pepe was created at 1682330837011",
-      "code": "$emojiName[$message] was created at $emojiCreatedAt[$message]"
+      "input": "!emojiage 1180000000000000301",
+      "code": "$emojiName[$message] was created at $emojiCreatedAt[$message]",
+      "reply": [
+        {
+          "content": "pepe was created at 1701404323339"
+        }
+      ]
     }
   ],
   "$emojiGuildID": [
     "Tells you which server an emoji belongs to. Application emojis and Unicode emojis have no server, so the result is empty for them.",
     {
-      "input": "!origin <:pepe:1100000000000000001>",
-      "output": "From server 400",
-      "code": "From server $emojiGuildID[$message]"
+      "input": "!origin <:pepe:1180000000000000301>",
+      "code": "From server $emojiGuildID[$message]",
+      "reply": [
+        {
+          "content": "From server 1180000000000000000"
+        }
+      ]
     }
   ],
   "$emojiIdentifier": [
     "Gives the form Discord's reaction endpoints use: `name:id`, with an `a:` prefix for animated emojis. For a Unicode emoji the text is URL-encoded, so `👍` becomes `%F0%9F%91%8D`.",
     {
-      "input": "!ident <a:dance:1100000000000000002>",
-      "output": "a:dance:1100000000000000002",
-      "code": "$emojiIdentifier[$message]"
+      "input": "!ident <a:party:1180000000000000302>",
+      "code": "$emojiIdentifier[$message]",
+      "reply": [
+        {
+          "content": "a:party:1180000000000000302"
+        }
+      ]
     }
   ],
   "$emojiName": [
     "Returns the name without colons. Passing a Unicode emoji returns the emoji itself, since that is its name.",
     {
-      "input": "!name 1100000000000000001",
-      "output": "This emoji is called :pepe:",
-      "code": "This emoji is called :$emojiName[$message]:"
+      "input": "!name 1180000000000000301",
+      "code": "This emoji is called :$emojiName[$message]:",
+      "reply": [
+        {
+          "content": "This emoji is called :pepe:"
+        }
+      ]
     }
   ],
   "$emojiRawData": [
     "Returns the emoji object exactly as the bot has it, which for a server emoji is the cached data plus a `guild_id` field. Use it with the JSON functions to read a field that has no dedicated getter, such as `managed` or `available`.",
     {
-      "input": "!raw 1100000000000000001",
-      "output": "{\"id\":\"1100000000000000001\",\"name\":\"pepe\",\"animated\":false,\"require_colons\":true,\"managed\":false,\"available\":true,\"roles\":[],\"guild_id\":\"400\"}",
-      "code": "$emojiRawData[$message]"
+      "input": "!raw 1180000000000000301",
+      "code": "$emojiRawData[$message]",
+      "reply": [
+        {
+          "content": "{\"id\":\"1180000000000000301\",\"name\":\"pepe\",\"animated\":false,\"roles\":[],\"require_colons\":true,\"managed\":false,\"available\":true,\"guild_id\":\"1180000000000000000\"}"
+        }
+      ]
     }
   ],
   "$emojiRequiresColons": [
     "Reads the `require_colons` field. Custom emojis normally give `true`; Unicode emojis have no such field and give an empty result.",
     {
-      "input": "!colons 1100000000000000001",
-      "output": "true",
-      "code": "$emojiRequiresColons[$message]"
+      "input": "!colons 1180000000000000301",
+      "code": "$emojiRequiresColons[$message]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$emojiURL": [
     "Builds the CDN link from the ID, with a `.gif` extension for animated emojis and `.png` for static ones. Handy for stealing an emoji into another server with `$addEmoji`, or for showing it large in an embed.",
     {
-      "input": "!enlarge <a:dance:1100000000000000002>",
-      "output": "https://cdn.discordapp.com/emojis/1100000000000000002.gif",
-      "code": "$emojiURL[$message]"
+      "input": "!enlarge <a:party:1180000000000000302>",
+      "code": "$emojiURL[$message]",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/emojis/1180000000000000302.gif"
+        }
+      ]
     },
     "Unicode emojis have no image on Discord's CDN, so the result is empty for them."
   ],
   "$emojiRoles": [
     "Lists the roles allowed to use the emoji. An empty list means everyone can use it. Without a separator you get a JSON array.",
     {
-      "input": "!emojiroles 1100000000000000003",
-      "output": "Allowed roles: <@&500000000000000001>",
-      "code": "Allowed roles: <@&$emojiRoles[$message;>, <@&]>"
+      "input": "!emojiroles 1180000000000000301",
+      "code": "$if[$emojiRoles[$message;, ];Allowed roles: <@&$emojiRoles[$message;>, <@&]>;Everyone can use :$emojiName[$message]:]",
+      "reply": [
+        {
+          "content": "Everyone can use :pepe:"
+        }
+      ]
     }
   ],
   "$emojiID": [
     "Looks an emoji up by its exact name (case-sensitive): first in the servers the bot is in, then in the application's emojis. When two servers have an emoji with the same name, the first one found wins. A name that matches nothing gives an empty result.",
     {
       "input": "!e pepe",
-      "output": "<:pepe:1100000000000000001>",
-      "code": "<:$message:$emojiID[$message]>"
+      "code": "<:$message:$emojiID[$message]>",
+      "reply": [
+        {
+          "content": "<:pepe:1180000000000000301>"
+        }
+      ]
     },
     "The `<:name:id>` form above only works for static emojis; use `$emoji[$emojiID[name]]` when the emoji may be animated. Without an argument, `$emojiID` returns the event's emoji ID."
   ],
@@ -102,24 +146,36 @@
     "Counts emojis across every cached server, not just the current one. In sandbox mode the cache holds only the server the script runs for, so the count is that server's. Pass `normal` or `animated` to count one kind.",
     {
       "input": "!emojistats",
-      "output": "3 emojis: 2 static, 1 animated",
-      "code": "$emojiCount emojis: $emojiCount[normal] static, $emojiCount[animated] animated"
+      "code": "$emojiCount emojis: $emojiCount[normal] static, $emojiCount[animated] animated",
+      "reply": [
+        {
+          "content": "2 emojis: 1 static, 1 animated"
+        }
+      ]
     }
   ],
   "$emojiExists": [
     "Takes a bare ID only: anything that is not 16 to 23 digits, including the `<:name:id>` form, gives `false` without a lookup. The ID is checked against the cached server emojis, then against the application's emojis on Discord.",
     {
-      "input": "!check 1100000000000000009",
-      "output": "No emoji with that ID",
-      "code": "$if[$emojiExists[$message];Found $emoji[$message];No emoji with that ID]"
+      "input": "!check 1180000000000000301",
+      "code": "$if[$emojiExists[$message];Found $emoji[$message];No emoji with that ID]",
+      "reply": [
+        {
+          "content": "Found <:pepe:1180000000000000301>"
+        }
+      ]
     }
   ],
   "$emojiIDs": [
     "Lists the IDs of the emojis in every cached server (in sandbox mode, only the server the script runs for). Without a separator you get a JSON array.",
     {
       "input": "!allemojis",
-      "output": "1100000000000000001, 1100000000000000002, 1100000000000000003",
-      "code": "$emojiIDs[, ]"
+      "code": "$emojiIDs[, ]",
+      "reply": [
+        {
+          "content": "1180000000000000301, 1180000000000000302"
+        }
+      ]
     },
     "Use `$emojiNames` to list one server's emojis in sendable form."
   ],
@@ -127,107 +183,183 @@
     "Lists one server's emojis in the form you can send, so the result can go straight into a message. The first argument is the server ID; leave it empty for the current server.",
     {
       "input": "!emojis",
-      "output": "Server emojis: <:pepe:1100000000000000001> <a:dance:1100000000000000002> <:vip_star:1100000000000000003>",
-      "code": "Server emojis: $emojiNames[; ]"
+      "code": "Server emojis: $emojiNames[; ]",
+      "reply": [
+        {
+          "content": "Server emojis: <:pepe:1180000000000000301> <a:party:1180000000000000302>"
+        }
+      ]
     }
   ],
   "$randomEmojiID": [
     "Picks from every emoji in every cached server (in sandbox mode, only the server the script runs for). To pick from one server only, use `$randomGuildEmojiID`. The result is empty when the bot sees no emojis. The output below is one random sample.",
     {
       "input": "!randomemoji",
-      "output": "<a:dance:1100000000000000002>",
-      "code": "$emoji[$randomEmojiID]"
+      "code": "$emoji[$randomEmojiID]",
+      "reply": [
+        {
+          "content": "<:pepe:1180000000000000301>"
+        }
+      ]
     }
   ],
   "$randomGuildEmojiID": [
     "Picks a random emoji from one server's cache. Leave the server ID empty to use the current server; the result is empty when that server has no emojis. The output below is one random sample.",
     {
       "input": "!react",
-      "output": "<:pepe:1100000000000000001>",
-      "code": "$emoji[$randomGuildEmojiID]"
+      "code": "$emoji[$randomGuildEmojiID]",
+      "reply": [
+        {
+          "content": "<:pepe:1180000000000000301>"
+        }
+      ]
     }
   ],
   "$randomApplicationEmojiID": [
     "Picks a random emoji from the application's emojis (uploaded in the Developer Portal). The list is fetched once and cached; see `$fetchApplicationEmojis`.",
     {
       "input": "!logo",
-      "output": "<:defeat_logo:1400000000000000001>",
-      "code": "$emoji[$randomApplicationEmojiID]"
+      "code": "$emoji[$randomApplicationEmojiID]",
+      "setup": [
+        {
+          "input": "!addlogo",
+          "code": "$getApplicationEmojis$addApplicationEmoji[defeat_logo;https://cdn.discordapp.com/emojis/1180000000000000301.png;false]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "<:defeat_logo:1582597497094668289>"
+        }
+      ]
     }
   ],
   "$fetchApplicationEmojis": [
     "The application's emoji list is loaded once, the first time any function needs it, and kept in memory. Emojis added or removed with the DefeatScript functions update that copy, but changes made in the Developer Portal do not. Call this to reload the list; it returns nothing.",
     {
       "input": "!reloademojis",
-      "output": "Application emojis: <:defeat_logo:1400000000000000001>",
-      "code": "Application emojis:$fetchApplicationEmojis $getApplicationEmojis[format; ]"
+      "code": "$fetchApplicationEmojis$if[$getApplicationEmojis[id;,];Application emojis: $getApplicationEmojis[format; ];The bot has no application emojis yet]",
+      "reply": [
+        {
+          "content": "The bot has no application emojis yet"
+        }
+      ]
     }
   ],
   "$getApplicationEmojis": [
     "Without arguments, returns the whole list as JSON. Pass a property to get one value per emoji: `id`, `name`, `identifier`, `format` (sendable text), `url`, `animated`, `requiresColons`, `managed`, `timestamp`, or `authorID`. Add a separator to join them into text; without one you get a JSON array.",
     {
       "input": "!appemojis",
-      "output": "defeat_logo: <:defeat_logo:1400000000000000001>",
-      "code": "$getApplicationEmojis[name;, ]: $getApplicationEmojis[format; ]"
+      "code": "$getApplicationEmojis[name;, ]: $getApplicationEmojis[format; ]",
+      "setup": [
+        {
+          "input": "!addlogo",
+          "code": "$getApplicationEmojis$addApplicationEmoji[defeat_logo;https://cdn.discordapp.com/emojis/1180000000000000301.png;false]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "defeat_logo: <:defeat_logo:1582597497094668289>"
+        }
+      ]
     }
   ],
   "$addApplicationEmoji": [
     "Application emojis belong to the bot, not to a server, so the bot can use them anywhere without the server's emoji slots. The image can be an http(s) URL or a data URI; local paths need `allowUnsafe`. URLs on private or local addresses are refused unless the client sets `allowPrivateNetwork`, and a download that fails stops the command with an error. The new emoji's ID is returned unless you pass `false` as the third argument.",
     {
-      "input": "!appemoji wumpus https://cdn.discordapp.com/embed/avatars/0.png",
-      "output": "Added <:wumpus:1400000000000000002>",
-      "code": "$let[id;$addApplicationEmoji[$message[0];$message[1]]]$if[$get[id];Added <:$message[0]:$get[id]>;Upload failed]"
+      "input": "!appemoji frog https://cdn.discordapp.com/emojis/1180000000000000301.png",
+      "code": "$let[id;$addApplicationEmoji[$message[0];$message[1]]]$if[$get[id];Added <:$message[0]:$get[id]>;Upload failed]",
+      "reply": [
+        {
+          "content": "Added <:frog:1582597497094668289>"
+        }
+      ]
     },
     "When Discord rejects the upload (bad name, image too large, limit reached) the result is empty instead of an error; `$lastError` tells you why. In sandbox mode the application's emojis are out of reach, since they belong to the whole bot. A data URI contains `;`, so escape it as `\\;` when you write one inline."
   ],
   "$addEmoji": [
     "Uploads a server emoji. Leave the server ID empty for the current server. The new ID is only returned when the fourth argument is `true`, and an upload Discord rejects gives an empty result rather than an error (read the reason with `$lastError`). An image URL that cannot be downloaded, or that points to a private or local address, does stop the command with an error.",
     {
-      "input": "!addemoji wumpus https://cdn.discordapp.com/embed/avatars/0.png",
-      "output": "Added <:wumpus:1100000000000000010>",
-      "code": "$let[id;$addEmoji[$guildID;$message[0];$message[1];true]]$if[$get[id];Added <:$message[0]:$get[id]>;Could not add it]"
+      "input": "!addemoji frog https://cdn.discordapp.com/emojis/1180000000000000301.png",
+      "code": "$let[id;$addEmoji[$guildID;$message[0];$message[1];true]]$if[$get[id];Added <:$message[0]:$get[id]>;Could not add it]",
+      "reply": [
+        {
+          "content": "Added <:frog:1582597497094668289>"
+        }
+      ]
     },
     "Role IDs after the fourth argument restrict the emoji to those roles, one ID per argument. The bot needs the Create Expressions permission."
   ],
   "$editEmoji": [
     "Renames a server emoji or changes which roles may use it. Leave the server ID empty for the current server. An empty name keeps the old one, and an empty role list keeps the current roles, so this function cannot make a restricted emoji public again.",
     {
-      "input": "!renameemoji 1100000000000000001 frog",
-      "output": "Renamed: true",
-      "code": "Renamed: $editEmoji[$guildID;$message[0];$message[1];Renamed by $username]"
+      "input": "!renameemoji 1180000000000000301 frog",
+      "code": "Renamed: $editEmoji[$guildID;$message[0];$message[1];Renamed by $username]",
+      "reply": [
+        {
+          "content": "Renamed: true"
+        }
+      ]
     },
-    "To restrict the emoji to roles without renaming it, leave the name and reason empty: `$editEmoji[$guildID;1100000000000000003;;;500000000000000001]`. The result is `false` when Discord refuses the change, and `$lastError` tells you why. Without a reason, the one set with `$setAuditLogReason` is used."
+    "To restrict the emoji to roles without renaming it, leave the name and reason empty: `$editEmoji[$guildID;1180000000000000302;;;1180000000000000202]`. The result is `false` when Discord refuses the change, and `$lastError` tells you why. Without a reason, the one set with `$setAuditLogReason` is used."
   ],
   "$editApplicationEmoji": [
     "Renames one of the bot's application emojis. The cached application emoji list is cleared, so the next read fetches the new name.",
     {
-      "input": "!renameappemoji 1400000000000000001 defeat",
-      "output": "true",
-      "code": "$editApplicationEmoji[$message[0];$message[1]]"
+      "input": "!renameappemoji 1582597497094668289 defeat",
+      "code": "$editApplicationEmoji[$message[0];$message[1]]",
+      "setup": [
+        {
+          "input": "!addlogo",
+          "code": "$getApplicationEmojis$addApplicationEmoji[defeat_logo;https://cdn.discordapp.com/emojis/1180000000000000301.png;false]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$deleteEmojis": [
     "Deletes each emoji in turn and returns how many succeeded; failures are skipped instead of stopping the command. Emojis can be IDs or the `<:name:id>` form. Leave the server ID empty for the current server. `$lastError` holds the reason of the last failure.",
     {
-      "input": "!purge 1100000000000000001 <a:dance:1100000000000000002> 1100000000000000099",
-      "output": "Deleted 2 of 3 emojis",
-      "code": "Deleted $deleteEmojis[$guildID;$message[0];$message[1];$message[2]] of 3 emojis"
+      "input": "!purge 1180000000000000301 <a:party:1180000000000000302>",
+      "code": "Deleted $deleteEmojis[$guildID;$message[0];$message[1]] of 2 emojis",
+      "reply": [
+        {
+          "content": "Deleted 2 of 2 emojis"
+        }
+      ]
     }
   ],
   "$deleteApplicationEmojis": [
     "Deletes application emojis one by one and returns how many succeeded. The cached application emoji list is cleared afterwards.",
     {
-      "input": "!removeappemoji 1400000000000000001",
-      "output": "Deleted 1 emoji",
-      "code": "Deleted $deleteApplicationEmojis[$message] emoji"
+      "input": "!removeappemoji 1582597497094668289",
+      "code": "Deleted $deleteApplicationEmojis[$message] emoji",
+      "setup": [
+        {
+          "input": "!addlogo",
+          "code": "$getApplicationEmojis$addApplicationEmoji[defeat_logo;https://cdn.discordapp.com/emojis/1180000000000000301.png;false]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Deleted 1 emoji"
+        }
+      ]
     }
   ],
   "$deleteEmojiMessageReactions": [
     "Removes every user's reactions of the given emojis from a message, leaving other reactions in place. Leave the channel empty for the current channel, and the message ID empty for the message that triggered the command. Each emoji is a separate request; the result counts the ones that succeeded.",
     {
-      "input": "!clearvotes 1500000000000000001",
-      "output": "Cleared 2 reaction types",
-      "code": "Cleared $deleteEmojiMessageReactions[;$message;👍;👎] reaction types"
+      "input": "!clearvotes 1180000000000000001",
+      "code": "Cleared $deleteEmojiMessageReactions[;$message;👍;👎] reaction types",
+      "reply": [
+        {
+          "content": "Cleared 2 reaction types"
+        }
+      ]
     },
     "Write each emoji as Unicode, `name:id`, or `<:name:id>`; a bare emoji ID is sent as it is, and Discord refuses it. To remove all reactions regardless of emoji, use `$deleteAllMessageReactions`."
   ]

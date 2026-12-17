@@ -3,17 +3,25 @@
     "Asks Discord for the registered commands every time it runs, so it reflects what Discord has, not what is in your `applicationCommands` folder. Slash commands, user commands and message commands are all counted.",
     {
       "input": "!commands",
-      "output": "Commands: 3\nWith subcommands: 6",
-      "code": "Commands: $applicationCommandCount\nWith subcommands: $applicationCommandCount[;true]"
+      "code": "Commands: $applicationCommandCount\nWith subcommands: $applicationCommandCount[;true]",
+      "reply": [
+        {
+          "content": "Commands: 2\nWith subcommands: 2"
+        }
+      ]
     },
-    "With `countSubcommands` set to `true`, a command that has subcommands counts as one per subcommand instead of one in total: above, `/config` has `view`, `set` and a `roles` group with `add` and `remove`, so it adds 4 instead of 1. Pass a server ID as the first argument to count the commands registered only in that server. If the request fails, the result is `0` and `$lastError` holds the reason. In sandbox mode the global list cannot be read, so without a server ID the result is always `0`; pass `$guildID` to count the server's own commands."
+    "With `countSubcommands` set to `true`, a command that has subcommands counts as one per subcommand instead of one in total: a `/config` command with `view`, `set` and a `roles` group holding `add` and `remove` adds 4 instead of 1. Above, neither `/ping` nor `/help` has subcommands, so both counts are 2. Pass a server ID as the first argument to count the commands registered only in that server. If the request fails, the result is `0` and `$lastError` holds the reason. In sandbox mode the global list cannot be read, so without a server ID the result is always `0`; pass `$guildID` to count the server's own commands."
   ],
   "$applicationCommands": [
     "Returns the raw command objects Discord sends back (IDs, names, descriptions, options), so it is mostly useful together with the JSON functions. Leave the argument empty for global commands, or pass a server ID for that server's own commands.",
     {
       "input": "!firstcommand",
-      "output": "First command: /ping (Check the bot's latency)",
-      "code": "$let[cmds;$applicationCommands]\nFirst command: /$jsonGet[$get[cmds];0.name] ($jsonGet[$get[cmds];0.description])"
+      "code": "$let[cmds;$applicationCommands]\nFirst command: /$jsonGet[$get[cmds];0.name] ($jsonGet[$get[cmds];0.description])",
+      "reply": [
+        {
+          "content": "First command: /ping (Checks latency)"
+        }
+      ]
     },
     "If Discord rejects the request (for example, a server the bot is not in), the result is empty and `$lastError` holds the reason. In sandbox mode only the script's own server's commands can be read, so global commands give an empty result. Use `$applicationCommandCount` when you only need the number."
   ],
@@ -21,8 +29,12 @@
     "Counts bot accounts among the users the bot knows without asking Discord: the member lists of cached servers (as Discord sent them when the bot connected) and users fetched by ID (for example through `$username[id]` or `$userExists`). It depends on what is cached, so it is usually lower than the real number of bots the bot shares servers with.",
     {
       "input": "!bots",
-      "output": "Found helper: true\nKnown bots: 1",
-      "code": "Found helper: $userExists[1180000000000000099]\nKnown bots: $botCount"
+      "code": "Found bob: $userExists[1180000000000000502]\nKnown bots: $botCount",
+      "reply": [
+        {
+          "content": "Found bob: true\nKnown bots: 1"
+        }
+      ]
     },
     "In sandbox mode only the members of the script's own server are counted, and users fetched by ID are left out."
   ],
@@ -30,8 +42,12 @@
     "Returns the custom install link set in the Developer Portal (Installation, Install Link, Custom URL). The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`.",
     {
       "input": "!invite",
-      "output": "Add me: https://defeat.dev/invite",
-      "code": "Add me: $botCustomInvite"
+      "code": "Add me: $botCustomInvite",
+      "reply": [
+        {
+          "content": "Add me: https://defeat.dev/invite"
+        }
+      ]
     },
     "When the application uses Discord's own install link or no link at all, the result is empty; `$botInvite` builds a standard OAuth2 link instead."
   ],
@@ -39,16 +55,24 @@
     "Reads the description shown on the bot's profile. The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`. `$setBotDescription` updates the kept copy right away.",
     {
       "input": "!about",
-      "output": "**About defeat**\nA friendly moderation bot.",
-      "code": "**About $username[$botID]**\n$botDescription"
+      "code": "**About $username[$botID]**\n$botDescription",
+      "reply": [
+        {
+          "content": "**About defeat**\nA friendly moderation bot."
+        }
+      ]
     }
   ],
   "$botDestroy": [
     "Closes every shard and stops the client: its timers, schedules and waits end, the bot goes offline and no more commands run, although the process may keep running. The command's own text output is still sent, because replies go out over REST, not the gateway.",
     {
       "input": "!shutdown",
-      "output": "Shutting down.",
-      "code": "$onlyIf[$authorID==$botOwnerID;Only the bot owner can do this.]\n$botDestroy\nShutting down."
+      "code": "$onlyIf[$authorID==$botOwnerID;Only the bot owner can do this.]\n$botDestroy\nShutting down.",
+      "reply": [
+        {
+          "content": "Shutting down."
+        }
+      ]
     },
     "Always guard it, as above. Pending `$deleteIn` timers are cleared when the client stops. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$botDestroy acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -56,30 +80,46 @@
     "Reads the ID from the session Discord sent when the bot logged in. Mention the bot with `<@$botID>`, or pass it to other functions that take a user ID.",
     {
       "input": "!whoami",
-      "output": "I am <@1> (ID 1).",
-      "code": "I am <@$botID> (ID $botID)."
+      "code": "I am <@$botID> (ID $botID).",
+      "reply": [
+        {
+          "content": "I am <@1180000000000000010> (ID 1180000000000000010)."
+        }
+      ]
     }
   ],
   "$botInvite": [
     "Builds an OAuth2 link from the application ID. Each argument is one permission name; their bits are added together into the `permissions` parameter. A misspelled name stops the command with `Invalid permission`.",
     {
       "input": "!invite",
-      "output": "https://discord.com/oauth2/authorize?client_id=1&scope=bot&permissions=268453888",
-      "code": "$botInvite[SendMessages;EmbedLinks;ManageRoles]"
+      "code": "$botInvite[SendMessages;EmbedLinks;ManageRoles]",
+      "reply": [
+        {
+          "content": "https://discord.com/oauth2/authorize?client_id=1180000000000000010&scope=bot&permissions=268453888"
+        }
+      ]
     },
-    "With no arguments, the permissions and scopes come from the application's default install settings in the Developer Portal; without those, the link uses the `bot` scope and permissions `0`.",
+    "With no arguments, the permissions and scopes come from the application's default install settings in the Developer Portal; without those, as for the application below, the link uses the `bot` scope and permissions `0`.",
     {
       "input": "!invite",
-      "output": "https://discord.com/oauth2/authorize?client_id=1&scope=bot+applications.commands&permissions=8",
-      "code": "$botInvite"
+      "code": "$botInvite",
+      "reply": [
+        {
+          "content": "https://discord.com/oauth2/authorize?client_id=1180000000000000010&scope=bot&permissions=0"
+        }
+      ]
     }
   ],
   "$botMutualGuilds": [
     "Checks every server in the bot's cache by fetching the user's member entry there, so it makes one request per server. On a bot in many servers this is slow and may hit rate limits.",
     {
       "input": "!mutual",
-      "output": "We share these servers: 400",
-      "code": "We share these servers: $botMutualGuilds[;, ]"
+      "code": "We share these servers: $botMutualGuilds[;, ]",
+      "reply": [
+        {
+          "content": "We share these servers: 1180000000000000000"
+        }
+      ]
     },
     "Leave the separator empty to get a JSON array instead. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$botMutualGuilds acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -87,21 +127,33 @@
     "For a bot owned by a single account, returns that account's ID. For a team-owned bot, returns the team owner's ID, or every member's ID when `allMembers` is `true` (the separator only applies then). The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`.",
     {
       "input": "!eval",
-      "output": "Only the bot owner can use this.",
-      "code": "$onlyIf[$authorID==$botOwnerID;Only the bot owner can use this.]\nRunning..."
+      "code": "$onlyIf[$authorID==$botOwnerID;Only the bot owner can use this.]\nRunning...",
+      "reply": [
+        {
+          "content": "Running..."
+        }
+      ]
     },
     {
       "input": "!devs",
-      "output": "Developers: 682590203624357891, 700000000000000001, 700000000000000002",
-      "code": "Developers: $botOwnerID[true;, ]"
+      "code": "Developers: $botOwnerID[true;, ]",
+      "reply": [
+        {
+          "content": "Developers: 1180000000000000501"
+        }
+      ]
     }
   ],
   "$botTags": [
     "Returns the tags shown on the bot's App Directory page. The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`.",
     {
       "input": "!tags",
-      "output": "Tags: moderation, utility",
-      "code": "Tags: $botTags[, ]"
+      "code": "Tags: $botTags[, ]",
+      "reply": [
+        {
+          "content": "Tags: moderation, utility"
+        }
+      ]
     },
     "Without a separator the tags come back as a JSON array; with no tags set, the result is empty."
   ],
@@ -117,8 +169,12 @@
     "Empty when the bot is owned by a single account, which makes it a simple team check.",
     {
       "input": "!team",
-      "output": "Owned by team Defeat Devs (1150000000000000000).",
-      "code": "$if[$charCount[$botTeamID]==0;Owned by a single developer.;Owned by team $botTeamName ($botTeamID).]"
+      "code": "$if[$charCount[$botTeamID]==0;Owned by a single developer.;Owned by team $botTeamName ($botTeamID).]",
+      "reply": [
+        {
+          "content": "Owned by a single developer."
+        }
+      ]
     }
   ],
   "$botTeamIcon": [
@@ -134,7 +190,7 @@
     "Lists one value per team member, in the order Discord sends them: `id` gives user IDs, `role` the team role (`admin`, `developer`, `read_only`), and `membership` whether they `Accepted` the invite or are still `Invited`.",
     {
       "input": "!team",
-      "output": "Members: 682590203624357891, 700000000000000001, 700000000000000002\nRoles: admin, developer, read_only\nStatus: Accepted, Accepted, Invited",
+      "output": "Members: 1180000000000000501, 1180000000000000502, 1180000000000000503\nRoles: admin, developer, read_only\nStatus: Accepted, Accepted, Invited",
       "code": "Members: $botTeamMembers[id;, ]\nRoles: $botTeamMembers[role;, ]\nStatus: $botTeamMembers[membership;, ]"
     },
     "Leave the separator empty for a JSON array. Empty when the bot is not owned by a team."
@@ -151,32 +207,48 @@
     "Returns the token the client logged in with. Anyone with it fully controls the bot, so only pass it to code that stays on your machine, such as a request header in `$httpRequest` to your own API. It is an `unsafe` function: code that uses it is refused when it is compiled unless the client's `allowUnsafe` option is on, and with the `sandbox` option it is refused even then.",
     {
       "input": "!tokenlength",
-      "output": "The token has 75 characters.",
-      "code": "The token has $charCount[$botToken] characters."
+      "code": "The token has $charCount[$botToken] characters.",
+      "reply": [
+        {
+          "content": "The token has 75 characters."
+        }
+      ]
     }
   ],
   "$botUserAuthorizationCount": [
     "Discord's approximate count of users who authorized the application (OAuth2 or user install). The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`.",
     {
       "input": "!stats",
-      "output": "Authorized by about 135 users, installed by 120.",
-      "code": "Authorized by about $botUserAuthorizationCount users, installed by $botUserInstallCount."
+      "code": "Authorized by about $botUserAuthorizationCount users, installed by $botUserInstallCount.",
+      "reply": [
+        {
+          "content": "Authorized by about 135 users, installed by 120."
+        }
+      ]
     }
   ],
   "$botUserInstallCount": [
     "Counts user installs only (the bot added to a user's account), not servers. The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`. For servers, use `$guildCount`.",
     {
       "input": "!stats",
-      "output": "User installs: 120",
-      "code": "User installs: $botUserInstallCount"
+      "code": "User installs: $botUserInstallCount",
+      "reply": [
+        {
+          "content": "User installs: 120"
+        }
+      ]
     }
   ],
   "$botWebhookEvents": [
     "Lists the event types the application receives through webhook events (set in the Developer Portal, Webhooks). The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`.",
     {
       "input": "!webhooks",
-      "output": "Status: Enabled\nURL: https://defeat.dev/hooks\nEvents: APPLICATION_AUTHORIZED, ENTITLEMENT_CREATE",
-      "code": "Status: $botWebhookStatus\nURL: $botWebhookURL\nEvents: $botWebhookEvents[, ]"
+      "code": "Status: $botWebhookStatus\nURL: $botWebhookURL\nEvents: $botWebhookEvents[, ]",
+      "reply": [
+        {
+          "content": "Status: Enabled\nURL: https://defeat.dev/hooks\nEvents: APPLICATION_AUTHORIZED, ENTITLEMENT_CREATE"
+        }
+      ]
     },
     "Leave the separator empty for a JSON array; the result is empty when no events are set."
   ],
@@ -184,24 +256,36 @@
     "Turns Discord's status number into a name: `Disabled`, `Enabled` or `DisabledByDiscord`. The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`.",
     {
       "input": "!webhooks",
-      "output": "Webhook events are Enabled.",
-      "code": "Webhook events are $botWebhookStatus."
+      "code": "Webhook events are $botWebhookStatus.",
+      "reply": [
+        {
+          "content": "Webhook events are Enabled."
+        }
+      ]
     }
   ],
   "$botWebhookURL": [
     "The URL Discord posts webhook events to. The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`.",
     {
       "input": "!webhooks",
-      "output": "Events go to https://defeat.dev/hooks",
-      "code": "$if[$charCount[$botWebhookURL]==0;No webhook URL set.;Events go to $botWebhookURL]"
+      "code": "$if[$charCount[$botWebhookURL]==0;No webhook URL set.;Events go to $botWebhookURL]",
+      "reply": [
+        {
+          "content": "Events go to https://defeat.dev/hooks"
+        }
+      ]
     }
   ],
   "$deleteGlobalApplicationCommands": [
     "Replaces the global command list with an empty one in a single request. Server-specific commands are not touched. Commands from your `applicationCommands` folder come back on the next `$updateApplicationCommands` or restart, since the bot syncs them when it becomes ready.",
     {
       "input": "!wipecommands",
-      "output": "Removed: true",
-      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\nRemoved: $deleteGlobalApplicationCommands"
+      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\nRemoved: $deleteGlobalApplicationCommands",
+      "reply": [
+        {
+          "content": "Removed: true"
+        }
+      ]
     },
     "The result is `false` when Discord refuses the request, and `$lastError` holds the reason. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$deleteGlobalApplicationCommands acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -209,34 +293,50 @@
     "This function is a placeholder: it always returns empty, whatever name you pass, even for an extension that is loaded. To check whether an extension is loaded, use `$hasExtension`.",
     {
       "input": "!ext",
-      "output": "DefeatDB loaded: true []",
-      "code": "DefeatDB loaded: $hasExtension[@bydefeat/defeat.db] [$extensionVersion[@bydefeat/defeat.db]]"
+      "code": "DefeatDB loaded: $hasExtension[@bydefeat/defeat.db] [$extensionVersion[@bydefeat/defeat.db]]",
+      "reply": [
+        {
+          "content": "DefeatDB loaded: false []"
+        }
+      ]
     },
-    "Above, the bot runs with DefeatDB in its `extensions`."
+    "Above, the bot runs without DefeatDB, so `$hasExtension` answers `false`; the version is empty either way."
   ],
   "$fetchApplication": [
     "Application getters (`$botDescription`, `$botOwnerID`, `$botTags`, the team and webhook functions...) share one copy of the application info, fetched the first time any of them runs. Call `$fetchApplication` after changing something in the Developer Portal to replace that copy. It returns nothing; a failed request does not stop the command, `$lastError` holds the reason, and the next getter fetches the info again.",
     {
       "input": "!refresh",
-      "output": "Description is now: Updated in the portal.",
-      "code": "$fetchApplication\nDescription is now: $botDescription"
+      "code": "$fetchApplication\nDescription is now: $botDescription",
+      "reply": [
+        {
+          "content": "Description is now: A friendly moderation bot."
+        }
+      ]
     }
   ],
   "$hasExtension": [
     "Looks at the `extensions` passed to the client, and also at function modules (objects with a `name` and a `functions` list) passed in `functions`. The name must match the extension's `name` field exactly: `@bydefeat/defeat.db` for DefeatDB and `@bydefeat/defeat.canvas` for DefeatCanvas, the same as their npm package names. Use it to keep shared code working on bots that do not load every extension.",
     {
       "input": "!db",
-      "output": "Saving to the database.",
-      "code": "$if[$hasExtension[@bydefeat/defeat.db];Saving to the database.;DefeatDB is not installed.]"
+      "code": "$if[$hasExtension[@bydefeat/defeat.db];Saving to the database.;DefeatDB is not installed.]",
+      "reply": [
+        {
+          "content": "DefeatDB is not installed."
+        }
+      ]
     },
-    "Above, the bot runs with DefeatDB in its `extensions`; without it, the same code answers `DefeatDB is not installed.`"
+    "Above, the bot runs without DefeatDB; with it in `extensions`, the same code answers `Saving to the database.`"
   ],
   "$ping": [
     "The average of the shards' last heartbeat round trips, rounded to whole milliseconds; shards that have not measured one yet are left out. Right after start-up, before the first heartbeat is answered, it is `-1`. For one shard only, use `$shardPing`.",
     {
       "input": "!ping",
-      "output": "Pong! 0 ms",
-      "code": "Pong! $ping ms"
+      "code": "Pong! $ping ms",
+      "reply": [
+        {
+          "content": "Pong! 0 ms"
+        }
+      ]
     },
     "The number changes with every heartbeat. The `0` above was measured against a local test gateway; against Discord's gateway it is higher."
   ],
@@ -244,8 +344,12 @@
     "Downloads the image from the URL and uploads it as the bot's avatar. A `data:` URI is sent as is. Discord rate-limits avatar changes, so keep this behind an owner check.",
     {
       "input": "!avatar data:image/png;base64,iVBORw0KGgo=",
-      "output": "Avatar changed: true",
-      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\nAvatar changed: $setBotAvatar[$message]"
+      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\nAvatar changed: $setBotAvatar[$message]",
+      "reply": [
+        {
+          "content": "Avatar changed: true"
+        }
+      ]
     },
     "The result is `false` if the image cannot be downloaded or Discord rejects the upload; `$lastError` holds the reason (for example `Could not download https://example.com/a.png (404)`). Like every image URL, it must be http(s), and addresses on a private or local network are blocked unless the client's `allowPrivateNetwork` option is on; local file paths need `allowUnsafe`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotAvatar acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -253,8 +357,12 @@
     "Works like `$setBotAvatar`, for the profile banner: the image is downloaded and uploaded, a `data:` URI is sent as is.",
     {
       "input": "!banner data:image/png;base64,iVBORw0KGgo=",
-      "output": "Banner changed: true",
-      "code": "Banner changed: $setBotBanner[$message]"
+      "code": "Banner changed: $setBotBanner[$message]",
+      "reply": [
+        {
+          "content": "Banner changed: true"
+        }
+      ]
     },
     "The result is `false` if the download fails or Discord rejects the upload, and `$lastError` holds the reason. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotBanner acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -262,8 +370,12 @@
     "Updates the application's description and the kept application info at the same time, so `$botDescription` shows the new text immediately.",
     {
       "input": "!setabout Keeps your server tidy.",
-      "output": "Saved: true\nNow: Keeps your server tidy.",
-      "code": "Saved: $setBotDescription[$message]\nNow: $botDescription"
+      "code": "Saved: $setBotDescription[$message]\nNow: $botDescription",
+      "reply": [
+        {
+          "content": "Saved: true\nNow: Keeps your server tidy."
+        }
+      ]
     },
     "This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotDescription acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -271,8 +383,12 @@
     "Changes how the bot looks in one server only, without touching its global avatar. Leave the URL empty to go back to the global avatar.",
     {
       "input": "!serveravatar data:image/png;base64,iVBORw0KGgo=",
-      "output": "Server avatar set: true",
-      "code": "Server avatar set: $setBotGuildAvatar[;$message]"
+      "code": "Server avatar set: $setBotGuildAvatar[;$message]",
+      "reply": [
+        {
+          "content": "Server avatar set: true"
+        }
+      ]
     },
     "The image is downloaded the same way as for `$setBotAvatar`. The result is `false` if the download fails or Discord rejects it. It is not an `admin` function: in sandbox mode it works in the script's own server, and any other server ID gives `false`."
   ],
@@ -280,8 +396,12 @@
     "Same as `$setBotGuildAvatar`, for the banner on the bot's server profile. Leave the URL empty to remove it.",
     {
       "input": "!serverbanner",
-      "output": "Server banner removed: true",
-      "code": "Server banner removed: $setBotGuildBanner[;]"
+      "code": "Server banner removed: $setBotGuildBanner[;]",
+      "reply": [
+        {
+          "content": "Server banner removed: true"
+        }
+      ]
     },
     "The result is `false` if the download fails or Discord rejects it. In sandbox mode only the script's own server can be changed."
   ],
@@ -289,8 +409,12 @@
     "Sets the \"About me\" text the bot shows in one server. Leave the text empty to remove it.",
     {
       "input": "!bio I keep this server tidy.",
-      "output": "Bio updated: true",
-      "code": "Bio updated: $setBotGuildDescription[;$message]"
+      "code": "Bio updated: $setBotGuildDescription[;$message]",
+      "reply": [
+        {
+          "content": "Bio updated: true"
+        }
+      ]
     },
     "The result is `false` if Discord rejects it. In sandbox mode only the script's own server can be changed."
   ],
@@ -298,8 +422,12 @@
     "Changes the bot's global username. Discord allows only a couple of changes per hour and rejects names that are taken or invalid; in both cases the result is `false`.",
     {
       "input": "!rename Defeat",
-      "output": "Renamed: true",
-      "code": "Renamed: $setBotName[$message]"
+      "code": "Renamed: $setBotName[$message]",
+      "reply": [
+        {
+          "content": "Renamed: true"
+        }
+      ]
     },
     "When Discord refuses the name, the result is `false` and `$lastError` holds the reason. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotName acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -307,8 +435,12 @@
     "Replaces all App Directory tags with the given ones; empty arguments are dropped first. The kept application info is updated too, so `$botTags` reads the new list right away.",
     {
       "input": "!tags",
-      "output": "Saved: true\nTags: moderation, fun",
-      "code": "Saved: $setBotTags[moderation;;fun]\nTags: $botTags[, ]"
+      "code": "Saved: $setBotTags[moderation;;fun]\nTags: $botTags[, ]",
+      "reply": [
+        {
+          "content": "Saved: true\nTags: moderation, fun"
+        }
+      ]
     },
     "The result is `false` if Discord rejects the tags (Discord allows up to 5), and `$lastError` holds the reason. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setBotTags acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -316,8 +448,12 @@
     "Sends the presence to every shard over the gateway right away and returns nothing. The status is lowercased, so `DND` works as well as `dnd`. With `Custom`, the activity name is also used as the status text unless you give a `state`.",
     {
       "input": "!status",
-      "output": "Status updated.",
-      "code": "$setStatus[online;Watching;$guildCount servers]\nStatus updated."
+      "code": "$setStatus[online;Watching;$guildCount servers]\nStatus updated.",
+      "reply": [
+        {
+          "content": "Status updated."
+        }
+      ]
     },
     "Discord only shows the URL for the `Streaming` type, and only for Twitch and YouTube links. The status is not saved: after a restart, set it again, for example in a `clientReady` command. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$setStatus acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -325,24 +461,36 @@
     "The number of shards this client runs, at least `1`.",
     {
       "input": "!shards",
-      "output": "Running 1 shard(s). This server is on shard 0.",
-      "code": "Running $shardCount shard(s). This server is on shard $shardID."
+      "code": "Running $shardCount shard(s). This server is on shard $shardID.",
+      "reply": [
+        {
+          "content": "Running 1 shard(s). This server is on shard 0."
+        }
+      ]
     }
   ],
   "$shardID": [
     "Uses Discord's formula (server ID shifted right by 22 bits, modulo the shard count), so it works for any server ID, even one the bot is not in. Outside a server, such as in DMs, the result is `0`.",
     {
       "input": "!shard 1180000000000000000",
-      "output": "That server is on shard 0 of 1.",
-      "code": "That server is on shard $shardID[$message] of $shardCount."
+      "code": "That server is on shard $shardID[$message] of $shardCount.",
+      "reply": [
+        {
+          "content": "That server is on shard 0 of 1."
+        }
+      ]
     }
   ],
   "$shardStatus": [
     "`Ready` once the shard has received its READY event, `Idle` otherwise, including for a shard number that does not exist.",
     {
       "input": "!health",
-      "output": "Shard 0: Ready (0 ms)",
-      "code": "Shard 0: $shardStatus ($shardPing ms)"
+      "code": "Shard 0: $shardStatus ($shardPing ms)",
+      "reply": [
+        {
+          "content": "Shard 0: Ready (0 ms)"
+        }
+      ]
     },
     "The ping above was measured against a local test gateway; it changes with every heartbeat."
   ],
@@ -350,16 +498,24 @@
     "The last heartbeat round trip of a single shard. `-1` when the shard does not exist or has not measured a heartbeat yet. `$ping` averages all shards.",
     {
       "input": "!health",
-      "output": "Shard 0: 0 ms, shard 3: -1 ms",
-      "code": "Shard 0: $shardPing ms, shard 3: $shardPing[3] ms"
+      "code": "Shard 0: $shardPing ms, shard 3: $shardPing[3] ms",
+      "reply": [
+        {
+          "content": "Shard 0: 0 ms, shard 3: -1 ms"
+        }
+      ]
     }
   ],
   "$updateApplicationCommands": [
     "Runs the same sync the bot does when it becomes ready: the definitions from your `applicationCommands` folder are pushed to Discord. Use it after editing those files so you do not need a restart. It returns nothing, and does nothing when the client has no `applicationCommands` folder. A failed sync stops the command with an error.",
     {
       "input": "!sync",
-      "output": "Slash commands synced.",
-      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\n$updateApplicationCommands\nSlash commands synced."
+      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\n$updateApplicationCommands\nSlash commands synced.",
+      "reply": [
+        {
+          "content": "Slash commands synced."
+        }
+      ]
     },
     "This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$updateApplicationCommands acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -367,8 +523,12 @@
     "Reloads every command file from the `commands` folder: commands that came from files are replaced, commands added in code are kept. If a file fails to compile, the reload stops and the old commands stay. When `commands` was given as an array rather than a folder, it does nothing.",
     {
       "input": "!reload",
-      "output": "Commands reloaded.",
-      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\n$updateCommands\nCommands reloaded."
+      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]\n$updateCommands\nCommands reloaded.",
+      "reply": [
+        {
+          "content": "Commands reloaded."
+        }
+      ]
     },
     "This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$updateCommands acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -376,17 +536,25 @@
     "Counted from the moment every shard became ready, in milliseconds, and `0` before that. Pair it with `$parseMS` or `$formatDuration` to make it readable.",
     {
       "input": "!uptime",
-      "output": "Online for 1s 532ms",
-      "code": "Online for $formatDuration[$uptime]"
+      "code": "Online for $formatDuration[$uptime]",
+      "reply": [
+        {
+          "content": "Online for 0ms"
+        }
+      ]
     },
-    "The value above is one sample, taken 1.5 seconds after the bot started."
+    "The example ran the moment the bot became ready, which is why it reads `0ms`."
   ],
   "$version": [
     "Read from the installed `@bydefeat/defeatscript` package's `package.json`. Handy in an about or bug report command.",
     {
       "input": "!version",
-      "output": "Running DefeatScript 1.0.2",
-      "code": "Running DefeatScript $version"
+      "code": "Running DefeatScript $version",
+      "reply": [
+        {
+          "content": "Running DefeatScript 1.4.0"
+        }
+      ]
     }
   ]
 }

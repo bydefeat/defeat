@@ -3,8 +3,18 @@
     "The embed functions build up the command's response: nothing is sent until the command ends, and the embed goes out together with the text. Only embeds with at least one value set are sent, so an embed you never touch does not show up as an empty box. In the chat previews below, the bot reply lists the embed's visible text from top to bottom.",
     {
       "input": "!announce Server maintenance tonight at 22:00",
-      "output": "Announcement\nServer maintenance tonight at 22:00",
-      "code": "$title[Announcement]\n$description[$message]\n$color[Orange]"
+      "code": "$title[Announcement]\n$description[$message]\n$color[Orange]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Announcement",
+              "description": "Server maintenance tonight at 22:00",
+              "color": 15105570
+            }
+          ]
+        }
+      ]
     },
     "To clear a value you already set, pass an empty value with the index, like `$description[;0]`. Writing `$description[]` with nothing inside is a compile error, because empty brackets count as no argument. Discord's size limits (4096 characters for a description, 6000 for the text of all embeds together) are checked before sending: going over stops the command with an error that names the limit, and nothing is sent.",
     "A Components V2 message cannot carry text or embeds. Once the response uses V2 components such as `$addTextDisplay` or `$addContainer`, the embeds and the command's text are left out and only the components are sent."
@@ -13,88 +23,238 @@
     "Accepts a hex color with or without `#` (`#5865F2`, `57F287`, short `#fff`, `0x5865f2`, and `#rgba`/`#rrggbbaa`), a decimal number up to `16777215`, `rgb()`, `rgba()`, `hsl()` or `hsla()` (`rgb(88, 101, 242)`, `hsl(235 86% 65%)`), or a color name. Names are not case sensitive: `Blurple`, `Green`, `Red`, `Orange`, `Gold`, `DarkBlue` and the rest of Discord's palette. Discord embeds have no transparency, so any alpha is dropped. Hex is tried before decimal, so a number of exactly 3 or 6 digits is read as hex: `$color[255]` is `#225555`, not 255. Write decimals with another number of digits, or convert them with `$convertColor[...;hex]` first. Anything else stops the command with an `Invalid color` error, so check user input with `$isColor` before passing it in. The [color functions](/defeatscript/functions#color) (`$lighten`, `$mixColors`, ...) give values you can pass straight in.",
     {
       "input": "!status ok",
-      "output": "Status: ok",
-      "code": "$color[$if[$message == ok;Green;Red]]\n$description[Status: $message]"
+      "code": "$color[$if[$message == ok;Green;Red]]\n$description[Status: $message]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "color": 5763719,
+              "description": "Status: ok"
+            }
+          ]
+        }
+      ]
     }
   ],
   "$image": [
     "The image is shown full width under the description. Discord only displays http(s) URLs it can download. To show a file the command attaches with `$attachment`, use `attachment://` followed by its file name. For the small picture in the corner use `$thumbnail`.",
     {
       "input": "!event",
-      "output": "Summer event\nStarts Friday, everyone is welcome!\n(large image)",
-      "code": "$title[Summer event]\n$description[Starts Friday, everyone is welcome!]\n$image[https://example.com/summer-banner.png]"
+      "code": "$title[Summer event]\n$description[Starts Friday, everyone is welcome!]\n$image[https://example.com/summer-banner.png]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Summer event",
+              "description": "Starts Friday, everyone is welcome!",
+              "image": {
+                "url": "https://example.com/summer-banner.png"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "$thumbnail": [
     "A small square image in the top right corner, next to the title and description. Good for an avatar or a server icon. For a large image at the bottom use `$image`.",
     {
       "input": "!server",
-      "output": "My Server\nWelcome to the server!\n(small image)",
-      "code": "$title[My Server]\n$description[Welcome to the server!]\n$thumbnail[https://example.com/icon.png]"
+      "code": "$title[$guildName]\n$description[Welcome to the server!]\n$thumbnail[$guildIcon]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Defeat's Cool Server",
+              "description": "Welcome to the server!",
+              "thumbnail": {
+                "url": "https://cdn.discordapp.com/icons/1180000000000000000/a8f3c2d1e4b5a6978c0d1e2f3a4b5c6d.png?size=2048"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "$embedURL": [
     "Turns the title into a link. It does the same as the second argument of `$title`, so use whichever reads better. Without a title Discord has nothing to click, so set one too.",
     {
       "input": "!docs",
-      "output": "Documentation\nEverything about the bot.",
-      "code": "$title[Documentation]\n$embedURL[https://example.com/docs]\n$description[Everything about the bot.]"
+      "code": "$title[Documentation]\n$embedURL[https://example.com/docs]\n$description[Everything about the bot.]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Documentation",
+              "url": "https://example.com/docs",
+              "description": "Everything about the bot."
+            }
+          ]
+        }
+      ]
     }
   ],
   "$title": [
     "The optional link is only set when you pass one: leaving it empty keeps a link set earlier with `$embedURL`. The last argument picks the embed. Index `1` creates a second embed, and so on up to `9` (a message holds at most 10). Any other index stops the command with an error.",
     {
       "input": "!rules",
-      "output": "Rules\nBe nice to each other.\nPunishments\nWarn, mute, then ban.",
-      "code": "$title[Rules]\n$description[Be nice to each other.]\n$title[Punishments;;1]\n$description[Warn, mute, then ban.;1]"
+      "code": "$title[Rules]\n$description[Be nice to each other.]\n$title[Punishments;;1]\n$description[Warn, mute, then ban.;1]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Rules",
+              "description": "Be nice to each other."
+            },
+            {
+              "title": "Punishments",
+              "description": "Warn, mute, then ban."
+            }
+          ]
+        }
+      ]
     }
   ],
   "$footer": [
     "The footer is small text at the bottom of the embed, with an optional icon on its left. It shares the line with `$timestamp` when both are set. Setting the text to empty removes the footer and its icon.",
     {
       "input": "!profile",
-      "output": "Profile of vani\nLevel 12, 340 XP\nRequested by vani",
-      "code": "$title[Profile of $username]\n$description[Level 12, 340 XP]\n$footer[Requested by $username;$userAvatar]"
+      "code": "$title[Profile of $username]\n$description[Level 12, 340 XP]\n$footer[Requested by $username;$userAvatar]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Profile of alice",
+              "description": "Level 12, 340 XP",
+              "footer": {
+                "text": "Requested by alice",
+                "icon_url": "https://cdn.discordapp.com/avatars/1180000000000000501/6384e2b2184bcbf58eccf10ca7a6563c.png?size=2048"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "$author": [
     "The author line sits above the title, in small bold text with an optional round icon and a link on the name. Setting the name to empty removes the whole author section, icon and link included.",
     {
       "input": "!quote Never give up",
-      "output": "vani\n\"Never give up\"",
-      "code": "$author[$username;$userAvatar]\n$description[\"$message\"]"
+      "code": "$author[$username;$userAvatar]\n$description[\"$message\"]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "author": {
+                "name": "alice",
+                "icon_url": "https://cdn.discordapp.com/avatars/1180000000000000501/6384e2b2184bcbf58eccf10ca7a6563c.png?size=2048"
+              },
+              "description": "\"Never give up\""
+            }
+          ]
+        }
+      ]
     }
   ],
   "$addField": [
     "Each call appends one field. Inline fields sit side by side, up to three per row, and a field that is not inline always starts a new row. More than 25 fields, a name over 256 characters or a value over 1024 stops the command with an error before anything is sent. An empty name or value is not checked here, Discord rejects the whole message instead.",
     {
       "input": "!stats",
-      "output": "Stats\nLevel: 12   Coins: 340\nRank: #3",
-      "code": "$title[Stats]\n$addField[Level;12;true]\n$addField[Coins;340;true]\n$addField[Rank;#3]"
+      "code": "$title[Stats]\n$addField[Level;12;true]\n$addField[Coins;340;true]\n$addField[Rank;#3]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Stats",
+              "fields": [
+                {
+                  "name": "Level",
+                  "value": "12",
+                  "inline": true
+                },
+                {
+                  "name": "Coins",
+                  "value": "340",
+                  "inline": true
+                },
+                {
+                  "name": "Rank",
+                  "value": "#3",
+                  "inline": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "$deleteField": [
     "Removes the field at a position, counting from `0`, and the fields after it move up one place. A position with no field does nothing, and a negative position counts from the end (`-1` is the last field). Handy when a field is added by default and only some cases should hide it.",
     {
       "input": "!stats",
-      "output": "Stats\nLevel: 12\nRank: #3",
-      "code": "$title[Stats]\n$addField[Level;12]\n$addField[Coins;340]\n$addField[Rank;#3]\n$deleteField[1]"
+      "code": "$title[Stats]\n$addField[Level;12]\n$addField[Coins;340]\n$addField[Rank;#3]\n$deleteField[1]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Stats",
+              "fields": [
+                {
+                  "name": "Level",
+                  "value": "12",
+                  "inline": false
+                },
+                {
+                  "name": "Rank",
+                  "value": "#3",
+                  "inline": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "$editField": [
     "Changes a field added earlier in the same command. Empty arguments keep the current value, so `$editField[0;;10]` changes only the value. A position with no field is skipped without an error.",
     {
       "input": "!stats",
-      "output": "Stats\nLevel: 13",
-      "code": "$title[Stats]\n$addField[Level;12]\n$editField[0;;13]"
+      "code": "$title[Stats]\n$addField[Level;12]\n$editField[0;;13]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Stats",
+              "fields": [
+                {
+                  "name": "Level",
+                  "value": "13",
+                  "inline": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ],
   "$timestamp": [
     "Without brackets it uses the current time. Discord shows the time in each reader's own time zone, at the end of the footer line. Pass a millisecond timestamp to show another time; `0` or an empty value also means now.",
     {
       "input": "!release",
-      "output": "Version 2.0\n11/14/2023 10:13 PM (UTC)",
-      "code": "$title[Version 2.0]\n$timestamp[1700000000000]"
+      "code": "$title[Version 2.0]\n$timestamp[1700000000000]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Version 2.0",
+              "timestamp": "2023-11-14T22:13:20.000Z"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

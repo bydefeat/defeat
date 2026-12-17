@@ -4,8 +4,18 @@
     "`$skipTrack` and `$skipTo` always move on, even in `track` mode. In `queue` mode the skipped track, and any track passed over by `$skipTrack[n]` or `$skipTo`, go to the back of the queue in order. The mode belongs to the server's player, so the server needs one: without it the call stops with `$setLoopMode needs a music player, use $playTrack first`. The mode is kept until the player is destroyed by `$leaveMusic` or a disconnect.",
     {
       "input": "!loop queue",
-      "output": "Loop mode: queue",
-      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$setLoopMode[$message]\nLoop mode: $getLoopMode"
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$setLoopMode[$message]\nLoop mode: $getLoopMode",
+      "setup": [
+        {
+          "input": "!play https://www.youtube.com/playlist?list=PLdcs2026",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Loop mode: queue"
+        }
+      ]
     },
     "A track that fails to load (reason `loadFailed`) or gets stuck goes to the history and the next track starts, in every mode: `track` does not repeat it and `queue` does not put it back, so a broken track cannot loop forever."
   ],
@@ -13,8 +23,18 @@
     "Returns the mode set with `$setLoopMode`. A server without a player, including one whose player was destroyed by `$leaveMusic` or a disconnect, is always `none`.",
     {
       "input": "!loop",
-      "output": "Loop mode is now track.",
-      "code": "$setLoopMode[$if[$getLoopMode == none;track;none]]\nLoop mode is now $getLoopMode."
+      "code": "$setLoopMode[$if[$getLoopMode == none;track;none]]\nLoop mode is now $getLoopMode.",
+      "setup": [
+        {
+          "input": "!play https://www.youtube.com/playlist?list=PLdcs2026",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Loop mode is now track."
+        }
+      ]
     }
   ],
   "$shuffleQueue": [
@@ -22,8 +42,18 @@
     "The server needs a player: without one the command fails with `$shuffleQueue needs a music player, use $playTrack first`. Guard it with `$hasPlayer` for a friendlier reply.",
     {
       "input": "!shuffle",
-      "output": "Shuffled 12 tracks. Up next: **Clocks**",
-      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$shuffleQueue\nShuffled $queueLength tracks. Up next: **$trackInfo[title;1]**"
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$shuffleQueue\nShuffled $queueLength tracks. Up next: **$trackInfo[title;1]**",
+      "setup": [
+        {
+          "input": "!play https://www.youtube.com/playlist?list=PLdcs2026",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Shuffled 7 tracks. Up next: **Clocks**"
+        }
+      ]
     }
   ],
   "$clearQueue": [
@@ -31,8 +61,18 @@
     "The server needs a player, otherwise the command fails with `$clearQueue needs a music player, use $playTrack first`.",
     {
       "input": "!clear",
-      "output": "Removed 8 tracks. The current track keeps playing.",
-      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$let[n;$queueLength]\n$clearQueue\nRemoved $get[n] tracks. The current track keeps playing."
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$let[n;$queueLength]\n$clearQueue\nRemoved $get[n] tracks. The current track keeps playing.",
+      "setup": [
+        {
+          "input": "!play https://www.youtube.com/playlist?list=PLdcs2026",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Removed 7 tracks. The current track keeps playing."
+        }
+      ]
     }
   ],
   "$removeTrack": [
@@ -40,8 +80,30 @@
     "A position that is not a whole number between `1` and `$queueLength` is an error such as `$removeTrack: no track at position 9, the queue has 3`. The removed track comes back as an object, so you can read its properties right away with property access.",
     {
       "input": "!remove 2",
-      "output": "Removed **Viva la Vida** by Coldplay.",
-      "code": "$let[t;$removeTrack[$message]]\nRemoved **$get[t].title** by $get[t].author."
+      "code": "$let[t;$removeTrack[$message]]\nRemoved **$get[t].title** by $get[t].author.",
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play yellow",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play viva",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play https://www.youtube.com/watch?v=k4V3Mo61fJM",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Removed **Viva la Vida** by Coldplay."
+        }
+      ]
     }
   ],
   "$moveTrack": [
@@ -49,8 +111,18 @@
     "`from` must be a track in the queue, otherwise it is an error like `$moveTrack: no track at position 7, the queue has 4`. `to` is never an error: it is rounded and clamped, so `0` moves the track to the front and `99` to the back. It returns nothing.",
     {
       "input": "!playnext 5",
-      "output": "**Yellow** plays next.",
-      "code": "$moveTrack[$message;1]\n**$trackInfo[title;1]** plays next."
+      "code": "$moveTrack[$message;1]\n**$trackInfo[title;1]** plays next.",
+      "setup": [
+        {
+          "input": "!play https://www.youtube.com/playlist?list=PLdcs2026",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "**Fix You** plays next."
+        }
+      ]
     }
   ],
   "$queue": [
@@ -58,8 +130,30 @@
     "Printed directly, the array is JSON. To list it, store it in a variable and turn each track into a line with `$arrayMap`:",
     {
       "input": "!queue",
-      "output": "Now playing: **Clocks**\nUp next (3):\nYellow by Coldplay\nViva la Vida by Coldplay\nFix You by Coldplay",
-      "code": "$onlyIf[$trackInfo;Nothing is playing.]\n$let[q;$queue[1;10]]\n$arrayMap[q;t;$get[t].title by $get[t].author;lines]\nNow playing: **$trackInfo[title]**\nUp next ($queueLength):\n$arrayJoin[lines;\n]"
+      "code": "$onlyIf[$trackInfo;Nothing is playing.]\n$let[q;$queue[1;10]]\n$arrayMap[q;t;$get[t].title by $get[t].author;lines]\nNow playing: **$trackInfo[title]**\nUp next ($queueLength):\n$arrayJoin[lines;\n]",
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play yellow",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play viva",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play https://www.youtube.com/watch?v=k4V3Mo61fJM",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Now playing: **Clocks**\nUp next (3):\nYellow by Coldplay\nViva la Vida by Coldplay\nFix You by Coldplay"
+        }
+      ]
     },
     "Each track has `title`, `author`, `uri`, `identifier`, `length` (milliseconds), `isStream`, `isSeekable`, `artworkUrl`, `isrc`, `sourceName` (such as `youtube` or `soundcloud`) and `requester` (the ID of the user who ran `$playTrack`, or empty when it was not run by a user). `uri`, `artworkUrl` and `isrc` can be empty, depending on the source. A server without a player gives an empty array."
   ],
@@ -67,8 +161,30 @@
     "Counts only the tracks waiting in the queue: the playing track is not included, so a player with one track playing and nothing queued gives `0`. Use `$trackInfo` or `$isTrackPlaying` to check for the current track.",
     {
       "input": "!np",
-      "output": "Now playing **Clocks**, 4 more in the queue.",
-      "code": "$onlyIf[$trackInfo;Nothing is playing.]\nNow playing **$trackInfo[title]**, $queueLength more in the queue."
+      "code": "$onlyIf[$trackInfo;Nothing is playing.]\nNow playing **$trackInfo[title]**, $queueLength more in the queue.",
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play yellow",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play viva",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play https://www.youtube.com/watch?v=k4V3Mo61fJM",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Now playing **Clocks**, 3 more in the queue."
+        }
+      ]
     }
   ],
   "$queueDuration": [
@@ -76,8 +192,18 @@
     "The result is in milliseconds; format it with `$parseDigital` or `$formatDuration`.",
     {
       "input": "!queue time",
-      "output": "6 tracks, 00:21:47 left.",
-      "code": "$queueLength tracks, $parseDigital[$queueDuration] left."
+      "code": "$queueLength tracks, $parseDigital[$queueDuration] left.",
+      "setup": [
+        {
+          "input": "!play https://www.youtube.com/playlist?list=PLdcs2026",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "7 tracks, 00:36:36 left."
+        }
+      ]
     }
   ],
   "$queueHistory": [
@@ -85,22 +211,82 @@
     "The newest track comes first. `limit` keeps only that many of the newest tracks; `0` or below gives an empty array. The history belongs to the player, so it is gone after `$leaveMusic` or a disconnect.",
     {
       "input": "!history",
-      "output": "Recently played:\nYellow\nClocks\nFix You",
-      "code": "$let[h;$queueHistory[5]]\n$onlyIf[$arrayLength[h] > 0;Nothing has played yet.]\n$arrayMap[h;t;$get[t].title;titles]\nRecently played:\n$arrayJoin[titles;\n]"
+      "code": "$let[h;$queueHistory[5]]\n$onlyIf[$arrayLength[h] > 0;Nothing has played yet.]\n$arrayMap[h;t;$get[t].title;titles]\nRecently played:\n$arrayJoin[titles;\n]",
+      "setup": [
+        {
+          "input": "!play https://www.youtube.com/playlist?list=PLdcs2026",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!skip",
+          "code": "$skipTrack"
+        },
+        {
+          "input": "!skip",
+          "code": "$skipTrack"
+        },
+        {
+          "input": "!skip",
+          "code": "$skipTrack"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Recently played:\nYellow\nTake On Me\nNever Gonna Give You Up"
+        }
+      ]
     }
   ],
   "$trackInfo": [
     "Position `0` (the default) is the playing track, `1` is the next track, and so on, like `$queue`. `-1` is the last track in the queue, or the playing track when the queue is empty, handy right after `$playTrack` to read what was just added. Any position without a track, and a server without a player, gives an empty result rather than an error, so `$trackInfo` alone is a quick check that something is loaded.",
     {
       "input": "!np",
-      "output": "**Clocks** by Coldplay\n01:12 / 05:07 · requested by <@300>",
-      "code": "$onlyIf[$trackInfo;Nothing is playing.]\n**$trackInfo[title]** by $trackInfo[author]\n$parseDigital[$playerPosition] / $parseDigital[$trackInfo[length]] · requested by <@$trackInfo[requester]>"
+      "code": "$onlyIf[$trackInfo;Nothing is playing.]\n**$trackInfo[title]** by $trackInfo[author]\n$parseDigital[$playerPosition] / $parseDigital[$trackInfo[length]] · requested by <@$trackInfo[requester]>",
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play yellow",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play viva",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play https://www.youtube.com/watch?v=k4V3Mo61fJM",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!seek 1:12",
+          "code": "$seekTrack[$unparseDigital[$message]]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "**Clocks** by Coldplay\n00:01:12 / 00:05:07 · requested by <@1180000000000000501>"
+        }
+      ]
     },
     "`length` is in milliseconds and has no meaning for a live stream: check `isStream` first. `requester` is the ID of the user who ran `$playTrack`, or empty when the command had no user. `uri`, `artworkUrl` and `isrc` are empty when the source does not provide them. `artworkUrl` works well as an embed thumbnail:",
     {
       "input": "!play coldplay yellow",
-      "output": "[embed] Added to the queue: Yellow (Coldplay)",
-      "code": "$playTrack[$voiceID[$guildID;$authorID];$message]\n$title[Added to the queue]\n$description[$trackInfo[title;-1] ($trackInfo[author;-1])]\n$thumbnail[$trackInfo[artworkUrl;-1]]"
+      "code": "$playTrack[$voiceID[$guildID;$authorID];$message]\n$title[Added to the queue]\n$description[$trackInfo[title;-1] ($trackInfo[author;-1])]\n$thumbnail[$trackInfo[artworkUrl;-1]]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Added to the queue",
+              "description": "Yellow (Coldplay)",
+              "thumbnail": {
+                "url": "https://i.ytimg.com/vi/yKNxeF4KMsY/maxresdefault.jpg"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "$toggleFilters": [
@@ -110,13 +296,33 @@
     "Presets that use the same Lavalink filter do not add up: `nightcore` and `vaporwave` both set `timescale`, and the one turned on last wins. A filter set with `$setFilter` replaces the preset's value for that filter. The server needs a player (`$toggleFilters needs a music player, use $playTrack first`).",
     {
       "input": "!nightcore",
-      "output": "Nightcore is now on.",
-      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$toggleFilters[nightcore]\nNightcore is now $if[$isFilterEnabled[nightcore];on;off]."
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$toggleFilters[nightcore]\nNightcore is now $if[$isFilterEnabled[nightcore];on;off].",
+      "setup": [
+        {
+          "input": "!play never gonna give you up",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Nightcore is now on."
+        }
+      ]
     },
     {
       "input": "!party",
-      "output": "Active filters: bassboost, 8d",
-      "code": "$toggleFilters[bassboost;8d]\n$let[f;$getFilters]\nActive filters: $arrayJoin[f]"
+      "code": "$toggleFilters[bassboost;8d]\n$let[f;$getFilters]\nActive filters: $arrayJoin[f]",
+      "setup": [
+        {
+          "input": "!play never gonna give you up",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Active filters: bassboost, 8d"
+        }
+      ]
     }
   ],
   "$setFilter": [
@@ -124,38 +330,103 @@
     "The filters sent to Lavalink are the active presets first, then your own filters on top, so a `$setFilter[timescale;...]` overrides the `timescale` of `nightcore` or `vaporwave` while it is set. Leave the JSON empty to remove your filter; the preset value comes back if a preset still uses it. Your filters are not listed by `$getFilters` and are removed by `$clearFilters`.",
     {
       "input": "!speed",
-      "output": "Playing at 1.5x speed.",
-      "code": "$setFilter[timescale;{\"speed\":1.5}]\nPlaying at 1.5x speed."
+      "code": "$setFilter[timescale;{\"speed\":1.5}]\nPlaying at 1.5x speed.",
+      "setup": [
+        {
+          "input": "!play never gonna give you up",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Playing at 1.5x speed."
+        }
+      ]
     },
     "JSON with an array needs its square brackets escaped with `\\[` and `\\]`, because `]` would otherwise close the call:",
     {
       "input": "!treble",
-      "output": "Treble boosted.",
-      "code": "$setFilter[equalizer;\\[{\"band\":12,\"gain\":0.3},{\"band\":13,\"gain\":0.3},{\"band\":14,\"gain\":0.3}\\]]\nTreble boosted."
+      "code": "$setFilter[equalizer;\\[{\"band\":12,\"gain\":0.3},{\"band\":13,\"gain\":0.3},{\"band\":14,\"gain\":0.3}\\]]\nTreble boosted.",
+      "setup": [
+        {
+          "input": "!play never gonna give you up",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Treble boosted."
+        }
+      ]
     }
   ],
   "$clearFilters": [
     "Turns off every preset and removes every `$setFilter` filter in one go, then tells Lavalink to play without filters. Volume set with `$setVolume` is not a filter and is kept. The server needs a player (`$clearFilters needs a music player, use $playTrack first`).",
     {
       "input": "!reset",
-      "output": "Filters cleared.",
-      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$clearFilters\nFilters cleared."
+      "code": "$onlyIf[$hasPlayer;Nothing is playing.]\n$clearFilters\nFilters cleared.",
+      "setup": [
+        {
+          "input": "!play never gonna give you up",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!nightcore",
+          "code": "$toggleFilters[nightcore]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Filters cleared."
+        }
+      ]
     }
   ],
   "$getFilters": [
     "Lists the presets turned on with `$toggleFilters`, in the order they were turned on. Filters set with `$setFilter` are not included. A server without a player gives an empty array.",
     {
       "input": "!filters",
-      "output": "Active: nightcore, bassboost",
-      "code": "$let[f;$getFilters]\nActive: $if[$arrayLength[f] > 0;$arrayJoin[f];none]"
+      "code": "$let[f;$getFilters]\nActive: $if[$arrayLength[f] > 0;$arrayJoin[f];none]",
+      "setup": [
+        {
+          "input": "!play never gonna give you up",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!nightcore",
+          "code": "$toggleFilters[nightcore]"
+        },
+        {
+          "input": "!bass",
+          "code": "$toggleFilters[bassboost]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Active: nightcore, bassboost"
+        }
+      ]
     }
   ],
   "$isFilterEnabled": [
     "Checks a single preset from `$toggleFilters`. It only knows presets: a filter set with `$setFilter` does not count, even if it sets the same Lavalink filter. A server without a player gives `false`.",
     {
       "input": "!8d",
-      "output": "8D audio is off.",
-      "code": "$toggleFilters[8d]\n8D audio is $if[$isFilterEnabled[8d];on;off]."
+      "code": "$toggleFilters[8d]\n8D audio is $if[$isFilterEnabled[8d];on;off].",
+      "setup": [
+        {
+          "input": "!play never gonna give you up",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!8d"
+        }
+      ],
+      "reply": [
+        {
+          "content": "8D audio is off."
+        }
+      ]
     }
   ]
 }

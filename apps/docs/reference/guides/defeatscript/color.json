@@ -6,14 +6,22 @@
     "**Functions**: `rgb()`, `rgba()`, `hsl()` and `hsla()`, with commas (`rgb(88, 101, 242)`) or spaces (`rgb(88 101 242 / 50%)`). Channels can be percentages, the hue can carry `deg`, alpha is `0` to `1` or a percentage, and out-of-range channels are clamped, so `rgb(300, -5, 0)` is `#ff0000`. Spaces around the whole colour are ignored.",
     {
       "input": "!color Fuchsia",
-      "output": "Hex: #eb459e\nRGB: rgb(235, 69, 158)\nHSL: hsl(328, 81%, 60%)\nInt: 15418782",
-      "code": "Hex: $convertColor[$message]\nRGB: $convertColor[$message;rgb]\nHSL: $convertColor[$message;hsl]\nInt: $convertColor[$message;int]"
+      "code": "Hex: $convertColor[$message]\nRGB: $convertColor[$message;rgb]\nHSL: $convertColor[$message;hsl]\nInt: $convertColor[$message;int]",
+      "reply": [
+        {
+          "content": "Hex: #eb459e\nRGB: rgb(235, 69, 158)\nHSL: hsl(328, 81%, 60%)\nInt: 15418782"
+        }
+      ]
     },
     "The formats are `hex` (the default, `#rrggbb` lowercase), `hexa` (`#rrggbbaa`), `rgb`, `rgba`, `hsl` (which becomes `hsla(...)` for a colour that is not fully opaque), `int` and `array` (`[r,g,b,a]`, alpha from 0 to 1). Red, green and blue are always rounded to whole numbers, hue, saturation and lightness too, and alpha to 3 decimals, so `#5865f280` (alpha 128/255) reads as `0.502`. `hex`, `rgb` and `int` simply drop the alpha.",
     {
       "input": "!alpha",
-      "output": "#5865f280\nrgba(88, 101, 242, 0.502)\nhsla(235, 86%, 65%, 0.502)\n#5865f2",
-      "code": "$convertColor[rgb(88 101 242 / 50%);hexa]\n$convertColor[#5865f280;rgba]\n$convertColor[#5865f280;hsl]\n$convertColor[#5865f280]"
+      "code": "$convertColor[rgb(88 101 242 / 50%);hexa]\n$convertColor[#5865f280;rgba]\n$convertColor[#5865f280;hsl]\n$convertColor[#5865f280]",
+      "reply": [
+        {
+          "content": "#5865f280\nrgba(88, 101, 242, 0.502)\nhsla(235, 86%, 65%, 0.502)\n#5865f2"
+        }
+      ]
     },
     "Because the hsl format rounds to whole percentages, going from hex to hsl and back can be off by one in a channel: `hsl(235, 86%, 65%)` is `#5966f3`, not Blurple's `#5865f2`. Keep the original value if you need it exactly.",
     "Text that is not a colour, including integers above `16777215`, stops the command with `$convertColor: \"...\" is not a colour`. Check user input with `$isColor` first when you want your own message instead."
@@ -22,8 +30,12 @@
     "`$parseColor` and `$convertColor` are the same function under two names, with the same inputs, formats and errors. `$parseColor` reads well when you only want to normalise or pick apart a colour, for example to get its channels as an array.",
     {
       "input": "!channels rgb(88 101 242)",
-      "output": "[88,101,242,1]",
-      "code": "$parseColor[$message;array]"
+      "code": "$parseColor[$message;array]",
+      "reply": [
+        {
+          "content": "[88,101,242,1]"
+        }
+      ]
     },
     "Without a format the result is lowercase `#rrggbb`, which makes a handy canonical form to store: `#5865F2`, `blurple`, `5793266` and `rgb(88, 101, 242)` all become `#5865f2`."
   ],
@@ -31,70 +43,106 @@
     "Returns `true` for anything the colour functions, `$color`, `$addContainer` and the role functions accept, and `false` otherwise. It never stops the command, so it is the way to validate user input before passing it on.",
     {
       "input": "!check",
-      "output": "true true true false false",
-      "code": "$isColor[Blurple] $isColor[#5865f2] $isColor[rgb(88, 101, 242)] $isColor[purple-ish] $isColor[16777216]"
+      "code": "$isColor[Blurple] $isColor[#5865f2] $isColor[rgb(88, 101, 242)] $isColor[purple-ish] $isColor[16777216]",
+      "reply": [
+        {
+          "content": "true true true false false"
+        }
+      ]
     },
     "Integers above `16777215`, hex with 5 or 7 digits, and `rgb()` with fewer than three channels are all `false`.",
     {
       "input": "!setcolor orange-ish",
-      "output": "Not a colour, try a name like Blurple, a hex code like #5865f2 or rgb(88, 101, 242).",
-      "code": "$onlyIf[$isColor[$message];Not a colour, try a name like Blurple, a hex code like #5865f2 or rgb(88, 101, 242).]\n$color[$message]\n$description[Your colour is $convertColor[$message].]"
+      "code": "$onlyIf[$isColor[$message];Not a colour, try a name like Blurple, a hex code like #5865f2 or rgb(88, 101, 242).]\n$color[$message]\n$description[Your colour is $convertColor[$message].]",
+      "reply": [
+        {
+          "content": "Not a colour, try a name like Blurple, a hex code like #5865f2 or rgb(88, 101, 242)."
+        }
+      ]
     }
   ],
   "$hexToRgb": [
     "The name says hex, but it reads every colour form, names and integers included; it is `$convertColor[...;rgb]` under a name that is easy to remember. A colour with alpha loses it here; use `$hexToRgba` to keep it.",
     {
       "input": "!rgb #5865f2",
-      "output": "rgb(88, 101, 242) rgb(88, 101, 242) rgb(88, 101, 242)",
-      "code": "$hexToRgb[$message] $hexToRgb[Blurple] $hexToRgb[#5865f280]"
+      "code": "$hexToRgb[$message] $hexToRgb[Blurple] $hexToRgb[#5865f280]",
+      "reply": [
+        {
+          "content": "rgb(88, 101, 242) rgb(88, 101, 242) rgb(88, 101, 242)"
+        }
+      ]
     }
   ],
   "$hexToRgba": [
     "Keeps the alpha channel. 8-digit hex `#rrggbbaa` and 4-digit `#rgba` carry alpha as a byte, which becomes a value from 0 to 1 rounded to 3 decimals; an opaque colour gets `1`.",
     {
       "input": "!rgba",
-      "output": "rgba(88, 101, 242, 1) rgba(88, 101, 242, 0.502) rgba(255, 136, 0, 0.533)",
-      "code": "$hexToRgba[#5865f2] $hexToRgba[#5865f280] $hexToRgba[#f808]"
+      "code": "$hexToRgba[#5865f2] $hexToRgba[#5865f280] $hexToRgba[#f808]",
+      "reply": [
+        {
+          "content": "rgba(88, 101, 242, 1) rgba(88, 101, 242, 0.502) rgba(255, 136, 0, 0.533)"
+        }
+      ]
     }
   ],
   "$hexToHsl": [
     "Hue is in degrees from 0 to 359, saturation and lightness in whole percent. HSL is the easiest form to tweak by hand: change the lightness to get a lighter or darker shade, or the hue to get a related colour. Colours that are not fully opaque come back as `hsla(...)`.",
     {
       "input": "!hsl",
-      "output": "hsl(235, 86%, 65%) hsl(48, 89%, 50%) hsla(235, 86%, 65%, 0.502)",
-      "code": "$hexToHsl[#5865f2] $hexToHsl[Gold] $hexToHsl[#5865f280]"
+      "code": "$hexToHsl[#5865f2] $hexToHsl[Gold] $hexToHsl[#5865f280]",
+      "reply": [
+        {
+          "content": "hsl(235, 86%, 65%) hsl(48, 89%, 50%) hsla(235, 86%, 65%, 0.502)"
+        }
+      ]
     }
   ],
   "$rgbToHex": [
     "Turns `rgb(...)` text, in any of its forms, into the `#rrggbb` hex that embeds, roles and canvas functions all take. Percent channels and the space syntax work, and alpha is dropped.",
     {
       "input": "!hex",
-      "output": "#5865f2 #ff8000 #5865f2",
-      "code": "$rgbToHex[rgb(88, 101, 242)] $rgbToHex[rgb(100%, 50%, 0%)] $rgbToHex[rgb(88 101 242 / 50%)]"
+      "code": "$rgbToHex[rgb(88, 101, 242)] $rgbToHex[rgb(100%, 50%, 0%)] $rgbToHex[rgb(88 101 242 / 50%)]",
+      "reply": [
+        {
+          "content": "#5865f2 #ff8000 #5865f2"
+        }
+      ]
     }
   ],
   "$rgbaToHex": [
     "Like `$rgbToHex`, but writes the alpha as two more hex digits. An opaque colour always ends in `ff`, so the result is 9 characters long whatever goes in. Discord itself ignores alpha in embed and role colours; this form is for canvases and for storing a colour with its transparency.",
     {
       "input": "!hexa",
-      "output": "#5865f280 #00000000 #5865f2ff",
-      "code": "$rgbaToHex[rgba(88, 101, 242, 0.5)] $rgbaToHex[rgba(0, 0, 0, 0)] $rgbaToHex[Blurple]"
+      "code": "$rgbaToHex[rgba(88, 101, 242, 0.5)] $rgbaToHex[rgba(0, 0, 0, 0)] $rgbaToHex[Blurple]",
+      "reply": [
+        {
+          "content": "#5865f280 #00000000 #5865f2ff"
+        }
+      ]
     }
   ],
   "$rgbToHsl": [
     "Converts to HSL with whole-number hue, saturation and lightness. Greys have no hue, so they come back with hue `0` and saturation `0%`. A colour with alpha below 1 gives `hsla(...)`.",
     {
       "input": "!hsl",
-      "output": "hsl(235, 86%, 65%) hsl(0, 0%, 100%) hsla(235, 86%, 65%, 0.5)",
-      "code": "$rgbToHsl[rgb(88, 101, 242)] $rgbToHsl[rgb(255, 255, 255)] $rgbToHsl[rgba(88, 101, 242, 0.5)]"
+      "code": "$rgbToHsl[rgb(88, 101, 242)] $rgbToHsl[rgb(255, 255, 255)] $rgbToHsl[rgba(88, 101, 242, 0.5)]",
+      "reply": [
+        {
+          "content": "hsl(235, 86%, 65%) hsl(0, 0%, 100%) hsla(235, 86%, 65%, 0.5)"
+        }
+      ]
     }
   ],
   "$hslToHex": [
     "Reads `hsl(...)` (commas or spaces, hue with or without `deg`) and gives `#rrggbb`. The hue wraps around, so `370` is the same as `10`, and saturation and lightness are clamped to 0 to 100%. Alpha is dropped.",
     {
       "input": "!hex",
-      "output": "#5966f3 #ff0000 #008000",
-      "code": "$hslToHex[hsl(235, 86%, 65%)] $hslToHex[hsl(0deg 100% 50%)] $hslToHex[hsl(120, 100%, 25%)]"
+      "code": "$hslToHex[hsl(235, 86%, 65%)] $hslToHex[hsl(0deg 100% 50%)] $hslToHex[hsl(120, 100%, 25%)]",
+      "reply": [
+        {
+          "content": "#5966f3 #ff0000 #008000"
+        }
+      ]
     },
     "Building colours from HSL is a simple way to get evenly spaced hues, for example one colour per page of a paginated embed: `$hslToHex[hsl($math[$get[page]*40], 70%, 55%)]`."
   ],
@@ -102,31 +150,47 @@
     "Same as `$hslToHex`, written as `rgb(r, g, b)`. Negative hues wrap too: `hsl(-120, 100%, 50%)` is blue.",
     {
       "input": "!rgb",
-      "output": "rgb(89, 102, 243) rgb(255, 128, 0) rgb(0, 0, 255)",
-      "code": "$hslToRgb[hsl(235, 86%, 65%)] $hslToRgb[hsl(30, 100%, 50%)] $hslToRgb[hsl(-120, 100%, 50%)]"
+      "code": "$hslToRgb[hsl(235, 86%, 65%)] $hslToRgb[hsl(30, 100%, 50%)] $hslToRgb[hsl(-120, 100%, 50%)]",
+      "reply": [
+        {
+          "content": "rgb(89, 102, 243) rgb(255, 128, 0) rgb(0, 0, 255)"
+        }
+      ]
     }
   ],
   "$mixColors": [
     "Moves from the first colour towards the second: each of red, green, blue and alpha becomes `first + (second - first) × weight / 100`. With no weight the two colours are mixed evenly; `0` gives the first colour unchanged and `100` the second.",
     {
       "input": "!mix",
-      "output": "Even: #a255c8\nMostly Blurple: #755fe1\nMostly Fuchsia: #ce4baf",
-      "code": "Even: $mixColors[Blurple;Fuchsia]\nMostly Blurple: $mixColors[Blurple;Fuchsia;20]\nMostly Fuchsia: $mixColors[Blurple;Fuchsia;80]"
+      "code": "Even: $mixColors[Blurple;Fuchsia]\nMostly Blurple: $mixColors[Blurple;Fuchsia;20]\nMostly Fuchsia: $mixColors[Blurple;Fuchsia;80]",
+      "reply": [
+        {
+          "content": "Even: #a255c8\nMostly Blurple: #755fe1\nMostly Fuchsia: #ce4baf"
+        }
+      ]
     },
     "A weight outside 0 to 100 stops the command with `$mixColors: weight must be 0 to 100, got ...`. Mixing is done in RGB, so two saturated colours can meet in a duller middle: `$mixColors[Red;Green;50;rgb]` is `rgb(162, 154, 102)`.",
     "A common use is a health or progress colour that slides from red to green with a percentage:",
     {
       "input": "!hp 30",
-      "output": "HP colour: #c07759",
-      "code": "HP colour: $mixColors[Red;Green;$message]"
+      "code": "HP colour: $mixColors[Red;Green;$message]",
+      "reply": [
+        {
+          "content": "HP colour: #c07759"
+        }
+      ]
     }
   ],
   "$lighten": [
     "Works in HSL: the colour's lightness goes up by `amount` percentage points while hue and saturation stay the same, so `10` turns a 40% lightness into 50%. The result is kept between 0% and 100%; any amount that reaches 100% gives white. A negative amount darkens, the same as `$darken`.",
     {
       "input": "!shades",
-      "output": "Base: #5865f2\nLighter: #8791f6\nMuch lighter: #ced2fb\nDarker: #2939ee\nMuch darker: #0f1dbc",
-      "code": "Base: $convertColor[Blurple]\nLighter: $lighten[Blurple;10]\nMuch lighter: $lighten[Blurple;25]\nDarker: $darken[Blurple;10]\nMuch darker: $darken[Blurple;25]"
+      "code": "Base: $convertColor[Blurple]\nLighter: $lighten[Blurple;10]\nMuch lighter: $lighten[Blurple;25]\nDarker: $darken[Blurple;10]\nMuch darker: $darken[Blurple;25]",
+      "reply": [
+        {
+          "content": "Base: #5865f2\nLighter: #8791f6\nMuch lighter: #ced2fb\nDarker: #2939ee\nMuch darker: #0f1dbc"
+        }
+      ]
     },
     "Ask for `hsl` to see the step directly: `$lighten[Blurple;5;hsl]` is `hsl(235, 86%, 70%)`. The colour's alpha is kept."
   ],
@@ -134,8 +198,12 @@
     "The opposite of `$lighten`: lightness goes down by `amount` percentage points, hue and saturation stay. Lightness stops at 0%, so `$darken[#ffffff;100]` is `#000000`, and a very dark colour darkened further simply becomes black.",
     {
       "input": "!darker",
-      "output": "rgb(18, 37, 235) hsl(235, 86%, 45%)",
-      "code": "$darken[#5865f2;15;rgb] $darken[Blurple;20;hsl]"
+      "code": "$darken[#5865f2;15;rgb] $darken[Blurple;20;hsl]",
+      "reply": [
+        {
+          "content": "rgb(18, 37, 235) hsl(235, 86%, 45%)"
+        }
+      ]
     },
     "A darker shade of the embed colour works well for a container border or a button-like accent next to it: `$addContainer[...;$darken[$get[accent];15]]`."
   ],
@@ -143,8 +211,12 @@
     "Subtracts each of red, green and blue from 255 and keeps the alpha, giving the photographic negative. Black and white swap, and a colour's inverse is often a readable contrast for text drawn on it.",
     {
       "input": "!invert",
-      "output": "#a79a0d #ffffff rgba(255, 255, 255, 0.5)",
-      "code": "$invertColor[Blurple] $invertColor[#000000] $invertColor[rgba(0, 0, 0, 0.5);rgba]"
+      "code": "$invertColor[Blurple] $invertColor[#000000] $invertColor[rgba(0, 0, 0, 0.5);rgba]",
+      "reply": [
+        {
+          "content": "#a79a0d #ffffff rgba(255, 255, 255, 0.5)"
+        }
+      ]
     }
   ]
 }

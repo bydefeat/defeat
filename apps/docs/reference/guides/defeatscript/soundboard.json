@@ -2,41 +2,53 @@
   "$createSoundboardSound": [
     "Downloads the audio file and uploads it to the server's soundboard. Leave the server ID empty to use the current server. The emoji can be a Unicode emoji, a `<:name:id>` custom emoji, or a bare emoji ID; the volume is a number from `0` to `1`.",
     {
-      "input": "!addsound Applause https://example.com/applause.mp3",
-      "output": "Added sound 1180000000000000610",
-      "code": "Added sound $createSoundboardSound[;$message[0];$message[1];👏;0.8;Added by $username]"
+      "input": "!addsound Applause https://cdn.discordapp.com/soundboard-sounds/1180000000000000841",
+      "code": "Added sound $createSoundboardSound[;$message[0];$message[1];👏;0.8;Added by $username]",
+      "output": "Added sound 1180000000000000842"
     },
     "If Discord rejects the sound (too long, too large, no free slots, missing Create Expressions permission) the result is empty and `$lastError` holds the reason:",
     {
-      "input": "!addsound Applause https://example.com/applause.mp3",
-      "output": "Could not add the sound: Discord API 403: Missing Permissions",
-      "code": "$let[id;$createSoundboardSound[;$message[0];$message[1]]]\n$onlyIf[$get[id];Could not add the sound: $lastError]\nAdded sound $get[id]"
+      "input": "!addsound Applause https://cdn.discordapp.com/soundboard-sounds/1180000000000000841",
+      "code": "$let[id;$createSoundboardSound[;$message[0];$message[1]]]\n$onlyIf[$get[id];Could not add the sound: $lastError]\nAdded sound $get[id]",
+      "output": "Could not add the sound: Discord API 403: Missing Permissions"
     },
     "The file can be a `data:` URI or an http(s) URL. The download goes through the network policy, so only public hosts are reached unless the bot is started with `allowPrivateNetwork`, and a local file path needs `allowUnsafe`. A file that cannot be downloaded stops the command with an error, before anything is sent to Discord."
   ],
   "$deleteSoundboardSounds": [
     "Deletes each sound in turn and returns how many succeeded; failures are skipped instead of stopping the command, and `$lastError` keeps the reason of the last one. Leave the server ID empty to use the current server.",
     {
-      "input": "!removesounds 1300000000000000601 1300000000000000602",
-      "output": "Deleted 2 sounds",
-      "code": "Deleted $deleteSoundboardSounds[;$message[0];$message[1]] sounds"
+      "input": "!removesounds 1180000000000000841",
+      "code": "Deleted $deleteSoundboardSounds[;$message] sound(s)",
+      "reply": [
+        {
+          "content": "Deleted 1 sound(s)"
+        }
+      ]
     }
   ],
   "$editSoundboardSound": [
     "Changes a sound's name, emoji, or volume in one request. Empty arguments are left unchanged. The emoji takes the same forms as in `$createSoundboardSound`.",
     {
-      "input": "!quieter 1300000000000000601",
-      "output": "Updated: true",
-      "code": "Updated: $editSoundboardSound[;$message;;;0.5;Too loud]"
+      "input": "!quieter 1180000000000000841",
+      "code": "Updated: $editSoundboardSound[;$message;;;0.5;Too loud]",
+      "reply": [
+        {
+          "content": "Updated: true"
+        }
+      ]
     },
     "The result is `false` when Discord refuses the change, such as when the sound ID does not exist in that server, and `$lastError` then holds the reason."
   ],
   "$getSoundboardSound": [
     "Fetches one sound from Discord and returns either a single property or, with the property left empty, the whole sound object as JSON. Properties: `name`, `id`, `guildID`, `userID`, `emoji`, `volume`, `timestamp`, `available`, `url`.",
     {
-      "input": "!sound 1300000000000000601",
-      "output": "👏 Applause (volume 0.8)",
-      "code": "$getSoundboardSound[;$message;emoji] $getSoundboardSound[;$message;name] (volume $getSoundboardSound[;$message;volume])"
+      "input": "!sound 1180000000000000841",
+      "code": "$getSoundboardSound[;$message;emoji] $getSoundboardSound[;$message;name] (volume $getSoundboardSound[;$message;volume])",
+      "reply": [
+        {
+          "content": "📯 airhorn (volume 0.8)"
+        }
+      ]
     },
     "Leave the server ID empty for the current server. Inside a soundboard event command, leave the sound ID empty to read the event's sound without a request. A sound ID that does not exist stops the command with an error.",
     "The `$sound...` getters below are shortcuts for single properties and take the same two arguments. Each one is a separate request, so for several properties read the JSON once with `$let`."
@@ -44,75 +56,112 @@
   "$soundAvailable": [
     "A sound becomes unavailable when the server loses the boost level that gave it the slot. Like the other `$sound...` getters, it fetches the sound from Discord; leave the server ID empty for the current server.",
     {
-      "input": "!canplay 1300000000000000601",
-      "output": "true",
-      "code": "$soundAvailable[;$message]"
+      "input": "!canplay 1180000000000000841",
+      "code": "$soundAvailable[;$message]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$soundCreatedAt": [
     "Read from the sound ID, as a millisecond timestamp. Divide by 1000 for a Discord timestamp tag.",
     {
-      "input": "!soundage 1300000000000000601",
-      "output": "Applause was added <t:1730014552:R>",
-      "code": "$soundName[;$message] was added <t:$floor[$math[$soundCreatedAt[;$message]/1000]]:R>"
+      "input": "!soundage 1180000000000000841",
+      "code": "$soundName[;$message] was added <t:$floor[$math[$soundCreatedAt[;$message]/1000]]:R>",
+      "reply": [
+        {
+          "content": "airhorn was added <t:1701404323:R>"
+        }
+      ]
     }
   ],
   "$soundEmoji": [
     "Returns the sound's emoji in sendable form: the Unicode emoji itself, or `<:name:id>` for a custom emoji. The result is empty when the sound has no emoji.",
     {
-      "input": "!soundemoji 1300000000000000601",
-      "output": "Applause uses 👏",
-      "code": "$soundName[;$message] uses $soundEmoji[;$message]"
+      "input": "!soundemoji 1180000000000000841",
+      "code": "$soundName[;$message] uses $soundEmoji[;$message]",
+      "reply": [
+        {
+          "content": "airhorn uses 📯"
+        }
+      ]
     }
   ],
   "$soundName": [
     "Returns the sound's name. Inside a soundboard event command, leave both arguments empty (or skip the brackets) to read the event's sound.",
     {
-      "input": "!soundname 1300000000000000601",
-      "output": "Applause",
-      "code": "$soundName[;$message]"
+      "input": "!soundname 1180000000000000841",
+      "code": "$soundName[;$message]",
+      "reply": [
+        {
+          "content": "airhorn"
+        }
+      ]
     }
   ],
   "$soundURL": [
     "Returns the CDN link of the sound's audio file, which you can post or download.",
     {
-      "input": "!soundfile 1300000000000000601",
-      "output": "https://cdn.discordapp.com/soundboard-sounds/1300000000000000601",
-      "code": "$soundURL[;$message]"
+      "input": "!soundfile 1180000000000000841",
+      "code": "$soundURL[;$message]",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/soundboard-sounds/1180000000000000841"
+        }
+      ]
     }
   ],
   "$soundUserID": [
     "Returns who uploaded the sound. Discord only includes the uploader when the bot has the Create Expressions or Manage Expressions permission, so the result can be empty.",
     {
-      "input": "!sounduploader 1300000000000000601",
-      "output": "Uploaded by <@1300000000000000101>",
-      "code": "Uploaded by <@$soundUserID[;$message]>"
+      "input": "!sounduploader 1180000000000000841",
+      "code": "Uploaded by <@$soundUserID[;$message]>",
+      "reply": [
+        {
+          "content": "Uploaded by <@1180000000000000501>"
+        }
+      ]
     }
   ],
   "$soundVolume": [
     "Returns the sound's volume as a number from `0` to `1`.",
     {
-      "input": "!volume 1300000000000000601",
-      "output": "Volume: 0.8",
-      "code": "Volume: $soundVolume[;$message]"
+      "input": "!volume 1180000000000000841",
+      "code": "Volume: $soundVolume[;$message]",
+      "reply": [
+        {
+          "content": "Volume: 0.8"
+        }
+      ]
     },
     "Change it with `$editSoundboardSound`."
   ],
   "$soundGuildID": [
     "Only meaningful in soundboard event commands (`guildSoundboardSoundCreate`, `guildSoundboardSoundUpdate`, `guildSoundboardSoundDelete`); elsewhere the result is empty. It reads the event and makes no request.",
     {
-      "input": "(a sound named Drum roll is added to the server)",
-      "output": "New sound Drum roll in server 1300000000000000001",
-      "code": "$c[Event command: guildSoundboardSoundCreate]\n$useChannel[1300000000000000010]\nNew sound $soundName in server $soundGuildID"
+      "input": "(a sound named airhorn is added to the server)",
+      "code": "$c[Event command: guildSoundboardSoundCreate]\n$useChannel[1180000000000000104]\nNew sound $soundName in server $soundGuildID",
+      "reply": [
+        {
+          "content": "New sound airhorn in server 1180000000000000000",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Event commands have no reply channel of their own, so send the output somewhere with `$useChannel`."
   ],
   "$soundID": [
     "Finds a sound by its exact name (case-sensitive) in one server's soundboard, which costs one request. The result is empty when no sound has that name. Leave the server ID empty to use the current server.",
     {
-      "input": "!find Drum roll",
-      "output": "Drum roll is 1300000000000000602",
-      "code": "$message is $soundID[;$message]"
+      "input": "!find airhorn",
+      "code": "$message is $soundID[;$message]",
+      "reply": [
+        {
+          "content": "airhorn is 1180000000000000841"
+        }
+      ]
     },
     "Without a name, inside a soundboard event command, it returns the event's sound ID."
   ]

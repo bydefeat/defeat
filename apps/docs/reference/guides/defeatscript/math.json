@@ -3,8 +3,12 @@
     "Adds every argument. Each one must be a number: text such as `abc` or an empty value stops the command with an error, so check user input with `$isNumber` first if it may not be numeric.",
     {
       "input": "!total 12 30 8",
-      "output": "Total: 50 coins",
-      "code": "Total: $sum[$message[0];$message[1];$message[2]] coins"
+      "code": "Total: $sum[$message[0];$message[1];$message[2]] coins",
+      "reply": [
+        {
+          "content": "Total: 50 coins"
+        }
+      ]
     },
     "Regular numbers are floating point, so `$sum[0.1;0.2]` gives `0.30000000000000004`. Wrap the result in `$round` when you show money or decimals, and use `$bigintSum` for integers longer than 15 digits."
   ],
@@ -12,8 +16,12 @@
     "Takes the first number and subtracts every following one from it, left to right: `$sub[10;3;2]` is `10 - 3 - 2`.",
     {
       "input": "!hit 100 35",
-      "output": "You have 65 HP left.",
-      "code": "You have $sub[$message[0];$message[1]] HP left."
+      "code": "You have $sub[$message[0];$message[1]] HP left.",
+      "reply": [
+        {
+          "content": "You have 65 HP left."
+        }
+      ]
     },
     "The result can go below zero. Combine it with `$max` to clamp it, as shown on the `$max` page."
   ],
@@ -21,16 +29,24 @@
     "Multiplies every argument together. Decimals are allowed.",
     {
       "input": "!price 3 4.5",
-      "output": "3 × 4.5 = 13.5",
-      "code": "$message[0] × $message[1] = $multi[$message[0];$message[1]]"
+      "code": "$message[0] × $message[1] = $multi[$message[0];$message[1]]",
+      "reply": [
+        {
+          "content": "3 × 4.5 = 13.5"
+        }
+      ]
     }
   ],
   "$divide": [
     "Divides the first number by each following one, left to right. The result is not rounded, so pair it with `$round`, `$floor` or `$ceil` for display.",
     {
       "input": "!split 100 3",
-      "output": "Each person pays 33.33.",
-      "code": "Each person pays $round[$divide[$message[0];$message[1]];2]."
+      "code": "Each person pays $round[$divide[$message[0];$message[1]];2].",
+      "reply": [
+        {
+          "content": "Each person pays 33.33."
+        }
+      ]
     },
     "Dividing by zero does not stop the command: `$divide[10;0]` gives `Infinity` and `$divide[0;0]` gives `NaN`. Check the divisor first if it comes from user input. For exact integer division of very large numbers, use `$bigintDivide`."
   ],
@@ -38,8 +54,12 @@
     "Returns the remainder of dividing the first number by the next ones. The classic use is checking whether a number is even, or cycling through a fixed number of options.",
     {
       "input": "!parity 7",
-      "output": "Odd",
-      "code": "$if[$modulo[$message[0];2] == 0;Even;Odd]"
+      "code": "$if[$modulo[$message[0];2] == 0;Even;Odd]",
+      "reply": [
+        {
+          "content": "Odd"
+        }
+      ]
     },
     "The result keeps the sign of the first number: `$modulo[-7;3]` gives `-1`, not `2`."
   ],
@@ -47,8 +67,12 @@
     "Raises the first number to the power of the second. Useful for growth curves such as XP per level.",
     {
       "input": "!xp 5",
-      "output": "Level 5 needs 2500 XP.",
-      "code": "Level $message[0] needs $multi[100;$pow[$message[0];2]] XP."
+      "code": "Level $message[0] needs $multi[100;$pow[$message[0];2]] XP.",
+      "reply": [
+        {
+          "content": "Level 5 needs 2500 XP."
+        }
+      ]
     },
     "With more than two numbers it works left to right: `$pow[2;3;2]` is `(2^3)^2 = 64`. This differs from `**` in `$math`, which groups from the right (`$math[2 ** 3 ** 2]` gives `512`). A fractional exponent works too: `$pow[9;0.5]` is the square root."
   ],
@@ -56,8 +80,12 @@
     "Returns the smallest argument. It is the usual way to cap a value at a maximum: the result is never above the limit.",
     {
       "input": "!bet 900",
-      "output": "You bet 500 (max 500).",
-      "code": "You bet $min[$message[0];500] (max 500)."
+      "code": "You bet $min[$message[0];500] (max 500).",
+      "reply": [
+        {
+          "content": "You bet 500 (max 500)."
+        }
+      ]
     },
     "Every argument must be a number; an empty value (for example a missing `$message[0]`) stops the command with an error."
   ],
@@ -65,16 +93,24 @@
     "Returns the largest argument. Use it to stop a value from going below a floor, such as health that should never be negative.",
     {
       "input": "!damage 80",
-      "output": "HP: 0",
-      "code": "HP: $max[$sub[50;$message[0]];0]"
+      "code": "HP: $max[$sub[50;$message[0]];0]",
+      "reply": [
+        {
+          "content": "HP: 0"
+        }
+      ]
     }
   ],
   "$bigintSum": [
     "Regular numbers lose precision past 9007199254740991, so adding to a large ID or balance silently gives the wrong digits. The `$bigint*` functions work on whole integers as text and keep every digit.",
     {
       "input": "!add 9007199254740993 1",
-      "output": "Number: 9007199254740992\nBigInt: 9007199254740994",
-      "code": "Number: $sum[$message[0];$message[1]]\nBigInt: $bigintSum[$message[0];$message[1]]"
+      "code": "Number: $sum[$message[0];$message[1]]\nBigInt: $bigintSum[$message[0];$message[1]]",
+      "reply": [
+        {
+          "content": "Number: 9007199254740992\nBigInt: 9007199254740994"
+        }
+      ]
     },
     "Only integers are accepted. Hexadecimal like `0x10` works, but a decimal such as `1.5` or any text stops the command with the error `$bigintSum expects integers`.",
     "Each number can be up to 20,000 characters long, and a result past about 24,000 digits stops the command with an error."
@@ -83,24 +119,36 @@
     "Subtracts each following integer from the first one, with no loss of precision. Like the other `$bigint*` functions, the inputs must be integers (as text) and the result is text.",
     {
       "input": "!t",
-      "output": "99999999999999999999",
-      "code": "$bigintSub[100000000000000000000;1]"
+      "code": "$bigintSub[100000000000000000000;1]",
+      "reply": [
+        {
+          "content": "99999999999999999999"
+        }
+      ]
     }
   ],
   "$bigintMulti": [
     "Multiplies integers exactly. Use it when the product would pass 9007199254740991, where `$multi` starts rounding.",
     {
       "input": "!t",
-      "output": "123456789012345678000",
-      "code": "$bigintMulti[123456789012345678;1000]"
+      "code": "$bigintMulti[123456789012345678;1000]",
+      "reply": [
+        {
+          "content": "123456789012345678000"
+        }
+      ]
     }
   ],
   "$bigintDivide": [
     "Integer division: the fractional part is dropped, rounding toward zero, so negative results round up.",
     {
       "input": "!t",
-      "output": "3 -3",
-      "code": "$bigintDivide[7;2] $bigintDivide[-7;2]"
+      "code": "$bigintDivide[7;2] $bigintDivide[-7;2]",
+      "reply": [
+        {
+          "content": "3 -3"
+        }
+      ]
     },
     "Dividing by `0` is an error and stops the command, unlike `$divide` which returns `Infinity`. For the remainder of a big division there is no bigint version of `$modulo`; compute it as `$bigintSub[a;$bigintMulti[$bigintDivide[a;b];b]]`."
   ],
@@ -108,56 +156,84 @@
     "Returns the square root. A negative number gives `NaN`.",
     {
       "input": "!hyp 3 4",
-      "output": "Hypotenuse: 5",
-      "code": "Hypotenuse: $sqrt[$sum[$pow[$message[0];2];$pow[$message[1];2]]]"
+      "code": "Hypotenuse: $sqrt[$sum[$pow[$message[0];2];$pow[$message[1];2]]]",
+      "reply": [
+        {
+          "content": "Hypotenuse: 5"
+        }
+      ]
     }
   ],
   "$abs": [
     "Drops the minus sign. Handy when you want a distance or difference regardless of order.",
     {
       "input": "!diff 12 30",
-      "output": "Difference: 18",
-      "code": "Difference: $abs[$sub[$message[0];$message[1]]]"
+      "code": "Difference: $abs[$sub[$message[0];$message[1]]]",
+      "reply": [
+        {
+          "content": "Difference: 18"
+        }
+      ]
     }
   ],
   "$floor": [
     "Rounds down to the integer below. For negative numbers that means away from zero: `$floor[-4.8]` is `-5` (use `$trunc` to get `-4`).",
     {
       "input": "!pages 45",
-      "output": "45 items fill 4 full pages of 10.",
-      "code": "$message[0] items fill $floor[$divide[$message[0];10]] full pages of 10."
+      "code": "$message[0] items fill $floor[$divide[$message[0];10]] full pages of 10.",
+      "reply": [
+        {
+          "content": "45 items fill 4 full pages of 10."
+        }
+      ]
     }
   ],
   "$ceil": [
     "Rounds up to the integer above. The typical case is counting how many pages or batches are needed to hold everything.",
     {
       "input": "!pages 45",
-      "output": "45 items need 5 pages.",
-      "code": "$message[0] items need $ceil[$divide[$message[0];10]] pages."
+      "code": "$message[0] items need $ceil[$divide[$message[0];10]] pages.",
+      "reply": [
+        {
+          "content": "45 items need 5 pages."
+        }
+      ]
     }
   ],
   "$trunc": [
     "Cuts off the decimals without rounding, always toward zero. It only differs from `$floor` for negative numbers.",
     {
       "input": "!t",
-      "output": "4 -4 -5",
-      "code": "$trunc[4.8] $trunc[-4.8] $floor[-4.8]"
+      "code": "$trunc[4.8] $trunc[-4.8] $floor[-4.8]",
+      "reply": [
+        {
+          "content": "4 -4 -5"
+        }
+      ]
     }
   ],
   "$sign": [
     "Returns `1`, `-1` or `0` depending on the sign, which lets one `$if` chain branch on positive, negative and zero.",
     {
       "input": "!trend -12",
-      "output": "Down",
-      "code": "$if[$sign[$message[0]] == 1;Up;$if[$sign[$message[0]] == -1;Down;Flat]]"
+      "code": "$if[$sign[$message[0]] == 1;Up;$if[$sign[$message[0]] == -1;Down;Flat]]",
+      "reply": [
+        {
+          "content": "Down"
+        }
+      ]
     }
   ],
   "$logn": [
     "Natural logarithm (base e). For another base, divide by the log of that base: log10 of x is `$divide[$logn[x];$logn[10]]`.",
     {
       "input": "!log10 1000",
-      "output": "3",
-      "code": "$round[$divide[$logn[$message[0]];$logn[10]];2]"
+      "code": "$round[$divide[$logn[$message[0]];$logn[10]];2]",
+      "reply": [
+        {
+          "content": "3"
+        }
+      ]
     },
     "`$logn[0]` gives `-Infinity` and a negative number gives `NaN`."
   ],
@@ -165,16 +241,24 @@
     "The constant π, with full floating-point precision. Round the final result, not π itself.",
     {
       "input": "!circle 3",
-      "output": "Area: 28.27",
-      "code": "Area: $round[$multi[$pi;$pow[$message[0];2]];2]"
+      "code": "Area: $round[$multi[$pi;$pow[$message[0];2]];2]",
+      "reply": [
+        {
+          "content": "Area: 28.27"
+        }
+      ]
     }
   ],
   "$round": [
     "Rounds to the nearest value with the given number of decimals (0 by default). Halves round up, toward positive infinity, so `2.5` becomes `3` but `-2.5` becomes `-2`. A negative `decimals` rounds to tens, hundreds and so on.",
     {
       "input": "!t",
-      "output": "3.14 3 -2 1200",
-      "code": "$round[3.14159;2] $round[2.5] $round[-2.5] $round[1234;-2]"
+      "code": "$round[3.14159;2] $round[2.5] $round[-2.5] $round[1234;-2]",
+      "reply": [
+        {
+          "content": "3.14 3 -2 1200"
+        }
+      ]
     },
     "Because numbers are binary floating point, some halves are not exact: `$round[1.005;2]` gives `1`, not `1.01`. A very large number of decimals returns the number unchanged (`$round[1.5;400]` is `1.5`), and a very negative one returns `0`."
   ],
@@ -182,8 +266,12 @@
     "Converts an integer between bases. `number` is read in base `from` (10 by default) and written in base `to`. Letters are used for digits above 9, in lowercase.",
     {
       "input": "!hex 255",
-      "output": "Hex: ff\nBinary: 11111111",
-      "code": "Hex: $base[$message[0];16]\nBinary: $base[$message[0];2]"
+      "code": "Hex: $base[$message[0];16]\nBinary: $base[$message[0];2]",
+      "reply": [
+        {
+          "content": "Hex: ff\nBinary: 11111111"
+        }
+      ]
     },
     "To read hex or another base back to decimal, set `to` to 10 and `from` to the source base: `$base[ff;10;16]` gives `255`. Reading stops at the first character that is not a digit of the `from` base, and if the first one already is not, the result is `NaN`. Decimals are dropped. A `to` base outside 2 to 36 stops the command with an error; a `from` base outside that range gives `NaN`."
   ],
@@ -191,14 +279,22 @@
     "Evaluates a whole expression in one call instead of nesting `$sum`, `$multi` and so on. It supports `+ - * / %`, `**` for power, parentheses, and `<` / `>` which return `true` or `false`. Spaces are optional.",
     {
       "input": "!calc (2 + 3) * 4",
-      "output": "(2 + 3) * 4 = 20",
-      "code": "$message = $math[$message]"
+      "code": "$message = $math[$message]",
+      "reply": [
+        {
+          "content": "(2 + 3) * 4 = 20"
+        }
+      ]
     },
     "Functions inside the argument run first, so `$math[$get[price] * 0.9]` works. An invalid expression does not throw: it returns empty, which you can test for.",
     {
       "input": "!calc 2 +",
-      "output": "Invalid expression.",
-      "code": "$let[r;$math[$message]]$if[$get[r] == \"\";Invalid expression.;$get[r]]"
+      "code": "$let[r;$math[$message]]$if[$get[r] == \"\";Invalid expression.;$get[r]]",
+      "reply": [
+        {
+          "content": "Invalid expression."
+        }
+      ]
     },
     "`**` groups from the right (`2 ** 3 ** 2` is `512`). A leading minus binds tighter than `**`, so `-2 ** 2` gives `4`; write `-(2 ** 2)` for `-4`. There is no `<=`, `>=` or `==`; use `$if` conditions for those."
   ]

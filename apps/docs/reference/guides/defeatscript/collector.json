@@ -9,8 +9,8 @@
     "The code sees the variables of the command that made the collector, and all its runs share them, so a counter keeps adding up from click to click. Clicks are handled at once, side by side, so a slow one does not hold up the next. A click the code does not answer, or where the code fails, is acknowledged without a message and never shows \"This interaction failed\". A click the filter rejects is left alone: unless another command answers it, Discord shows that warning to the user. Clicks on other messages are ignored.",
     "In a collector made by a prefix command, `$authorID`, `$username` and `$message` still describe the command's message, not the click. To check who clicked, read it from the click with `$jsonGet[$event;member.user.id]` (`user.id` in DMs). `$customID` and `$selectMenuValues` do describe the click.",
     {
-      "input": "!duel @an (then binh clicks Accept, then an clicks it twice)",
-      "output": "<@301>, <@300> challenges you!\nChallenge accepted!",
+      "input": "!duel @bob (then charlie clicks Accept, then bob clicks it twice)",
+      "output": "<@1180000000000000502>, <@1180000000000000501> challenges you!\nChallenge accepted!",
       "code": "$addActionRow\n$addButton[accept;Accept;Success]\n$let[player;$mentioned[0]]\n$let[msg;$sendMessage[$channelID;<@$get[player]>, <@$authorID> challenges you!;true]]\n$!createComponentCollector[$get[msg];$jsonGet[$event;member.user.id] == $get[player];Challenge accepted!;30s;1;$if[$collectorEndReason == time;<@$get[player]> did not answer.]]"
     },
     "`max` ends the collector after that many collected clicks, here the first one by the right person, and later clicks are ignored. The time is a duration such as `30s` or `5m`; a plain number counts milliseconds. A time of `0` or more than about 24.8 days, or a `max` that is not a positive whole number, stops the command with an error. The end code runs once when the collector stops, and its result goes to the channel the command was answering in (or the one picked with `$useChannel` before the collector was made).",
@@ -19,20 +19,27 @@
   "$createMessageCollector": [
     "Watches the new messages in one channel. The code runs once for each message that passes the filter, as if that message had started a command: `$message` is its whole text (`$message[1]` is its second word), `$authorID` is its author, and the code's result is sent to the channel as a new message.",
     {
-      "input": "!quiz (then an says berlin, binh says Paris, chi says paris)",
-      "output": "What is the capital of France? You have 30 seconds.\n<@302> got it: **Paris**!",
+      "input": "!quiz (then bob says berlin, charlie says Paris, dana says paris)",
+      "output": "What is the capital of France? You have 30 seconds.\n<@1180000000000000503> got it: **Paris**!",
       "code": "What is the capital of France? You have 30 seconds.\n$!createMessageCollector[$channelID;$toLowerCase[$message] == paris;<@$authorID> got it: **Paris**!;30s;1;$if[$collectorEndReason == time;Time's up! The answer was **Paris**.]]"
     },
     "With `max` set to `1`, the first right answer ends the collector and later answers are ignored. When nobody gets it in time, the end code runs with the reason `time`:",
     {
-      "input": "!quiz (then only a wrong answer within 30 seconds)",
-      "output": "What is the capital of France? You have 30 seconds.\nTime's up! The answer was **Paris**.",
-      "code": "What is the capital of France? You have 30 seconds.\n$!createMessageCollector[$channelID;$toLowerCase[$message] == paris;<@$authorID> got it: **Paris**!;30s;1;$if[$collectorEndReason == time;Time's up! The answer was **Paris**.]]"
+      "input": "!quiz",
+      "code": "What is the capital of France? You have 30 seconds.\n$!createMessageCollector[$channelID;$toLowerCase[$message] == paris;<@$authorID> got it: **Paris**!;30s;1;$if[$collectorEndReason == time;Time's up! The answer was **Paris**.]]",
+      "reply": [
+        {
+          "content": "What is the capital of France? You have 30 seconds."
+        },
+        {
+          "content": "Time's up! The answer was **Paris**."
+        }
+      ]
     },
     "Messages are handled one at a time, in the order they arrive. The bot's own messages are never collected, so what the code sends cannot trigger it again, but messages from other bots are, and so are messages that run a command. Edits and deletions are not seen. The variables of the command that made the collector are shared by all its runs and by the end code, so the code can build up a result without sending anything:",
     {
       "input": "!signup (then four members type join)",
-      "output": "Type `join` to sign up, 3 places.\nTeam (3): <@301> <@302> <@303>",
+      "output": "Type `join` to sign up, 3 places.\nTeam (3): <@1180000000000000502> <@1180000000000000503> <@1180000000000000504>",
       "code": "$let[list;]\n$!createMessageCollector[$channelID;$toLowerCase[$message] == join;$let[list;$get[list] <@$authorID>];1m;3;Team ($collectedCount):$get[list]]\nType `join` to sign up, 3 places."
     },
     "The time, `max`, the returned ID and the limit of 100 collectors and paginators work as for `$createComponentCollector`. The end code's result goes to the watched channel. In sandbox mode the collector only sees messages from its own server, and its code runs as that server."
@@ -58,7 +65,7 @@
     "Counts the events collected so far, the current one included, so it is `1` in the code for the first message or click. Events the filter rejects are not counted; events whose code fails are. In the end code it is the final total, and outside a collector it is `0`.",
     {
       "input": "!answers (then three members reply)",
-      "output": "Send two answers.\nAnswer #1 from <@301>\nAnswer #2 from <@302>\nGot 2 answers, end: limit",
+      "output": "Send two answers.\nAnswer #1 from <@1180000000000000502>\nAnswer #2 from <@1180000000000000503>\nGot 2 answers, end: limit",
       "code": "Send two answers.\n$!createMessageCollector[$channelID;;Answer #$collectedCount from <@$authorID>;1m;2;Got $collectedCount answers, end: $collectorEndReason]"
     }
   ],
@@ -70,17 +77,126 @@
       "code": "Say three things in 10 seconds!\n$!createMessageCollector[$channelID;;;10s;3;$if[$collectorEndReason == limit;Done, you made it!;Too slow, only $collectedCount message(s).]]"
     },
     {
-      "input": "!speed (then only one message)",
-      "output": "Say three things in 10 seconds!\nToo slow, only 1 message(s).",
-      "code": "Say three things in 10 seconds!\n$!createMessageCollector[$channelID;;;10s;3;$if[$collectorEndReason == limit;Done, you made it!;Too slow, only $collectedCount message(s).]]"
+      "input": "!speed",
+      "code": "Say three things in 10 seconds!\n$!createMessageCollector[$channelID;;;10s;3;$if[$collectorEndReason == limit;Done, you made it!;Too slow, only $collectedCount message(s).]]",
+      "reply": [
+        {
+          "content": "Say three things in 10 seconds!"
+        },
+        {
+          "content": "Too slow, only 0 message(s)."
+        }
+      ]
     }
   ],
   "$paginate": [
     "Sends the first page with five buttons: ⏮ first, ◀ previous, the page number, ▶ next and ⏭ last. A click edits the same message to show the new page. Each page is code that runs when the page is shown, so it can set its own embed, fields and components, and read the latest data; its text becomes the message text.",
     {
       "input": "!rules",
-      "output": "Rules 1/2\nRespect everyone\n⏮ ◀ 1/2 ▶ ⏭",
-      "code": "$paginate[5m;\n  $title[Rules 1/2]$description[Respect everyone];\n  $title[Rules 2/2]$description[No spam]\n]"
+      "code": "$paginate[5m;\n  $title[Rules 1/2]$description[Respect everyone];\n  $title[Rules 2/2]$description[No spam]\n]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Rules 1/2",
+              "description": "Respect everyone"
+            }
+          ],
+          "components": [
+            {
+              "type": 1,
+              "components": [
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:first",
+                  "label": "⏮",
+                  "disabled": true
+                },
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:prev",
+                  "label": "◀",
+                  "disabled": true
+                },
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:page",
+                  "label": "1/2",
+                  "disabled": true
+                },
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:next",
+                  "label": "▶",
+                  "disabled": false
+                },
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:last",
+                  "label": "⏭",
+                  "disabled": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "edited": true,
+          "embeds": [
+            {
+              "title": "Rules 1/2",
+              "description": "Respect everyone"
+            }
+          ],
+          "components": [
+            {
+              "type": 1,
+              "components": [
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:first",
+                  "label": "⏮",
+                  "disabled": true
+                },
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:prev",
+                  "label": "◀",
+                  "disabled": true
+                },
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:page",
+                  "label": "1/2",
+                  "disabled": true
+                },
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:next",
+                  "label": "▶",
+                  "disabled": true
+                },
+                {
+                  "type": 2,
+                  "style": 2,
+                  "custom_id": "dspage:0087fbf7479c486dbe74:last",
+                  "label": "⏭",
+                  "disabled": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "input": "(you click ▶)",
@@ -90,7 +206,7 @@
     "Only the user who ran the command can turn the pages. Anyone else who clicks gets a private note instead; in an event with no such user, anyone can turn them.",
     {
       "input": "(another member clicks ⏮)",
-      "output": "Only <@300> can turn these pages.",
+      "output": "Only <@1180000000000000501> can turn these pages.",
       "code": "$paginate[5m;\n  $title[Rules 1/2]$description[Respect everyone];\n  $title[Rules 2/2]$description[No spam]\n]"
     },
     "With one page, the message is sent without buttons and nothing keeps running. Clicks do not restart the time, and when it is up the buttons turn grey. In a slash command or a button click the first page is the response, and `$ephemeral` before `$paginate` keeps it private. Elsewhere it is posted as a new message in the current channel, or the one chosen with `$useChannel`. Text the command writes outside the pages is not part of the paginator: it is sent as a separate message after it.",

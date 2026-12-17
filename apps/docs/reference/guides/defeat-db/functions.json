@@ -3,30 +3,44 @@
     "User variables follow a person everywhere: the same value is read in every server and in DMs. Without `userID` the value belongs to whoever triggered the command.",
     {
       "input": "!setbio I like cats",
-      "output": "Bio saved: I like cats",
-      "code": "$setUserVar[bio;$message]Bio saved: $getUserVar[bio]"
+      "code": "$setUserVar[bio;$message]Bio saved: $getUserVar[bio]",
+      "reply": [
+        {
+          "content": "Bio saved: I like cats"
+        }
+      ]
     },
     "Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
     {
       "input": "!setcoins lots",
-      "output": "Variable \"coins\" expects number, got lots",
-      "code": "$c[coins is declared as a number]$try[$setUserVar[coins;$message[0]]Coins set.;$get[error];error]"
+      "code": "$c[coins is declared as a number]$try[$setUserVar[coins;$message[0]]Coins set.;$get[error];error]",
+      "output": "Variable \"coins\" expects number, got lots"
     },
     "To add to a number, `$incrementVar[user;coins;10]` is shorter and stays correct when two commands run at once. Each write emits `variableCreate` the first time and `variableUpdate` after that.",
     "In sandbox mode each server keeps its own copy of user variables, so a value set in one server is not seen in another. The variables a server stores also count against its `tenantLimits` (`storeKeys` and `storeBytes`, by default 10,000 keys and 10 MiB). Overwriting a variable adds no key; a write that would go over the limit fails:",
     {
       "input": "!setbio I like cats",
-      "output": "Could not save: This server's scripts would store more than 2 keys or 10485760 bytes: the sandbox quota is reached",
-      "code": "$c[sandbox on, tenantLimits.storeKeys = 2, two variables already stored]$try[$setUserVar[bio;$message]Bio saved.;Could not save: $get[e];e]"
+      "code": "$c[sandbox on, tenantLimits.storeKeys = 2, two variables already stored]$try[$setUserVar[bio;$message]Bio saved.;Could not save: $get[e];e]",
+      "output": "Could not save: This server's scripts would store more than 2 keys or 10485760 bytes: the sandbox quota is reached"
     },
     "`$sandboxLimit[storeKeys]` gives the same limit, but `$sandboxUsage[storeKeys]` counts only the client's own store, not DefeatDB's variables."
   ],
   "$getUserVar": [
     "The arguments are the name, the user ID, then the default. To read the author's value with a default, leave the ID empty: `$getUserVar[coins;;0]`.",
     {
-      "input": "!balance 301",
-      "output": "<@301> has 450 coins",
-      "code": "<@$message[0]> has $getUserVar[coins;$message[0];0] coins"
+      "input": "!balance 1180000000000000502",
+      "code": "<@$message[0]> has $getUserVar[coins;$message[0];0] coins",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;450;1180000000000000502]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "<@1180000000000000502> has 450 coins"
+        }
+      ]
     },
     "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
   ],
@@ -34,8 +48,18 @@
     "Removes the stored value, so the next read returns the default again. It emits `variableDelete` only when something was actually deleted.",
     {
       "input": "!resetbio",
-      "output": "Bio cleared.",
-      "code": "$if[$deleteUserVar[bio];Bio cleared.;You have no bio.]"
+      "code": "$if[$deleteUserVar[bio];Bio cleared.;You have no bio.]",
+      "setup": [
+        {
+          "input": "!setbio I like cats",
+          "code": "$setUserVar[bio;$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Bio cleared."
+        }
+      ]
     },
     "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as above) or `$let` to keep it out of the reply."
   ],
@@ -43,23 +67,31 @@
     "Server variables hold one value per server, which makes them the place for settings such as a prefix or a log channel. `$setServerVar` is the same function and writes the same data.",
     {
       "input": "!setprefix ?",
-      "output": "Prefix is now ?",
-      "code": "$setGuildVar[prefix;$message[0]]Prefix is now $getGuildVar[prefix]"
+      "code": "$setGuildVar[prefix;$message[0]]Prefix is now $getGuildVar[prefix]",
+      "reply": [
+        {
+          "content": "Prefix is now ?"
+        }
+      ]
     },
     "Without `guildID` the current server is used; in a DM, where there is no server, the command fails unless you pass one. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
     "In sandbox mode a script can only write its own server's variables; any other `guildID` fails:",
     {
-      "input": "!setprefix 401",
-      "output": "Guild 401 is outside this script's sandbox (guild 400 only)",
-      "code": "$c[sandbox on, this server is 400]$try[$setGuildVar[prefix;?;$message[0]]Saved.;$get[e];e]"
+      "input": "!setprefix 1180000000000000099",
+      "code": "$c[sandbox on]$try[$setGuildVar[prefix;?;$message[0]]Saved.;$get[e];e]",
+      "output": "Data of guild 1180000000000000099 is outside this script's sandbox"
     }
   ],
   "$getGuildVar": [
     "Leave `guildID` empty to read the current server and still pass a default: `$getGuildVar[prefix;;!]`.",
     {
       "input": "!prefix",
-      "output": "Prefix: !",
-      "code": "Prefix: $getGuildVar[prefix;;!]"
+      "code": "Prefix: $getGuildVar[prefix;;!]",
+      "reply": [
+        {
+          "content": "Prefix: !"
+        }
+      ]
     },
     "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored. `$getServerVar` reads the same data."
   ],
@@ -67,8 +99,12 @@
     "Typical for a reset command: after deleting, reads fall back to the default again.",
     {
       "input": "!resetprefix",
-      "output": "Prefix reset to !",
-      "code": "$let[deleted;$deleteGuildVar[prefix]]Prefix reset to $getGuildVar[prefix;;!]"
+      "code": "$let[deleted;$deleteGuildVar[prefix]]Prefix reset to $getGuildVar[prefix;;!]",
+      "reply": [
+        {
+          "content": "Prefix reset to !"
+        }
+      ]
     },
     "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` or `$let` (as above) to keep it out of the reply. It emits `variableDelete` when a value was removed."
   ],
@@ -76,50 +112,86 @@
     "Another name for `$setGuildVar`: both write the same `guild` variable, so a value set with one is read by the other.",
     {
       "input": "!motto Stay kind",
-      "output": "Motto: Stay kind",
-      "code": "$setServerVar[motto;$message]Motto: $getGuildVar[motto]"
+      "code": "$setServerVar[motto;$message]Motto: $getGuildVar[motto]",
+      "reply": [
+        {
+          "content": "Motto: Stay kind"
+        }
+      ]
     }
   ],
   "$getServerVar": [
     "Another name for `$getGuildVar`, reading the same data. Leave `guildID` empty to read the current server with a default.",
     {
       "input": "!motto",
-      "output": "Motto: none yet",
-      "code": "Motto: $getServerVar[motto;;none yet]"
+      "code": "Motto: $getServerVar[motto;;none yet]",
+      "reply": [
+        {
+          "content": "Motto: none yet"
+        }
+      ]
     }
   ],
   "$deleteServerVar": [
     "Another name for `$deleteGuildVar`. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
     {
       "input": "!clearmotto",
-      "output": "Motto removed.",
-      "code": "$if[$deleteServerVar[motto];Motto removed.;There was no motto.]"
+      "code": "$if[$deleteServerVar[motto];Motto removed.;There was no motto.]",
+      "setup": [
+        {
+          "input": "!motto Stay kind",
+          "code": "$setServerVar[motto;$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Motto removed."
+        }
+      ]
     }
   ],
   "$setMemberVar": [
     "Member variables are per user and per server: warnings or XP in one server do not carry over to another. Without arguments they target the author in the current server; a DM has no server, so pass `guildID` there.",
     {
-      "input": "!warn 301",
-      "output": "<@301> now has 1 warning(s)",
-      "code": "$setMemberVar[warns;$sum[$getMemberVar[warns;$message[0];;0];1];$message[0]]<@$message[0]> now has $getMemberVar[warns;$message[0]] warning(s)"
+      "input": "!warn 1180000000000000502",
+      "code": "$setMemberVar[warns;$sum[$getMemberVar[warns;$message[0];;0];1];$message[0]]<@$message[0]> now has $getMemberVar[warns;$message[0]] warning(s)",
+      "reply": [
+        {
+          "content": "<@1180000000000000502> now has 1 warning(s)"
+        }
+      ]
     },
     "Reading and writing back like this can lose a count when two commands run at the same moment. `$incrementVar[member;warns;1;$message[0]]` does the same in one atomic step. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail. In sandbox mode a `guildID` other than the script's own server makes the command fail."
   ],
   "$getMemberVar": [
     "The default comes fourth, after the user and server IDs, so leave the ones you do not need empty: `$getMemberVar[warns;;;0]` for the author.",
     {
-      "input": "!warns 301",
-      "output": "<@301> has 0 warning(s) here",
-      "code": "<@$message[0]> has $getMemberVar[warns;$message[0];;0] warning(s) here"
+      "input": "!warns 1180000000000000502",
+      "code": "<@$message[0]> has $getMemberVar[warns;$message[0];;0] warning(s) here",
+      "reply": [
+        {
+          "content": "<@1180000000000000502> has 0 warning(s) here"
+        }
+      ]
     },
     "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
   ],
   "$deleteMemberVar": [
     "Deletes the value for one member in one server; the same variable in other servers is untouched. To clear it for everyone in a server, use `$deleteRecords[warns;;member;;$guildID]`.",
     {
-      "input": "!clearwarns 301",
-      "output": "Warnings of <@301> cleared.",
-      "code": "$if[$deleteMemberVar[warns;$message[0]];Warnings of <@$message[0]> cleared.;<@$message[0]> has no warnings.]"
+      "input": "!clearwarns 1180000000000000502",
+      "code": "$if[$deleteMemberVar[warns;$message[0]];Warnings of <@$message[0]> cleared.;<@$message[0]> has no warnings.]",
+      "setup": [
+        {
+          "input": "!warn 1180000000000000502",
+          "code": "$incrementVar[member;warns;1;$message[0]]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Warnings of <@1180000000000000502> cleared."
+        }
+      ]
     },
     "The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as above) or `$let` to keep it out of the reply."
   ],
@@ -127,8 +199,12 @@
     "Channel variables hold one value per channel, for per-channel settings such as a topic or a counting game. Without `channelID` the current channel is used.",
     {
       "input": "!settopic Release planning",
-      "output": "Topic for <#200> saved.",
-      "code": "$setChannelVar[topic;$message]Topic for <#$channelID> saved."
+      "code": "$setChannelVar[topic;$message]Topic for <#$channelID> saved.",
+      "reply": [
+        {
+          "content": "Topic for <#1180000000000000101> saved."
+        }
+      ]
     },
     "Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
   ],
@@ -136,8 +212,18 @@
     "Leave `channelID` empty to read the current channel and still pass a default.",
     {
       "input": "!topic",
-      "output": "Topic: Release planning",
-      "code": "Topic: $getChannelVar[topic;;none]"
+      "code": "Topic: $getChannelVar[topic;;none]",
+      "setup": [
+        {
+          "input": "!settopic Release planning",
+          "code": "$setChannelVar[topic;$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Topic: Release planning"
+        }
+      ]
     },
     "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
   ],
@@ -145,68 +231,118 @@
     "Removes the value of one channel. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
     {
       "input": "!cleartopic",
-      "output": "Topic removed.",
-      "code": "$if[$deleteChannelVar[topic];Topic removed.;No topic set.]"
+      "code": "$if[$deleteChannelVar[topic];Topic removed.;No topic set.]",
+      "setup": [
+        {
+          "input": "!settopic Release planning",
+          "code": "$setChannelVar[topic;$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Topic removed."
+        }
+      ]
     }
   ],
   "$setMessageVar": [
     "Message variables attach data to one message, such as a giveaway prize or a poll's state. Without `messageID` they target the message that triggered the command, so pass the ID of the bot's own message (for example from `$sendMessage[...;...;true]`) when that is the one you mean.",
     {
-      "input": "!giveaway 123456789012345678 Nitro",
-      "output": "Message 123456789012345678 is now a giveaway for Nitro",
-      "code": "$setMessageVar[prize;$message[1];$message[0]]Message $message[0] is now a giveaway for $getMessageVar[prize;$message[0]]"
+      "input": "!giveaway 1180000000000000001 Nitro",
+      "code": "$setMessageVar[prize;$message[1];$message[0]]Message $message[0] is now a giveaway for $getMessageVar[prize;$message[0]]",
+      "reply": [
+        {
+          "content": "Message 1180000000000000001 is now a giveaway for Nitro"
+        }
+      ]
     },
     "Outside an event that has a message (a slash command, for example), `messageID` is required. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
   ],
   "$getMessageVar": [
     "Pass the message ID, and a default for messages that have nothing stored.",
     {
-      "input": "!prize 999999999999999999",
-      "output": "Prize: nothing",
-      "code": "Prize: $getMessageVar[prize;$message[0];nothing]"
+      "input": "!prize 1180000000000000001",
+      "code": "Prize: $getMessageVar[prize;$message[0];nothing]",
+      "reply": [
+        {
+          "content": "Prize: nothing"
+        }
+      ]
     },
     "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
   ],
   "$deleteMessageVar": [
     "Removes the data of one message, for example when a giveaway ends. Deleting the Discord message does not delete its variables, so clean them up yourself. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
     {
-      "input": "!cancel 123456789012345678",
-      "output": "Giveaway cancelled.",
-      "code": "$if[$deleteMessageVar[prize;$message[0]];Giveaway cancelled.;That message is not a giveaway.]"
+      "input": "!cancel 1180000000000000001",
+      "code": "$if[$deleteMessageVar[prize;$message[0]];Giveaway cancelled.;That message is not a giveaway.]",
+      "setup": [
+        {
+          "input": "!giveaway 1180000000000000001 Nitro",
+          "code": "$setMessageVar[prize;$message[1];$message[0]]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Giveaway cancelled."
+        }
+      ]
     }
   ],
   "$setRoleVar": [
     "Role variables attach data to a role in a server, such as the price of a shop role. The role ID is required, like the ID of `$setVar`, and the server is always the current one: there is no `guildID` argument.",
     {
-      "input": "!setprice 777 5000",
-      "output": "<@&777> now costs 5000 coins",
-      "code": "$setRoleVar[price;$message[1];$message[0]]<@&$message[0]> now costs $getRoleVar[price;$message[0]] coins"
+      "input": "!setprice 1180000000000000203 5000",
+      "code": "$setRoleVar[price;$message[1];$message[0]]<@&$message[0]> now costs $getRoleVar[price;$message[0]] coins",
+      "reply": [
+        {
+          "content": "<@&1180000000000000203> now costs 5000 coins"
+        }
+      ]
     },
     "The role is not checked against Discord, so any ID is accepted. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
   ],
   "$getRoleVar": [
     "The role ID is required; passing an empty one makes the command fail with `$getRoleVar needs a role ID`.",
     {
-      "input": "!price 777",
-      "output": "<@&777> costs 0 coins",
-      "code": "<@&$message[0]> costs $getRoleVar[price;$message[0];0] coins"
+      "input": "!price 1180000000000000203",
+      "code": "<@&$message[0]> costs $getRoleVar[price;$message[0];0] coins",
+      "reply": [
+        {
+          "content": "<@&1180000000000000203> costs 0 coins"
+        }
+      ]
     },
     "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
   ],
   "$deleteRoleVar": [
     "Removes the value for one role. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
     {
-      "input": "!unsell 777",
-      "output": "<@&777> is no longer for sale.",
-      "code": "$if[$deleteRoleVar[price;$message[0]];<@&$message[0]> is no longer for sale.;<@&$message[0]> was not for sale.]"
+      "input": "!unsell 1180000000000000203",
+      "code": "$if[$deleteRoleVar[price;$message[0]];<@&$message[0]> is no longer for sale.;<@&$message[0]> was not for sale.]",
+      "setup": [
+        {
+          "input": "!setprice 1180000000000000203 5000",
+          "code": "$setRoleVar[price;$message[1];$message[0]]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "<@&1180000000000000203> is no longer for sale."
+        }
+      ]
     }
   ],
   "$setGlobalVar": [
     "Global variables have a single value for the whole bot, shared by every server and user: good for bot-wide flags and counters.",
     {
       "input": "!maintenance on",
-      "output": "Maintenance mode: on",
-      "code": "$setGlobalVar[maintenance;$message[0]]Maintenance mode: $getGlobalVar[maintenance]"
+      "code": "$setGlobalVar[maintenance;$message[0]]Maintenance mode: $getGlobalVar[maintenance]",
+      "reply": [
+        {
+          "content": "Maintenance mode: on"
+        }
+      ]
     },
     "For a counter, `$incrementVar[global;uses]` is atomic, while reading and writing back can lose counts when commands run at once. Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail.",
     "In sandbox mode \"global\" means global to the server: each server has its own copy, and no server can read another's."
@@ -215,8 +351,12 @@
     "Takes only the name and a default, since there is one value for the whole bot.",
     {
       "input": "!status",
-      "output": "Maintenance: off",
-      "code": "Maintenance: $getGlobalVar[maintenance;off]"
+      "code": "Maintenance: $getGlobalVar[maintenance;off]",
+      "reply": [
+        {
+          "content": "Maintenance: off"
+        }
+      ]
     },
     "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
   ],
@@ -224,16 +364,30 @@
     "Removes the bot-wide value. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
     {
       "input": "!unflag",
-      "output": "Maintenance flag removed.",
-      "code": "$if[$deleteGlobalVar[maintenance];Maintenance flag removed.;There was no flag.]"
+      "code": "$if[$deleteGlobalVar[maintenance];Maintenance flag removed.;There was no flag.]",
+      "setup": [
+        {
+          "input": "!maintenance on",
+          "code": "$setGlobalVar[maintenance;$message[0]]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Maintenance flag removed."
+        }
+      ]
     }
   ],
   "$setVar": [
     "`custom` variables use an ID you choose instead of a Discord ID, for data that belongs to something else: an order number, a ticket, a pair of users such as `$authorID-$message[0]`. Unlike the other setters, the ID is required and comes before the value.",
     {
       "input": "!order A-17 pizza",
-      "output": "Order A-17: pizza",
-      "code": "$setVar[order;$message[0];$message[1]]Order $message[0]: $getVar[order;$message[0]]"
+      "code": "$setVar[order;$message[0];$message[1]]Order $message[0]: $getVar[order;$message[0]]",
+      "reply": [
+        {
+          "content": "Order A-17: pizza"
+        }
+      ]
     },
     "Values keep their type: `100` or `true` written in the code is stored as a number or boolean, a number from a math function such as `$sum` stays a number, `007` stays the text `007`, and objects and arrays (from `$jsonParse`, for example) are stored as JSON. Text from the message, such as `$message[0]`, is stored as text even when it is `100`: it is then left off leaderboards and `$incrementVar` refuses it, unless the variable is declared as `number` in `variables`. If the variable is declared in the extension's `variables` option, the value is converted to the declared type, and a value that cannot be converted makes the command fail."
   ],
@@ -241,8 +395,12 @@
     "The ID is required. The default comes third.",
     {
       "input": "!lookup B-2",
-      "output": "Order B-2: not found",
-      "code": "Order $message[0]: $getVar[order;$message[0];not found]"
+      "code": "Order $message[0]: $getVar[order;$message[0];not found]",
+      "reply": [
+        {
+          "content": "Order B-2: not found"
+        }
+      ]
     },
     "When nothing is stored, the `default` argument is returned; without it, the default declared in the `variables` option; otherwise empty. An expired variable counts as not stored."
   ],
@@ -250,16 +408,36 @@
     "Removes one `custom` record. The result is `true` or `false`, and it is printed if you call the function on its own. Wrap it in `$if` (as below) or `$let` to keep it out of the reply.",
     {
       "input": "!cancel A-17",
-      "output": "Order A-17 cancelled.",
-      "code": "$if[$deleteVar[order;$message[0]];Order $message[0] cancelled.;No order $message[0].]"
+      "code": "$if[$deleteVar[order;$message[0]];Order $message[0] cancelled.;No order $message[0].]",
+      "setup": [
+        {
+          "input": "!order A-17 pizza",
+          "code": "$setVar[order;$message[0];$message[1]]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Order A-17 cancelled."
+        }
+      ]
     }
   ],
   "$hasVar": [
     "Use it to tell \"never set\" apart from \"set to the default\". A default declared in `variables` does not count, and an expired value counts as missing.",
     {
       "input": "!status",
-      "output": "You are married.",
-      "code": "$if[$hasVar[user;married];You are married.;You are single.]"
+      "code": "$if[$hasVar[user;married];You are married.;You are single.]",
+      "setup": [
+        {
+          "input": "!marry 1180000000000000502",
+          "code": "$setUserVar[married;$message[0]]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "You are married."
+        }
+      ]
     },
     "The type comes first, then the name. `id` and `guildID` work like in the matching get function: `id` is required for `role` and `custom`, and both are ignored for `global`."
   ],
@@ -267,22 +445,40 @@
     "Adds to the stored number in one database operation, so two commands running at the same moment cannot overwrite each other. A missing or expired variable starts from its declared default (if it is a number) or `0`.",
     {
       "input": "!daily",
-      "output": "You now have 100 coins",
-      "code": "You now have $incrementVar[user;coins;100] coins"
+      "code": "You now have $incrementVar[user;coins;100] coins",
+      "reply": [
+        {
+          "content": "You now have 100 coins"
+        }
+      ]
     },
     "Pass a negative `amount` to subtract. `id` and `guildID` come after the amount, so for another member write `$incrementVar[member;xp;5;$message[0]]`. The command fails if the stored value is not a number (`Variable \"coins\" does not hold a number`) or the variable is declared with a type other than `number` or `any` (`Variable \"inv\" is json, it cannot be incremented`). Emits `variableCreate` or `variableUpdate` like a normal set.",
     {
       "input": "!pay",
-      "output": "Paid 30, 170 left",
-      "code": "Paid 30, $incrementVar[user;coins;-30] left"
+      "code": "Paid 30, $incrementVar[user;coins;-30] left",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;200]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Paid 30, 170 left"
+        }
+      ]
     }
   ],
   "$expireVar": [
     "Gives an existing variable a lifetime: once it runs out, the variable is gone as if deleted, and reads return the default. It only works on a variable that is already stored, so set the value first.",
     {
       "input": "!boost",
-      "output": "2x boost active for 1 hour",
-      "code": "$setUserVar[boost;2]$let[ok;$expireVar[user;boost;1h]]$getUserVar[boost]x boost active for $parseMS[$round[$getVarExpiry[user;boost];-3]]"
+      "code": "$setUserVar[boost;2]$let[ok;$expireVar[user;boost;1h]]$getUserVar[boost]x boost active for $parseMS[$round[$getVarExpiry[user;boost];-3]]",
+      "reply": [
+        {
+          "content": "2x boost active for 1 hour"
+        }
+      ]
     },
     "The result is `true` when the expiry was set and `false` when the variable does not exist. `0` removes the expiry. Setting the variable again with a set function also removes its expiry, while `$incrementVar` keeps it. No `variableDelete` event is emitted when it expires."
   ],
@@ -290,16 +486,30 @@
     "Returns milliseconds, ready for `$parseMS`. It returns `0` both for a variable without expiry and for one that does not exist, so use `$hasVar` if you need to tell them apart.",
     {
       "input": "!boosttime",
-      "output": "Boost ends in 29 minutes 59 seconds",
-      "code": "Boost ends in $parseMS[$round[$getVarExpiry[user;boost];-3]]"
+      "code": "Boost ends in $parseMS[$round[$getVarExpiry[user;boost];-3]]",
+      "setup": [
+        {
+          "input": "!boost",
+          "code": "$setUserVar[boost;2]$let[ok;$expireVar[user;boost;30m]]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Boost ends in 30 minutes"
+        }
+      ]
     }
   ],
   "$bulkSetVar": [
     "Writes one variable for many IDs at once, all in one transaction: either every entry is written or, on an error, none (on Redis, Deno KV and a standalone MongoDB server, which cannot roll back, the entries written before the error stay). Use it for imports or resets instead of a loop of set calls.",
     {
       "input": "!seed",
-      "output": "Wrote 2 records. <@301> has 50 coins",
-      "code": "$let[n;$bulkSetVar[user;coins;{\"301\":50,\"302\":75}]]Wrote $get[n] records. <@301> has $getUserVar[coins;301] coins"
+      "code": "$let[n;$bulkSetVar[user;coins;{\"1180000000000000502\":50,\"1180000000000000503\":75}]]Wrote $get[n] records. <@1180000000000000502> has $getUserVar[coins;1180000000000000502] coins",
+      "reply": [
+        {
+          "content": "Wrote 2 records. <@1180000000000000502> has 50 coins"
+        }
+      ]
     },
     "The JSON keys are the IDs and the values are stored with their JSON type. For `member`, `role` and `channel`, `guildID` defaults to the current server; the other types ignore it. Each entry still emits its own `variableCreate` or `variableUpdate` event, after the transaction succeeds. `global` has no ID, so it fails with `$bulkSetVar sets a variable for many IDs, and global variables have none: use $setGlobalVar`. Text that is not a JSON object fails with `$bulkSetVar expects a JSON object of id: value`."
   ],
@@ -307,23 +517,53 @@
     "Ranks every user who has a numeric value for the variable. Users are global, so the list mixes everyone across servers; use `$memberLeaderboard` for a per-server ranking. In sandbox mode user variables are kept per server, so the board only holds values set in the current server.",
     {
       "input": "!top",
-      "output": "1. <@303> - 450 coins\n2. <@301> - 450 coins\n3. <@300> - 120 coins\n4. <@302> - 80 coins",
-      "code": "$userLeaderboard[coins;desc;10;1;;;;$get[position]. <@$env[row;id]> - $env[row;value] coins]"
+      "code": "$userLeaderboard[coins;desc;10;1;;;;$get[position]. <@$env[row;id]> - $env[row;value] coins]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[user;coins;{\"1180000000000000504\":450,\"1180000000000000502\":450,\"1180000000000000501\":120,\"1180000000000000503\":80}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "1. <@1180000000000000504> - 450 coins\n2. <@1180000000000000502> - 450 coins\n3. <@1180000000000000501> - 120 coins\n4. <@1180000000000000503> - 80 coins"
+        }
+      ]
     },
     "Without `code`, each line is `position. label ~ value`, where the label is the username taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
     "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1. Pair `page` with `$getUserLeaderboardLength[coins;10]` to know how many pages there are:",
     {
       "input": "!top 2",
-      "output": "3. <@300> - 120 coins\n4. <@302> - 80 coins",
-      "code": "$userLeaderboard[coins;desc;2;$default[$message[0];1];;;;$get[position]. <@$env[row;id]> - $env[row;value] coins]"
+      "code": "$userLeaderboard[coins;desc;2;$default[$message[0];1];;;;$get[position]. <@$env[row;id]> - $env[row;value] coins]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[user;coins;{\"1180000000000000504\":450,\"1180000000000000502\":450,\"1180000000000000501\":120,\"1180000000000000503\":80}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "3. <@1180000000000000501> - 120 coins\n4. <@1180000000000000503> - 80 coins"
+        }
+      ]
     }
   ],
   "$getUserLeaderboardID": [
     "Returns the user ID at one rank, which is handy for \"who is first\" or for building your own layout. A rank past the end of the list, or below 1, returns empty.",
     {
       "input": "!leader",
-      "output": "<@303> is in the lead!",
-      "code": "<@$getUserLeaderboardID[coins;desc;1]> is in the lead!"
+      "code": "<@$getUserLeaderboardID[coins;desc;1]> is in the lead!",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[user;coins;{\"1180000000000000504\":450,\"1180000000000000502\":450,\"1180000000000000501\":120,\"1180000000000000503\":80}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "<@1180000000000000504> is in the lead!"
+        }
+      ]
     },
     "Leave `sort` empty for `desc`: `$getUserLeaderboardID[coins;;1]`."
   ],
@@ -331,17 +571,37 @@
     "Despite the name, this returns the user's rank, not the stored value; it is the same function as `$getUserLeaderboardPosition`. To show the value, use `$getUserVar`.",
     {
       "input": "!rank",
-      "output": "You are #3 with 120 coins",
-      "code": "You are #$getUserLeaderboardValue[coins] with $getUserVar[coins] coins"
+      "code": "You are #$getUserLeaderboardValue[coins] with $getUserVar[coins] coins",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[user;coins;{\"1180000000000000504\":450,\"1180000000000000502\":450,\"1180000000000000501\":120,\"1180000000000000503\":80}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "You are #3 with 120 coins"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
   "$getUserLeaderboardPosition": [
     "Gives the rank of the author, or of `userID`, as it would appear in `$userLeaderboard` with the same `sort`.",
     {
-      "input": "!rank 301",
-      "output": "<@301> is #2",
-      "code": "<@$message[0]> is #$getUserLeaderboardPosition[coins;;$message[0]]"
+      "input": "!rank 1180000000000000502",
+      "code": "<@$message[0]> is #$getUserLeaderboardPosition[coins;;$message[0]]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[user;coins;{\"1180000000000000504\":450,\"1180000000000000502\":450,\"1180000000000000501\":120,\"1180000000000000503\":80}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "<@1180000000000000502> is #2"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
@@ -349,8 +609,18 @@
     "Without `perPage` it is the number of ranked users; with it, the number of pages.",
     {
       "input": "!pages",
-      "output": "4 players, 2 pages",
-      "code": "$getUserLeaderboardLength[coins] players, $getUserLeaderboardLength[coins;3] pages"
+      "code": "$getUserLeaderboardLength[coins] players, $getUserLeaderboardLength[coins;3] pages",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[user;coins;{\"1180000000000000504\":450,\"1180000000000000502\":450,\"1180000000000000501\":120,\"1180000000000000503\":80}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "4 players, 2 pages"
+        }
+      ]
     },
     "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
   ],
@@ -358,8 +628,18 @@
     "Ranks the members of one server by a `member` variable. `guildID` defaults to the current server, which gives a per-server XP or economy ranking; values from other servers never mix in.",
     {
       "input": "!xptop",
-      "output": "1. <@302> - 1200 XP\n2. <@300> - 900 XP\n3. <@301> - 300 XP",
-      "code": "$memberLeaderboard[xp;;desc;10;1;;;;$get[position]. <@$env[row;id]> - $env[row;value] XP]"
+      "code": "$memberLeaderboard[xp;;desc;10;1;;;;$get[position]. <@$env[row;id]> - $env[row;value] XP]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[member;xp;{\"1180000000000000503\":1200,\"1180000000000000501\":900,\"1180000000000000502\":300}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "1. <@1180000000000000503> - 1200 XP\n2. <@1180000000000000501> - 900 XP\n3. <@1180000000000000502> - 300 XP"
+        }
+      ]
     },
     "Without `code`, each line is `position. label ~ value`, where the label is the username taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
     "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1. Members who left the server stay on the board until their variable is deleted."
@@ -368,25 +648,55 @@
     "Returns the user ID at one rank in a server. Note the argument order: `guildID` comes last, after `position`. A rank past the end returns empty.",
     {
       "input": "!mvp",
-      "output": "MVP: <@302>",
-      "code": "MVP: <@$getMemberLeaderboardID[xp;desc;1]>"
+      "code": "MVP: <@$getMemberLeaderboardID[xp;desc;1]>",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[member;xp;{\"1180000000000000503\":1200,\"1180000000000000501\":900,\"1180000000000000502\":300}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "MVP: <@1180000000000000503>"
+        }
+      ]
     }
   ],
   "$getMemberLeaderboardValue": [
     "Despite the name, this returns the member's rank, not the stored value; it is the same function as `$getMemberLeaderboardPosition`. To show the value, use `$getMemberVar`.",
     {
       "input": "!level",
-      "output": "Rank #2 with 900 XP",
-      "code": "Rank #$getMemberLeaderboardValue[xp] with $getMemberVar[xp] XP"
+      "code": "Rank #$getMemberLeaderboardValue[xp] with $getMemberVar[xp] XP",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[member;xp;{\"1180000000000000503\":1200,\"1180000000000000501\":900,\"1180000000000000502\":300}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Rank #2 with 900 XP"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
   "$getMemberLeaderboardPosition": [
     "Gives the rank of the author, or of `userID`, within the server's member leaderboard.",
     {
-      "input": "!rank 301",
-      "output": "<@301> is #3 of 3",
-      "code": "<@$message[0]> is #$getMemberLeaderboardPosition[xp;;$message[0]] of $getMemberLeaderboardLength[xp]"
+      "input": "!rank 1180000000000000502",
+      "code": "<@$message[0]> is #$getMemberLeaderboardPosition[xp;;$message[0]] of $getMemberLeaderboardLength[xp]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[member;xp;{\"1180000000000000503\":1200,\"1180000000000000501\":900,\"1180000000000000502\":300}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "<@1180000000000000502> is #3 of 3"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
@@ -394,8 +704,18 @@
     "Counts the ranked members of a server (`guildID` defaults to the current one), or the pages when `perPage` is set.",
     {
       "input": "!pages",
-      "output": "3 members, 2 pages",
-      "code": "$getMemberLeaderboardLength[xp] members, $getMemberLeaderboardLength[xp;;2] pages"
+      "code": "$getMemberLeaderboardLength[xp] members, $getMemberLeaderboardLength[xp;;2] pages",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[member;xp;{\"1180000000000000503\":1200,\"1180000000000000501\":900,\"1180000000000000502\":300}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "3 members, 2 pages"
+        }
+      ]
     },
     "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
   ],
@@ -403,8 +723,18 @@
     "Ranks the channels of a server by a `channel` variable, for example a message counter. `guildID` defaults to the current server.",
     {
       "input": "!active",
-      "output": "1. <#201> - 97 messages\n2. <#200> - 42 messages\n3. <#202> - 15 messages",
-      "code": "$channelLeaderboard[msgs;;desc;10;1;;;;$get[position]. <#$env[row;id]> - $env[row;value] messages]"
+      "code": "$channelLeaderboard[msgs;;desc;10;1;;;;$get[position]. <#$env[row;id]> - $env[row;value] messages]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[channel;msgs;{\"1180000000000000103\":97,\"1180000000000000101\":42,\"1180000000000000102\":15}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "1. <#1180000000000000103> - 97 messages\n2. <#1180000000000000101> - 42 messages\n3. <#1180000000000000102> - 15 messages"
+        }
+      ]
     },
     "Without `code`, each line is `position. label ~ value`, where the label is the channel name taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
     "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1."
@@ -413,8 +743,18 @@
     "Returns the channel ID at one rank, in the current server.",
     {
       "input": "!busiest",
-      "output": "Busiest channel: <#201>",
-      "code": "Busiest channel: <#$getChannelLeaderboardID[msgs;desc;1]>"
+      "code": "Busiest channel: <#$getChannelLeaderboardID[msgs;desc;1]>",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[channel;msgs;{\"1180000000000000103\":97,\"1180000000000000101\":42,\"1180000000000000102\":15}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Busiest channel: <#1180000000000000103>"
+        }
+      ]
     },
     "A rank past the end of the list, or below 1, returns empty."
   ],
@@ -422,17 +762,37 @@
     "Despite the name, this returns the channel's rank, not the stored value; it is the same function as `$getChannelLeaderboardPosition`. To show the value, use `$getChannelVar`.",
     {
       "input": "!here",
-      "output": "This channel is #2 with 42 messages",
-      "code": "This channel is #$getChannelLeaderboardValue[msgs] with $getChannelVar[msgs] messages"
+      "code": "This channel is #$getChannelLeaderboardValue[msgs] with $getChannelVar[msgs] messages",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[channel;msgs;{\"1180000000000000103\":97,\"1180000000000000101\":42,\"1180000000000000102\":15}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "This channel is #2 with 42 messages"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
   "$getChannelLeaderboardPosition": [
     "Gives the rank of the current channel, or of `channelID`, within the current server.",
     {
-      "input": "!rank 202",
-      "output": "<#202> is #3",
-      "code": "<#$message[0]> is #$getChannelLeaderboardPosition[msgs;;$message[0]]"
+      "input": "!rank 1180000000000000102",
+      "code": "<#$message[0]> is #$getChannelLeaderboardPosition[msgs;;$message[0]]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[channel;msgs;{\"1180000000000000103\":97,\"1180000000000000101\":42,\"1180000000000000102\":15}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "<#1180000000000000102> is #3"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
@@ -440,8 +800,18 @@
     "Counts the ranked channels of a server (`guildID` defaults to the current one), or the pages when `perPage` is set.",
     {
       "input": "!pages",
-      "output": "3 channels, 2 pages",
-      "code": "$getChannelLeaderboardLength[msgs] channels, $getChannelLeaderboardLength[msgs;;2] pages"
+      "code": "$getChannelLeaderboardLength[msgs] channels, $getChannelLeaderboardLength[msgs;;2] pages",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[channel;msgs;{\"1180000000000000103\":97,\"1180000000000000101\":42,\"1180000000000000102\":15}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "3 channels, 2 pages"
+        }
+      ]
     },
     "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
   ],
@@ -449,8 +819,18 @@
     "Ranks servers by a `guild` variable, for bots that compare servers (votes, points, activity). `$serverLeaderboard` is the same function.",
     {
       "input": "!servers",
-      "output": "1. 401 - 58 votes\n2. 400 - 31 votes\n3. 402 - 12 votes",
-      "code": "$guildLeaderboard[votes;desc;10;1;;;;$get[position]. $env[row;id] - $env[row;value] votes]"
+      "code": "$guildLeaderboard[votes;desc;10;1;;;;$get[position]. $env[row;id] - $env[row;value] votes]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "1. 1180000000000000099 - 58 votes\n2. 1180000000000000000 - 31 votes\n3. 1180000000000000098 - 12 votes"
+        }
+      ]
     },
     "In a real bot, use `$env[row;label]` for the server name. Without `code`, each line is `position. label ~ value`, where the label is the server name taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line.",
     "Only numeric values are ranked: a variable holding text or JSON is left out. Ties are ordered by ID in the same direction as `sort`. `max` and `page` below 1 fall back to 10 and 1. In sandbox mode a server only sees its own records, so the board holds just that server."
@@ -459,25 +839,55 @@
     "Returns the server ID at one rank. A rank past the end, or below 1, returns empty.",
     {
       "input": "!topserver",
-      "output": "Top server: 401",
-      "code": "Top server: $getGuildLeaderboardID[votes;desc;1]"
+      "code": "Top server: $getGuildLeaderboardID[votes;desc;1]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Top server: 1180000000000000099"
+        }
+      ]
     }
   ],
   "$getGuildLeaderboardValue": [
     "Despite the name, this returns the server's rank, not the stored value; it is the same function as `$getGuildLeaderboardPosition`. To show the value, use `$getGuildVar`.",
     {
       "input": "!serverrank",
-      "output": "This server is #2 with 31 votes",
-      "code": "This server is #$getGuildLeaderboardValue[votes] with $getGuildVar[votes] votes"
+      "code": "This server is #$getGuildLeaderboardValue[votes] with $getGuildVar[votes] votes",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "This server is #2 with 31 votes"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
   "$getGuildLeaderboardPosition": [
     "Gives the rank of the current server, or of `guildID`.",
     {
-      "input": "!serverrank 402",
-      "output": "Server 402 is #3",
-      "code": "Server $message[0] is #$getGuildLeaderboardPosition[votes;;$message[0]]"
+      "input": "!serverrank 1180000000000000098",
+      "code": "Server $message[0] is #$getGuildLeaderboardPosition[votes;;$message[0]]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Server 1180000000000000098 is #3"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
@@ -485,8 +895,18 @@
     "Counts the ranked servers, or the pages when `perPage` is set.",
     {
       "input": "!pages",
-      "output": "3 servers, 2 pages",
-      "code": "$getGuildLeaderboardLength[votes] servers, $getGuildLeaderboardLength[votes;2] pages"
+      "code": "$getGuildLeaderboardLength[votes] servers, $getGuildLeaderboardLength[votes;2] pages",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "3 servers, 2 pages"
+        }
+      ]
     },
     "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
   ],
@@ -494,8 +914,18 @@
     "Another name for `$guildLeaderboard`, reading the same `guild` variables. Use `asc` to list the lowest values first:",
     {
       "input": "!lowest",
-      "output": "1. 402 - 12 votes\n2. 400 - 31 votes",
-      "code": "$serverLeaderboard[votes;asc;2;1;;;;$get[position]. $env[row;id] - $env[row;value] votes]"
+      "code": "$serverLeaderboard[votes;asc;2;1;;;;$get[position]. $env[row;id] - $env[row;value] votes]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "1. 1180000000000000098 - 12 votes\n2. 1180000000000000000 - 31 votes"
+        }
+      ]
     },
     "Without `code`, each line is `position. label ~ value`, where the label is the server name taken from the bot's cache (the raw ID when it is not cached). With `code`, the row is stored in `$env[row]` (fields `id`, `value`, `label`, `position`) and the rank in `$get[position]`; whatever the code outputs becomes the line, and empty output skips the line."
   ],
@@ -503,16 +933,36 @@
     "Another name for `$getGuildLeaderboardID`. A rank past the end returns empty.",
     {
       "input": "!second",
-      "output": "Second place: 400",
-      "code": "Second place: $getServerLeaderboardID[votes;desc;2]"
+      "code": "Second place: $getServerLeaderboardID[votes;desc;2]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Second place: 1180000000000000000"
+        }
+      ]
     }
   ],
   "$getServerLeaderboardValue": [
     "Another name for `$getGuildLeaderboardPosition`: despite the name, it returns the rank, not the stored value.",
     {
       "input": "!serverrank",
-      "output": "#2",
-      "code": "#$getServerLeaderboardValue[votes]"
+      "code": "#$getServerLeaderboardValue[votes]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "#2"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
@@ -520,8 +970,18 @@
     "Another name for `$getGuildLeaderboardPosition`. With `asc`, rank 1 is the lowest value:",
     {
       "input": "!fromthebottom",
-      "output": "#1 from the bottom",
-      "code": "#$getServerLeaderboardPosition[votes;asc;402] from the bottom"
+      "code": "#$getServerLeaderboardPosition[votes;asc;1180000000000000098] from the bottom",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "#1 from the bottom"
+        }
+      ]
     },
     "The rank comes from the same ordering as the leaderboard, ties included. A target with no numeric value (not stored, expired, or holding text) gets `0`, so check for `0` before printing `#0`."
   ],
@@ -529,8 +989,18 @@
     "Another name for `$getGuildLeaderboardLength`.",
     {
       "input": "!pages",
-      "output": "Page 1/2",
-      "code": "Page 1/$getServerLeaderboardLength[votes;2]"
+      "code": "Page 1/$getServerLeaderboardLength[votes;2]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$bulkSetVar[guild;votes;{\"1180000000000000099\":58,\"1180000000000000000\":31,\"1180000000000000098\":12}]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Page 1/2"
+        }
+      ]
     },
     "The count includes only records holding a number, the same ones the leaderboard lists. With `perPage` the count is divided and rounded up, which is the last page number; `decimals` set to `true` skips the rounding."
   ],
@@ -538,8 +1008,8 @@
     "Use it in a command whose type is `variableCreate`, `variableUpdate` or `variableDelete`. These events have no channel or author, so send with an explicit channel ID, and pass `$data[id]` to functions that would otherwise default to the author.",
     {
       "input": "!work",
-      "output": "New user variable coins for 300: 50",
-      "code": "$c[A variableCreate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[222222222222222222;New $data[type] variable $data[name] for $data[id]: $data[value]]"
+      "code": "$c[A variableCreate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[1180000000000000104;New $data[type] variable $data[name] for $data[id]: $data[value]]",
+      "output": "New user variable coins for 1180000000000000501: 50"
     },
     "`guildId` is set only for `member`, `role` and `channel` variables; it is empty for `user`, `guild`, `message`, `global` and `custom` ones (a `guild` variable has the server ID in `id`). Outside these events the function reads the current event instead, so in a message command it returns the message data: keep it to variable events. `$dbImport` emits no events, and neither does `$wipeDB` outside sandbox mode."
   ],
@@ -547,42 +1017,60 @@
     "In `variableUpdate` it is the record after the change, and `$oldData` the record before; in the other two events it is the same as `$data`.",
     {
       "input": "!work",
-      "output": "coins: 50 -> 100",
-      "code": "$c[A variableUpdate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[222222222222222222;$newData[name]: $oldData[value] -> $newData[value]]"
+      "code": "$c[A variableUpdate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[1180000000000000104;$newData[name]: $oldData[value] -> $newData[value]]",
+      "output": "coins: 50 -> 100"
     },
     "Writing the same value again still counts as an update, so compare the two values if you only care about real changes."
   ],
   "$oldData": [
     "Only `variableUpdate` has an old record; in `variableCreate` and `variableDelete` it is empty (the deleted value is in `$data[value]`).",
     {
-      "input": "!rename Kai",
-      "output": "Name changed from An to Kai",
-      "code": "$c[A variableUpdate command. !rename runs $setUserVar[name;$message]]\n$sendMessage[222222222222222222;Name changed from $oldData[value] to $newData[value]]"
+      "input": "!rename Ali",
+      "code": "$c[A variableUpdate command. !rename runs $setUserVar[name;$message]]\n$sendMessage[1180000000000000104;Name changed from $oldData[value] to $newData[value]]",
+      "output": "Name changed from Alice to Ali"
     }
   ],
   "$dbPing": [
-    "Times a tiny read against the database, so it shows the database's speed, not Discord's. On SQLite it is usually well below a millisecond; on PostgreSQL, MySQL, MariaDB, a remote libSQL server, MongoDB, Redis or a hosted Deno KV it includes the network round trip. The output below is one real sample on SQLite.",
+    "Times a tiny read against the database, so it shows the database's speed, not Discord's. On SQLite it is usually well below a millisecond; on PostgreSQL, MySQL, MariaDB, a remote libSQL server, MongoDB, Redis or a hosted Deno KV it includes the network round trip. An in-memory SQLite database, as below, answers so fast that the rounded result is `0`.",
     {
       "input": "!dbping",
-      "output": "Database: 0.1 ms",
-      "code": "Database: $dbPing ms"
+      "code": "Database: $dbPing ms",
+      "reply": [
+        {
+          "content": "Database: 0 ms"
+        }
+      ]
     },
     "The result is rounded to 2 decimals; pass `true` to keep every decimal."
   ],
   "$dbLatency": [
-    "Another name for `$dbPing`. With `true` every decimal is kept; the output below is one real sample on SQLite.",
+    "Another name for `$dbPing`. With `true` every decimal is kept, which shows the speed of a database that rounds to `0`:",
     {
       "input": "!dblatency",
-      "output": "Database: 0.07930000000000348 ms",
-      "code": "Database: $dbLatency[true] ms"
+      "code": "$if[$dbLatency[true] < 1;The database answers in under a millisecond.;Database: $dbLatency ms]",
+      "reply": [
+        {
+          "content": "The database answers in under a millisecond."
+        }
+      ]
     }
   ],
   "$getDB": [
     "Returns every live variable as JSON, sorted by type, name, server and ID. Cooldowns and other keys are not included (`$dbExport` has them). It reads the whole table, so prefer `$searchDB` with filters on a large database.",
     {
       "input": "!dump",
-      "output": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0},{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
-      "code": "$getDB"
+      "code": "$getDB",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setVar[order;A-17;pizza]$setUserVar[coins;50]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0},{\"type\":\"user\",\"name\":\"coins\",\"id\":\"1180000000000000501\",\"guildId\":\"\",\"value\":50,\"expires\":0}]"
+        }
+      ]
     },
     "`expires` is a timestamp in milliseconds, or `0` for no expiry. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$getDB acts on the whole bot and is disabled in sandbox mode`): a server's data also holds what the bot's own JavaScript wrote there. Use `$searchDB` with a filter instead."
   ],
@@ -590,24 +1078,54 @@
     "Another name for `$getDB`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$getDataBase acts on the whole bot and is disabled in sandbox mode`). Combine it with the JSON functions to count or inspect records:",
     {
       "input": "!records",
-      "output": "2 records",
-      "code": "$jsonLoad[db;$getDataBase]$arrayLength[db] records"
+      "code": "$jsonLoad[db;$getDataBase]$arrayLength[db] records",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setVar[order;A-17;pizza]$setUserVar[coins;50]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "2 records"
+        }
+      ]
     }
   ],
   "$getRecords": [
     "Another name for `$getDB`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$getRecords acts on the whole bot and is disabled in sandbox mode`).",
     {
       "input": "!records",
-      "output": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
-      "code": "$getRecords"
+      "code": "$getRecords",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;50]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"1180000000000000501\",\"guildId\":\"\",\"value\":50,\"expires\":0}]"
+        }
+      ]
     }
   ],
   "$searchDB": [
     "Returns the matching variables as a JSON array, in the same shape as `$getDB`. Leave a filter empty to skip it:",
     {
       "input": "!warnlist",
-      "output": "[{\"type\":\"member\",\"name\":\"warns\",\"id\":\"301\",\"guildId\":\"400\",\"value\":2,\"expires\":0}]",
-      "code": "$searchDB[warns;;member;;$guildID]"
+      "code": "$searchDB[warns;;member;;$guildID]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setMemberVar[warns;2;1180000000000000502]$setUserVar[coins;50]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "[{\"type\":\"member\",\"name\":\"warns\",\"id\":\"1180000000000000502\",\"guildId\":\"1180000000000000000\",\"value\":2,\"expires\":0}]"
+        }
+      ]
     },
     "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%` (case is ignored and `_` matches any one character); otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned. On MongoDB, Redis and Deno KV a pattern matches in time proportional to the text times the pattern, however many `%` it holds.",
     "In sandbox mode only the server's own records are searched: its user, global and custom variables show an empty `guildId`, and a `guildID` filter naming another server gives `[]`."
@@ -616,8 +1134,18 @@
     "Another name for `$searchDB`. A `%` turns `name` or `value` into a pattern, here every `custom` record whose value starts with `pi`:",
     {
       "input": "!find",
-      "output": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0}]",
-      "code": "$searchRecords[;;custom;pi%]"
+      "code": "$searchRecords[;;custom;pi%]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setVar[order;A-17;pizza]$setVar[order;B-2;sushi]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0}]"
+        }
+      ]
     },
     "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%` (case is ignored and `_` matches any one character); otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned."
   ],
@@ -625,8 +1153,18 @@
     "Another name for `$searchDB`. A number in `value` is compared by value, so `50.0` finds a stored `50`:",
     {
       "input": "!rich",
-      "output": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
-      "code": "$searchDataBase[coins;;user;50.0]"
+      "code": "$searchDataBase[coins;;user;50.0]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;50]$setUserVar[coins;75;1180000000000000502]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"1180000000000000501\",\"guildId\":\"\",\"value\":50,\"expires\":0}]"
+        }
+      ]
     },
     "Every filter is optional and they combine with AND. `name` and `value` become `LIKE` patterns when they contain `%` (case is ignored and `_` matches any one character); otherwise they must match exactly. A `value` written as a number (`50`, `50.0`, `0.5`) matches stored numbers by value, so `50.0` finds a stored `50`; any other `value` is compared as text. Expired records are never returned."
   ],
@@ -634,8 +1172,18 @@
     "Deletes every variable matching the filters, which work like `$searchDB`, and returns how many were removed. Use it to reset one variable for a whole server:",
     {
       "input": "!resetwarns",
-      "output": "Deleted 2 warning records",
-      "code": "Deleted $deleteRecords[warns;;member;;$guildID] warning records"
+      "code": "Deleted $deleteRecords[warns;;member;;$guildID] warning records",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setMemberVar[warns;2;1180000000000000502]$setMemberVar[warns;1;1180000000000000503]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Deleted 2 warning records"
+        }
+      ]
     },
     "At least one filter is required: with every filter empty (for example a single variable that happened to be empty) the command fails with `$deleteRecords needs at least one filter, use $wipeDB to delete everything` instead of deleting everything. Cooldowns are not variables, so they survive; `$wipeDB` removes those too. Each removed record emits `variableDelete`. It searches first, then deletes what it found, and leaves a record that changed in between. On Redis the delete is one script, so all at once; on Deno KV it is one atomic commit per 100 records, so a larger delete is made commit by commit and a crash midway leaves the rest. In sandbox mode only the server's own records are deleted."
   ],
@@ -643,17 +1191,37 @@
     "Another name for `$deleteRecords`. A `%` pattern clears a family of variables at once:",
     {
       "input": "!cleartemp",
-      "output": "Removed 2",
-      "code": "Removed $deleteVars[temp%]"
+      "code": "Removed $deleteVars[temp%]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[temp_draft;hello]$setGlobalVar[temp_lock;true]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Removed 2"
+        }
+      ]
     },
     "With every filter empty the command fails instead of deleting anything; use `$wipeDB` to clear the whole database."
   ],
   "$deleteVariables": [
     "Another name for `$deleteRecords`. Filtering by ID removes everything stored for one user (all servers' member variables included):",
     {
-      "input": "!forget 301",
-      "output": "Removed 2 records of <@301>",
-      "code": "Removed $deleteVariables[;$message[0]] records of <@$message[0]>"
+      "input": "!forget 1180000000000000502",
+      "code": "Removed $deleteVariables[;$message[0]] records of <@$message[0]>",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;80;1180000000000000502]$setMemberVar[warns;1;1180000000000000502]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Removed 2 records of <@1180000000000000502>"
+        }
+      ]
     },
     "If `$message[0]` were empty here, every filter would be empty and the command would fail rather than delete everything."
   ],
@@ -661,8 +1229,18 @@
     "Deletes every variable and every key (core's cooldowns and saved `$schedule` entries included) in one go. It emits no `variableDelete` events and cannot be undone, so keep it behind an owner check and take a `$dbExport` first.",
     {
       "input": "!wipe",
-      "output": "Database wiped. Coins: 0",
-      "code": "$onlyIf[$authorID==300;Owner only.]$wipeDB[]Database wiped. Coins: $getUserVar[coins;;0]"
+      "code": "$onlyIf[$authorID==$botOwnerID;Owner only.]$wipeDB[]Database wiped. Coins: $getUserVar[coins;;0]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;50]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Database wiped. Coins: 0"
+        }
+      ]
     },
     "On Redis it is one script, so every DefeatDB key goes at once. On Deno KV it deletes up to 1,000 keys per atomic commit: a larger database is wiped commit by commit, and a crash midway leaves the rest. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$wipeDB acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -670,30 +1248,58 @@
     "Another name for `$wipeDB`: deletes all variables and keys, without events. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$deleteDB acts on the whole bot and is disabled in sandbox mode`).",
     {
       "input": "!reset",
-      "output": "Everything is gone: []",
-      "code": "$deleteDB[]Everything is gone: $getDB"
+      "code": "$deleteDB[]Everything is gone: $getDB",
+      "reply": [
+        {
+          "content": "Everything is gone: []"
+        }
+      ]
     }
   ],
   "$clearDB": [
     "Another name for `$wipeDB`: deletes all variables and keys, without events. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$clearDB acts on the whole bot and is disabled in sandbox mode`).",
     {
       "input": "!clear",
-      "output": "Cleared. Coins: 0",
-      "code": "$clearDB[]Cleared. Coins: $getUserVar[coins;;0]"
+      "code": "$clearDB[]Cleared. Coins: $getUserVar[coins;;0]",
+      "reply": [
+        {
+          "content": "Cleared. Coins: 0"
+        }
+      ]
     }
   ],
   "$dbTransaction": [
     "Groups several writes so they succeed or fail together. A transfer is the classic case: if anything inside fails, the coins taken from one user are put back. Variable events wait until the transaction commits and are dropped on rollback.",
     {
-      "input": "!give 301",
-      "output": "Sent 100 coins to <@301>. You have 400, they have 100.",
-      "code": "$dbTransaction[$let[a;$incrementVar[user;coins;-100]]$let[b;$incrementVar[user;coins;100;$message[0]]]]Sent 100 coins to <@$message[0]>. You have $getUserVar[coins], they have $getUserVar[coins;$message[0]]."
+      "input": "!give 1180000000000000502",
+      "code": "$dbTransaction[$let[a;$incrementVar[user;coins;-100]]$let[b;$incrementVar[user;coins;100;$message[0]]]]Sent 100 coins to <@$message[0]>. You have $getUserVar[coins], they have $getUserVar[coins;$message[0]].",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;500]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Sent 100 coins to <@1180000000000000502>. You have 400, they have 100."
+        }
+      ]
     },
     "An error inside rolls everything back and then fails the command; catch it with `$try` to answer the user:",
     {
-      "input": "!give 301",
-      "output": "Transfer failed: Variable \"coins\" does not hold a number. You still have 500 coins.",
-      "code": "$try[\n  $dbTransaction[\n    $let[a;$incrementVar[user;coins;-100]]\n    $let[b;$incrementVar[user;coins;100;$message[0]]]\n  ]Sent!\n;Transfer failed: $get[err]. You still have $getUserVar[coins] coins.;err]"
+      "input": "!give 1180000000000000502",
+      "code": "$try[\n  $dbTransaction[\n    $let[a;$incrementVar[user;coins;-100]]\n    $let[b;$incrementVar[user;coins;100;$message[0]]]\n  ]Sent!\n;Transfer failed: $get[err]. You still have $getUserVar[coins] coins.;err]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;500]$setUserVar[coins;lots;1180000000000000502]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Transfer failed: $incrementVar: Variable \"coins\" does not hold a number (at 4:12). You still have 500 coins."
+        }
+      ]
     },
     "The code may wait (`$wait`, sending a message, an HTTP call) on every database. On SQLite one connection serves the whole bot, so while the code waits, writes from outside the transaction wait for it to commit or roll back. When the run has a time limit (the client's `timeout`), a transaction still running at that limit is rolled back with an error such as `$dbTransaction ran past its time limit of 60000 ms, so it was rolled back`. Under `sandbox` a transaction gets at most 5 seconds, and a server runs one at a time: a second one started while one runs fails at once (a nested one is part of the running one). On MongoDB, writes are only rolled back on a replica set or sharded cluster; on a standalone server they stay even when the code fails. Redis and Deno KV never roll back: what the code wrote before the error stays."
   ],
@@ -701,8 +1307,18 @@
     "Returns a JSON backup with every live variable (`vars`) and every key such as core's cooldowns (`kv`), each with its expiry. Feed the text to `$dbImport` to restore it, on the same backend or another one.",
     {
       "input": "!backup",
-      "output": "{\"version\":1,\"vars\":[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}],\"kv\":[]}",
-      "code": "$dbExport"
+      "code": "$dbExport",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;50]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "{\"version\":1,\"vars\":[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"1180000000000000501\",\"guildId\":\"\",\"value\":50,\"expires\":0}],\"kv\":[]}"
+        }
+      ]
     },
     "The whole database ends up in one value, so for large bots write it to a file (`$writeFile`, an unsafe function) rather than sending it to a channel. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$dbExport acts on the whole bot and is disabled in sandbox mode`)."
   ],
@@ -710,8 +1326,18 @@
     "Loads a backup from `$dbExport` in one transaction. Every record is checked before anything is cleared or written, so an invalid backup loads nothing and, with `clear`, deletes nothing, on every database. Existing records with the same key are overwritten, others are kept; pass `true` as `clear` to wipe the database first. On Redis, Deno KV and a standalone MongoDB server, which cannot roll back, an error while writing leaves the records written before it.",
     {
       "input": "!restore",
-      "output": "Restored 1 records, coins: 50",
-      "code": "$let[backup;$dbExport]$wipeDB[]Restored $dbImport[$get[backup]] records, coins: $getUserVar[coins]"
+      "code": "$let[backup;$dbExport]$wipeDB[]Restored $dbImport[$get[backup]] records, coins: $getUserVar[coins]",
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[coins;50]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Restored 1 records, coins: 50"
+        }
+      ]
     },
     "The result counts variables and keys together. Text that is not JSON fails with `$dbImport expects a JSON backup`, JSON that is not a version 1 backup with `Invalid DefeatDB backup`, and a record without a valid `type`, `name`, `id`, `guildId` or `value` with `Invalid backup record ...`. On MySQL and MariaDB a name or ID over 255 characters, a guild ID over 64 or a key over 512 is refused before it is written. On Deno KV a record whose value is over 64 KiB or whose key is over 2048 bytes fails the whole import before anything is deleted or written. No variable events are emitted, and declared `variables` types are not re-checked. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$dbImport acts on the whole bot and is disabled in sandbox mode`)."
   ]

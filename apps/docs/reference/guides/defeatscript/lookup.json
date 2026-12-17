@@ -2,129 +2,202 @@
   "$findUser": [
     "IDs and mentions are checked with Discord, so any existing user is found. Usernames are only compared with users the bot has cached (members it has seen, message authors), and must be the exact username (any case), not the display name. In sandbox mode only members of the script's own server are compared. An ID Discord does not know is not found, and `$lastError` keeps Discord's answer.",
     {
-      "input": "!whois andy",
-      "output": "User: <@301> (301)",
-      "code": "$let[target;$findUser[$message;true]]User: <@$get[target]> ($get[target])"
+      "input": "!whois bob",
+      "code": "$let[target;$findUser[$message;true]]User: <@$get[target]> ($get[target])",
+      "reply": [
+        {
+          "content": "User: <@1180000000000000502> (1180000000000000502)"
+        }
+      ]
     },
     "With `true` as the second argument, a failed search falls back to the user who ran the command:",
     {
       "input": "!whois nobody",
-      "output": "User: <@300> (300)",
-      "code": "$let[target;$findUser[$message;true]]User: <@$get[target]> ($get[target])"
+      "code": "$let[target;$findUser[$message;true]]User: <@$get[target]> ($get[target])",
+      "reply": [
+        {
+          "content": "User: <@1180000000000000501> (1180000000000000501)"
+        }
+      ]
     }
   ],
   "$findMember": [
     "An ID or mention is checked first. Anything else goes to Discord's member search, which matches the start of a username or nickname and keeps the first result. Use `$findMembers` for several matches. If the search request fails, the result is empty and `$lastError` says why. In sandbox mode, this and every other lookup that takes a server ID stop the command with an error when given another server's ID.",
     {
-      "input": "!member andy",
-      "output": "Found <@301>",
-      "code": "$let[id;$findMember[$guildID;$message]]$if[$get[id];Found <@$get[id]>;No member matches **$message**]"
+      "input": "!member char",
+      "code": "$let[id;$findMember[$guildID;$message]]$if[$get[id];Found <@$get[id]>;No member matches **$message**]",
+      "reply": [
+        {
+          "content": "Found <@1180000000000000503>"
+        }
+      ]
     },
     {
       "input": "!member zed",
-      "output": "No member matches **zed**",
-      "code": "$let[id;$findMember[$guildID;$message]]$if[$get[id];Found <@$get[id]>;No member matches **$message**]"
+      "code": "$let[id;$findMember[$guildID;$message]]$if[$get[id];Found <@$get[id]>;No member matches **$message**]",
+      "reply": [
+        {
+          "content": "No member matches **zed**"
+        }
+      ]
     }
   ],
   "$findMembers": [
     "Uses Discord's member search, which matches the start of the username or nickname, not text in the middle. Choose the property returned for each member (the ID by default) and the separator between them (`, ` by default). No match gives an empty result, and so does a failed request, with the reason in `$lastError`.",
     {
-      "input": "!search an",
-      "output": "<@301> | <@302>",
-      "code": "$findMembers[$guildID;$message;5;mention; | ]"
+      "input": "!search d",
+      "code": "$findMembers[$guildID;$message;5;mention; | ]",
+      "reply": [
+        {
+          "content": "<@1180000000000000504> | <@1180000000000000010>"
+        }
+      ]
     }
   ],
   "$findRole": [
     "Accepts a role ID, a mention like `<@&id>`, or the full role name in any case. A partial name does not match; use `$findRoles` for that.",
     {
       "input": "!role moderator",
-      "output": "Role ID: 500000000000000002",
-      "code": "$let[role;$findRole[$guildID;$message]]$if[$get[role];Role ID: $get[role];No role named **$message**]"
+      "code": "$let[role;$findRole[$guildID;$message]]$if[$get[role];Role ID: $get[role];No role named **$message**]",
+      "reply": [
+        {
+          "content": "Role ID: 1180000000000000202"
+        }
+      ]
     },
     {
       "input": "!role admins",
-      "output": "No role named **admins**",
-      "code": "$let[role;$findRole[$guildID;$message]]$if[$get[role];Role ID: $get[role];No role named **$message**]"
+      "code": "$let[role;$findRole[$guildID;$message]]$if[$get[role];Role ID: $get[role];No role named **$message**]",
+      "reply": [
+        {
+          "content": "No role named **admins**"
+        }
+      ]
     }
   ],
   "$findRoles": [
-    "Unlike `$findRole`, the match can be partial and is case-sensitive: here `mod` would find nothing. `method` picks how the text must match the name or ID (`includes`, anywhere, by default), and results stop at `limit` (10 by default). Results come back as a JSON array unless you pass a separator.",
+    "Unlike `$findRole`, the match can be partial and is case-sensitive: here `m` would find nothing. `method` picks how the text must match the name or ID (`includes`, anywhere, by default), and results stop at `limit` (10 by default). Results come back as a JSON array unless you pass a separator.",
     {
-      "input": "!modroles",
-      "output": "Moderator, Mod Mail",
-      "code": "$findRoles[$guildID;Mod;10;name;, ;startsWith]"
+      "input": "!mroles",
+      "code": "$findRoles[$guildID;M;10;name;, ;startsWith]",
+      "reply": [
+        {
+          "content": "Moderator, Member"
+        }
+      ]
     }
   ],
   "$findChannel": [
     "Searches only channels in the bot's cache, across every server; `$findGuildChannel` limits the search to one server. In sandbox mode only the script's own server's channels are searched. A name must match fully (any case).",
     {
       "input": "!ch rules",
-      "output": "<#204>",
-      "code": "<#$findChannel[$message;true]>"
+      "code": "<#$findChannel[$message;true]>",
+      "reply": [
+        {
+          "content": "<#1180000000000000102>"
+        }
+      ]
     },
     "With `true`, a failed search returns the channel the command ran in:",
     {
       "input": "!ch nope",
-      "output": "<#200>",
-      "code": "<#$findChannel[$message;true]>"
+      "code": "<#$findChannel[$message;true]>",
+      "reply": [
+        {
+          "content": "<#1180000000000000101>"
+        }
+      ]
     }
   ],
   "$findGuildChannel": [
     "Looks through one server's channels (from the cache, or fetched from Discord when none are cached). With `true` as the last argument, a failed search returns the current channel, a handy default target.",
     {
       "input": "!where RULES",
-      "output": "Post it in <#204>",
-      "code": "Post it in <#$findGuildChannel[$guildID;$message;true]>"
+      "code": "Post it in <#$findGuildChannel[$guildID;$message;true]>",
+      "reply": [
+        {
+          "content": "Post it in <#1180000000000000102>"
+        }
+      ]
     }
   ],
   "$findChannels": [
-    "Compares against the channel name or ID, case-sensitive. Good for listing channels that share a prefix, such as tickets.",
+    "Compares against the channel name or ID, case-sensitive. Good for listing channels that share a prefix, such as tickets or logs.",
     {
-      "input": "!tickets",
-      "output": "Open tickets: 202, 203",
-      "code": "Open tickets: $findChannels[$guildID;ticket-;25;id;, ;startsWith]"
+      "input": "!logchannels",
+      "code": "Log channels: <#$findChannels[$guildID;mod-;25;id;>, <#;startsWith]>",
+      "reply": [
+        {
+          "content": "Log channels: <#1180000000000000104>"
+        }
+      ]
     },
+    "With the default `includes` method the text can be anywhere in the name. Because the comparison is case-sensitive, `l` finds `general`, `rules` and `mod-logs` but not `Lounge`:",
     {
-      "input": "!tickets",
-      "output": "ticket-0001, ticket-0002",
-      "code": "$findChannels[$guildID;ticket-;25;name;, ;startsWith]"
+      "input": "!channels l",
+      "code": "$findChannels[$guildID;$message;25;name;, ]",
+      "reply": [
+        {
+          "content": "general, rules, mod-logs"
+        }
+      ]
     }
   ],
   "$findGuild": [
     "Only searches servers the bot is in, by ID or exact name; the name comparison is case-sensitive. In sandbox mode the script only sees its own server, so any other server is not found.",
     {
       "input": "!server",
-      "output": "400 [] 400",
-      "code": "$findGuild[Defeat Lounge] [$findGuild[defeat lounge]] $findGuild[Unknown;true]"
+      "code": "$findGuild[Defeat's Cool Server] [$findGuild[defeat's cool server]] $findGuild[Unknown;true]",
+      "reply": [
+        {
+          "content": "1180000000000000000 [] 1180000000000000000"
+        }
+      ]
     }
   ],
   "$findGuildEmoji": [
-    "The name comparison ignores case, and a full emoji like `<:pepe:111111111111111111>` works too. It returns only the ID, so build the emoji text yourself.",
+    "The name comparison ignores case, and a full emoji like `<:pepe:1180000000000000301>` works too. It returns only the ID, so build the emoji text yourself.",
     {
       "input": "!emoji PEPE",
-      "output": "<:pepe:111111111111111111>",
-      "code": "<:pepe:$findGuildEmoji[$guildID;$message]>"
+      "code": "<:pepe:$findGuildEmoji[$guildID;$message]>",
+      "reply": [
+        {
+          "content": "<:pepe:1180000000000000301>"
+        }
+      ]
     }
   ],
   "$findApplicationEmoji": [
     "Application emojis are uploaded to the bot in the developer portal and work in every server. If Discord cannot be reached, the result is empty and `$lastError` holds the reason.",
     {
       "input": "!emoji wave",
-      "output": "900000000000000001",
-      "code": "$findApplicationEmoji[$message]"
+      "code": "$let[id;$findApplicationEmoji[$message]]$if[$get[id];Found it: $get[id];No app emoji named **$message**]",
+      "reply": [
+        {
+          "content": "No app emoji named **wave**"
+        }
+      ]
     }
   ],
   "$findEmoji": [
-    "Searches the emojis of every cached server first (only the script's own server in sandbox mode), then the application's emojis; `$findGuildEmoji` stays within one server. A full emoji like `<a:dance:id>` is matched by its name. An animated emoji needs the `<a:name:id>` form when sent.",
+    "Searches the emojis of every cached server first (only the script's own server in sandbox mode), then the application's emojis; `$findGuildEmoji` stays within one server. A full emoji like `<a:party:id>` is matched by its name. An animated emoji needs the `<a:name:id>` form when sent.",
     {
-      "input": "!e Dance",
-      "output": "<a:dance:111111111111111112>",
-      "code": "<a:dance:$findEmoji[$message]>"
+      "input": "!e Party",
+      "code": "<a:party:$findEmoji[$message]>",
+      "reply": [
+        {
+          "content": "<a:party:1180000000000000302>"
+        }
+      ]
     },
     {
-      "input": "!e wave",
-      "output": "900000000000000001 []",
-      "code": "$findEmoji[$message] [$findEmoji[nope]]"
+      "input": "!e pepe",
+      "code": "$findEmoji[$message] [$findEmoji[nope]]",
+      "reply": [
+        {
+          "content": "1180000000000000301 []"
+        }
+      ]
     }
   ]
 }

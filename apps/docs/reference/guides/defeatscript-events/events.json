@@ -3,26 +3,40 @@
     "The place for startup work: a status message, a log line, loading data. It runs once, when every shard has received Discord's `READY`, whatever the number of shards. A shard that resumes or logs in again later does not run it again (see `shardResume` and `shardReady`); only `destroy()` followed by a new `login()` does.",
     {
       "input": "(the bot starts)",
-      "output": "Back online!",
-      "code": "$useChannel[200]\nBack online!"
+      "code": "$useChannel[1180000000000000104]\nBack online!",
+      "reply": [
+        {
+          "content": "Back online!",
+          "channel": "mod-logs"
+        }
+      ]
     },
-    "There is no channel or server in this event, so pass IDs explicitly and use `$useChannel` to choose where the command's text goes. `$event` holds the raw `READY` data of the last shard to connect, including the bot `user` (so `$authorID` is the bot's own ID) and, when sharded, `shard` as `[id, total]`. Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
+    "There is no channel or server in this event, so pass IDs explicitly and use `$useChannel` to choose where the command's text goes. `$event` holds the raw `READY` data of the last shard to connect, including the bot `user` (so `$authorID` is the bot's own ID) and, when sharded, `shard` as `[id, total]`. Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a server channel such as #mod-logs above is refused."
   ],
   "shardResume": [
     "When a shard's connection drops, or Discord asks it to reconnect, DefeatScript tries to resume the old session. If Discord accepts, this event runs and the events missed in between are replayed, so nothing is lost. If the resume is refused, the shard logs in again and `shardReady` runs instead; `clientReady` does not run again either way.",
     {
       "input": "(the connection drops and comes back)",
-      "output": "Connection resumed.",
-      "code": "$useChannel[200]\nConnection resumed."
+      "code": "$useChannel[1180000000000000104]\nConnection resumed.",
+      "reply": [
+        {
+          "content": "Connection resumed.",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "`$event` holds Discord's `RESUMED` data, which carries nothing useful."
   ],
   "guildCreate": [
     "Runs when the bot joins a new server. Servers that arrive while the bot is starting are not counted as joins, and a server returning after an outage runs `guildAvailable` instead, so this event really means \"added to a server\".",
     {
-      "input": "(the bot is added to Defeat)",
-      "output": "Thanks for adding me to **Defeat** (10 members)!",
-      "code": "$useChannel[$newGuild[systemChannelID]]\nThanks for adding me to **$newGuild[name]** ($newGuild[memberCount] members)!"
+      "input": "(the bot is added to the server Bot Testing)",
+      "code": "$useChannel[$newGuild[systemChannelID]]\nThanks for adding me to **$newGuild[name]** ($newGuild[memberCount] members)!",
+      "reply": [
+        {
+          "content": "Thanks for adding me to **Bot Testing** (10 members)!"
+        }
+      ]
     },
     "`$newGuild[...]` reads the full server data Discord sends, including channels and roles. The example writes in the server's system channel; servers without one have an empty `systemChannelID`, and then nothing is sent."
   ],
@@ -30,127 +44,202 @@
     "`$oldGuild[...]` reads the server as it was in the bot's cache before the change, so you can compare fields to see what changed. Discord sends this event for any setting change, so check the field you care about.",
     {
       "input": "(the server is renamed to Defeat HQ)",
-      "output": "Server renamed: Defeat → Defeat HQ",
-      "code": "$onlyIf[$oldGuild[name] != $newGuild[name]]\n$useChannel[200]\nServer renamed: $oldGuild[name] → $newGuild[name]"
+      "code": "$onlyIf[$oldGuild[name] != $newGuild[name]]\n$useChannel[1180000000000000104]\nServer renamed: $oldGuild[name] → $newGuild[name]",
+      "reply": [
+        {
+          "content": "Server renamed: Defeat's Cool Server → Defeat HQ",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildDelete": [
-    "The bot is no longer in the server, so you cannot send messages there. Use it for cleanup or to log to a channel in another server. `$oldGuild[...]` reads the cached server. `$event` only holds the server's `id`, which `$guildID` and `$oldGuild[id]` also return.",
+    "The bot is no longer in the server, so you cannot send messages there. Use it for cleanup or to tell someone elsewhere, as the example does with a DM to the bot owner. `$oldGuild[...]` reads the cached server. `$event` only holds the server's `id`, which `$guildID` and `$oldGuild[id]` also return.",
     {
-      "input": "(the bot is removed from Defeat)",
-      "output": "Removed from Defeat (400)",
-      "code": "$useChannel[200]\nRemoved from $oldGuild[name] ($oldGuild[id])"
+      "input": "(the bot is removed from Defeat's Cool Server)",
+      "code": "$let[id;$dm[$botOwnerID;Removed from $oldGuild[name] ($oldGuild[id])]]",
+      "reply": [
+        {
+          "content": "Removed from Defeat's Cool Server (1180000000000000000)",
+          "channel": "DM"
+        }
+      ]
     },
-    "Outages do not run this event; they run `guildUnavailable`. Under `sandbox` the script is confined to the server that was left, so the log to another server's channel is refused."
+    "Outages do not run this event; they run `guildUnavailable`. Under `sandbox` the script is confined to the server that was left, so a message to another server's channel is refused."
   ],
   "guildAuditLogEntryCreate": [
     "Every moderation action logged by Discord arrives here, with the moderator (`executorID`), the target, the action name and the reason. It is the reliable way to know who kicked, banned or edited something.",
     {
-      "input": "(a moderator kicks a member with the reason \"spam\")",
-      "output": "<@300> did MemberKick on 301: spam",
-      "code": "$useChannel[200]\n<@$auditLog[executorID]> did $auditLog[action] on $auditLog[targetID]: $auditLog[reason]"
+      "input": "(Dana kicks Charlie with the reason \"spam\")",
+      "code": "$useChannel[1180000000000000104]\n<@$auditLog[executorID]> did $auditLog[action] on <@$auditLog[targetID]>: $auditLog[reason]",
+      "reply": [
+        {
+          "content": "<@1180000000000000504> did MemberKick on <@1180000000000000503>: spam",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "The bot needs the View Audit Log permission in that server, otherwise Discord does not send the event."
   ],
   "guildBanAdd": [
     "`$event` holds `guild_id` and the banned `user`, and `$authorID` is the banned user. The reason and the moderator are not part of this event; read them from `guildAuditLogEntryCreate`.",
     {
-      "input": "(spammer is banned)",
-      "output": "spammer (301) was banned.",
-      "code": "$useChannel[200]\n$event.user.username ($authorID) was banned."
+      "input": "(charlie is banned)",
+      "code": "$useChannel[1180000000000000104]\n$event.user.username ($authorID) was banned.",
+      "reply": [
+        {
+          "content": "charlie (1180000000000000503) was banned.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildBanRemove": [
     "`$event` holds `guild_id` and the unbanned `user`, and `$authorID` is that user.",
     {
-      "input": "(spammer is unbanned)",
-      "output": "spammer was unbanned.",
-      "code": "$useChannel[200]\n$event.user.username was unbanned."
+      "input": "(charlie is unbanned)",
+      "code": "$useChannel[1180000000000000104]\n$event.user.username was unbanned.",
+      "reply": [
+        {
+          "content": "charlie was unbanned.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildEmojisUpdate": [
     "Discord sends the full emoji list of the server after any change. To react to one emoji being added, edited or removed, listen to `emojiCreate`, `emojiUpdate` or `emojiDelete`, which DefeatScript derives from this event.",
     {
-      "input": "(an emoji is added)",
-      "output": "The server now has 2 emojis.",
-      "code": "$useChannel[200]\nThe server now has $event.emojis.length emojis."
+      "input": "(the emoji kek is added)",
+      "code": "$useChannel[1180000000000000104]\nThe server now has $event.emojis.length emojis.",
+      "reply": [
+        {
+          "content": "The server now has 3 emojis.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildStickersUpdate": [
     "Discord sends the full sticker list after any change. For individual changes, use `stickerCreate`, `stickerUpdate` and `stickerDelete`.",
     {
       "input": "(a sticker is edited)",
-      "output": "Stickers in the server: 1",
-      "code": "$useChannel[200]\nStickers in the server: $event.stickers.length"
+      "code": "$useChannel[1180000000000000104]\nStickers in the server: $event.stickers.length",
+      "reply": [
+        {
+          "content": "Stickers in the server: 1",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildSoundboardSoundCreate": [
     "`$newSound[...]` reads the new sound (name, ID, emoji, volume, uploader).",
     {
       "input": "(a moderator uploads an airhorn sound)",
-      "output": "New sound: 📯 airhorn",
-      "code": "$useChannel[200]\nNew sound: $newSound[emoji] $newSound[name]"
+      "code": "$useChannel[1180000000000000104]\nNew sound: $newSound[emoji] $newSound[name]",
+      "reply": [
+        {
+          "content": "New sound: 📯 airhorn",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildSoundboardSoundUpdate": [
     "`$newSound[...]` reads the sound after the edit. The previous values are not kept, so `$oldSound[...]` is empty here.",
     {
       "input": "(the sound is renamed)",
-      "output": "Sound updated: airhorn2 (volume 0.5)",
-      "code": "$useChannel[200]\nSound updated: $newSound[name] (volume $newSound[volume])"
+      "code": "$useChannel[1180000000000000104]\nSound updated: $newSound[name] (volume $newSound[volume])",
+      "reply": [
+        {
+          "content": "Sound updated: airhorn2 (volume 0.5)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildSoundboardSoundDelete": [
     "Discord only sends the IDs: `$event.sound_id` and `$event.guild_id`. The name of the deleted sound is not available.",
     {
-      "input": "(a sound is deleted)",
-      "output": "Sound 900 was deleted.",
-      "code": "$useChannel[200]\nSound $event.sound_id was deleted."
+      "input": "(the airhorn sound is deleted)",
+      "code": "$useChannel[1180000000000000104]\nSound $event.sound_id was deleted.",
+      "reply": [
+        {
+          "content": "Sound 1180000000000000841 was deleted.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildIntegrationsUpdate": [
     "A signal that something in the server's integrations changed, without saying what. Only `$event.guild_id` is sent; `integrationCreate`, `integrationUpdate` and `integrationDelete` carry the details.",
     {
       "input": "(an integration changes)",
-      "output": "Integrations changed in 400.",
-      "code": "$useChannel[200]\nIntegrations changed in $guildID."
+      "code": "$useChannel[1180000000000000104]\nIntegrations changed in $guildID.",
+      "reply": [
+        {
+          "content": "Integrations changed in 1180000000000000000.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildMemberAdd": [
     "The classic welcome event. The new member is the event's user, so `$authorID` and `$guildID` work, and `$newMember[...]` reads the member data Discord sent. The event has no message, so nothing is sent unless you pick a channel with `$useChannel` (or send with `$sendMessage`).",
     {
-      "input": "(Vani joins the server)",
-      "output": "Welcome <@300>! You are Vani.",
-      "code": "$useChannel[200]\nWelcome <@$authorID>! You are $newMember[displayName]."
+      "input": "(Erin joins the server)",
+      "code": "$useChannel[1180000000000000104]\nWelcome <@$authorID>! You are $newMember[displayName].",
+      "reply": [
+        {
+          "content": "Welcome <@1180000000000000505>! You are Erin.",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "With the client's `trackInvites` option, DefeatScript records every server's invite uses when it receives the server, compares them again on each join, and only then runs the event, so `$inviterID` and `$inviterCode` tell which invite was used. Reading invites needs the Manage Server permission.",
     {
-      "input": "(Vani joins with Bao's invite abc123)",
-      "output": "Welcome <@300>, invited by <@301> (abc123)",
-      "code": "$c[client option: trackInvites: true]\n$useChannel[200]\nWelcome <@$authorID>, invited by <@$inviterID> ($inviterCode)"
+      "input": "(Erin joins with Alice's invite abc123)",
+      "output": "Welcome <@1180000000000000505>, invited by <@1180000000000000501> (abc123)",
+      "code": "$c[client option: trackInvites: true]\n$useChannel[1180000000000000104]\nWelcome <@$authorID>, invited by <@$inviterID> ($inviterCode)"
     },
     "DefeatScript requests the privileged Server Members intent for this command type; turn it on in the Developer Portal, or Discord refuses the connection (close code 4014) and `login()` fails."
   ],
   "guildMemberRemove": [
     "Runs for leaves, kicks and bans alike; use `guildBanAdd` or the audit log to tell them apart. `$event` only holds `guild_id` and `user`, so roles and nickname are no longer known, but `$newMember[displayName]` and `$newMember[id]` still work. `$authorID` is the user who left.",
     {
-      "input": "(Vani leaves)",
-      "output": "vani left the server.",
-      "code": "$useChannel[200]\n$event.user.username left the server."
+      "input": "(Charlie leaves)",
+      "code": "$useChannel[1180000000000000104]\n$event.user.username left the server.",
+      "reply": [
+        {
+          "content": "charlie left the server.",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Like `guildMemberAdd`, it needs the privileged Server Members intent enabled in the Developer Portal."
   ],
   "guildMemberUpdate": [
     "`$newMember[...]` reads the member after the change: nickname, roles, timeout, boost and so on. `$oldMember[...]` reads the member as the client's cache last saw it, and `$newMember[addedRoles]`/`$newMember[removedRoles]` compare the two. The cache keeps up to 10,000 members (from server data, joins, earlier updates and message authors); for a member it has not seen, `$oldMember[...]` is empty, the two role lists return nothing, and `guildMemberAvailable` runs first.",
     {
-      "input": "(Vani's nickname is changed)",
-      "output": "<@300> is now Vani the Great (1 roles)",
-      "code": "$useChannel[200]\n<@$authorID> is now $newMember[nickname] ($newMember[roleCount] roles)"
+      "input": "(Charlie's nickname is changed to Chuck)",
+      "code": "$useChannel[1180000000000000104]\n<@$authorID> is now $newMember[nickname] ($newMember[roleCount] roles)",
+      "reply": [
+        {
+          "content": "<@1180000000000000503> is now Chuck (2 roles)",
+          "channel": "mod-logs"
+        }
+      ]
     },
     {
-      "input": "(Vani's nickname changes from Vani to Vani the Great, and the Moderator role is swapped for Member)",
-      "output": "<@300> is now Vani the Great (was Vani)\nAdded: 1180000000000000003\nRemoved: 1180000000000000002",
-      "code": "$useChannel[200]<@$authorID> is now $newMember[nickname] (was $oldMember[nickname])\nAdded: $newMember[addedRoles;, ]\nRemoved: $newMember[removedRoles;, ]"
+      "input": "(Charlie's nickname is changed to Chuck and he gets the Server Booster role)",
+      "code": "$useChannel[1180000000000000104]<@$authorID> is now $newMember[nickname] (was $oldMember[displayName])\nAdded: $newMember[addedRoles;, ]\nRemoved: $newMember[removedRoles;, ]",
+      "reply": [
+        {
+          "content": "<@1180000000000000503> is now Chuck (was Charlie)\nAdded: 1180000000000000204\nRemoved:",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Needs the privileged Server Members intent, which DefeatScript requests for this command type; enable it in the Developer Portal."
   ],
@@ -158,144 +247,233 @@
     "`$newRole[...]` reads the new role: name, color, permissions, position.",
     {
       "input": "(a VIP role is created)",
-      "output": "New role VIP (#ffd700)",
-      "code": "$useChannel[200]\nNew role $newRole[name] ($newRole[color])"
+      "code": "$useChannel[1180000000000000104]\nNew role $newRole[name] ($newRole[color])",
+      "reply": [
+        {
+          "content": "New role VIP (#ffd700)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "roleUpdate": [
     "`$oldRole[...]` reads the role from the server cache before the change, `$newRole[...]` after it. The old value is only there when the server is cached, which is the case for every server the bot is in once it has started.",
     {
-      "input": "(Mod is renamed to Moderator)",
-      "output": "Role renamed: Mod → Moderator",
-      "code": "$onlyIf[$oldRole[name] != $newRole[name]]\n$useChannel[200]\nRole renamed: $oldRole[name] → $newRole[name]"
+      "input": "(the Member role is renamed to Members)",
+      "code": "$onlyIf[$oldRole[name] != $newRole[name]]\n$useChannel[1180000000000000104]\nRole renamed: $oldRole[name] → $newRole[name]",
+      "reply": [
+        {
+          "content": "Role renamed: Member → Members",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "roleDelete": [
     "Discord only sends the role ID, so DefeatScript reads the deleted role from the server cache: both `$oldRole[...]` and `$newRole[...]` give it.",
     {
-      "input": "(the Mod role is deleted)",
-      "output": "Role deleted: Mod",
-      "code": "$useChannel[200]\nRole deleted: $oldRole[name]"
+      "input": "(the Server Booster role is deleted)",
+      "code": "$useChannel[1180000000000000104]\nRole deleted: $oldRole[name]",
+      "reply": [
+        {
+          "content": "Role deleted: Server Booster",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildScheduledEventCreate": [
     "`$newScheduledEvent[...]` reads the new event, and `$getScheduledEvent` without an ID reads it too.",
     {
       "input": "(Movie night is scheduled)",
-      "output": "New event: Movie night <t:1797771600:F>",
-      "code": "$useChannel[200]\nNew event: $newScheduledEvent[name] <t:$round[$math[$newScheduledEvent[startTimestamp]/1000]]:F>"
+      "code": "$useChannel[1180000000000000104]\nNew event: $newScheduledEvent[name] <t:$round[$math[$newScheduledEvent[startTimestamp]/1000]]:F>",
+      "reply": [
+        {
+          "content": "New event: Movie night <t:1797650247:F>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildScheduledEventUpdate": [
     "Runs for edits and for status changes, so check `$newScheduledEvent[status]`: `Scheduled`, `Active`, `Completed` or `Canceled`. The previous values are not kept, so `$oldScheduledEvent[...]` is empty.",
     {
       "input": "(Movie night starts)",
-      "output": "Movie night is live now!",
-      "code": "$onlyIf[$newScheduledEvent[status] == Active]\n$useChannel[200]\n$newScheduledEvent[name] is live now!"
+      "code": "$onlyIf[$newScheduledEvent[status] == Active]\n$useChannel[1180000000000000104]\n$newScheduledEvent[name] is live now!",
+      "reply": [
+        {
+          "content": "Movie night is live now!",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildScheduledEventDelete": [
     "`$newScheduledEvent[...]` reads the deleted event as Discord sent it.",
     {
       "input": "(Movie night is deleted)",
-      "output": "Movie night was canceled.",
-      "code": "$useChannel[200]\n$newScheduledEvent[name] was canceled."
+      "code": "$useChannel[1180000000000000104]\n$newScheduledEvent[name] was canceled.",
+      "reply": [
+        {
+          "content": "Movie night was canceled.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildScheduledEventUserAdd": [
     "`$event` holds `guild_scheduled_event_id`, `user_id` and `guild_id`; `$authorID` is the user. Fetch the event with `$getScheduledEvent[$guildID;$event.guild_scheduled_event_id;name]` if you need its name.",
     {
-      "input": "(Vani marks Movie night as interested)",
-      "output": "<@300> is interested in event 1300000000000000001.",
-      "code": "$useChannel[200]\n<@$authorID> is interested in event $event.guild_scheduled_event_id."
+      "input": "(Alice marks Movie night as interested)",
+      "code": "$useChannel[1180000000000000104]\n<@$authorID> is interested in event $event.guild_scheduled_event_id.",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> is interested in event 1180000000000000801.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildScheduledEventUserRemove": [
     "Same data as `guildScheduledEventUserAdd`: the event ID, the user (`$authorID`) and the server.",
     {
-      "input": "(Vani removes interest)",
-      "output": "<@300> is no longer interested.",
-      "code": "$useChannel[200]\n<@$authorID> is no longer interested."
+      "input": "(Alice removes her interest in Movie night)",
+      "code": "$useChannel[1180000000000000104]\n<@$authorID> is no longer interested.",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> is no longer interested.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "channelCreate": [
     "`$newChannel[...]` reads the new channel. `$channelID` and `$newChannel[id]` both return the new channel's ID, but the command's text is not sent there by default: pick the channel with `$useChannel`.",
     {
-      "input": "(#announcements is created)",
-      "output": "New channel <#202> (GuildNews)",
-      "code": "$useChannel[200]\nNew channel <#$newChannel[id]> ($newChannel[type])"
+      "input": "(#events is created as an announcement channel)",
+      "code": "$useChannel[1180000000000000104]\nNew channel <#$newChannel[id]> ($newChannel[type])",
+      "reply": [
+        {
+          "content": "New channel <#1180000000000000106> (GuildNews)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "channelUpdate": [
     "`$oldChannel[...]` reads the channel from the cache before the change and `$newChannel[...]` after it. Discord also sends this event for permission and position changes, so compare the field you care about.",
     {
-      "input": "(#old-news is renamed to #archive)",
-      "output": "#old-news → #archive",
-      "code": "$onlyIf[$oldChannel[name] != $newChannel[name]]\n$useChannel[200]\n#$oldChannel[name] → #$newChannel[name]"
+      "input": "(#general is renamed to #chat)",
+      "code": "$onlyIf[$oldChannel[name] != $newChannel[name]]\n$useChannel[1180000000000000104]\n#$oldChannel[name] → #$newChannel[name]",
+      "reply": [
+        {
+          "content": "#general → #chat",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "channelDelete": [
     "`$oldChannel[...]` reads the deleted channel from the cache (`$newChannel[...]` reads the data Discord sent, which is the same channel).",
     {
-      "input": "(#old-news is deleted)",
-      "output": "Channel #old-news was deleted.",
-      "code": "$useChannel[200]\nChannel #$oldChannel[name] was deleted."
+      "input": "(#mod-logs is deleted)",
+      "code": "$useChannel[1180000000000000101]\nChannel #$oldChannel[name] was deleted.",
+      "reply": [
+        {
+          "content": "Channel #mod-logs was deleted."
+        }
+      ]
     }
   ],
   "channelPinsUpdate": [
     "Runs when a message is pinned or unpinned; Discord does not say which message or who did it. `$channelID` is the channel and `$event.last_pin_timestamp` the time of the newest pin (empty when none are left).",
     {
       "input": "(a message is pinned in #general)",
-      "output": "Pins changed in <#200>.",
-      "code": "$useChannel[200]\nPins changed in <#$channelID>."
+      "code": "$useChannel[1180000000000000104]\nPins changed in <#$channelID>.",
+      "reply": [
+        {
+          "content": "Pins changed in <#1180000000000000101>.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "threadCreate": [
     "`$newChannel[...]` reads the thread; `$newChannel[parentID]` is the channel it was created in. Discord also sends it when the bot is added to an existing private thread; `$event.newly_created` is `true` only for new threads.",
     {
-      "input": "(Vani opens the thread \"Bug: login fails\")",
-      "output": "New thread Bug: login fails in <#200>",
-      "code": "$useChannel[200]\nNew thread $newChannel[name] in <#$newChannel[parentID]>"
+      "input": "(Alice opens the thread \"Bug: login fails\" in #general)",
+      "code": "$useChannel[1180000000000000104]\nNew thread $newChannel[name] in <#$newChannel[parentID]>",
+      "reply": [
+        {
+          "content": "New thread Bug: login fails in <#1180000000000000101>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "threadUpdate": [
     "`$oldChannel[...]` reads the thread from the cache before the change, `$newChannel[...]` after it. Useful for archived and locked changes.",
     {
       "input": "(the thread is archived)",
-      "output": "Bug: login fails was archived.",
-      "code": "$onlyIf[$newChannel[archived]]\n$useChannel[200]\n$newChannel[name] was archived."
+      "code": "$onlyIf[$newChannel[archived]]\n$useChannel[1180000000000000104]\n$newChannel[name] was archived.",
+      "reply": [
+        {
+          "content": "Bug: login fails was archived.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "threadDelete": [
     "Discord sends only the IDs and type, so read the name with `$oldChannel[...]`, which comes from the cache. A thread the bot never saw has no cached data.",
     {
       "input": "(the thread is deleted)",
-      "output": "Thread Bug: login fails was deleted.",
-      "code": "$useChannel[200]\nThread $oldChannel[name] was deleted."
+      "code": "$useChannel[1180000000000000104]\nThread $oldChannel[name] was deleted.",
+      "reply": [
+        {
+          "content": "Thread Bug: login fails was deleted.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "threadListSync": [
     "Sent when the bot gains access to a channel, with the active threads in it. `$event` holds `guild_id`, `channel_ids` (missing when the sync covers the whole server), `threads` and `members`.",
     {
       "input": "(the bot gets access to #general)",
-      "output": "Synced 2 active threads.",
-      "code": "$useChannel[200]\nSynced $event.threads.length active threads."
+      "code": "$useChannel[1180000000000000104]\nSynced $event.threads.length active threads.",
+      "reply": [
+        {
+          "content": "Synced 2 active threads.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "threadMemberUpdate": [
     "Only about the bot itself: it runs when the bot's own membership in a thread changes. `$event` holds the thread `id`, `user_id`, `join_timestamp` and `flags`.",
     {
       "input": "(the bot is added to a thread)",
-      "output": "I am now in thread <#210>.",
-      "code": "$useChannel[200]\nI am now in thread <#$event.id>."
+      "code": "$useChannel[1180000000000000104]\nI am now in thread <#$event.id>.",
+      "reply": [
+        {
+          "content": "I am now in thread <#1180000000000000110>.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "threadMembersUpdate": [
     "`$event` holds the thread `id`, `member_count`, and the `added_members` and `removed_member_ids` lists (either can be missing).",
     {
-      "input": "(Vani joins a thread)",
-      "output": "Thread <#210> now has 3 members.",
-      "code": "$useChannel[200]\nThread <#$event.id> now has $event.member_count members."
+      "input": "(Alice joins a thread)",
+      "code": "$useChannel[1180000000000000104]\nThread <#$event.id> now has $event.member_count members.",
+      "reply": [
+        {
+          "content": "Thread <#1180000000000000110> now has 3 members.",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Without the privileged Server Members intent, Discord only sends it when the bot itself joins or leaves a thread. DefeatScript requests that intent for this command type, so enable it in the Developer Portal."
   ],
@@ -303,246 +481,399 @@
     "`$event` is the integration as Discord sends it, with `id`, `name`, `type` (`twitch`, `youtube`, `discord`, ...) and `guild_id`.",
     {
       "input": "(a YouTube integration is added)",
-      "output": "Integration added: YouTube (youtube)",
-      "code": "$useChannel[200]\nIntegration added: $event.name ($event.type)"
+      "code": "$useChannel[1180000000000000104]\nIntegration added: $event.name ($event.type)",
+      "reply": [
+        {
+          "content": "Integration added: YouTube (youtube)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "integrationUpdate": [
     "`$event` is the updated integration; the previous values are not kept.",
     {
       "input": "(the YouTube integration is disabled)",
-      "output": "YouTube enabled: false",
-      "code": "$useChannel[200]\n$event.name enabled: $event.enabled"
+      "code": "$useChannel[1180000000000000104]\n$event.name enabled: $event.enabled",
+      "reply": [
+        {
+          "content": "YouTube enabled: false",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "integrationDelete": [
     "Only IDs are sent: `$event.id`, `$event.guild_id` and, for bots, `$event.application_id`.",
     {
       "input": "(an integration is removed)",
-      "output": "Integration 1000 was removed.",
-      "code": "$useChannel[200]\nIntegration $event.id was removed."
+      "code": "$useChannel[1180000000000000104]\nIntegration $event.id was removed.",
+      "reply": [
+        {
+          "content": "Integration 1180000000000000871 was removed.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "inviteCreate": [
     "`$newInvite[...]` reads the invite: `code`, `url`, `authorID` (the creator), `channelID`, `maxUses`, `maxAge` and more. The bot needs Manage Channels or Manage Server to receive invite events.",
     {
-      "input": "(Vani creates an invite)",
-      "output": "<@300> created discord.gg/abc123 (max 5 uses)",
-      "code": "$useChannel[200]\n<@$newInvite[authorID]> created discord.gg/$newInvite[code] (max $newInvite[maxUses] uses)"
+      "input": "(Alice creates an invite)",
+      "code": "$useChannel[1180000000000000104]\n<@$newInvite[authorID]> created discord.gg/$newInvite[code] (max $newInvite[maxUses] uses)",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> created discord.gg/abc123 (max 5 uses)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "inviteDelete": [
     "Runs when an invite is revoked or expires. Only `$event.code`, `$event.channel_id` and `$event.guild_id` are sent.",
     {
       "input": "(an invite expires)",
-      "output": "Invite abc123 is gone.",
-      "code": "$useChannel[200]\nInvite $event.code is gone."
+      "code": "$useChannel[1180000000000000104]\nInvite $event.code is gone.",
+      "reply": [
+        {
+          "content": "Invite abc123 is gone.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "messageCreate": [
     "The default `type`, so prefix commands do not need to set it. A command with a `name` runs only for `<prefix><name>` (or an alias); a command without a `name` runs for every message, with every word as an argument and no prefix needed. The reply goes to the message's channel.",
     {
       "input": "hello everyone",
-      "output": "Hi <@300>!",
-      "code": "$c[{ code: ... } with no name: runs on every message]\n$onlyIf[$checkContains[$toLowerCase[$messageContent];hello]]\nHi <@$authorID>!"
+      "code": "$c[{ code: ... } with no name: runs on every message]\n$onlyIf[$checkContains[$toLowerCase[$messageContent];hello]]\nHi <@$authorID>!",
+      "reply": [
+        {
+          "content": "Hi <@1180000000000000501>!"
+        }
+      ]
     },
     "The bot's own messages are always ignored, other bots' messages unless `allowBots` is set (on the command or the client). Reading message text needs the privileged Message Content intent, which DefeatScript requests automatically: enable it in the Developer Portal, or Discord refuses the connection (close code 4014)."
   ],
   "messageUpdate": [
     "`$newMessage[...]` reads the message after the edit. Discord may send only part of it (for example when an embed loads), so check that `$newMessage[content]` is there. `$oldMessage[...]` reads the message as the client last saw it: the cache keeps the last 2000 messages the bot received. For an older message it is empty.",
     {
-      "input": "(Vani edits a message)",
-      "output": "<@300> edited: hello wrold -> hello world",
-      "code": "<@$authorID> edited: $oldMessage[content] -> $newMessage[content]"
+      "input": "(Alice edits a message)",
+      "code": "<@$authorID> edited: $oldMessage[content] -> $newMessage[content]",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> edited: hello wrold -> hello world"
+        }
+      ]
     },
     "When Discord sends the author, the reply goes to the message's channel without `$useChannel`. Unlike `messageCreate`, edits by bots, the bot itself included, also run it. This command type is separate from the `respondOnEdit` option, which reruns prefix commands on edit."
   ],
   "messageDelete": [
     "Discord only sends the message ID, the channel and the server: `$messageID` (or `$event.id`), `$channelID` and `$guildID` return them. When the message is among the last 2000 the client received, `$oldMessage[...]` still reads its content and author; otherwise it is empty.",
     {
-      "input": "(Vani deletes \"hello world\" in #general, then a message the bot never saw is deleted)",
-      "output": "Deleted in <#200>: hello world\nDeleted in <#200>: (not cached)",
-      "code": "$useChannel[200]Deleted in <#$channelID>: $if[$charCount[$oldMessage[content]]==0;(not cached);$oldMessage[content]]"
+      "input": "(Alice deletes \"hello world\" in #general)",
+      "code": "$useChannel[1180000000000000104]Deleted in <#$channelID>: $if[$charCount[$oldMessage[content]]==0;(not cached);$oldMessage[content]]",
+      "reply": [
+        {
+          "content": "Deleted in <#1180000000000000101>: hello world",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "messageDeleteBulk": [
     "`$bulk[messages]` lists the deleted message IDs and `$bulk[count]` counts them. A bulk delete does not read the message cache, so content-based properties such as `$bulk[contents]` are empty.",
     {
       "input": "(3 messages are purged in #general)",
-      "output": "3 messages were purged in <#200>.",
-      "code": "$useChannel[200]\n$bulk[count] messages were purged in <#$channelID>."
+      "code": "$useChannel[1180000000000000104]\n$bulk[count] messages were purged in <#$channelID>.",
+      "reply": [
+        {
+          "content": "3 messages were purged in <#1180000000000000101>.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "messageReactionAdd": [
     "`$authorID` is the user who reacted, `$messageID` and `$channelID` the reacted message, `$reactionEmoji` the emoji (`✅` or `<:name:id>`). Reaction roles are the classic use. The event has no message, so nothing is sent unless you pick a channel with `$useChannel` (or send with `$sendMessage`).",
     {
-      "input": "(Vani reacts ✅ on message 100)",
-      "output": "<@300> reacted ✅",
-      "code": "$onlyIf[$messageID == 100]\n$useChannel[200]\n<@$authorID> reacted $reactionEmoji"
+      "input": "(Alice reacts ✅ to the \"Welcome to the server!\" message)",
+      "code": "$onlyIf[$messageID == 1180000000000000001]\n$useChannel[1180000000000000104]\n<@$authorID> reacted $reactionEmoji",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> reacted ✅",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Discord also sends the bot's own reactions, so filter them out with `$onlyIf[$authorID != $clientID]` when the bot reacts itself."
   ],
   "messageReactionRemove": [
     "The same data as `messageReactionAdd`: the user (`$authorID`), the message, the channel and `$reactionEmoji`. Use it to take a reaction role back.",
     {
-      "input": "(Vani removes ✅ from message 100)",
-      "output": "<@300> removed ✅",
-      "code": "$useChannel[200]\n<@$authorID> removed $reactionEmoji"
+      "input": "(Alice removes ✅ from the \"Welcome to the server!\" message)",
+      "code": "$useChannel[1180000000000000104]\n<@$authorID> removed $reactionEmoji",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> removed ✅",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "messageReactionRemoveAll": [
     "Every reaction was cleared from a message. There is no user or emoji; `$messageID`, `$channelID` and `$guildID` work.",
     {
       "input": "(a moderator clears all reactions)",
-      "output": "All reactions were removed from 100.",
-      "code": "$useChannel[200]\nAll reactions were removed from $messageID."
+      "code": "$useChannel[1180000000000000104]\nAll reactions were removed from $messageID.",
+      "reply": [
+        {
+          "content": "All reactions were removed from 1180000000000000001.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "messageReactionRemoveEmoji": [
     "All reactions of one emoji were cleared from a message. `$reactionEmoji` is that emoji; there is no user.",
     {
       "input": "(a moderator removes every ✅)",
-      "output": "Every ✅ was removed from 100.",
-      "code": "$useChannel[200]\nEvery $reactionEmoji was removed from $messageID."
+      "code": "$useChannel[1180000000000000104]\nEvery $reactionEmoji was removed from $messageID.",
+      "reply": [
+        {
+          "content": "Every ✅ was removed from 1180000000000000001.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "messagePollVoteAdd": [
     "`$authorID` is the voter, `$messageID` the poll message and `$event.answer_id` the answer's number (answers count from 1).",
     {
-      "input": "(Vani votes for answer 2)",
-      "output": "<@300> voted for answer 2.",
-      "code": "$useChannel[200]\n<@$authorID> voted for answer $event.answer_id."
+      "input": "(Alice votes for Burger, answer 2)",
+      "code": "$useChannel[1180000000000000104]\n<@$authorID> voted for answer $event.answer_id.",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> voted for answer 2.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "messagePollVoteRemove": [
     "The same data as `messagePollVoteAdd`. In polls that allow several answers, each removed answer runs the event once.",
     {
-      "input": "(Vani removes the vote)",
-      "output": "<@300> took back answer 2.",
-      "code": "$useChannel[200]\n<@$authorID> took back answer $event.answer_id."
+      "input": "(Alice takes back her vote)",
+      "code": "$useChannel[1180000000000000104]\n<@$authorID> took back answer $event.answer_id.",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> took back answer 2.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "presenceUpdate": [
     "`$newPresence[status]` is `online`, `idle`, `dnd` or `offline`, and `$newPresence[platform]` lists the devices. The previous presence is not passed to the command, so `$oldPresence[...]` is empty.",
     {
-      "input": "(Vani comes online)",
-      "output": "<@300> is online on desktop",
-      "code": "$useChannel[200]\n<@$authorID> is $newPresence[status] on $newPresence[platform;, ]"
+      "input": "(Alice switches to Do Not Disturb)",
+      "code": "$useChannel[1180000000000000104]\n<@$authorID> is $newPresence[status] on $newPresence[platform;, ]",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> is dnd on desktop, mobile",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Needs the privileged Presence intent, which DefeatScript requests for this command type; enable it in the Developer Portal. Discord sends many of these events in large servers."
   ],
   "typingStart": [
     "`$authorID` is the user, `$channelID` the channel, and `$event.timestamp` the time in seconds. Discord sends it about every 10 seconds while someone keeps typing.",
     {
-      "input": "(Vani starts typing in #general)",
-      "output": "<@300> is typing...",
-      "code": "$useChannel[$channelID]\n<@$authorID> is typing..."
+      "input": "(Alice starts typing in #general)",
+      "code": "$useChannel[$channelID]\n<@$authorID> is typing...",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> is typing..."
+        }
+      ]
     }
   ],
   "userUpdate": [
-    "Only about the bot's own account. `$oldUser[...]` reads the previous data from the user cache, which is filled by an earlier `userUpdate` or a user fetch; on the first update after startup it is usually empty.",
+    "Only about the bot's own account. `$oldUser[...]` reads the previous data from the user cache, which is filled by an earlier `userUpdate` or a user fetch such as `$user[$clientID]` (the `!whoami` above); without one it is empty.",
     {
-      "input": "(the bot is renamed again, to defeat-bot)",
-      "output": "Username: defeat → defeat-bot",
-      "code": "$useChannel[200]\nUsername: $oldUser[username] → $newUser[username]"
+      "input": "(the bot is renamed to defeat-bot)",
+      "code": "$useChannel[1180000000000000104]\nUsername: $oldUser[username] → $newUser[username]",
+      "setup": [
+        {
+          "input": "!whoami",
+          "code": "I am $user[$clientID].username."
+        }
+      ],
+      "reply": [
+        {
+          "content": "Username: defeat → defeat-bot",
+          "channel": "mod-logs"
+        }
+      ]
     },
-    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
+    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a server channel such as #mod-logs above is refused."
   ],
   "voiceStateUpdate": [
     "`$newState[...]` reads the member's voice state after the change: `channelID` (empty after leaving), `muted`, `deaf`, `streaming` and so on. The previous state is not passed to the command, so `$oldState[...]` is empty; you can tell a leave by the empty channel, but not which channel was left.",
     {
-      "input": "(Vani joins voice channel 500)",
-      "output": "<@300> is in <#500> (muted: true)",
-      "code": "$onlyIf[$newState[channelID]]\n$useChannel[200]\n<@$authorID> is in <#$newState[channelID]> (muted: $newState[muted])"
+      "input": "(Bob joins Lounge muted)",
+      "code": "$onlyIf[$newState[channelID]]\n$useChannel[1180000000000000104]\n<@$authorID> is in <#$newState[channelID]> (muted: $newState[muted])",
+      "reply": [
+        {
+          "content": "<@1180000000000000502> is in <#1180000000000000105> (muted: true)",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "voiceServerUpdate": [
     "Low-level: Discord sends the voice server while the bot connects to voice. `$voiceServer[endpoint]`, `$voiceServer[guildID]` and `$voiceServer[token]` read it. DefeatScript's voice functions handle this themselves; avoid logging the token.",
     {
       "input": "(the bot joins a voice channel)",
-      "output": "Voice server: c-sin05.discord.media:443",
-      "code": "$useChannel[200]\nVoice server: $voiceServer[endpoint]"
+      "code": "$useChannel[1180000000000000104]\nVoice server: $voiceServer[endpoint]",
+      "reply": [
+        {
+          "content": "Voice server: c-sin05.discord.media:443",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "voiceChannelEffectSend": [
     "`$effect[emoji]`, `$effect[userID]`, `$effect[channelID]` and `$effect[soundID]` read the effect. Discord only sends effects from the voice channel the bot is connected to.",
     {
-      "input": "(Vani sends 🎉 in voice)",
-      "output": "<@300> sent 🎉 in <#500>",
-      "code": "$useChannel[200]\n<@$effect[userID]> sent $effect[emoji] in <#$effect[channelID]>"
+      "input": "(Alice sends 🎉 in Lounge)",
+      "code": "$useChannel[1180000000000000104]\n<@$effect[userID]> sent $effect[emoji] in <#$effect[channelID]>",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> sent 🎉 in <#1180000000000000105>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "webhooksUpdate": [
     "Discord only says that the webhooks of a channel changed: `$channelID` and `$guildID`. Use the audit log to know what changed.",
     {
       "input": "(a webhook is created in #general)",
-      "output": "Webhooks changed in <#200>.",
-      "code": "$useChannel[200]\nWebhooks changed in <#$channelID>."
+      "code": "$useChannel[1180000000000000104]\nWebhooks changed in <#$channelID>.",
+      "reply": [
+        {
+          "content": "Webhooks changed in <#1180000000000000101>.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "stageInstanceCreate": [
     "`$newStage[...]` reads the stage: `topic`, `channelID`, `privacyLevel`.",
     {
       "input": "(a stage starts)",
-      "output": "Live now: Weekly Q&A in <#501>",
-      "code": "$useChannel[200]\nLive now: $newStage[topic] in <#$newStage[channelID]>"
+      "code": "$useChannel[1180000000000000104]\nLive now: $newStage[topic] in <#$newStage[channelID]>",
+      "reply": [
+        {
+          "content": "Live now: Weekly Q&A in <#1180000000000000105>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "stageInstanceUpdate": [
     "`$newStage[...]` reads the stage after the edit; the previous values are not kept.",
     {
       "input": "(the stage topic changes)",
-      "output": "New topic: Weekly Q&A: voice bots",
-      "code": "$useChannel[200]\nNew topic: $newStage[topic]"
+      "code": "$useChannel[1180000000000000104]\nNew topic: $newStage[topic]",
+      "reply": [
+        {
+          "content": "New topic: Weekly Q&A: voice bots",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "stageInstanceDelete": [
     "`$newStage[...]` reads the stage that just ended.",
     {
       "input": "(the stage ends)",
-      "output": "Weekly Q&A has ended.",
-      "code": "$useChannel[200]\n$newStage[topic] has ended."
+      "code": "$useChannel[1180000000000000104]\n$newStage[topic] has ended.",
+      "reply": [
+        {
+          "content": "Weekly Q&A has ended.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "autoModerationRuleCreate": [
     "`$newAutomodRule[...]` reads the rule: `name`, `authorID`, `triggerType`, `keywordFilter`, `enabled` and more.",
     {
-      "input": "(a rule is created)",
-      "output": "New AutoMod rule \"No invites\" by <@300>",
-      "code": "$useChannel[200]\nNew AutoMod rule \"$newAutomodRule[name]\" by <@$newAutomodRule[authorID]>"
+      "input": "(Alice creates the \"No invites\" rule)",
+      "code": "$useChannel[1180000000000000104]\nNew AutoMod rule \"$newAutomodRule[name]\" by <@$newAutomodRule[authorID]>",
+      "reply": [
+        {
+          "content": "New AutoMod rule \"No invites\" by <@1180000000000000501>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "autoModerationRuleUpdate": [
     "`$newAutomodRule[...]` reads the rule after the edit; the previous values are not kept.",
     {
       "input": "(the rule is disabled)",
-      "output": "No invites enabled: false",
-      "code": "$useChannel[200]\n$newAutomodRule[name] enabled: $newAutomodRule[enabled]"
+      "code": "$useChannel[1180000000000000104]\n$newAutomodRule[name] enabled: $newAutomodRule[enabled]",
+      "reply": [
+        {
+          "content": "No invites enabled: false",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "autoModerationRuleDelete": [
     "`$newAutomodRule[...]` reads the rule as it was when deleted.",
     {
       "input": "(the rule is deleted)",
-      "output": "AutoMod rule No invites was deleted.",
-      "code": "$useChannel[200]\nAutoMod rule $newAutomodRule[name] was deleted."
+      "code": "$useChannel[1180000000000000104]\nAutoMod rule $newAutomodRule[name] was deleted.",
+      "reply": [
+        {
+          "content": "AutoMod rule No invites was deleted.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "autoModerationActionExecution": [
     "Runs once per action AutoMod takes, so one blocked message with a block and an alert action runs it twice; check `$event.action.type` (1 block message, 2 alert, 3 timeout, 4 block member interaction). `$authorID` is the member, and `$event.content` and `$event.matched_keyword` say what triggered it. Discord only sends it to bots with the Manage Server permission.",
     {
-      "input": "(AutoMod blocks a message)",
-      "output": "<@300> tripped discord.gg/*: join discord.gg/xyz",
-      "code": "$onlyIf[$event.action.type == 1]\n$useChannel[200]\n<@$authorID> tripped $event.matched_keyword: $event.content"
+      "input": "(AutoMod blocks Charlie's message)",
+      "code": "$onlyIf[$event.action.type == 1]\n$useChannel[1180000000000000104]\n<@$authorID> tripped $event.matched_keyword: $event.content",
+      "reply": [
+        {
+          "content": "<@1180000000000000503> tripped discord.gg/*: join discord.gg/xyz",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "`content` is empty unless the bot has the Message Content intent, which DefeatScript requests automatically only when there is a `messageCreate` or `messageUpdate` command (or you set `intents` yourself)."
   ],
   "entitlementCreate": [
     "`$newEntitlement[...]` reads the purchase: `userID`, `skuID`, `type`, `startTimestamp`, `endTimestamp`. Use it to unlock premium features.",
     {
-      "input": "(Vani buys SKU 1600)",
-      "output": "Thanks <@300> for buying 1600!",
-      "code": "$useChannel[200]\nThanks <@$newEntitlement[userID]> for buying $newEntitlement[skuID]!"
+      "input": "(Alice buys the premium SKU)",
+      "code": "$useChannel[1180000000000000104]\nThanks <@$newEntitlement[userID]> for buying $newEntitlement[skuID]!",
+      "reply": [
+        {
+          "content": "Thanks <@1180000000000000501> for buying 1180000000000000822!",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Under `sandbox`, a server entitlement runs for its server, but a user entitlement belongs to no server, so its script may only send to DM channels."
   ],
@@ -550,49 +881,78 @@
     "`$newEntitlement[...]` reads the entitlement after the change, for example a new `endTimestamp` when a subscription is canceled or renewed.",
     {
       "input": "(a subscription entitlement changes)",
-      "output": "Entitlement 1500 ends at 1800057600000",
-      "code": "$useChannel[200]\nEntitlement $newEntitlement[id] ends at $newEntitlement[endTimestamp]"
+      "code": "$useChannel[1180000000000000104]\nEntitlement $newEntitlement[id] ends at $newEntitlement[endTimestamp]",
+      "reply": [
+        {
+          "content": "Entitlement 1180000000000000821 ends at 1799983046547",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "entitlementDelete": [
     "`$newEntitlement[...]` reads the removed entitlement. Discord sends it for refunds and removals, not for normal subscription expiry.",
     {
       "input": "(an entitlement is refunded)",
-      "output": "Entitlement 1500 of <@300> was removed.",
-      "code": "$useChannel[200]\nEntitlement $newEntitlement[id] of <@$newEntitlement[userID]> was removed."
+      "code": "$useChannel[1180000000000000104]\nEntitlement $newEntitlement[id] of <@$newEntitlement[userID]> was removed.",
+      "reply": [
+        {
+          "content": "Entitlement 1180000000000000821 of <@1180000000000000501> was removed.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "subscriptionCreate": [
     "`$newSubscription[...]` reads the subscription: `userID`, `status`, `skuIDs`, period timestamps.",
     {
-      "input": "(Vani subscribes)",
-      "output": "<@300> subscribed (Active).",
-      "code": "$useChannel[200]\n<@$newSubscription[userID]> subscribed ($newSubscription[status])."
+      "input": "(Alice subscribes)",
+      "code": "$useChannel[1180000000000000104]\n<@$newSubscription[userID]> subscribed ($newSubscription[status]).",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> subscribed (Active).",
+          "channel": "mod-logs"
+        }
+      ]
     },
-    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
+    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a server channel such as #mod-logs above is refused."
   ],
   "subscriptionUpdate": [
     "Runs for renewals, plan changes and cancellations. `$newSubscription[status]` gives the status name (`Active`, `Ending` or `Inactive`) and `$newSubscription[periodEndTimestamp]` the end of the current period.",
     {
-      "input": "(Vani's subscription renews)",
-      "output": "<@300> subscription is now Active.",
-      "code": "$useChannel[200]\n<@$newSubscription[userID]> subscription is now $newSubscription[status]."
+      "input": "(Alice's subscription renews)",
+      "code": "$useChannel[1180000000000000104]\n<@$newSubscription[userID]> subscription is now $newSubscription[status].",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> subscription is now Active.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "subscriptionDelete": [
     "`$newSubscription[...]` reads the deleted subscription.",
     {
       "input": "(a subscription is deleted)",
-      "output": "Subscription 1700 was deleted.",
-      "code": "$useChannel[200]\nSubscription $newSubscription[id] was deleted."
+      "code": "$useChannel[1180000000000000104]\nSubscription $newSubscription[id] was deleted.",
+      "reply": [
+        {
+          "content": "Subscription 1180000000000000831 was deleted.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "interactionCreate": [
     "Handles buttons, select menus, modals and other interactions. A command with a `name` runs only when the interaction's `custom_id` equals that name exactly (case-sensitive); a command without a `name` runs for every interaction. Slash commands from the `applicationCommands` folder are handled separately, but also run the nameless `interactionCreate` commands.",
     {
       "input": "(clicks the Agree button)",
-      "output": "You agreed!",
-      "code": "$c[{ type: \"interactionCreate\", name: \"yes\", code: ... }]\nYou agreed!"
+      "code": "$c[{ type: \"interactionCreate\", name: \"yes\", code: ... }]\nYou agreed!",
+      "reply": [
+        {
+          "content": "You agreed!"
+        }
+      ]
     },
     "The command's text becomes the interaction response. Read the details with the interaction functions such as `$customID`, `$selectMenuValues` and `$input`."
   ],
@@ -600,10 +960,15 @@
     "Runs every time a shard receives `READY`: at startup (once per shard, the last one just before `clientReady`) and again whenever a shard has to log in from scratch because its session could not be resumed. `$event.shardId` is the shard.",
     {
       "input": "(shard 0 connects)",
-      "output": "Shard 0 is ready.",
-      "code": "$useChannel[200]\nShard $event.shardId is ready."
+      "code": "$useChannel[1180000000000000104]\nShard $event.shardId is ready.",
+      "reply": [
+        {
+          "content": "Shard 0 is ready.",
+          "channel": "mod-logs"
+        }
+      ]
     },
-    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
+    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a server channel such as #mod-logs above is refused."
   ],
   "shardDisconnect": [
     "`$event.shardId` is the shard and `$event.code` the WebSocket close code (`1006` when the connection simply dropped). The shard reconnects on its own unless the code is fatal, such as an invalid token (4004) or a privileged intent that is not enabled (4014). Closes DefeatScript makes itself, to reconnect or on `destroy()`, do not run it.",
@@ -635,43 +1000,63 @@
     "Gateway debug messages: `Connecting to <host>` on every connection attempt (with ` (resume)` when resuming), `No Hello from the gateway, reconnecting`, and `Ignored a gateway frame that is not JSON`. `$debug` returns the text. Useful while diagnosing connection problems; noisy otherwise.",
     {
       "input": "(the bot connects)",
-      "output": "debug: Connecting to gateway.discord.gg",
-      "code": "$useChannel[200]\ndebug: $debug"
+      "code": "$onlyIf[$checkContains[$debug;Connecting to]]\n$useChannel[1180000000000000104]\ndebug: $if[$checkContains[$debug;(resume)];resuming the session;opening a new session]",
+      "reply": [
+        {
+          "content": "debug: opening a new session",
+          "channel": "mod-logs"
+        }
+      ]
     },
-    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a channel ID such as `200` above is refused."
+    "Under `sandbox` this event belongs to no server, so its script may only send to DM channels; a server channel such as #mod-logs above is refused."
   ],
   "error": [
     "Runs when a command or event fails at runtime, after the error has gone to `onError` (or the console). It also receives DefeatScript's warnings when Discord refuses too many requests in ten minutes. `$error` returns the message. An error inside the `error` command itself only goes to the console, so it cannot loop.",
     {
       "input": "(another command fails)",
       "output": "Error: $username: Discord API 404: Unknown route (at 1:1)",
-      "code": "$useChannel[200]\nError: $error"
+      "code": "$useChannel[1180000000000000104]\nError: $error"
     },
     "Errors stopped by `$disableConsoleErrors` in the failing command do not reach this event, and neither do functions that fail softly with `false` or an empty result: read those with `$lastError` in the command itself. The `error` event belongs to no server, so under `sandbox` it may only send to DM channels."
   ],
   "guildAvailable": [
     "A server that was unavailable because of a Discord outage is back. `$newGuild[...]` reads the full server data. Servers loaded at startup do not run it.",
     {
-      "input": "(Defeat comes back after an outage)",
-      "output": "Defeat is available again.",
-      "code": "$useChannel[200]\n$newGuild[name] is available again."
+      "input": "(Defeat's Cool Server comes back after an outage)",
+      "code": "$useChannel[1180000000000000104]\n$newGuild[name] is available again.",
+      "reply": [
+        {
+          "content": "Defeat's Cool Server is available again.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "guildUnavailable": [
     "Discord lost a server for a while; the bot is still a member and `guildAvailable` runs when it comes back. `$oldGuild[...]` reads the cached server.",
     {
-      "input": "(an outage hits Defeat)",
-      "output": "(logs \"Defeat is unavailable.\")",
-      "code": "$log[$oldGuild[name] is unavailable.]"
+      "input": "(an outage hits Defeat's Cool Server)",
+      "code": "$let[id;$dm[$botOwnerID;$oldGuild[name] is unavailable.]]",
+      "reply": [
+        {
+          "content": "Defeat's Cool Server is unavailable.",
+          "channel": "DM"
+        }
+      ]
     },
-    "Sending to a channel of that server will fail during the outage, so log instead or post in another server."
+    "Sending to a channel of that server will fail during the outage, so the example sends a DM to the bot owner instead; logging or posting in another server works too."
   ],
   "guildMemberAvailable": [
     "The client's member cache fills from server data, joins, updates and message authors. When a `guildMemberUpdate` arrives for a member who is not in it (for example on a big server whose member list Discord did not send), this event runs first, then `guildMemberUpdate` runs with an empty `$oldMember[...]`. After that the member is cached.",
     {
-      "input": "(An, who was not cached, gets the Member role)",
-      "output": "Now caching <@301>, roles: 1180000000000000003",
-      "code": "$useChannel[200]Now caching <@$newMember[id]>, roles: $newMember[roles;, ]"
+      "input": "(Erin, who was not cached, gets the Member role)",
+      "code": "$useChannel[1180000000000000104]Now caching <@$newMember[id]>, roles: $newMember[roles;, ]",
+      "reply": [
+        {
+          "content": "Now caching <@1180000000000000505>, roles: 1180000000000000203",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Like the other member events, it needs the privileged Server Members intent, which a command of this type requests."
   ],
@@ -679,8 +1064,13 @@
     "DefeatScript compares each `guildEmojisUpdate` with the cached list and runs this event once per new emoji. `$newEmoji[...]` reads it.",
     {
       "input": "(the emoji kek is added)",
-      "output": "New emoji: kek (701)",
-      "code": "$useChannel[200]\nNew emoji: $newEmoji[name] ($newEmoji[id])"
+      "code": "$useChannel[1180000000000000104]\nNew emoji: $newEmoji[name] ($newEmoji[id])",
+      "reply": [
+        {
+          "content": "New emoji: kek (1180000000000000303)",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "The server must be in the cache, which it is for every server the bot is in once started."
   ],
@@ -688,40 +1078,65 @@
     "Runs once per changed emoji. `$oldEmoji[...]` reads the cached version, `$newEmoji[...]` the new one.",
     {
       "input": "(pepe is renamed)",
-      "output": "Emoji renamed: pepe → pepe_happy",
-      "code": "$useChannel[200]\nEmoji renamed: $oldEmoji[name] → $newEmoji[name]"
+      "code": "$useChannel[1180000000000000104]\nEmoji renamed: $oldEmoji[name] → $newEmoji[name]",
+      "reply": [
+        {
+          "content": "Emoji renamed: pepe → pepe_happy",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "emojiDelete": [
     "Runs once per removed emoji, with the cached data in `$newEmoji[...]`.",
     {
       "input": "(pepe is deleted)",
-      "output": "Emoji pepe was deleted.",
-      "code": "$useChannel[200]\nEmoji $newEmoji[name] was deleted."
+      "code": "$useChannel[1180000000000000104]\nEmoji $newEmoji[name] was deleted.",
+      "reply": [
+        {
+          "content": "Emoji pepe was deleted.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "stickerCreate": [
     "DefeatScript compares each `guildStickersUpdate` with the cached list and runs this event once per new sticker. `$newSticker[...]` reads it.",
     {
       "input": "(the sticker dance is added)",
-      "output": "New sticker: dance",
-      "code": "$useChannel[200]\nNew sticker: $newSticker[name]"
+      "code": "$useChannel[1180000000000000104]\nNew sticker: $newSticker[name]",
+      "reply": [
+        {
+          "content": "New sticker: dance",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "stickerUpdate": [
     "Runs once per changed sticker. `$oldSticker[...]` reads the cached version, `$newSticker[...]` the new one.",
     {
       "input": "(wave is renamed)",
-      "output": "Sticker renamed: wave → wave_hi",
-      "code": "$useChannel[200]\nSticker renamed: $oldSticker[name] → $newSticker[name]"
+      "code": "$useChannel[1180000000000000104]\nSticker renamed: $oldSticker[name] → $newSticker[name]",
+      "reply": [
+        {
+          "content": "Sticker renamed: wave → wave_hi",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "stickerDelete": [
     "Runs once per removed sticker, with the cached data in `$newSticker[...]`.",
     {
       "input": "(wave is deleted)",
-      "output": "Sticker wave was deleted.",
-      "code": "$useChannel[200]\nSticker $newSticker[name] was deleted."
+      "code": "$useChannel[1180000000000000104]\nSticker $newSticker[name] was deleted.",
+      "reply": [
+        {
+          "content": "Sticker wave was deleted.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ]
 }

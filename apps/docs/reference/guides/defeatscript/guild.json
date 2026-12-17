@@ -3,8 +3,12 @@
     "Returns the ID of the server the command was used in. Give it a server name to look up the ID of another server the bot is in; the name must match exactly, including case.",
     {
       "input": "!serverinfo",
-      "output": "This server's ID: 1180000000000000000\nBot Testing: 1190000000000000000",
-      "code": "This server's ID: $guildID\nBot Testing: $guildID[Bot Testing]"
+      "code": "This server's ID: $guildID\nLooked up by name: $guildID[Defeat's Cool Server]",
+      "reply": [
+        {
+          "content": "This server's ID: 1180000000000000000\nLooked up by name: 1180000000000000000"
+        }
+      ]
     },
     "A name that matches no server gives empty. Without a name in a DM there is no server, so the result is empty too: test it with `$if[$guildID == \"\";...]` in commands that can run in DMs. In sandbox mode the name lookup only finds the server the script runs for."
   ],
@@ -12,49 +16,73 @@
     "Counts the servers in the bot's cache, which holds every server the bot is in once it has started. Common in status messages and `!botinfo` commands. In sandbox mode a script only sees the server it runs for, so the count is `1`.",
     {
       "input": "!botinfo",
-      "output": "Serving 2 servers.",
-      "code": "Serving $guildCount servers."
+      "code": "Serving $guildCount server(s).",
+      "reply": [
+        {
+          "content": "Serving 1 server(s)."
+        }
+      ]
     }
   ],
   "$guildIDs": [
     "Lists the IDs of every server the bot is in. Without a separator the result is a JSON array, which you can load into an array variable with `$jsonLoad` and loop over with `$arrayForEach`. In sandbox mode the list only holds the server the script runs for.",
     {
       "input": "!servers",
-      "output": "1180000000000000000, 1190000000000000000",
-      "code": "$guildIDs[, ]"
+      "code": "$guildIDs[, ]",
+      "reply": [
+        {
+          "content": "1180000000000000000"
+        }
+      ]
     }
   ],
   "$guildNames": [
     "Lists the names of every server the bot is in, in the same order as `$guildIDs`. Leave the separator empty to get a JSON array. In sandbox mode only the script's own server is listed.",
     {
       "input": "!servers",
-      "output": "Defeat's Cool Server\nBot Testing",
-      "code": "$guildNames[\n]"
+      "code": "$guildNames[\n]",
+      "reply": [
+        {
+          "content": "Defeat's Cool Server"
+        }
+      ]
     }
   ],
   "$randomGuildID": [
     "Picks one of the bot's servers at random. Combine it with other `$guild*` functions that take a server ID to show a random server.",
     {
       "input": "!discover",
-      "output": "Check out Bot Testing!",
-      "code": "Check out $guildName[$randomGuildID]!"
+      "code": "Check out $guildName[$randomGuildID]!",
+      "reply": [
+        {
+          "content": "Check out Defeat's Cool Server!"
+        }
+      ]
     },
     "The result is random; the output above is one possible reply. If the bot is in no server, it returns empty. In sandbox mode it always returns the script's own server."
   ],
   "$guildExists": [
     "Checks whether the bot is currently in a server, using only the cache (no API call). The ID must look like a real Discord ID (16 to 20 digits); anything else gives `false` right away. In sandbox mode every server other than the script's own gives `false`.",
     {
-      "input": "!check 1190000000000000000",
-      "output": "Yes, I am in that server.",
-      "code": "$if[$guildExists[$message[0]];Yes, I am in that server.;No, I am not in that server.]"
+      "input": "!check 1180000000000000000",
+      "code": "$if[$guildExists[$message[0]];Yes, I am in that server.;No, I am not in that server.]",
+      "reply": [
+        {
+          "content": "Yes, I am in that server."
+        }
+      ]
     }
   ],
   "$guildAfkChannelID": [
     "Returns the channel members are moved to after being idle in voice. Without an argument it reads the server the command runs in; pass a server ID to read another server the bot is in.",
     {
       "input": "!afk",
-      "output": "AFK channel: <#1180000000000000104>",
-      "code": "AFK channel: <#$guildAfkChannelID>"
+      "code": "$if[$guildAfkChannelID == \"\";This server has no AFK channel.;AFK channel: <#$guildAfkChannelID>]",
+      "reply": [
+        {
+          "content": "This server has no AFK channel."
+        }
+      ]
     },
     "If the server has no AFK channel it returns empty, so check it before building a mention. Pair it with `$guildAfkTimeout` for the idle time; change it with `$setGuildAFKChannel`."
   ],
@@ -62,15 +90,19 @@
     "Returns the idle time, in seconds, before a member is moved to the AFK channel. Divide by 60 to show minutes.",
     {
       "input": "!afk",
-      "output": "Idle members are moved after 5 minutes.",
-      "code": "Idle members are moved after $divide[$guildAfkTimeout;60] minutes."
+      "code": "Idle members are moved after $divide[$guildAfkTimeout;60] minutes.",
+      "reply": [
+        {
+          "content": "Idle members are moved after 5 minutes."
+        }
+      ]
     }
   ],
   "$guildApproximateMemberCount": [
     "Discord only sends this approximate count when the server is fetched from the API, not in the cached server data the bot gets when it starts. For a server in the cache it is therefore usually `0`; use `$guildMemberCount` for the live count.",
     {
       "input": "!t",
-      "output": "0 / 1234",
+      "output": "0 / 5",
       "code": "$guildApproximateMemberCount / $guildMemberCount"
     }
   ],
@@ -78,7 +110,7 @@
     "The approximate number of online members. Like `$guildApproximateMemberCount`, Discord only includes it when the server is fetched from the API, so for cached servers it is `0`. To count online members from the cache, use `$guildMemberCount[;online]`.",
     {
       "input": "!t",
-      "output": "0 / 2",
+      "output": "0 / 1",
       "code": "$guildApproximatePresenceCount / $guildMemberCount[;online]"
     }
   ],
@@ -86,24 +118,36 @@
     "Returns `false` while Discord reports the server as unavailable because of an outage. During that time most other server data may be missing, so check this first in commands that run on a schedule or for another server.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$guildAvailable"
+      "code": "$guildAvailable",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$guildBoostCount": [
     "Returns how many boosts the server has. Combine it with `$guildBoostLevel` for a boost status line.",
     {
       "input": "!boosts",
-      "output": "9 boosts, level 2",
-      "code": "$guildBoostCount boosts, level $guildBoostLevel"
+      "code": "$guildBoostCount boosts, level $guildBoostLevel",
+      "reply": [
+        {
+          "content": "2 boosts, level 1"
+        }
+      ]
     }
   ],
   "$guildBoostLevel": [
     "Returns the server's boost tier as a number from `0` (no level) to `3`. The limits that depend on it are available directly: `$guildEmojiLimit`, `$guildStickerLimit`, `$guildSoundboardLimit` and `$guildMaximumBitrate`.",
     {
       "input": "!level",
-      "output": "Boost level 2",
-      "code": "Boost level $guildBoostLevel"
+      "code": "Boost level $guildBoostLevel",
+      "reply": [
+        {
+          "content": "Boost level 1"
+        }
+      ]
     }
   ],
   "$guildBoostProgressBarEnabled": [
@@ -118,7 +162,7 @@
     "Finds the role Discord gives automatically to members who boost the server (the one tagged as the premium subscriber role).",
     {
       "input": "!boosterrole",
-      "output": "Boosters get <@&1180000000000000202>.",
+      "output": "Boosters get <@&1180000000000000204>.",
       "code": "Boosters get <@&$guildBoostRoleID>."
     },
     "If the server has never been boosted there is no such role, and the result is empty."
@@ -127,104 +171,156 @@
     "Counts the bots among the members in the cache. The cached member list is the one Discord sent when the server loaded, which is complete only for small servers, so on large servers the count can be lower than the real number.",
     {
       "input": "!t",
-      "output": "1 bot(s) cached",
-      "code": "$guildBotCount bot(s) cached"
+      "code": "$guildBotCount bot(s) cached",
+      "reply": [
+        {
+          "content": "1 bot(s) cached"
+        }
+      ]
     }
   ],
   "$guildCreatedAt": [
     "Returns the creation time in milliseconds, read from the server ID itself, so it never needs an API call. Pass it to `$discordTimestamp` to show a date every member sees in their own time zone.",
     {
       "input": "!created",
-      "output": "Created <t:1701404323:D>",
-      "code": "Created $discordTimestamp[$guildCreatedAt;LongDate]"
+      "code": "Created $discordTimestamp[$guildCreatedAt;LongDate]",
+      "reply": [
+        {
+          "content": "Created <t:1701404323:D>"
+        }
+      ]
     }
   ],
   "$guildDefaultMessageNotifications": [
     "Returns whether new members are notified for every message (`AllMessages`) or only for mentions (`OnlyMentions`) by default. Change it with `$setGuildDefaultMessageNotifications`.",
     {
       "input": "!t",
-      "output": "OnlyMentions",
-      "code": "$guildDefaultMessageNotifications"
+      "code": "$guildDefaultMessageNotifications",
+      "reply": [
+        {
+          "content": "OnlyMentions"
+        }
+      ]
     }
   ],
   "$guildDescription": [
     "Returns the description set in the server settings (shown in Discovery and invites for community servers). It is empty when none is set.",
     {
       "input": "!about",
-      "output": "Defeat's Cool Server: A place to build bots.",
-      "code": "$guildName: $guildDescription"
+      "code": "$guildName: $guildDescription",
+      "reply": [
+        {
+          "content": "Defeat's Cool Server: A place to build bots."
+        }
+      ]
     }
   ],
   "$guildDmSpamDetectedAt": [
     "Returns when Discord's security actions last flagged DM spam in the server, in milliseconds. It is `0` when nothing was detected, so compare it with `0` before formatting it.",
     {
       "input": "!security",
-      "output": "No DM spam detected.",
-      "code": "$if[$guildDmSpamDetectedAt == 0;No DM spam detected.;DM spam detected <t:$floor[$divide[$guildDmSpamDetectedAt;1000]]:R>.]"
+      "code": "$if[$guildDmSpamDetectedAt == 0;No DM spam detected.;DM spam detected <t:$floor[$divide[$guildDmSpamDetectedAt;1000]]:R>.]",
+      "reply": [
+        {
+          "content": "No DM spam detected."
+        }
+      ]
     }
   ],
   "$guildDmsDisabledUntil": [
     "Returns when the current pause on member DMs ends, in milliseconds, or `0` when DMs are not paused. Pause or resume them with `$setGuildDmsDisabled`.",
     {
       "input": "!lockdown",
-      "output": "DMs are open.",
-      "code": "$if[$guildDmsDisabledUntil == 0;DMs are open.;DMs are paused until <t:$floor[$divide[$guildDmsDisabledUntil;1000]]:f>.]"
+      "code": "$if[$guildDmsDisabledUntil == 0;DMs are open.;DMs are paused until <t:$floor[$divide[$guildDmsDisabledUntil;1000]]:f>.]",
+      "reply": [
+        {
+          "content": "DMs are open."
+        }
+      ]
     }
   ],
   "$guildInvitesDisabledUntil": [
     "Returns when the current pause on joining through invites ends, in milliseconds, or `0` when invites are not paused. Pause or resume them with `$setGuildInvitesDisabled`.",
     {
       "input": "!lockdown",
-      "output": "Invites are open.",
-      "code": "$if[$guildInvitesDisabledUntil == 0;Invites are open.;Invites are paused until <t:$floor[$divide[$guildInvitesDisabledUntil;1000]]:f>.]"
+      "code": "$if[$guildInvitesDisabledUntil == 0;Invites are open.;Invites are paused until <t:$floor[$divide[$guildInvitesDisabledUntil;1000]]:f>.]",
+      "reply": [
+        {
+          "content": "Invites are open."
+        }
+      ]
     }
   ],
   "$guildRaidDetectedAt": [
     "Returns when Discord last detected raid activity in the server, in milliseconds, or `0` if it never did. The value is read from the server's security data in the cache.",
     {
       "input": "!security",
-      "output": "No raid detected.",
-      "code": "$if[$guildRaidDetectedAt == 0;No raid detected.;Raid detected <t:$floor[$divide[$guildRaidDetectedAt;1000]]:R>.]"
+      "code": "$if[$guildRaidDetectedAt == 0;No raid detected.;Raid detected <t:$floor[$divide[$guildRaidDetectedAt;1000]]:R>.]",
+      "reply": [
+        {
+          "content": "No raid detected."
+        }
+      ]
     }
   ],
   "$guildEmojiLimit": [
     "Returns how many custom emojis the server may have at its boost level: 100, 200, 300 or 500 for levels 0 to 3. Compare it with `$guildEmojiCount` to show free slots.",
     {
       "input": "!emojis",
-      "output": "2/300 emoji slots used",
-      "code": "$guildEmojiCount/$guildEmojiLimit emoji slots used"
+      "code": "$guildEmojiCount/$guildEmojiLimit emoji slots used",
+      "reply": [
+        {
+          "content": "2/200 emoji slots used"
+        }
+      ]
     }
   ],
   "$guildStickerLimit": [
     "Returns how many stickers the server may have at its boost level: 5, 15, 30 or 60 for levels 0 to 3.",
     {
       "input": "!t",
-      "output": "30",
-      "code": "$guildStickerLimit"
+      "code": "$guildStickerLimit",
+      "reply": [
+        {
+          "content": "15"
+        }
+      ]
     }
   ],
   "$guildSoundboardLimit": [
     "Returns how many soundboard sounds the server may have at its boost level: 8, 24, 36 or 48 for levels 0 to 3.",
     {
       "input": "!t",
-      "output": "36",
-      "code": "$guildSoundboardLimit"
+      "code": "$guildSoundboardLimit",
+      "reply": [
+        {
+          "content": "24"
+        }
+      ]
     }
   ],
   "$guildExplicitContentFilter": [
     "Returns which members' media is scanned for explicit content: `Disabled`, `MembersWithoutRoles` or `AllMembers`. Change it with `$setGuildExplicitContentFilter`.",
     {
       "input": "!t",
-      "output": "AllMembers",
-      "code": "$guildExplicitContentFilter"
+      "code": "$guildExplicitContentFilter",
+      "reply": [
+        {
+          "content": "AllMembers"
+        }
+      ]
     }
   ],
   "$guildHasTemplate": [
     "Asks the Discord API whether the server has a template. Unlike most `$guild*` getters it is not read from the cache, and it needs the Manage Server permission: without it the request fails and the command stops with an error, which `$try` can catch.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$guildHasTemplate"
+      "code": "$guildHasTemplate",
+      "reply": [
+        {
+          "content": "false"
+        }
+      ]
     },
     "Use `$guildTemplateCode` to get the code, or `$createGuildTemplate` to make one."
   ],
@@ -241,8 +337,12 @@
     "Returns the role at the top of the role list, ignoring @everyone. When two roles share a position, the older one (lower ID) counts as higher, as in the Discord client.",
     {
       "input": "!toprole",
-      "output": "Top role: <@&1180000000000000201>",
-      "code": "Top role: <@&$guildHighestRoleID>"
+      "code": "Top role: <@&$guildHighestRoleID>",
+      "reply": [
+        {
+          "content": "Top role: <@&1180000000000000201>"
+        }
+      ]
     },
     "If the server only has @everyone, the result is the @everyone role ID, which is the same as the server ID."
   ],
@@ -250,24 +350,36 @@
     "Returns the role at the bottom of the role list, just above @everyone (which is ignored). If the server has no other role, it returns the @everyone ID, equal to the server ID.",
     {
       "input": "!t",
-      "output": "<@&1180000000000000202>",
-      "code": "<@&$guildLowestRoleID>"
+      "code": "<@&$guildLowestRoleID>",
+      "reply": [
+        {
+          "content": "<@&1180000000000000204>"
+        }
+      ]
     }
   ],
   "$guildLarge": [
     "Returns whether Discord flags the server as large. For large servers Discord does not send the full member list when the bot starts, so cache-based functions such as `$guildMemberIDs` and `$guildBotCount` only see part of the members.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$guildLarge"
+      "code": "$guildLarge",
+      "reply": [
+        {
+          "content": "false"
+        }
+      ]
     }
   ],
   "$guildMFALevel": [
     "Returns `Elevated` when moderators must have two-factor authentication enabled to use moderation actions, and `None` otherwise. Change it with `$setGuildMFALevel`.",
     {
       "input": "!t",
-      "output": "Elevated",
-      "code": "$guildMFALevel"
+      "code": "$guildMFALevel",
+      "reply": [
+        {
+          "content": "None"
+        }
+      ]
     }
   ],
   "$guildMaxStageVideoChannelUsers": [
@@ -290,48 +402,72 @@
     "Returns the highest bitrate a voice channel can use at the server's boost level, in bits per second: 96000, 128000, 256000 or 384000 for levels 0 to 3, and always 384000 for servers with the `VIP_REGIONS` feature. Useful before setting a channel's bitrate.",
     {
       "input": "!t",
-      "output": "256 kbps",
-      "code": "$divide[$guildMaximumBitrate;1000] kbps"
+      "code": "$divide[$guildMaximumBitrate;1000] kbps",
+      "reply": [
+        {
+          "content": "128 kbps"
+        }
+      ]
     }
   ],
   "$guildMaximumMembers": [
     "Returns the member cap Discord set for the server.",
     {
       "input": "!t",
-      "output": "500000",
-      "code": "$guildMaximumMembers"
+      "code": "$guildMaximumMembers",
+      "reply": [
+        {
+          "content": "500000"
+        }
+      ]
     }
   ],
   "$guildMaximumPresences": [
     "Returns the cap on online presences Discord sends for the server. Discord usually leaves it out for normal servers, in which case the result is empty.",
     {
       "input": "!t",
-      "output": "[]",
-      "code": "[$guildMaximumPresences]"
+      "code": "[$guildMaximumPresences]",
+      "reply": [
+        {
+          "content": "[]"
+        }
+      ]
     }
   ],
   "$guildMaximumStageBitrate": [
     "Always returns `64000`, the bitrate of stage channels in bits per second. The server ID is accepted for consistency with the other getters but does not change the result.",
     {
       "input": "!t",
-      "output": "64000",
-      "code": "$guildMaximumStageBitrate"
+      "code": "$guildMaximumStageBitrate",
+      "reply": [
+        {
+          "content": "64000"
+        }
+      ]
     }
   ],
   "$guildNSFWLevel": [
     "Returns the age-restriction level Discord assigned to the server: `Default`, `Explicit`, `Safe` or `AgeRestricted`.",
     {
       "input": "!t",
-      "output": "Default",
-      "code": "$guildNSFWLevel"
+      "code": "$guildNSFWLevel",
+      "reply": [
+        {
+          "content": "Default"
+        }
+      ]
     }
   ],
   "$guildName": [
     "Returns the server's name. Without an argument it reads the server the command runs in; pass a server ID to read another server the bot is in.",
     {
       "input": "!welcome",
-      "output": "Welcome to Defeat's Cool Server!",
-      "code": "Welcome to $guildName!"
+      "code": "Welcome to $guildName!",
+      "reply": [
+        {
+          "content": "Welcome to Defeat's Cool Server!"
+        }
+      ]
     },
     "With an ID it reads that server from the cache, or fetches it from the API if it is not cached; a server the bot cannot see stops the command with an error. In sandbox mode only the script's own server can be read: any other ID stops the command with an error saying it is outside the sandbox."
   ],
@@ -339,8 +475,12 @@
     "Builds the short name Discord shows for servers without an icon: the first letter of each word, with `'s` dropped, and no spaces.",
     {
       "input": "!t",
-      "output": "DCS",
-      "code": "$guildNameAcronym"
+      "code": "$guildNameAcronym",
+      "reply": [
+        {
+          "content": "DCS"
+        }
+      ]
     },
     "Punctuation and emoji that are not part of a word are kept as they are, so the result may differ slightly from the Discord client for names with symbols."
   ],
@@ -348,32 +488,48 @@
     "Returns the ID of the server owner. Compare it with `$authorID` to restrict a command to the owner.",
     {
       "input": "!owneronly",
-      "output": "Hello, owner!",
-      "code": "$onlyIf[$authorID == $guildOwnerID;Only the owner can use this.]Hello, owner!"
+      "code": "$onlyIf[$authorID == $guildOwnerID;Only the owner can use this.]Hello, owner!",
+      "reply": [
+        {
+          "content": "Only the owner can use this."
+        }
+      ]
     }
   ],
   "$guildPartnered": [
     "Returns `true` when the server has the `PARTNERED` feature. It is a shortcut for `$guildHasFeatures[;Partnered]`.",
     {
       "input": "!t",
-      "output": "false",
-      "code": "$guildPartnered"
+      "code": "$guildPartnered",
+      "reply": [
+        {
+          "content": "false"
+        }
+      ]
     }
   ],
   "$guildVerified": [
     "Returns `true` when the server has the `VERIFIED` feature. It is a shortcut for `$guildHasFeatures[;Verified]`.",
     {
       "input": "!t",
-      "output": "false",
-      "code": "$guildVerified"
+      "code": "$guildVerified",
+      "reply": [
+        {
+          "content": "false"
+        }
+      ]
     }
   ],
   "$guildPreferredLocale": [
     "Returns the server's language as a Discord locale code such as `en-US`. Community servers use it for Discord's messages.",
     {
       "input": "!t",
-      "output": "en-US",
-      "code": "$guildPreferredLocale"
+      "code": "$guildPreferredLocale",
+      "reply": [
+        {
+          "content": "en-US"
+        }
+      ]
     },
     "`$setGuildPreferredLocale` takes the locale name instead (for example `EnglishUS`), not this code."
   ],
@@ -381,16 +537,24 @@
     "Returns the channel where Discord posts notices for community server moderators. It is empty for servers that are not community servers or have not set one.",
     {
       "input": "!t",
-      "output": "<#1180000000000000101>",
-      "code": "<#$guildPublicUpdatesChannelID>"
+      "code": "<#$guildPublicUpdatesChannelID>",
+      "reply": [
+        {
+          "content": "<#1180000000000000104>"
+        }
+      ]
     }
   ],
   "$guildRulesChannelID": [
     "Returns the rules channel of a community server, handy for pointing new members to it.",
     {
       "input": "!rules",
-      "output": "Please read <#1180000000000000102> first.",
-      "code": "Please read <#$guildRulesChannelID> first."
+      "code": "Please read <#$guildRulesChannelID> first.",
+      "reply": [
+        {
+          "content": "Please read <#1180000000000000102> first."
+        }
+      ]
     },
     "It is empty when no rules channel is set."
   ],
@@ -398,16 +562,24 @@
     "Returns the channel that receives Discord's safety alerts (for example raid notices). It is empty when none is set.",
     {
       "input": "!t",
-      "output": "Not set",
-      "code": "$if[$guildSafetyAlertsChannelID == \"\";Not set;<#$guildSafetyAlertsChannelID>]"
+      "code": "$if[$guildSafetyAlertsChannelID == \"\";Not set;<#$guildSafetyAlertsChannelID>]",
+      "reply": [
+        {
+          "content": "Not set"
+        }
+      ]
     }
   ],
   "$guildSystemChannelID": [
     "Returns the channel where Discord posts join and boost messages. It is a common default target for welcome messages sent by the bot.",
     {
       "input": "!t",
-      "output": "<#1180000000000000101>",
-      "code": "<#$guildSystemChannelID>"
+      "code": "<#$guildSystemChannelID>",
+      "reply": [
+        {
+          "content": "<#1180000000000000101>"
+        }
+      ]
     },
     "It is empty when the server has no system channel. See `$guildSystemChannelFlags` for which messages are turned off."
   ],
@@ -415,24 +587,36 @@
     "Returns the channel the server widget's invite leads to. It is empty when no widget channel is set. Change it with `$setGuildWidgetSettings`.",
     {
       "input": "!t",
-      "output": "[]",
-      "code": "[$guildWidgetChannelID]"
+      "code": "[$guildWidgetChannelID]",
+      "reply": [
+        {
+          "content": "[]"
+        }
+      ]
     }
   ],
   "$guildWidgetChannelEnabled": [
     "Returns whether the server widget is turned on. It reads `widget_enabled` from the cached server data, and gives `false` when Discord did not include it.",
     {
       "input": "!t",
-      "output": "false",
-      "code": "$guildWidgetChannelEnabled"
+      "code": "$guildWidgetChannelEnabled",
+      "reply": [
+        {
+          "content": "false"
+        }
+      ]
     }
   ],
   "$guildRawData": [
     "Returns the whole server object as JSON: the cached copy when the bot is in the server, otherwise the API response. Read one field with a property, as in `$guildRawData.name`, or nested ones like `$guildRawData.roles`.",
     {
       "input": "!t",
-      "output": "Defeat's Cool Server owns 2 emojis",
-      "code": "$guildRawData.name owns $jsonGet[$guildRawData;emojis.length] emojis"
+      "code": "$guildRawData.name owns $jsonGet[$guildRawData;emojis.length] emojis",
+      "reply": [
+        {
+          "content": "Defeat's Cool Server owns 2 emojis"
+        }
+      ]
     },
     "Field names are Discord's raw ones (`owner_id`, `premium_tier`...). Prefer the dedicated getters when one exists; they also turn numbers into readable names."
   ],
@@ -440,16 +624,24 @@
     "Counts every role in the server, @everyone included. Subtract 1 if you only want the roles you can assign.",
     {
       "input": "!t",
-      "output": "4 roles (3 without @everyone)",
-      "code": "$guildRoleCount roles ($sub[$guildRoleCount;1] without @everyone)"
+      "code": "$guildRoleCount roles ($sub[$guildRoleCount;1] without @everyone)",
+      "reply": [
+        {
+          "content": "6 roles (5 without @everyone)"
+        }
+      ]
     }
   ],
   "$guildShardID": [
     "Returns which shard handles the server, computed from the server ID and the bot's shard count. With a single shard it is always `0`.",
     {
       "input": "!t",
-      "output": "Shard 0",
-      "code": "Shard $guildShardID"
+      "code": "Shard $guildShardID",
+      "reply": [
+        {
+          "content": "Shard 0"
+        }
+      ]
     }
   ],
   "$guildVanityCode": [
@@ -473,24 +665,36 @@
     "Returns what new members must do before they can talk: `None`, `Low`, `Medium`, `High` or `VeryHigh`. Change it with `$setGuildVerificationLevel`.",
     {
       "input": "!t",
-      "output": "Medium",
-      "code": "$guildVerificationLevel"
+      "code": "$guildVerificationLevel",
+      "reply": [
+        {
+          "content": "Low"
+        }
+      ]
     }
   ],
   "$guildLeave": [
     "`$guildLeave` is the old name of [`$leaveGuild`](/defeatscript/functions/leaveguild). Both run the same code, so new scripts should use `$leaveGuild`.",
     {
-      "input": "!leave 1190000000000000001",
-      "output": "Left: true",
-      "code": "Left: $guildLeave[$message[0]]"
+      "input": "!leave 1180000000000000000",
+      "code": "Left: $guildLeave[$message[0]]",
+      "reply": [
+        {
+          "content": "Left: true"
+        }
+      ]
     }
   ],
   "$leaveGuild": [
     "Makes the bot leave a server. Pass the ID to leave another server; with no argument it leaves the server the command runs in, so be careful where you use it. The server does not have to be in the cache: the bot sends the leave request straight away.",
     {
-      "input": "!leave 1190000000000000000",
-      "output": "Left: true",
-      "code": "$onlyIf[$authorID == 300;Owner only.]Left: $leaveGuild[$message[0]]"
+      "input": "!leave 1180000000000000000",
+      "code": "$onlyIf[$authorID == $botOwnerID;Owner only.]Left: $leaveGuild[$message[0]]",
+      "reply": [
+        {
+          "content": "Left: true"
+        }
+      ]
     },
     "It returns `false` instead of stopping the command when Discord refuses the request, for example when the bot is the server owner or is not in that server; `$lastError` then gives the reason.",
     "In sandbox mode the bot can only leave the server the script runs for: another server ID stops the command with an error. `$guildLeave` is the same function under its old name."
@@ -499,8 +703,12 @@
     "Builds the CDN link of the server's icon. `size` defaults to 2048 and `extension` to `gif` for animated images and `png` otherwise. With no server ID it reads the server the command runs in; pass a server ID to read another server the bot is in.",
     {
       "input": "!icon",
-      "output": "https://cdn.discordapp.com/icons/1180000000000000000/a_9f2c1e0b7d.gif?size=2048\nhttps://cdn.discordapp.com/icons/1180000000000000000/a_9f2c1e0b7d.png?size=256",
-      "code": "$guildIcon\n$guildIcon[;256;png]"
+      "code": "$guildIcon\n$guildIcon[;256;webp]",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/icons/1180000000000000000/a8f3c2d1e4b5a6978c0d1e2f3a4b5c6d.png?size=2048\nhttps://cdn.discordapp.com/icons/1180000000000000000/a8f3c2d1e4b5a6978c0d1e2f3a4b5c6d.webp?size=256"
+        }
+      ]
     },
     "Animated icons have a hash starting with `a_`; ask for `png` or `webp` to get a still image. When the server has no icon, the result is empty."
   ],
@@ -508,8 +716,12 @@
     "Builds the CDN link of the server's banner. `size` defaults to 2048 and `extension` to `gif` for animated images and `png` otherwise. With no server ID it reads the server the command runs in; pass a server ID to read another server the bot is in.",
     {
       "input": "!banner",
-      "output": "https://cdn.discordapp.com/banners/1180000000000000000/5be1c0de42.png?size=1024",
-      "code": "$guildBanner[;1024]"
+      "code": "$if[$guildBanner == \"\";This server has no banner.;$guildBanner[;1024]]",
+      "reply": [
+        {
+          "content": "This server has no banner."
+        }
+      ]
     },
     "When the server has no banner, the result is empty, so check it before passing it to an embed."
   ],
@@ -517,8 +729,12 @@
     "Builds the CDN link of the server's invite splash image (the background of its invite page). `size` defaults to 2048 and `extension` to `gif` for animated images and `png` otherwise. With no server ID it reads the server the command runs in; pass a server ID to read another server the bot is in.",
     {
       "input": "!t",
-      "output": "No splash set.",
-      "code": "$if[$guildSplashURL == \"\";No splash set.;$guildSplashURL]"
+      "code": "$if[$guildSplashURL == \"\";No splash set.;$guildSplashURL]",
+      "reply": [
+        {
+          "content": "No splash set."
+        }
+      ]
     },
     "When the server has no invite splash image (the background of its invite page), the result is empty, so check it before passing it to an embed."
   ],
@@ -526,8 +742,12 @@
     "Builds the CDN link of the server's Discovery splash image. `size` defaults to 2048 and `extension` to `gif` for animated images and `png` otherwise. With no server ID it reads the server the command runs in; pass a server ID to read another server the bot is in.",
     {
       "input": "!t",
-      "output": "No discovery splash.",
-      "code": "$if[$guildDiscoverySplash == \"\";No discovery splash.;$guildDiscoverySplash]"
+      "code": "$if[$guildDiscoverySplash == \"\";No discovery splash.;$guildDiscoverySplash]",
+      "reply": [
+        {
+          "content": "No discovery splash."
+        }
+      ]
     },
     "When the server has no Discovery splash image, the result is empty, so check it before passing it to an embed."
   ],
@@ -535,7 +755,7 @@
     "Lists the members who are boosting the server, from the cached member list. That list is what Discord sent when the server loaded, so on large servers it may be incomplete. Leave the separator empty to get a JSON array.",
     {
       "input": "!boosters",
-      "output": "Thanks to <@987654321098765432> for boosting!",
+      "output": "Thanks to <@1180000000000000503> for boosting!",
       "code": "Thanks to <@$guildBoosterIDs[;>, <@]> for boosting!"
     }
   ],
@@ -543,16 +763,24 @@
     "Lists the IDs of the members in the cache. The cache holds the member list Discord sent when the server loaded, which is complete for small servers only; members who join later are not added. For the true total use `$guildMemberCount`.",
     {
       "input": "!t",
-      "output": "4 cached: 987654321098765432, 1180000000000000501, 1180000000000000502, 1180000000000000503",
-      "code": "$jsonLoad[ids;$guildMemberIDs]$arrayLength[ids] cached: $guildMemberIDs[;, ]"
+      "code": "$jsonLoad[ids;$guildMemberIDs]$arrayLength[ids] cached: $guildMemberIDs[;, ]",
+      "reply": [
+        {
+          "content": "5 cached: 1180000000000000502, 1180000000000000503, 1180000000000000504, 1180000000000000010, 1180000000000000501"
+        }
+      ]
     }
   ],
   "$guildTimedOutMembers": [
     "Lists the members whose timeout has not ended yet, from the cached member list (the same limits as `$guildMemberIDs` apply). Leave the separator empty to get a JSON array.",
     {
       "input": "!timeouts",
-      "output": "Timed out: <@1180000000000000503>",
-      "code": "Timed out: <@$guildTimedOutMembers[;>, <@]>"
+      "code": "$if[$guildTimedOutMembers == [];Nobody is timed out.;Timed out: <@$guildTimedOutMembers[;>, <@]>]",
+      "reply": [
+        {
+          "content": "Nobody is timed out."
+        }
+      ]
     },
     "When nobody is timed out the list is empty, so with a separator the result is empty text."
   ],
@@ -560,8 +788,12 @@
     "Lists the IDs of every channel in the server, categories included. It uses the cached channels and only asks the API when the server has none cached. Leave the separator empty to get a JSON array.",
     {
       "input": "!t",
-      "output": "5 channels",
-      "code": "$jsonLoad[ch;$guildChannelIDs]$arrayLength[ch] channels"
+      "code": "$jsonLoad[ch;$guildChannelIDs]$arrayLength[ch] channels",
+      "reply": [
+        {
+          "content": "5 channels"
+        }
+      ]
     },
     "To count by type, `$guildChannelCount` is simpler."
   ],
@@ -569,8 +801,12 @@
     "Lists the IDs of the server's custom emojis, static and animated. Leave the separator empty to get a JSON array.",
     {
       "input": "!t",
-      "output": "1180000000000000301 1180000000000000302",
-      "code": "$guildEmojiIDs[; ]"
+      "code": "$guildEmojiIDs[; ]",
+      "reply": [
+        {
+          "content": "1180000000000000301 1180000000000000302"
+        }
+      ]
     },
     "To print the emojis themselves, use `$guildEmojis`."
   ],
@@ -578,8 +814,12 @@
     "Lists the custom emojis in message format, `<:name:id>` or `<a:name:id>` for animated ones, so they render when you send them.",
     {
       "input": "!emojis",
-      "output": "<:pepe:1180000000000000301> <a:party:1180000000000000302>",
-      "code": "$guildEmojis[; ]"
+      "code": "$guildEmojis[; ]",
+      "reply": [
+        {
+          "content": "<:pepe:1180000000000000301> <a:party:1180000000000000302>"
+        }
+      ]
     },
     "The bot can only display emojis from servers it is in. Leave the separator empty for a JSON array."
   ],
@@ -587,31 +827,43 @@
     "Lists the IDs of the server's stickers from the cache. Leave the separator empty to get a JSON array.",
     {
       "input": "!t",
-      "output": "1180000000000000401",
-      "code": "$guildStickerIDs[;, ]"
+      "code": "$guildStickerIDs[;, ]",
+      "reply": [
+        {
+          "content": "1180000000000000401"
+        }
+      ]
     }
   ],
   "$guildFeatures": [
     "Lists the server's feature flags exactly as Discord sends them, in upper case with underscores (`COMMUNITY`, `ANIMATED_ICON`...). To test for a feature, `$guildHasFeatures` is easier because it accepts readable names.",
     {
       "input": "!features",
-      "output": "COMMUNITY, NEWS, ANIMATED_ICON, INVITE_SPLASH, VANITY_URL",
-      "code": "$guildFeatures[;, ]"
+      "code": "$guildFeatures[;, ]",
+      "reply": [
+        {
+          "content": "COMMUNITY, NEWS"
+        }
+      ]
     }
   ],
   "$guildSystemChannelFlags": [
     "Lists which kinds of system messages are turned off, as names from the `GuildSystemChannelFlags` enum, such as `SuppressJoinNotifications`. An empty list means every system message is enabled.",
     {
       "input": "!t",
-      "output": "SuppressJoinNotifications, SuppressGuildReminderNotifications",
-      "code": "$guildSystemChannelFlags[;, ]"
+      "code": "$if[$guildSystemChannelFlags == [];Every system message is on.;Turned off: $guildSystemChannelFlags[;, ]]",
+      "reply": [
+        {
+          "content": "Every system message is on."
+        }
+      ]
     }
   ],
   "$guildBannedMembers": [
     "Lists the IDs of banned users, read from the Discord API page by page (1000 bans per request), so every ban is returned, up to 100,000. The bot needs the Ban Members permission; without it the command stops with an error.",
     {
       "input": "!bans",
-      "output": "2 banned: 111111111111111111, 222222222222222222",
+      "output": "1 banned: 1180000000000000505",
       "code": "$jsonLoad[bans;$guildBannedMembers]$arrayLength[bans] banned: $guildBannedMembers[;, ]"
     },
     "Use `$guildBanReason` to read why a user was banned."
@@ -620,8 +872,12 @@
     "Lists the IDs of every role, in the order Discord stores them, @everyone included by default. Pass `false` as the third argument to leave @everyone out.",
     {
       "input": "!t",
-      "output": "1180000000000000201, 1180000000000000202, 1180000000000000203",
-      "code": "$guildRoleIDs[;, ;false]"
+      "code": "$guildRoleIDs[;, ;false]",
+      "reply": [
+        {
+          "content": "1180000000000000201, 1180000000000000205, 1180000000000000202, 1180000000000000203, 1180000000000000204"
+        }
+      ]
     },
     "The order is not sorted by position. Leave the separator empty to get a JSON array."
   ],
@@ -629,8 +885,12 @@
     "Counts the server's channels. Add one or more channel types after the server ID to count only those; with no type, every channel is counted, categories included.",
     {
       "input": "!channels",
-      "output": "5 channels: 2 text, 2 voice",
-      "code": "$guildChannelCount channels: $guildChannelCount[;GuildText] text, $guildChannelCount[;GuildVoice] voice"
+      "code": "$guildChannelCount channels: $guildChannelCount[;GuildText] text, $guildChannelCount[;GuildVoice] voice",
+      "reply": [
+        {
+          "content": "5 channels: 3 text, 1 voice"
+        }
+      ]
     },
     "Type names come from the `ChannelType` enum (`GuildText`, `GuildVoice`, `GuildCategory`, `GuildAnnouncement`, `GuildForum`...), case-insensitive."
   ],
@@ -638,28 +898,40 @@
     "Counts custom emojis. Pass `normal` or `animated` to count only one kind; with no type, both are counted.",
     {
       "input": "!emojis",
-      "output": "2 emojis (1 animated)",
-      "code": "$guildEmojiCount emojis ($guildEmojiCount[;animated] animated)"
+      "code": "$guildEmojiCount emojis ($guildEmojiCount[;animated] animated)",
+      "reply": [
+        {
+          "content": "2 emojis (1 animated)"
+        }
+      ]
     }
   ],
   "$guildMemberCount": [
     "With no filter it returns the member count Discord keeps for the server, updated as members join and leave. That is the number to show in member counters.",
     {
       "input": "!members",
-      "output": "1234 members",
-      "code": "$guildMemberCount members"
+      "code": "$guildMemberCount members",
+      "reply": [
+        {
+          "content": "5 members"
+        }
+      ]
     },
     "With a status filter or `countBots` set to `false`, it counts the cached member list and presences instead, so the result only covers the members Discord sent when the server loaded. `offline` also matches members with no known presence. Presences require the presence intent.",
     {
       "input": "!t",
-      "output": "2 online, 3 humans cached",
-      "code": "$guildMemberCount[;online] online, $guildMemberCount[;;false] humans cached"
+      "code": "$guildMemberCount[;online] online, $guildMemberCount[;;false] humans cached",
+      "reply": [
+        {
+          "content": "1 online, 4 humans cached"
+        }
+      ]
     }
   ],
   "$guildBanReason": [
     "Fetches one ban from the Discord API and returns its reason. With no user ID it checks the author of the command. It needs the Ban Members permission.",
     {
-      "input": "!banreason 111111111111111111",
+      "input": "!banreason 1180000000000000505",
       "output": "Reason: spam links",
       "code": "Reason: $guildBanReason[;$message[0]]"
     },
@@ -669,8 +941,12 @@
     "Checks whether a channel with this ID belongs to the server. Leave the server ID empty to use the current server. An ID that does not look like a Discord ID (16 to 20 digits) gives `false` without any lookup.",
     {
       "input": "!setlog 1180000000000000103",
-      "output": "Log channel set to <#1180000000000000103>.",
-      "code": "$onlyIf[$guildChannelExists[;$message[0]];That channel is not in this server.]Log channel set to <#$message[0]>."
+      "code": "$onlyIf[$guildChannelExists[;$message[0]];That channel is not in this server.]Log channel set to <#$message[0]>.",
+      "reply": [
+        {
+          "content": "Log channel set to <#1180000000000000103>."
+        }
+      ]
     },
     "It uses the cached channel list, and asks the API only when the server has none cached."
   ],
@@ -678,8 +954,12 @@
     "Checks whether a custom emoji with this ID belongs to the server. Leave the server ID empty to use the current server. An ID that does not look like a Discord ID (16 to 20 digits) gives `false` without any lookup.",
     {
       "input": "!t 1180000000000000302",
-      "output": "true",
-      "code": "$guildEmojiExists[;$message[0]]"
+      "code": "$guildEmojiExists[;$message[0]]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     },
     "Only the server's own emojis count, so an emoji from another server gives `false`."
   ],
@@ -687,14 +967,18 @@
     "Checks whether a sticker with this ID belongs to the server. Leave the server ID empty to use the current server. An ID that does not look like a Discord ID (16 to 20 digits) gives `false` without any lookup.",
     {
       "input": "!t 1180000000000000401",
-      "output": "true",
-      "code": "$guildStickerExists[;$message[0]]"
+      "code": "$guildStickerExists[;$message[0]]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$guildInviteExists": [
     "Checks whether an invite code belongs to the server by reading the server's invite list from the Discord API. Pass only the code, not the full link.",
     {
-      "input": "!checkinvite abcDEF",
+      "input": "!checkinvite abc123",
       "output": "Yes, that invite is ours.",
       "code": "$if[$guildInviteExists[;$message[0]];Yes, that invite is ours.;Not one of our invites.]"
     },
@@ -703,8 +987,8 @@
   "$getGuildInvite": [
     "Reads one invite from the server's invite list (Discord API, Manage Server permission) and returns one property, or the whole invite as JSON when the property is empty.",
     {
-      "input": "!invite abcDEF",
-      "output": "abcDEF was used 12 times, made by <@987654321098765432>.",
+      "input": "!invite abc123",
+      "output": "abc123 was used 0 times, made by <@1180000000000000501>.",
       "code": "$message[0] was used $getGuildInvite[;$message[0];uses] times, made by <@$getGuildInvite[;$message[0];authorID]>."
     },
     "Each call fetches the list again, so for several properties it is cheaper to take the JSON once and read it with `$jsonGet`. A code that is not in the list gives empty, but a refused request (for example without Manage Server) stops the command with an error."
@@ -713,8 +997,12 @@
     "Returns `true` only if the server has every feature you list. Features use readable names from the `GuildFeature` enum (`Community`, `News`, `VanityURL`...), which are matched against Discord's raw flags for you.",
     {
       "input": "!t",
-      "output": "true false",
-      "code": "$guildHasFeatures[;Community;News] $guildHasFeatures[;Community;Partnered]"
+      "code": "$guildHasFeatures[;Community;News] $guildHasFeatures[;Community;Partnered]",
+      "reply": [
+        {
+          "content": "true false"
+        }
+      ]
     },
     "Use `$guildHasAnyFeatures` when one of them is enough."
   ],
@@ -722,15 +1010,19 @@
     "Returns `true` if the server has at least one of the listed features. Names come from the `GuildFeature` enum, as in `$guildHasFeatures`.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$guildHasAnyFeatures[;Partnered;Verified;Community]"
+      "code": "$guildHasAnyFeatures[;Partnered;Verified;Community]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$guildInvites": [
     "Fetches the server's invites from the Discord API (needs Manage Server). Pick a property to get one value per item, joined with the separator or as a JSON array; leave the property empty to get the full list as JSON.",
     {
       "input": "!invites",
-      "output": "abcDEF (12 uses), xyz123 (0 uses)",
+      "output": "abc123 (0 uses)",
       "code": "$jsonLoad[inv;$guildInvites]$arrayMap[inv;i;$jsonGet[$get[i];code] ($jsonGet[$get[i];uses] uses);lines]$arrayJoin[lines]"
     },
     "The example uses the full JSON to combine two fields; for a single field, `$guildInvites[;code;, ]` is enough. If Discord rejects the request, the result is empty instead of an error, and `$lastError` gives the reason."
@@ -739,8 +1031,12 @@
     "Fetches the server's webhooks from the Discord API (needs Manage Webhooks). Pick a property to get one value per item, joined with the separator or as a JSON array; leave the property empty to get the full list as JSON.",
     {
       "input": "!webhooks",
-      "output": "Webhooks: Logger, Alerts",
-      "code": "Webhooks: $guildWebhooks[;name;, ]"
+      "code": "Webhooks: $guildWebhooks[;name;, ]",
+      "reply": [
+        {
+          "content": "Webhooks: News Bot"
+        }
+      ]
     },
     "If Discord rejects the request, for example because a permission is missing, the result is empty instead of an error. An empty list gives empty text with a separator, or `[]` without one."
   ],
@@ -748,17 +1044,25 @@
     "Fetches the server's scheduled events, with how many users are interested in each from the Discord API. Pick a property to get one value per item, joined with the separator or as a JSON array; leave the property empty to get the full list as JSON.",
     {
       "input": "!events",
-      "output": "Game Night: 14 interested",
-      "code": "$guildScheduledEvents[;name;, ]: $guildScheduledEvents[;userCount;, ] interested"
+      "code": "$guildScheduledEvents[;name;, ]: $guildScheduledEvents[;userCount;, ] interested",
+      "reply": [
+        {
+          "content": "Movie night: 12 interested"
+        }
+      ]
     },
-    "With one event, a property with no separator still returns a JSON array (`[\"Game Night\"]`); pass a separator, as `$guildScheduledEvents[;name;, ]`, to get plain text. If Discord rejects the request, the result is empty."
+    "With one event, a property with no separator still returns a JSON array (`[\"Movie night\"]`); pass a separator, as `$guildScheduledEvents[;name;, ]`, to get plain text. If Discord rejects the request, the result is empty."
   ],
   "$guildAutomodRules": [
     "Fetches the server's AutoMod rules from the Discord API (needs Manage Server). Pick a property to get one value per item, joined with the separator or as a JSON array; leave the property empty to get the full list as JSON.",
     {
       "input": "!automod",
-      "output": "Block links (enabled: true)\nNo spam (enabled: false)",
-      "code": "$jsonLoad[r;$guildAutomodRules]$arrayMap[r;x;$jsonGet[$get[x];name] (enabled: $jsonGet[$get[x];enabled]);lines]$arrayJoin[lines;\n]"
+      "code": "$jsonLoad[r;$guildAutomodRules]$arrayMap[r;x;$jsonGet[$get[x];name] (enabled: $jsonGet[$get[x];enabled]);lines]$arrayJoin[lines;\n]",
+      "reply": [
+        {
+          "content": "No invites (enabled: true)"
+        }
+      ]
     },
     "If Discord rejects the request, for example because a permission is missing, the result is empty instead of an error. An empty list gives empty text with a separator, or `[]` without one."
   ],
@@ -766,8 +1070,12 @@
     "Fetches the server's soundboard sounds from the Discord API. Pick a property to get one value per item, joined with the separator or as a JSON array; leave the property empty to get the full list as JSON.",
     {
       "input": "!sounds",
-      "output": "Sounds: airhorn, ding",
-      "code": "Sounds: $guildSoundboardSounds[;name;, ]"
+      "code": "Sounds: $guildSoundboardSounds[;name;, ]",
+      "reply": [
+        {
+          "content": "Sounds: airhorn"
+        }
+      ]
     },
     "If Discord rejects the request, for example because a permission is missing, the result is empty instead of an error. An empty list gives empty text with a separator, or `[]` without one."
   ],
@@ -775,8 +1083,12 @@
     "Lists the stages currently live in the server. It reads the stage list that came with the cached server data, so it needs no API call, but stages started or ended after the server was loaded are not reflected. Pick a property such as `topic` or `channelID` to get one value per stage.",
     {
       "input": "!stages",
-      "output": "Live: Weekly Q&A in <#1180000000000000103>",
-      "code": "Live: $guildStageInstances[;topic;, ] in <#$guildStageInstances[;channelID;, ]>"
+      "code": "$if[$guildStageInstances == [];No stage is live right now.;Live: $guildStageInstances[;topic;, ] in <#$guildStageInstances[;channelID;, ]>]",
+      "reply": [
+        {
+          "content": "No stage is live right now."
+        }
+      ]
     },
     "With no live stage the list is empty, so check `$guildStageInstances` against `[]` first."
   ],
@@ -784,8 +1096,12 @@
     "Fetches the public preview of a server: name, description, approximate member and online counts, emojis and more. Discord only returns it for servers the bot is in or servers listed in Discovery.",
     {
       "input": "!preview",
-      "output": "Defeat's Cool Server: about 1234 members, 321 online",
-      "code": "$getGuildPreview[;name]: about $getGuildPreview[;approximateMemberCount] members, $getGuildPreview[;approximatePresenceCount] online"
+      "code": "$getGuildPreview[;name]: about $getGuildPreview[;approximateMemberCount] members, $getGuildPreview[;approximatePresenceCount] online",
+      "reply": [
+        {
+          "content": "Defeat's Cool Server: about 5 members, 1 online"
+        }
+      ]
     },
     "Unlike the cached getters, this is a good source for the approximate counts. Each call is a separate API request. If Discord refuses, the result is empty."
   ],
@@ -793,8 +1109,12 @@
     "Creates a new server owned by the bot and returns its ID. Give an image URL to set an icon (the bot downloads it), and a template code to copy a template's channels and roles.",
     {
       "input": "!newserver Event Hub",
-      "output": "Created server 1180000000000001000",
-      "code": "Created server $createGuild[$message]"
+      "code": "Created server $createGuild[$message]",
+      "reply": [
+        {
+          "content": "Created server 1582597497094668289"
+        }
+      ]
     },
     "Discord only allows this for bots in fewer than 10 servers. On refusal the result is empty and `$lastError` gives the reason. The bot becomes the owner, so transfer the server with `$setGuildOwner` once a person has joined.",
     "It is an `admin` function: it acts on the bot as a whole, so in sandbox mode it is disabled and a command that uses it does not load. The icon must be an http(s) URL on a public host (a local file needs `allowUnsafe`); if it cannot be downloaded, the command stops with an error."
@@ -802,9 +1122,13 @@
   "$deleteGuild": [
     "Deletes a server for good. Only the owner can do it, so it only works on servers the bot created itself, for example with `$createGuild`. The server ID is required, there is no default.",
     {
-      "input": "!deleteserver 1180000000000001000",
-      "output": "Deleted: true",
-      "code": "Deleted: $deleteGuild[$message[0]]"
+      "input": "!deleteserver 1582597497094668289",
+      "code": "Deleted: $deleteGuild[$message[0]]",
+      "reply": [
+        {
+          "content": "Deleted: true"
+        }
+      ]
     },
     "It returns `false` instead of stopping the command when Discord refuses, and `$lastError` gives the reason. It is an `admin` function, so with `sandbox` on a command that uses it does not compile: `$deleteGuild acts on the whole bot and is disabled in sandbox mode`."
   ],
@@ -856,8 +1180,12 @@
     "Removes every server-specific slash command the bot has registered in a server, by replacing the list with an empty one. Global commands are not affected.",
     {
       "input": "!clearcommands",
-      "output": "Cleared: true",
-      "code": "Cleared: $deleteGuildApplicationCommands"
+      "code": "Cleared: $deleteGuildApplicationCommands",
+      "reply": [
+        {
+          "content": "Cleared: true"
+        }
+      ]
     },
     "It returns `false` when Discord refuses. Use `$registerGuildApplicationCommands` to put them back."
   ],
@@ -865,8 +1193,12 @@
     "Sends the bot's slash commands marked `type: \"guild\"` or `type: \"all\"` to one server, replacing that server's command list. Server commands update instantly, which makes this handy while testing new commands.",
     {
       "input": "!sync",
-      "output": "Commands registered.",
-      "code": "$registerGuildApplicationCommands[$guildID]Commands registered."
+      "code": "$registerGuildApplicationCommands[$guildID]Commands registered.",
+      "reply": [
+        {
+          "content": "Commands registered."
+        }
+      ]
     },
     "It prints nothing. If Discord rejects the list (for example an invalid command definition) the command stops with an error, so wrap it in `$try` to report the problem."
   ],
@@ -874,8 +1206,12 @@
     "Changes the server's AFK channel (a voice channel). Leave the server ID empty for the current server, and leave the channel empty to unset it. The bot needs the Manage Server permission. The reason, if given, is shown in the audit log.",
     {
       "input": "!t 1180000000000000102",
-      "output": "Updated: true",
-      "code": "Updated: $setGuildAFKChannel[;$message[0];Set by $username]"
+      "code": "Updated: $setGuildAFKChannel[;$message[0];Set by $username]",
+      "reply": [
+        {
+          "content": "Updated: true"
+        }
+      ]
     },
     "It returns `false` when Discord refuses, for example when the channel is not in the server or has the wrong type."
   ],
@@ -883,8 +1219,12 @@
     "Changes the server's community updates channel (a text channel; community servers only). Leave the server ID empty for the current server, and leave the channel empty to unset it. The bot needs the Manage Server permission. The reason, if given, is shown in the audit log.",
     {
       "input": "!t 1180000000000000102",
-      "output": "Updated: true",
-      "code": "Updated: $setGuildPublicUpdatesChannel[;$message[0];Set by $username]"
+      "code": "Updated: $setGuildPublicUpdatesChannel[;$message[0];Set by $username]",
+      "reply": [
+        {
+          "content": "Updated: true"
+        }
+      ]
     },
     "It returns `false` when Discord refuses, for example when the channel is not in the server or has the wrong type."
   ],
@@ -892,8 +1232,12 @@
     "Changes the server's rules channel (a text channel; community servers only). Leave the server ID empty for the current server, and leave the channel empty to unset it. The bot needs the Manage Server permission. The reason, if given, is shown in the audit log.",
     {
       "input": "!t 1180000000000000102",
-      "output": "Updated: true",
-      "code": "Updated: $setGuildRulesChannel[;$message[0];Set by $username]"
+      "code": "Updated: $setGuildRulesChannel[;$message[0];Set by $username]",
+      "reply": [
+        {
+          "content": "Updated: true"
+        }
+      ]
     },
     "It returns `false` when Discord refuses, for example when the channel is not in the server or has the wrong type."
   ],
@@ -901,8 +1245,12 @@
     "Changes the server's safety alerts channel (a text channel; community servers only). Leave the server ID empty for the current server, and leave the channel empty to unset it. The bot needs the Manage Server permission. The reason, if given, is shown in the audit log.",
     {
       "input": "!t 1180000000000000102",
-      "output": "Updated: true",
-      "code": "Updated: $setGuildSafetyAlertsChannel[;$message[0];Set by $username]"
+      "code": "Updated: $setGuildSafetyAlertsChannel[;$message[0];Set by $username]",
+      "reply": [
+        {
+          "content": "Updated: true"
+        }
+      ]
     },
     "It returns `false` when Discord refuses, for example when the channel is not in the server or has the wrong type."
   ],
@@ -910,8 +1258,12 @@
     "Changes the server's system channel, where join and boost messages appear. Leave the server ID empty for the current server, and leave the channel empty to unset it. The bot needs the Manage Server permission. The reason, if given, is shown in the audit log.",
     {
       "input": "!t 1180000000000000102",
-      "output": "Updated: true",
-      "code": "Updated: $setGuildSystemChannel[;$message[0];Set by $username]"
+      "code": "Updated: $setGuildSystemChannel[;$message[0];Set by $username]",
+      "reply": [
+        {
+          "content": "Updated: true"
+        }
+      ]
     },
     "It returns `false` when Discord refuses, for example when the channel is not in the server or has the wrong type."
   ],
@@ -919,8 +1271,12 @@
     "Changes the server's banner from an image URL: the bot downloads the image and uploads it to Discord. Leave the URL empty to remove the current one. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "Removed: true",
-      "code": "Removed: $setGuildBanner[;;cleanup]"
+      "code": "Removed: $setGuildBanner[;;cleanup]",
+      "reply": [
+        {
+          "content": "Removed: true"
+        }
+      ]
     },
     "Banners require the `Banner` feature (boost level 2). Returns `false` when Discord refuses, and also when the image cannot be used: a URL that fails to download or points to a private or local address, or a local file path without `allowUnsafe`. `$lastError` gives the reason."
   ],
@@ -928,8 +1284,12 @@
     "Changes the server's icon from an image URL: the bot downloads the image and uploads it to Discord. Leave the URL empty to remove the current one. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "Removed: true",
-      "code": "Removed: $setGuildIcon[;;cleanup]"
+      "code": "Removed: $setGuildIcon[;;cleanup]",
+      "reply": [
+        {
+          "content": "Removed: true"
+        }
+      ]
     },
     "A typical call is `$setGuildIcon[;https://example.com/icon.png;New season]`. Animated (GIF) icons require the `AnimatedIcon` feature. Returns `false` when Discord refuses, and also when the image cannot be used: a URL that fails to download or points to a private or local address, or a local file path without `allowUnsafe`. `$lastError` gives the reason."
   ],
@@ -937,8 +1297,12 @@
     "Changes the server's invite splash image from an image URL: the bot downloads the image and uploads it to Discord. Leave the URL empty to remove the current one. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "Removed: true",
-      "code": "Removed: $setGuildSplash[;;cleanup]"
+      "code": "Removed: $setGuildSplash[;;cleanup]",
+      "reply": [
+        {
+          "content": "Removed: true"
+        }
+      ]
     },
     "The invite splash requires the `InviteSplash` feature. Returns `false` when Discord refuses, and also when the image cannot be used: a URL that fails to download or points to a private or local address, or a local file path without `allowUnsafe`. `$lastError` gives the reason."
   ],
@@ -946,8 +1310,12 @@
     "Changes the server's Discovery splash image from an image URL: the bot downloads the image and uploads it to Discord. Leave the URL empty to remove the current one. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "Removed: true",
-      "code": "Removed: $setGuildDiscoverySplash[;;cleanup]"
+      "code": "Removed: $setGuildDiscoverySplash[;;cleanup]",
+      "reply": [
+        {
+          "content": "Removed: true"
+        }
+      ]
     },
     "Requires the `Discoverable` feature. Returns `false` when Discord refuses, and also when the image cannot be used: a URL that fails to download or points to a private or local address, or a local file path without `allowUnsafe`. `$lastError` gives the reason."
   ],
@@ -955,8 +1323,12 @@
     "Renames the server. The bot needs the Manage Server permission; the optional reason goes to the audit log.",
     {
       "input": "!rename Defeat Community",
-      "output": "Renamed: true",
-      "code": "Renamed: $setGuildName[;$message;Requested by $username]"
+      "code": "Renamed: $setGuildName[;$message;Requested by $username]",
+      "reply": [
+        {
+          "content": "Renamed: true"
+        }
+      ]
     },
     "Returns `false` if Discord refuses, for example when the name is too short or too long."
   ],
@@ -964,8 +1336,12 @@
     "Gives ownership of the server to another member. Only the current owner can do this, so it only works on servers the bot owns (for example ones made with `$createGuild`).",
     {
       "input": "!handover",
-      "output": "Transferred: true",
-      "code": "Transferred: $setGuildOwner[;$authorID]"
+      "code": "Transferred: $setGuildOwner[;$authorID]",
+      "reply": [
+        {
+          "content": "Transferred: true"
+        }
+      ]
     },
     "Returns `false` when Discord refuses."
   ],
@@ -973,24 +1349,36 @@
     "Sets how many seconds a member can stay idle in voice before being moved to the AFK channel. Discord only accepts 60, 300, 900, 1800 or 3600; any other value makes the call return `false`.",
     {
       "input": "!afktime 15",
-      "output": "Updated: true",
-      "code": "Updated: $setGuildAFKTimeout[;$multi[$message[0];60]]"
+      "code": "Updated: $setGuildAFKTimeout[;$multi[$message[0];60]]",
+      "reply": [
+        {
+          "content": "Updated: true"
+        }
+      ]
     }
   ],
   "$setGuildBoostProgressBar": [
     "Shows (`true`) or hides (`false`) the boost progress bar. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$setGuildBoostProgressBar[;true]"
+      "code": "$setGuildBoostProgressBar[;true]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$setGuildDefaultMessageNotifications": [
     "Changes the server's default notification setting for new members (`AllMessages` or `OnlyMentions`). Values are case-insensitive names; leave the value empty to send `null`, which lets Discord apply its default. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$setGuildDefaultMessageNotifications[;OnlyMentions;Raid precautions]"
+      "code": "$setGuildDefaultMessageNotifications[;OnlyMentions;Raid precautions]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     },
     "Large servers usually use `OnlyMentions` so new members are not flooded with notifications."
   ],
@@ -998,24 +1386,36 @@
     "Changes the server's explicit media filter (`Disabled`, `MembersWithoutRoles` or `AllMembers`). Values are case-insensitive names; leave the value empty to send `null`, which lets Discord apply its default. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$setGuildExplicitContentFilter[;AllMembers;Raid precautions]"
+      "code": "$setGuildExplicitContentFilter[;AllMembers;Raid precautions]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$setGuildVerificationLevel": [
     "Changes the server's verification level (`None`, `Low`, `Medium`, `High` or `VeryHigh`). Values are case-insensitive names; leave the value empty to send `null`, which lets Discord apply its default. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$setGuildVerificationLevel[;High;Raid precautions]"
+      "code": "$setGuildVerificationLevel[;High;Raid precautions]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$setGuildPreferredLocale": [
     "Changes the server's preferred language, given as a name from the `Locale` enum such as `EnglishUS`, `French` or `Vietnamese`. Values are case-insensitive names; leave the value empty to send `null`, which lets Discord apply its default. Needs the Manage Server permission.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$setGuildPreferredLocale[;EnglishUS;Server language update]"
+      "code": "$setGuildPreferredLocale[;EnglishUS;Server language update]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     },
     "The name is converted to Discord's code (`EnglishUS` becomes `en-US`), which `$guildPreferredLocale` returns."
   ],
@@ -1023,8 +1423,12 @@
     "Requires (`Elevated`) or stops requiring (`None`) two-factor authentication for moderation actions. Only the server owner can change it.",
     {
       "input": "!t",
-      "output": "true",
-      "code": "$setGuildMFALevel[;Elevated]"
+      "code": "$setGuildMFALevel[;Elevated]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     },
     "Returns `false` when Discord refuses."
   ],
@@ -1032,8 +1436,12 @@
     "Pauses (`true`) or reopens (`false`) all invites by adding or removing the `INVITES_DISABLED` feature, keeping the server's other features. The pause has no end date; for a timed pause use `$setGuildInvitesDisabled`.",
     {
       "input": "!pauseinvites",
-      "output": "Invites paused: true",
-      "code": "Invites paused: $setGuildPausedInvites[;true]"
+      "code": "Invites paused: $setGuildPausedInvites[;true]",
+      "reply": [
+        {
+          "content": "Invites paused: true"
+        }
+      ]
     },
     "Needs the Manage Server permission. Returns `false` when Discord refuses."
   ],
@@ -1041,8 +1449,12 @@
     "Sets the widget's invite channel and turns the widget on or off. Leave `enabled` empty to keep the current state; leave the channel empty to remove it.",
     {
       "input": "!widget",
-      "output": "true",
-      "code": "$setGuildWidgetSettings[;1180000000000000101;true]"
+      "code": "$setGuildWidgetSettings[;1180000000000000101;true]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     },
     "Needs the Manage Server permission. Returns `false` when Discord refuses."
   ],
@@ -1050,8 +1462,12 @@
     "Pauses direct messages between server members for a while, as the security actions in the Discord client do. Give a duration such as `30m`, `2h` or `1d` (Discord allows up to 24 hours); leave it empty (`$setGuildDmsDisabled[;]`) to lift the pause right away. The other pause, set with `$setGuildInvitesDisabled`, is kept as it is.",
     {
       "input": "!lockdown 2h",
-      "output": "Locked down: true",
-      "code": "Locked down: $setGuildDmsDisabled[;$message[0]]"
+      "code": "Locked down: $setGuildDmsDisabled[;$message[0]]",
+      "reply": [
+        {
+          "content": "Locked down: true"
+        }
+      ]
     },
     "A plain number is read as milliseconds. An invalid duration stops the command with an error; a refusal from Discord returns `false`."
   ],
@@ -1059,8 +1475,12 @@
     "Pauses joining through invites for a while, as the security actions in the Discord client do. Give a duration such as `30m`, `2h` or `1d` (Discord allows up to 24 hours); leave it empty (`$setGuildInvitesDisabled[;]`) to lift the pause right away. The other pause, set with `$setGuildDmsDisabled`, is kept as it is.",
     {
       "input": "!lockdown 2h",
-      "output": "Locked down: true",
-      "code": "Locked down: $setGuildInvitesDisabled[;$message[0]]"
+      "code": "Locked down: $setGuildInvitesDisabled[;$message[0]]",
+      "reply": [
+        {
+          "content": "Locked down: true"
+        }
+      ]
     },
     "A plain number is read as milliseconds. An invalid duration stops the command with an error; a refusal from Discord returns `false`."
   ]

@@ -3,63 +3,99 @@
     "Each argument is a full condition with the same operators as `$if`. They are evaluated left to right and evaluation stops at the first `false`, so later conditions are not run.",
     {
       "input": "!enter 12 150",
-      "output": "You can enter the tournament!",
-      "code": "$if[$and[$message[0] >= 10;$message[1] > 100];You can enter the tournament!;You need level 10 and over 100 coins.]"
+      "code": "$if[$and[$message[0] >= 10;$message[1] > 100];You can enter the tournament!;You need level 10 and over 100 coins.]",
+      "reply": [
+        {
+          "content": "You can enter the tournament!"
+        }
+      ]
     }
   ],
   "$or": [
     "Evaluation stops at the first `true`. Handy for accepting several inputs without nesting `$if`.",
     {
       "input": "!hi hello",
-      "output": "Hey there!",
-      "code": "$if[$or[$message == hi;$message == hello;$message == hey];Hey there!;...]"
+      "code": "$if[$or[$message == hi;$message == hello;$message == hey];Hey there!;...]",
+      "reply": [
+        {
+          "content": "Hey there!"
+        }
+      ]
     },
     {
       "input": "!t",
-      "output": "true false false",
-      "code": "$or[1 == 2;2 == 2] $and[1 == 1;2 == 3] $or[1 == 2;3 == 4]"
+      "code": "$or[1 == 2;2 == 2] $and[1 == 1;2 == 3] $or[1 == 2;3 == 4]",
+      "reply": [
+        {
+          "content": "true false false"
+        }
+      ]
     }
   ],
   "$checkCondition": [
     "Turns a condition into `true` or `false` text so you can print or store it. Inside one condition you can combine parts with `&&`, `||`, `!` and parentheses instead of nesting `$and` and `$or`.",
     {
       "input": "!guess 7",
-      "output": "Correct: true",
-      "code": "Correct: $checkCondition[$message > 5 && $message < 10]"
+      "code": "Correct: $checkCondition[$message > 5 && $message < 10]",
+      "reply": [
+        {
+          "content": "Correct: true"
+        }
+      ]
     },
     {
       "input": "!t",
-      "output": "true true",
-      "code": "$checkCondition[!(1 == 2) || 3 < 1] $checkCondition[abc == abc]"
+      "code": "$checkCondition[!(1 == 2) || 3 < 1] $checkCondition[abc == abc]",
+      "reply": [
+        {
+          "content": "true true"
+        }
+      ]
     }
   ],
   "$isBoolean": [
     "Only the exact lowercase words `true` and `false` pass; `True`, `1` or `yes` do not.",
     {
       "input": "!setting yes",
-      "output": "Use true or false.",
-      "code": "$onlyIf[$isBoolean[$message];Use true or false.]Notifications: $message"
+      "code": "$onlyIf[$isBoolean[$message];Use true or false.]Notifications: $message",
+      "reply": [
+        {
+          "content": "Use true or false."
+        }
+      ]
     }
   ],
   "$isValidHex": [
     "The whole text must be 1 to 6 hex digits, optionally after one `#`; spaces around it are ignored. Anything else fails, including 7 or more digits, a `0x` prefix, or a lone `#`.",
     {
       "input": "!t",
-      "output": "true true false false false",
-      "code": "$isValidHex[#ff0000] $isValidHex[fff] $isValidHex[1000000] $isValidHex[12zz] $isValidHex[0x12]"
+      "code": "$isValidHex[#ff0000] $isValidHex[fff] $isValidHex[1000000] $isValidHex[12zz] $isValidHex[0x12]",
+      "reply": [
+        {
+          "content": "true true false false false"
+        }
+      ]
     }
   ],
   "$isValidLink": [
     "Looks for a link anywhere in the text, so it works as a link filter on whole messages. A bare domain such as `example.com` does not match, and neither does a host without a dot like `localhost`.",
     {
       "input": "!t check www.example.com please",
-      "output": "Links are not allowed here.",
-      "code": "$if[$isValidLink[$message];Links are not allowed here.;ok]"
+      "code": "$if[$isValidLink[$message];Links are not allowed here.;ok]",
+      "reply": [
+        {
+          "content": "Links are not allowed here."
+        }
+      ]
     },
     {
       "input": "!t",
-      "output": "true false false",
-      "code": "$isValidLink[https://a.co] $isValidLink[example.com] $isValidLink[http://localhost]"
+      "code": "$isValidLink[https://a.co] $isValidLink[example.com] $isValidLink[http://localhost]",
+      "reply": [
+        {
+          "content": "true false false"
+        }
+      ]
     }
   ]
 }

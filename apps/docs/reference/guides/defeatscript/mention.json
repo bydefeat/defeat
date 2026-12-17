@@ -2,146 +2,218 @@
   "$mentioned": [
     "Reads the user mentions Discord attached to the message, so it only sees real pings, not IDs typed as plain text. Positions follow the order of that list, which is not always the order the mentions were typed. Negative positions count from the end.",
     {
-      "input": "!hug @an @binh",
-      "output": "<@300> hugs <@301> and <@302>!",
-      "code": "$onlyIf[$mentionedUserCount > 0;Please mention someone]\n<@$authorID> hugs <@$mentioned[0]>$if[$mentionedUserCount > 1; and <@$mentioned[1]>]!"
+      "input": "!hug @bob @charlie",
+      "code": "$onlyIf[$mentionedUserCount > 0;Please mention someone]\n<@$authorID> hugs <@$mentioned[0]>$if[$mentionedUserCount > 1; and <@$mentioned[1]>]!",
+      "reply": [
+        {
+          "content": "<@1180000000000000501> hugs <@1180000000000000502> and <@1180000000000000503>!"
+        }
+      ]
     },
     "A position with no mention gives empty. With `true` as the second argument you get the author's ID instead, which makes \"mention someone, or yourself\" commands one line:",
     {
       "input": "!whois",
-      "output": "User ID: 300",
-      "code": "User ID: $mentioned[0;true]"
+      "code": "User ID: $mentioned[0;true]",
+      "reply": [
+        {
+          "content": "User ID: 1180000000000000501"
+        }
+      ]
     },
     "Without brackets it returns every mentioned ID as a JSON array."
   ],
   "$mentionedChannels": [
     "Unlike user and role mentions, Discord does not list channel mentions for ordinary messages, so this function scans the message text for `<#id>`. A channel mentioned twice is counted once, at its first place. With `true` as the second argument a missing position gives the current channel instead.",
     {
-      "input": "!post #news",
-      "output": "Posting in <#201>",
-      "code": "Posting in <#$mentionedChannels[0;true]>"
+      "input": "!post #announcements",
+      "code": "Posting in <#$mentionedChannels[0;true]>",
+      "reply": [
+        {
+          "content": "Posting in <#1180000000000000103>"
+        }
+      ]
     },
     "Without brackets it returns every mentioned channel ID as a JSON array."
   ],
   "$mentionedRoles": [
     "Reads the role mentions Discord attached to the message. A position with no role gives empty, and negative positions count from the end. Without brackets you get a JSON array of every role ID.",
     {
-      "input": "!roles @Mods @Admins",
-      "output": "First: 500, all: [\"500\",\"501\"]",
-      "code": "First: $mentionedRoles[0], all: $mentionedRoles"
+      "input": "!roles @Moderator @Admin",
+      "code": "First: $mentionedRoles[0], all: $mentionedRoles",
+      "reply": [
+        {
+          "content": "First: 1180000000000000202, all: [\"1180000000000000202\",\"1180000000000000201\"]"
+        }
+      ]
     }
   ],
   "$mentionedUserCount": [
     "Counts the users in Discord's mention list for the message. Use it to check the input before reading `$mentioned`.",
     {
-      "input": "!ship @an @binh",
-      "output": "Shipping <@301> and <@302>",
-      "code": "$onlyIf[$mentionedUserCount == 2;Mention exactly two people]\nShipping <@$mentioned[0]> and <@$mentioned[1]>"
+      "input": "!ship @bob @charlie",
+      "code": "$onlyIf[$mentionedUserCount == 2;Mention exactly two people]\nShipping <@$mentioned[0]> and <@$mentioned[1]>",
+      "reply": [
+        {
+          "content": "Shipping <@1180000000000000502> and <@1180000000000000503>"
+        }
+      ]
     }
   ],
   "$mentionedRoleCount": [
     "Counts the roles in Discord's mention list for the message. Pair it with `$mentionedRoles` to loop over them or to require at least one.",
     {
-      "input": "!roles @Mods @Admins",
-      "output": "You mentioned 2 roles",
-      "code": "You mentioned $mentionedRoleCount roles"
+      "input": "!roles @Moderator @Admin",
+      "code": "You mentioned $mentionedRoleCount roles",
+      "reply": [
+        {
+          "content": "You mentioned 2 roles"
+        }
+      ]
     }
   ],
   "$mentionedChannelCount": [
     "Counts the distinct `<#id>` channel mentions in the message text, the same list `$mentionedChannels` reads.",
     {
-      "input": "!move #general #news #general",
-      "output": "2 channels",
-      "code": "$mentionedChannelCount channels"
+      "input": "!move #general #announcements #general",
+      "code": "$mentionedChannelCount channels",
+      "reply": [
+        {
+          "content": "2 channels"
+        }
+      ]
     }
   ],
   "$isUserMentioned": [
     "Leave the first two arguments empty to check the current message. The user can be given as an ID or as a mention like `<@id>`, since every non-digit is removed before comparing. Pass a message ID to check another message, which costs one request to Discord. An empty channel means the current one. If the message cannot be fetched, the command stops with an error.",
     {
       "input": "!hello @defeat",
-      "output": "Did you call me?",
-      "code": "$if[$isUserMentioned[;;$botID];Did you call me?;Hello!]"
+      "code": "$if[$isUserMentioned[;;$botID];Did you call me?;Hello!]",
+      "reply": [
+        {
+          "content": "Did you call me?"
+        }
+      ]
     }
   ],
   "$isRoleMentioned": [
     "Works like `$isUserMentioned` but checks Discord's role mention list. Give the role as an ID or as `<@&id>`.",
     {
-      "input": "!report @Mods spam in general",
-      "output": "Report sent to the moderators.",
-      "code": "$onlyIf[$isRoleMentioned[;;500];Please ping @Mods with your report]\nReport sent to the moderators."
+      "input": "!report @Moderator spam in #general",
+      "code": "$onlyIf[$isRoleMentioned[;;1180000000000000202];Please ping @Moderator with your report]\nReport sent to the moderators.",
+      "reply": [
+        {
+          "content": "Report sent to the moderators."
+        }
+      ]
     }
   ],
   "$isChannelMentioned": [
     "Checks the message text for `<#id>`. Give the channel as an ID or as `<#id>`. Leave the first two arguments empty to check the current message.",
     {
-      "input": "!ask #help how do I start?",
-      "output": "Thanks, a helper will answer soon.",
-      "code": "$onlyIf[$isChannelMentioned[;;201];Please mention #help]\nThanks, a helper will answer soon."
+      "input": "!ask #rules can I post links?",
+      "code": "$onlyIf[$isChannelMentioned[;;1180000000000000102];Please mention #rules]\nThanks, a moderator will answer soon.",
+      "reply": [
+        {
+          "content": "Thanks, a moderator will answer soon."
+        }
+      ]
     }
   ],
   "$disableAllMentions": [
     "The safest choice when the response repeats user input: mentions still display as names, but nobody is pinged. It does not cover the ping of a reply made with `$reply`; add `$nomention` for that.",
     {
-      "input": "!say @everyone hi <@301>",
-      "output": "@everyone hi <@301>",
-      "code": "$disableAllMentions\n$message"
+      "input": "!say @everyone hi @bob",
+      "code": "$disableAllMentions\n$message",
+      "reply": [
+        {
+          "content": "@everyone hi <@1180000000000000502>"
+        }
+      ]
     },
     "A later `$enableAllMentions`, `$enableUserMentions` or `$enableRoleMentions` in the same command turns pings back on, since the last call wins. An ID list set earlier with `$enableUserMentions[id]` or `$enableRoleMentions[;id]` is not cleared, though: those IDs still ping. To silence them as well, use `$disableUserMentions` and `$disableRoleMentions`, which do clear their list."
   ],
   "$disableEveryoneMention": [
     "Mostly useful after `$enableAllMentions`, to keep user and role pings while blocking `@everyone` and `@here`. With the default settings `@everyone` is already blocked, so on its own it changes nothing.",
     {
-      "input": "!event @everyone party tonight <@&500>",
-      "output": "@everyone party tonight <@&500>",
-      "code": "$enableAllMentions\n$disableEveryoneMention\n$message"
+      "input": "!event @everyone party tonight @Member",
+      "code": "$enableAllMentions\n$disableEveryoneMention\n$message",
+      "reply": [
+        {
+          "content": "@everyone party tonight <@&1180000000000000203>"
+        }
+      ]
     }
   ],
   "$disableRoleMentions": [
     "Blocks every role ping, including roles allowed earlier with `$enableRoleMentions`. User pings are not affected.",
     {
-      "input": "!echo <@&500> look at this",
-      "output": "<@&500> look at this",
-      "code": "$enableAllMentions\n$disableRoleMentions\n$message"
+      "input": "!echo @Moderator look at this",
+      "code": "$enableAllMentions\n$disableRoleMentions\n$message",
+      "reply": [
+        {
+          "content": "<@&1180000000000000202> look at this"
+        }
+      ]
     }
   ],
   "$disableUserMentions": [
     "Blocks every user ping, including users allowed with `$enableUserMentions`. Role and `@everyone` settings stay as they are. The reply ping of `$reply` is separate; use `$nomention` for it.",
     {
       "input": "!leaderboard",
-      "output": "1. <@301>\n2. <@302>",
-      "code": "$disableUserMentions\n1. <@301>\n2. <@302>"
+      "code": "$disableUserMentions\n1. <@1180000000000000502>\n2. <@1180000000000000503>",
+      "reply": [
+        {
+          "content": "1. <@1180000000000000502>\n2. <@1180000000000000503>"
+        }
+      ]
     }
   ],
   "$enableAllMentions": [
     "Allows every kind of ping in the response: users, roles and `@everyone`/`@here`. It also clears earlier lists from `$enableUserMentions` or `$enableRoleMentions`. Never combine it with raw user input, or anyone can make the bot ping the whole server. The bot still needs the Mention Everyone permission to ping `@everyone` and roles that are not mentionable.",
     {
       "input": "!announce",
-      "output": "@everyone the server event starts now!",
-      "code": "$enableAllMentions\n@everyone the server event starts now!"
+      "code": "$enableAllMentions\n@everyone the server event starts now!",
+      "reply": [
+        {
+          "content": "@everyone the server event starts now!"
+        }
+      ]
     }
   ],
   "$enableRoleMentions": [
     "Without arguments it allows pinging every role. With role IDs, only those roles can be pinged and other role mentions in the text stay silent. The first argument is ignored, so leave it empty.",
     {
       "input": "!lfg",
-      "output": "<@&500> someone is looking for a group!",
-      "code": "$enableRoleMentions[;500]\n<@&500> someone is looking for a group!"
+      "code": "$enableRoleMentions[;1180000000000000203]\n<@&1180000000000000203> someone is looking for a group!",
+      "reply": [
+        {
+          "content": "<@&1180000000000000203> someone is looking for a group!"
+        }
+      ]
     }
   ],
   "$enableUserMentions": [
     "Users can be pinged by default, so without arguments this only undoes an earlier `$disableUserMentions` or `$disableAllMentions`. With user IDs, only those users are pinged and every other user mention in the text stays silent.",
     {
-      "input": "!duel @an",
-      "output": "<@301>, <@300> challenges you!",
-      "code": "$enableUserMentions[$mentioned[0]]\n<@$mentioned[0]>, <@$authorID> challenges you!"
+      "input": "!duel @bob",
+      "code": "$enableUserMentions[$mentioned[0]]\n<@$mentioned[0]>, <@$authorID> challenges you!",
+      "reply": [
+        {
+          "content": "<@1180000000000000502>, <@1180000000000000501> challenges you!"
+        }
+      ]
     }
   ],
   "$nomention": [
     "A reply made with `$reply` pings the author of the replied message. `$nomention` keeps the reply but drops that ping. Mentions written in the text are handled by the other mention functions.",
     {
       "input": "!ping",
-      "output": "Pong!",
-      "code": "$reply\n$nomention\nPong!"
+      "code": "$reply\n$nomention\nPong!",
+      "reply": [
+        {
+          "content": "Pong!"
+        }
+      ]
     },
     "Put it after `$reply`: each `$reply` turns the ping back on, so a `$nomention` written before it has no effect. `$reply[;;true]` does the same in one call."
   ]

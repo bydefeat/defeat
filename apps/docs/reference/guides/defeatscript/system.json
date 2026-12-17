@@ -3,8 +3,12 @@
     "This is the operating system's 1-minute load average times 100, not a percentage of total CPU: a machine with 4 cores that is fully busy reports about `400`. Divide by `$cpuCores` for a per-core figure. Windows has no load average, so there it is always `0`.",
     {
       "input": "!load",
-      "output": "Load: 0% per core",
-      "code": "Load: $round[$divide[$cpu;$cpuCores];1]% per core"
+      "code": "Load: $round[$divide[$cpu;$cpuCores];1]% per core",
+      "reply": [
+        {
+          "content": "Load: 0% per core"
+        }
+      ]
     },
     "The output above comes from a Windows machine, where the value is always `0`.",
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$cpu acts on the whole bot and is disabled in sandbox mode`."
@@ -13,8 +17,12 @@
     "The architecture the runtime reports for the machine, such as `x64` or `arm64`. Handy in a bot-info command or when deciding which binary a download link should point to.",
     {
       "input": "!arch",
-      "output": "Running on x64",
-      "code": "Running on $cpuArch"
+      "code": "Running on $cpuArch",
+      "reply": [
+        {
+          "content": "Running on x64"
+        }
+      ]
     },
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$cpuArch acts on the whole bot and is disabled in sandbox mode`."
   ],
@@ -22,8 +30,12 @@
     "Counts logical cores, so a 4-core CPU with hyper-threading reports `8`. On a container or VPS this is the number of cores the host exposes, which can be more than the bot is allowed to use.",
     {
       "input": "!cores",
-      "output": "20 cores",
-      "code": "$cpuCores cores"
+      "code": "$cpuCores cores",
+      "reply": [
+        {
+          "content": "20 cores"
+        }
+      ]
     },
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$cpuCores acts on the whole bot and is disabled in sandbox mode`."
   ],
@@ -31,8 +43,12 @@
     "The model name of the first CPU core as the operating system reports it, with no trimming, so some names carry extra spaces or vendor text. It can be empty on machines that do not report CPU details.",
     {
       "input": "!botinfo",
-      "output": "CPU: 12th Gen Intel(R) Core(TM) i9-12900H (20 cores)",
-      "code": "CPU: $cpuModel ($cpuCores cores)"
+      "code": "CPU: $cpuModel ($cpuCores cores)",
+      "reply": [
+        {
+          "content": "CPU: 12th Gen Intel(R) Core(TM) i9-12900H (20 cores)"
+        }
+      ]
     },
     "The output above is one real sample; yours depends on the machine.",
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$cpuModel acts on the whole bot and is disabled in sandbox mode`."
@@ -41,8 +57,12 @@
     "The clock speed of the first core in MHz, as the operating system reports it. Divide by 1000 for GHz. Some virtual machines report `0` or a fixed base value.",
     {
       "input": "!speed",
-      "output": "2.92 GHz",
-      "code": "$round[$divide[$cpuSpeed;1000];2] GHz"
+      "code": "$round[$divide[$cpuSpeed;1000];2] GHz",
+      "reply": [
+        {
+          "content": "2.92 GHz"
+        }
+      ]
     },
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$cpuSpeed acts on the whole bot and is disabled in sandbox mode`."
   ],
@@ -50,8 +70,12 @@
     "Lists every address of every network interface, IPv4 and IPv6, including loopback (`127.0.0.1`, `::1`) and private addresses. Pass a separator to change the default `, `; call it without brackets for the default, since empty brackets `[]` count as no argument and fail to compile.",
     {
       "input": "!net",
-      "output": "Has loopback: true",
-      "code": "Has loopback: $checkContains[$networkCardIPs[\n];127.0.0.1]"
+      "code": "Has loopback: $checkContains[$networkCardIPs[\n];127.0.0.1]",
+      "reply": [
+        {
+          "content": "Has loopback: true"
+        }
+      ]
     },
     "These addresses identify the machine the bot runs on, so the example only checks for one instead of printing them. Keep commands that print them private, for example behind a check on `$authorID`.",
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$networkCardIPs acts on the whole bot and is disabled in sandbox mode`."
@@ -60,8 +84,12 @@
     "Lists the names of the network interfaces. Pass a separator to change the default `, `, or call it without brackets for the default (empty brackets fail to compile). The output below is one real sample from a Windows machine; on Linux names look like `lo, eth0`.",
     {
       "input": "!nics",
-      "output": "Wi-Fi, Loopback Pseudo-Interface 1, vEthernet (Default Switch)",
-      "code": "$networkCardNames"
+      "code": "$networkCardNames",
+      "reply": [
+        {
+          "content": "Wi-Fi, Loopback Pseudo-Interface 1, vEthernet (Default Switch)"
+        }
+      ]
     },
     "Like `$networkCardIPs`, it is an admin function and is refused at compile time in sandbox mode."
   ],
@@ -69,8 +97,12 @@
     "The runtime version with its leading `v`. On Bun this is the Node.js version Bun reports compatibility with, not Bun's own version. The output below is one real sample under Bun.",
     {
       "input": "!version",
-      "output": "Node.js v26.3.0",
-      "code": "Node.js $nodeVersion"
+      "code": "Node.js $nodeVersion",
+      "reply": [
+        {
+          "content": "Node.js v26.3.0"
+        }
+      ]
     },
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$nodeVersion acts on the whole bot and is disabled in sandbox mode`."
   ],
@@ -78,38 +110,55 @@
     "The platform name: `linux`, `win32` (also on 64-bit Windows), `darwin` for macOS, `freebsd`, and so on.",
     {
       "input": "!host",
-      "output": "Hosted on Windows",
-      "code": "Hosted on $switch[$os;$case[linux;Linux]$case[win32;Windows]$case[darwin;macOS]$case[default;$os]]"
+      "code": "Hosted on $switch[$os;$case[linux;Linux]$case[win32;Windows]$case[darwin;macOS]$case[default;$os]]",
+      "reply": [
+        {
+          "content": "Hosted on Windows"
+        }
+      ]
     },
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$os acts on the whole bot and is disabled in sandbox mode`."
   ],
   "$osUptime": [
-    "How long the machine (not the bot) has been running, in seconds. On some systems it has a fractional part. For the bot's own uptime use `$uptime`. To make it readable, turn it into milliseconds and pass it to `$parseMS`:",
+    "How long the machine (not the bot) has been running, in seconds. On some systems it has a fractional part. For the bot's own uptime use `$uptime`, which counts milliseconds since the bot logged in, so the machine has always been up at least as long:",
     {
       "input": "!uptime",
-      "output": "Server up for 2 days 2 hours 14 minutes 21 seconds",
-      "code": "Server up for $parseMS[$multi[$floor[$osUptime];1000]]"
+      "code": "$if[$multi[$osUptime;1000] >= $uptime;The machine was up before the bot started.;The bot started first?]",
+      "reply": [
+        {
+          "content": "The machine was up before the bot started."
+        }
+      ]
     },
-    "The output above is one real sample.",
+    "To make it readable, turn it into milliseconds and pass it to `$parseMS`: `$parseMS[$multi[$floor[$osUptime];1000]]` gives something like `2 days 2 hours 14 minutes 21 seconds`.",
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$osUptime acts on the whole bot and is disabled in sandbox mode`."
   ],
   "$ram": [
     "The JavaScript heap the bot process is using, in megabytes. It does not include memory outside the heap (buffers, native code), so the process uses more than this in total. The value has many decimals; round it for display.",
     {
       "input": "!ram",
-      "output": "RAM: 9.1 MB",
-      "code": "RAM: $round[$ram;1] MB"
+      "code": "$if[$ram > 500;Memory is high: $round[$ram] MB;Memory is fine.]",
+      "reply": [
+        {
+          "content": "Memory is fine."
+        }
+      ]
     },
-    "The output above is one real sample; the value changes all the time.",
+    "The value changes all the time, so the example compares it instead of printing it.",
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$ram acts on the whole bot and is disabled in sandbox mode`."
   ],
   "$ramTotal": [
     "The total physical memory of the machine in gigabytes (1024³ bytes), not the memory available to the bot.",
     {
       "input": "!memory",
-      "output": "Using 9.4 MB of 31.7 GB",
-      "code": "Using $round[$ram;1] MB of $round[$ramTotal;1] GB"
+      "code": "$if[$ram < $multi[$ramTotal;1024];The heap fits in physical memory.;The heap is larger than physical memory?]",
+      "reply": [
+        {
+          "content": "The heap fits in physical memory."
+        }
+      ]
     },
+    "`$ram` is in megabytes and `$ramTotal` in gigabytes, so multiply by 1024 before comparing them.",
     "It is an admin function: in sandbox mode, code that uses it fails to compile with `$ramTotal acts on the whole bot and is disabled in sandbox mode`."
   ]
 }

@@ -3,8 +3,12 @@
     "Use it when you have JSON text (from a message, a variable or an API) and want to read values out of it. The result is a real object, so you can chain property access straight onto the call, or keep it in a variable with `$let` and use `$jsonGet` later.",
     {
       "input": "!check {\"name\":\"An\"}",
-      "output": "Valid JSON: An",
-      "code": "$let[raw;$message]$if[$isJSON[$get[raw]];Valid JSON: $jsonParse[$get[raw]].name;Invalid JSON]"
+      "code": "$let[raw;$message]$if[$isJSON[$get[raw]];Valid JSON: $jsonParse[$get[raw]].name;Invalid JSON]",
+      "reply": [
+        {
+          "content": "Valid JSON: An"
+        }
+      ]
     },
     "Invalid text stops the command with `$jsonParse: Invalid JSON (at line:column)`, so check untrusted input with `$isJSON` first. Integers too large for an exact number, such as Discord IDs, are kept as text with every digit, so `$jsonParse[{\"id\":1180000000000000001}].id` gives `1180000000000000001`."
   ],
@@ -12,16 +16,24 @@
     "Returns `true` for anything `JSON.parse` accepts, including bare values such as `42`, `true` or `\"text\"`, not only objects and arrays. Use it as a guard before `$jsonParse`, which would otherwise stop the command on bad input.",
     {
       "input": "!check {name:An}",
-      "output": "That is not JSON.",
-      "code": "$let[raw;$message]$if[$isJSON[$get[raw]];Valid JSON;That is not JSON.]"
+      "code": "$let[raw;$message]$if[$isJSON[$get[raw]];Valid JSON;That is not JSON.]",
+      "reply": [
+        {
+          "content": "That is not JSON."
+        }
+      ]
     }
   ],
   "$jsonGet": [
     "The first argument can be an object, an array or JSON text, so it works on a value stored with `$let` as well as on raw text. The path is split on dots, and numeric keys pick array items (`items.0.id`).",
     {
       "input": "!profile",
-      "output": "Level: 12\nXP: 340\nGuild:",
-      "code": "$let[p;$jsonParse[{\"name\":\"An\",\"stats\":{\"level\":12,\"xp\":340}}]]\nLevel: $jsonGet[$get[p];stats.level]\nXP: $jsonGet[$get[p];stats.xp]\nGuild: $jsonGet[$get[p];guild.name]"
+      "code": "$let[p;$jsonParse[{\"name\":\"An\",\"stats\":{\"level\":12,\"xp\":340}}]]\nLevel: $jsonGet[$get[p];stats.level]\nXP: $jsonGet[$get[p];stats.xp]\nGuild: $jsonGet[$get[p];guild.name]",
+      "reply": [
+        {
+          "content": "Level: 12\nXP: 340\nGuild:"
+        }
+      ]
     },
     "A missing key anywhere along the path gives an empty result instead of an error. Text that is not valid JSON stops the command with `Invalid JSON`, and valid JSON that is not an object or array (such as `42`) with `Expected a JSON object or array`. A path containing `__proto__`, `constructor` or `prototype` stops the command with `Key \"...\" is not allowed`."
   ],
@@ -29,8 +41,12 @@
     "`$jsonLoad` is the starting point for the variable-based JSON functions (`$jsonSet`, `$jsonDelete`, `$jsonHas`, `$jsonKeys`, ...), which all take a variable name rather than a value. It parses the text once and stores the result, replacing whatever the variable held.",
     {
       "input": "!config lang vi",
-      "output": "Set `lang` to `vi`.\n```json\n{\n  \"prefix\": \"!\",\n  \"lang\": \"vi\"\n}\n```",
-      "code": "$jsonLoad[cfg;{\"prefix\":\"!\",\"lang\":\"en\"}]\n$!jsonSet[cfg;$message[0];$message[1]]\nSet `$message[0]` to `$message[1]`.\n$codeBlock[$jsonStringify[cfg;2];json]"
+      "code": "$jsonLoad[cfg;{\"prefix\":\"!\",\"lang\":\"en\"}]\n$!jsonSet[cfg;$message[0];$message[1]]\nSet `$message[0]` to `$message[1]`.\n$codeBlock[$jsonStringify[cfg;2];json]",
+      "reply": [
+        {
+          "content": "Set `lang` to `vi`.\n```json\n{\n  \"prefix\": \"!\",\n  \"lang\": \"vi\"\n}\n```"
+        }
+      ]
     },
     "Large integers such as Discord IDs keep every digit, as text. Text that is not valid JSON is stored as plain text without an error, so a typo leaves you with a string and `$jsonKeys` or `$jsonHas` then return empty. Check with `$isJSON` first if the input comes from users."
   ],
@@ -38,8 +54,12 @@
     "Turns the value in a variable back into JSON text, for example to save it with a variable function or to show it in a code block. Give an indent to get multi-line output; `0` or nothing gives a single line.",
     {
       "input": "!inventory",
-      "output": "{\"coins\":10,\"items\":[\"sword\"]}\n```json\n{\n  \"coins\": 10,\n  \"items\": [\n    \"sword\"\n  ]\n}\n```",
-      "code": "$jsonLoad[inv;{\"coins\":10,\"items\":[\"sword\"]}]\n$jsonStringify[inv]\n$codeBlock[$jsonStringify[inv;2];json]"
+      "code": "$jsonLoad[inv;{\"coins\":10,\"items\":[\"sword\"]}]\n$jsonStringify[inv]\n$codeBlock[$jsonStringify[inv;2];json]",
+      "reply": [
+        {
+          "content": "{\"coins\":10,\"items\":[\"sword\"]}\n```json\n{\n  \"coins\": 10,\n  \"items\": [\n    \"sword\"\n  ]\n}\n```"
+        }
+      ]
     },
     "The indent is capped at 10 spaces. It takes a variable name, not a value: `$jsonStringify[{\"a\":1}]` looks up a variable with that name and returns empty, as does any variable that does not exist."
   ],
@@ -47,8 +67,12 @@
     "Arguments are the variable name, then each key along the path, then the value. The value is parsed as JSON when it can be, so `5` becomes a number, `true` a boolean and `[\"a\"]` an array; anything else is stored as text. A numeric key on an array replaces that item, or appends when it equals the array's length; an index further past the end stops the command with `Index ... is past the end of an array of ...`, and a key that is not a number on an array stops it too.",
     {
       "input": "!setlevel 5",
-      "output": "true\n{\"name\":\"An\",\"stats\":{\"level\":5}}",
-      "code": "$jsonLoad[user;{\"name\":\"An\",\"stats\":{}}]\n$jsonSet[user;stats;level;$message]\n$jsonStringify[user]"
+      "code": "$jsonLoad[user;{\"name\":\"An\",\"stats\":{}}]\n$jsonSet[user;stats;level;$message]\n$jsonStringify[user]",
+      "reply": [
+        {
+          "content": "true\n{\"name\":\"An\",\"stats\":{\"level\":5}}"
+        }
+      ]
     },
     "It returns `true` or `false`, which ends up in the reply unless you silence it with `$!jsonSet`. Only the last key is created: if `stats` did not exist above, nothing would be set and it would return `false`. When the variable itself does not exist yet, it is created as an empty object first, so `$jsonSet[cfg;volume;50]$jsonStringify[cfg]` gives `true{\"volume\":50}`. With just a variable name and a value it assigns the whole variable."
   ],
@@ -56,8 +80,12 @@
     "Pass the variable name and then the keys down to the one to remove. On an array, a numeric key removes that item and shifts the rest down. With only the variable name, the variable itself is deleted.",
     {
       "input": "!untag",
-      "output": "true false\n{\"name\":\"An\",\"tags\":[\"b\"]}",
-      "code": "$jsonLoad[user;{\"name\":\"An\",\"tags\":[\"a\",\"b\"]}]\n$jsonDelete[user;tags;0] $jsonDelete[user;nope]\n$jsonStringify[user]"
+      "code": "$jsonLoad[user;{\"name\":\"An\",\"tags\":[\"a\",\"b\"]}]\n$jsonDelete[user;tags;0] $jsonDelete[user;nope]\n$jsonStringify[user]",
+      "reply": [
+        {
+          "content": "true false\n{\"name\":\"An\",\"tags\":[\"b\"]}"
+        }
+      ]
     },
     "The result is `true` when something was removed and `false` when the key was not there; use `$!jsonDelete` to keep it out of the reply."
   ],
@@ -65,8 +93,12 @@
     "Checks one top-level key of the object stored in a variable. It does not follow paths: `stats.level` is looked up as a single key with a dot in it. For nested values, compare `$jsonGet` against empty instead.",
     {
       "input": "!daily",
-      "output": "Already claimed today.",
-      "code": "$jsonLoad[user;{\"name\":\"An\",\"claimed\":true}]\n$if[$jsonHas[user;claimed];Already claimed today.;Here are your coins!]"
+      "code": "$jsonLoad[user;{\"name\":\"An\",\"claimed\":true}]\n$if[$jsonHas[user;claimed];Already claimed today.;Here are your coins!]",
+      "reply": [
+        {
+          "content": "Already claimed today."
+        }
+      ]
     },
     "If the variable does not hold an object or array, the result is empty rather than `false`."
   ],
@@ -74,8 +106,12 @@
     "Returns the top-level keys of the object in a variable as an array, which you can loop over or join. For an array variable the keys are the indexes as text.",
     {
       "input": "!settings",
-      "output": "[\"prefix\",\"lang\",\"tz\"]",
-      "code": "$jsonLoad[cfg;{\"prefix\":\"!\",\"lang\":\"en\",\"tz\":\"UTC\"}]\n$jsonKeys[cfg]"
+      "code": "$jsonLoad[cfg;{\"prefix\":\"!\",\"lang\":\"en\",\"tz\":\"UTC\"}]\n$jsonKeys[cfg]",
+      "reply": [
+        {
+          "content": "[\"prefix\",\"lang\",\"tz\"]"
+        }
+      ]
     },
     "If the variable is missing or holds plain text, the result is empty."
   ],
@@ -83,8 +119,12 @@
     "Joins the top-level values into one text, with `, ` between them unless you give another separator. Nested objects and arrays are written as JSON text.",
     {
       "input": "!stats",
-      "output": "An / 10 / [\"b\"]",
-      "code": "$jsonLoad[user;{\"name\":\"An\",\"coins\":10,\"tags\":[\"b\"]}]\n$jsonValues[user; / ]"
+      "code": "$jsonLoad[user;{\"name\":\"An\",\"coins\":10,\"tags\":[\"b\"]}]\n$jsonValues[user; / ]",
+      "reply": [
+        {
+          "content": "An / 10 / [\"b\"]"
+        }
+      ]
     },
     "Use `$jsonEntries` when you need each key next to its value. The result is empty if the variable does not hold an object."
   ],
@@ -92,8 +132,12 @@
     "Returns an array of `[key, value]` pairs, the shape `$jsonFromEntries` turns back into an object. Values keep their type: numbers stay numbers and nested objects stay objects.",
     {
       "input": "!entries",
-      "output": "[[\"name\",\"An\"],[\"coins\",10]]",
-      "code": "$jsonLoad[user;{\"name\":\"An\",\"coins\":10}]\n$jsonEntries[user]"
+      "code": "$jsonLoad[user;{\"name\":\"An\",\"coins\":10}]\n$jsonEntries[user]",
+      "reply": [
+        {
+          "content": "[[\"name\",\"An\"],[\"coins\",10]]"
+        }
+      ]
     },
     "The result is empty if the variable does not hold an object or array."
   ],
@@ -101,8 +145,12 @@
     "The variable must hold an array where every item is itself an array; the first item of each becomes the key (as text) and the second the value, or `null` when missing. Load the pairs with `$jsonLoad` first.",
     {
       "input": "!build",
-      "output": "{\"x\":1,\"y\":{\"z\":2}}",
-      "code": "$jsonLoad[pairs;[[\"x\",1],[\"y\",{\"z\":2}]]]\n$jsonFromEntries[pairs]"
+      "code": "$jsonLoad[pairs;[[\"x\",1],[\"y\",{\"z\":2}]]]\n$jsonFromEntries[pairs]",
+      "reply": [
+        {
+          "content": "{\"x\":1,\"y\":{\"z\":2}}"
+        }
+      ]
     },
     "Anything else (a missing variable, an object, or an array with a non-array item) gives an empty result. The new object is returned, not stored; wrap it in `$jsonLoad` to keep working on it."
   ],
@@ -110,8 +158,12 @@
     "Merges one or more objects over the object in a variable, from left to right, so later keys win. The objects can be JSON text or values. The base variable itself is never changed.",
     {
       "input": "!lang",
-      "output": "{\"lang\":\"vi\",\"tz\":\"UTC\",\"emoji\":true}\n{\"lang\":\"en\",\"tz\":\"UTC\"}",
-      "code": "$jsonLoad[s;{\"lang\":\"en\",\"tz\":\"UTC\"}]\n$jsonAssign[s;;{\"lang\":\"vi\"};{\"emoji\":true}]\n$jsonStringify[s]"
+      "code": "$jsonLoad[s;{\"lang\":\"en\",\"tz\":\"UTC\"}]\n$jsonAssign[s;;{\"lang\":\"vi\"};{\"emoji\":true}]\n$jsonStringify[s]",
+      "reply": [
+        {
+          "content": "{\"lang\":\"vi\",\"tz\":\"UTC\",\"emoji\":true}\n{\"lang\":\"en\",\"tz\":\"UTC\"}"
+        }
+      ]
     },
     "With an empty `output` the merged object is returned. Give a variable name to store it there instead; pass the same name as the base to update it in place, as in `$jsonAssign[s;s;{\"lang\":\"vi\"}]`. The merge is shallow: a nested object replaces the old one instead of being merged. If the base variable is not an object or array, nothing happens; an argument to merge that is not a JSON object or array stops the command (`Invalid JSON` or `Expected a JSON object or array`)."
   ]

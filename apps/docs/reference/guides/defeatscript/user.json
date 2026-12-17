@@ -3,32 +3,55 @@
     "Finds the user behind the current event: the message author in message commands, the user who ran a slash command or clicked a component, or the user named in events such as `guildMemberAdd` and `voiceStateUpdate`. In an event with no user (for example `channelCreate`), it stops with an error.",
     {
       "input": "!hello",
-      "output": "Hello <@682590203624357891>! Your ID is 682590203624357891.",
-      "code": "Hello <@$authorID>! Your ID is $authorID."
+      "code": "Hello <@$authorID>! Your ID is $authorID.",
+      "reply": [
+        {
+          "content": "Hello <@1180000000000000501>! Your ID is 1180000000000000501."
+        }
+      ]
     }
   ],
   "$username": [
     "Returns the unique username (the `@name`), not the display name; use `$userDisplayName` for the name people see. Leave the ID empty for the event's user. The message author's data comes with the message; any other user, including the event's user outside message commands, is read from the bot's user cache or fetched from Discord once and then cached. An ID that is not a Discord user stops the command with an error, so check with `$userExists` first when the ID comes from user input.",
     {
-      "input": "!whois 700000000000000001",
-      "output": "You are vani. They are neo.",
-      "code": "You are $username. They are $username[$message]."
+      "input": "!whois 1180000000000000502",
+      "code": "You are $username. They are $username[$message].",
+      "reply": [
+        {
+          "content": "You are alice. They are bob."
+        }
+      ]
     }
   ],
   "$deleteDM": [
     "Closes the DM channel on the bot's side, the same as closing a DM in the Discord client. The messages stay, and the channel reopens when either side sends a message. The result is `false` when the channel could not be opened or closed, and `$lastError` tells you why.",
     {
       "input": "!closedm",
-      "output": "DM closed: true",
-      "code": "DM closed: $deleteDM[$authorID]"
+      "code": "DM closed: $deleteDM[$authorID]",
+      "reply": [
+        {
+          "content": "DM closed: true"
+        }
+      ]
     }
   ],
   "$isUserDMEnabled": [
     "Opens the DM channel and sends an empty message there. Discord always refuses an empty message, but with a different error when DMs are closed, so nothing is actually delivered. The result is `true` only for the \"empty message\" error; any other failure, including an unknown user, gives `false`.",
     {
       "input": "!dmme",
-      "output": "Check your DMs.",
-      "code": "$if[$isUserDMEnabled[$authorID];$sendDM[$authorID;Hi there!]Check your DMs.;Your DMs are closed.]"
+      "code": "$if[$isUserDMEnabled[$authorID];$sendDM[$authorID;Hi there!]Check your DMs.;Your DMs are closed.]",
+      "reply": [
+        {
+          "channel": "DM"
+        },
+        {
+          "content": "Hi there!",
+          "channel": "DM"
+        },
+        {
+          "content": "Check your DMs."
+        }
+      ]
     },
     "It costs two requests per call, so avoid it in loops."
   ],
@@ -36,30 +59,62 @@
     "Sends a DM with the given text plus everything the command has built so far (embeds, buttons, files). Those parts are moved into the DM, so the command's own reply only contains what is built after `$sendDM`.",
     {
       "input": "!warn",
-      "output": "Warned <@682590203624357891> in DMs.",
-      "code": "$title[Warning]\n$description[Please keep it civil.]\n$sendDM[$authorID]\nWarned <@$authorID> in DMs."
+      "code": "$title[Warning]\n$description[Please keep it civil.]\n$sendDM[$authorID]\nWarned <@$authorID> in DMs.",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Warning",
+              "description": "Please keep it civil."
+            }
+          ],
+          "channel": "DM"
+        },
+        {
+          "content": "Warned <@1180000000000000501> in DMs."
+        }
+      ]
     },
     "If there is no text and nothing built, nothing is sent. If Discord refuses (DMs closed, the user blocked the bot), the command stops with an error; check with `$isUserDMEnabled` first if that matters. Pass `true` as the third argument to get the ID of the sent DM.",
     {
       "input": "!ping-dm",
-      "output": "Sent DM m1.",
-      "code": "$let[id;$sendDM[$authorID;Pong!;true]]\nSent DM $get[id]."
+      "code": "$let[id;$sendDM[$authorID;Pong!;true]]\nSent DM $get[id].",
+      "reply": [
+        {
+          "content": "Pong!",
+          "channel": "DM"
+        },
+        {
+          "content": "Sent DM 1582597497094668289."
+        }
+      ]
     }
   ],
   "$userExists": [
     "Fetches the user from Discord (or the cache) and returns `false` instead of failing when there is no such user. Anything that is not 16 to 23 digits is `false` without a request.",
     {
-      "input": "!check 700000000000000001",
-      "output": "Found @neo.",
-      "code": "$if[$userExists[$message];Found @$username[$message].;No user with that ID.]"
+      "input": "!check 1180000000000000502",
+      "code": "$if[$userExists[$message];Found @$username[$message].;No user with that ID.]",
+      "reply": [
+        {
+          "content": "Found @bob."
+        }
+      ]
     }
   ],
   "$userReferenceID": [
     "Returns the author of the message being replied to. Without arguments it looks at the command's own message, so it answers \"who is this user replying to\". Pass a channel and message ID to check another message; the replied-to message is fetched when Discord did not include it.",
     {
       "input": "!whoreplied",
-      "output": "Message 555 is a reply to <@700000000000000001>.",
-      "code": "Message 555 is a reply to <@$userReferenceID[;555]>."
+      "code": "$reply\n$let[id;$sendMessage[$channelID;Hello there!;true]]\nMy message is a reply to <@$userReferenceID[$channelID;$get[id]]>.",
+      "reply": [
+        {
+          "content": "Hello there!"
+        },
+        {
+          "content": "My message is a reply to <@1180000000000000501>."
+        }
+      ]
     },
     "When the message is not a reply, the result is empty."
   ],
@@ -67,8 +122,12 @@
     "Merges the members that came with the cached server data and every user the bot has fetched by ID. Discord only sends members in the server data for small servers or with the right intents, so on bigger bots this is a partial list. In sandbox mode the shared user cache is left out, so only members of the script's own server are listed.",
     {
       "input": "!users",
-      "output": "Known users: 682590203624357891 | 700000000000000001",
-      "code": "Known users: $userIDs[ | ]"
+      "code": "Known users: $userIDs[ | ]",
+      "reply": [
+        {
+          "content": "Known users: 1180000000000000502 | 1180000000000000503 | 1180000000000000504 | 1180000000000000010 | 1180000000000000501"
+        }
+      ]
     },
     "Without a separator the IDs come back as a JSON array."
   ],
@@ -76,24 +135,36 @@
     "Picks one ID from the same list as `$userIDs`. Empty when the bot knows no users.",
     {
       "input": "!winner",
-      "output": "The winner is in the list: true",
-      "code": "$let[id;$randomUserID]\nThe winner is in the list: $checkContains[$userIDs;$get[id]]"
+      "code": "$let[id;$randomUserID]\nThe winner is in the list: $checkContains[$userIDs;$get[id]]",
+      "reply": [
+        {
+          "content": "The winner is in the list: true"
+        }
+      ]
     }
   ],
   "$userCount": [
     "Adds up the member count Discord reports for each cached server. A user in two servers is counted twice, and servers whose count is not known add nothing. In sandbox mode only the script's own server is counted.",
     {
       "input": "!stats",
-      "output": "Serving 42 members in 1 server(s).",
-      "code": "Serving $userCount members in $guildCount server(s)."
+      "code": "Serving $userCount members in $guildCount server(s).",
+      "reply": [
+        {
+          "content": "Serving 5 members in 1 server(s)."
+        }
+      ]
     }
   ],
   "$userBanner": [
     "Banners are not part of the user data Discord sends in events, so when the user has no banner in the data at hand, the full profile is fetched. The size defaults to `2048`; animated banners default to `gif`.",
     {
       "input": "!banner",
-      "output": "https://cdn.discordapp.com/banners/682590203624357891/a_b4nn3r.gif?size=600",
-      "code": "$userBanner[;600]"
+      "code": "$userBanner[;600]",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/banners/1180000000000000501/a_12df53fea8b3adfa6c2ec456dd22e204.gif?size=600"
+        }
+      ]
     },
     "Empty when the user has no banner."
   ],
@@ -101,24 +172,36 @@
     "Returns the account avatar, or Discord's default avatar when none is set, so the result is never empty. It is the global avatar, not a per-server one. Size defaults to `2048`; animated avatars default to `gif`. Leave the ID empty for the event's user. The message author's data comes with the message; any other user, including the event's user outside message commands, is read from the bot's user cache or fetched from Discord once and then cached. An ID that is not a Discord user stops the command with an error, so check with `$userExists` first when the ID comes from user input.",
     {
       "input": "!avatar",
-      "output": "https://cdn.discordapp.com/avatars/682590203624357891/5f2b8c1d9e0a7b3c4d6e8f0a1b2c3d4e.png?size=256\nhttps://cdn.discordapp.com/avatars/682590203624357891/5f2b8c1d9e0a7b3c4d6e8f0a1b2c3d4e.webp?size=64",
-      "code": "$userAvatar[;256]\n$userAvatar[;64;webp]"
+      "code": "$userAvatar[;256]\n$userAvatar[;64;webp]",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/avatars/1180000000000000501/6384e2b2184bcbf58eccf10ca7a6563c.png?size=256\nhttps://cdn.discordapp.com/avatars/1180000000000000501/6384e2b2184bcbf58eccf10ca7a6563c.webp?size=64"
+        }
+      ]
     }
   ],
   "$userAvatarDecoration": [
     "Returns the image of the decoration frame shown around the user's avatar, or empty when there is none.",
     {
       "input": "!deco",
-      "output": "https://cdn.discordapp.com/avatar-decoration-presets/a_fa4b3c2d1e.gif?size=96",
-      "code": "$userAvatarDecoration[;96]"
+      "code": "$userAvatarDecoration[;96]",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/avatar-decoration-presets/a_044d1970901083698a30d5462ed773f2.gif?size=96"
+        }
+      ]
     }
   ],
   "$userGuildBadge": [
     "Returns the small badge image of the server tag the user displays. Unlike the other image functions, no size is added unless you give one.",
     {
       "input": "!tag",
-      "output": "DFT: https://cdn.discordapp.com/guild-tag-badges/400/b4dge.png?size=32",
-      "code": "$userGuildTag: $userGuildBadge[;32]"
+      "code": "$userGuildTag: $userGuildBadge[;32]",
+      "reply": [
+        {
+          "content": "DCS: https://cdn.discordapp.com/guild-tag-badges/1180000000000000000/dcdd1274f35ac5a8573e07b0582ad92c.png?size=32"
+        }
+      ]
     },
     "Empty when the user has no server tag or the tag has no badge."
   ],
@@ -126,125 +209,189 @@
     "Reads the public flags of the user, so only badges Discord makes public are listed (HypeSquad houses, Active Developer, early supporter, verified bot...). Nitro is not a public flag and never appears. Without a separator the result is a JSON array.",
     {
       "input": "!badges",
-      "output": "Your badges: [\"ActiveDeveloper\"]\nNeo: []",
-      "code": "Your badges: $userBadges\nNeo: $userBadges[700000000000000001]"
+      "code": "Your badges: $userBadges\nBob: $userBadges[1180000000000000502]",
+      "reply": [
+        {
+          "content": "Your badges: [\"ActiveDeveloper\"]\nBob: []"
+        }
+      ]
     }
   ],
   "$discriminator": [
     "Accounts on the new username system have `0`; only bots and old accounts still have a 4-digit number. `$userTag` handles both cases for you.",
     {
       "input": "!disc",
-      "output": "You: 0, Neo: 4821",
-      "code": "You: $discriminator, Neo: $discriminator[700000000000000001]"
+      "code": "You: $discriminator, Bob: $discriminator[1180000000000000502]",
+      "reply": [
+        {
+          "content": "You: 0, Bob: 0"
+        }
+      ]
     }
   ],
   "$isBot": [
     "`true` for bot accounts. Leave the ID empty for the event's user. The message author's data comes with the message; any other user, including the event's user outside message commands, is read from the bot's user cache or fetched from Discord once and then cached. An ID that is not a Discord user stops the command with an error, so check with `$userExists` first when the ID comes from user input.",
     {
-      "input": "!isbot 700000000000000001",
-      "output": "You cannot pick a bot.",
-      "code": "$onlyIf[$isBot[$message]==false;You cannot pick a bot.]\nPicked <@$message>."
+      "input": "!isbot 1180000000000000010",
+      "code": "$onlyIf[$isBot[$message]==false;You cannot pick a bot.]\nPicked <@$message>.",
+      "reply": [
+        {
+          "content": "You cannot pick a bot."
+        }
+      ]
     }
   ],
   "$isBotVerified": [
     "Checks the `VerifiedBot` public flag, so it is `false` for every user account and for bots Discord has not verified.",
     {
-      "input": "!verified 700000000000000001",
-      "output": "Bot: true, verified: true",
-      "code": "Bot: $isBot[$message], verified: $isBotVerified[$message]"
+      "input": "!verified 1180000000000000010",
+      "code": "Bot: $isBot[$message], verified: $isBotVerified[$message]",
+      "reply": [
+        {
+          "content": "Bot: true, verified: true"
+        }
+      ]
     }
   ],
   "$userAccentColor": [
     "The profile color shown when a user has no banner. Discord only includes it in a full profile fetch, so for the message author or a cached user it is often empty.",
     {
-      "input": "!accent 700000000000000001",
-      "output": "Accent: #5865f2",
-      "code": "Accent: $userAccentColor[$message]"
+      "input": "!accent 1180000000000000501",
+      "code": "Accent: $userAccentColor[$message]",
+      "reply": [
+        {
+          "content": "Accent: #5865f2"
+        }
+      ]
     }
   ],
   "$userCreatedAt": [
     "Read from the user's ID, in milliseconds. Useful for new-account checks; divide by 1000 for a Discord timestamp tag.",
     {
       "input": "!age",
-      "output": "Account created <t:1582812586:D>",
-      "code": "Account created <t:$round[$math[$userCreatedAt/1000]]:D>"
+      "code": "Account created <t:$round[$math[$userCreatedAt/1000]]:D>",
+      "reply": [
+        {
+          "content": "Account created <t:1701404323:D>"
+        }
+      ]
     },
     {
       "input": "!join",
-      "output": "Welcome!",
-      "code": "$onlyIf[$math[$now-$userCreatedAt]>604800000;Your account must be at least a week old.]\nWelcome!"
+      "code": "$onlyIf[$math[$now-$userCreatedAt]>604800000;Your account must be at least a week old.]\nWelcome!",
+      "reply": [
+        {
+          "content": "Welcome!"
+        }
+      ]
     }
   ],
   "$userDefaultAvatar": [
     "The avatar Discord would show if the user had none. For new-style accounts it is picked from the user ID, for accounts with a discriminator from that number. `$userAvatar` already falls back to it.",
     {
       "input": "!defaultavatar",
-      "output": "https://cdn.discordapp.com/embed/avatars/4.png",
-      "code": "$userDefaultAvatar"
+      "code": "$userDefaultAvatar",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/embed/avatars/1.png"
+        }
+      ]
     }
   ],
   "$userDisplayName": [
     "The global display name, falling back to the username when none is set. It does not include server nicknames; for those, use the member functions.",
     {
       "input": "!hi",
-      "output": "Hi Vani! Neo shows up as neo.",
-      "code": "Hi $userDisplayName! Neo shows up as $userDisplayName[700000000000000001]."
+      "code": "Hi $userDisplayName! Bob shows up as $userDisplayName[1180000000000000502].",
+      "reply": [
+        {
+          "content": "Hi Alice! Bob shows up as Bob."
+        }
+      ]
     }
   ],
   "$userGlobalName": [
     "Like `$userDisplayName`, but empty when the user has not set a display name instead of falling back to the username.",
     {
-      "input": "!name 700000000000000001",
-      "output": "Display name: [], username: neo",
-      "code": "Display name: [$userGlobalName[$message]], username: $username[$message]"
+      "input": "!name 1180000000000000502",
+      "code": "Display name: [$userGlobalName[$message]], username: $username[$message]",
+      "reply": [
+        {
+          "content": "Display name: [Bob], username: bob"
+        }
+      ]
     }
   ],
   "$userGuildEnabled": [
     "`true` when the user currently shows their server tag next to their name. Empty when they have no tag data at all.",
     {
       "input": "!tag",
-      "output": "Showing tag DFT from server 400: true",
-      "code": "Showing tag $userGuildTag from server $userGuildID: $userGuildEnabled"
+      "code": "Showing tag $userGuildTag from server $userGuildID: $userGuildEnabled",
+      "reply": [
+        {
+          "content": "Showing tag DCS from server 1180000000000000000: true"
+        }
+      ]
     }
   ],
   "$userGuildID": [
     "The ID of the server whose tag the user displays, so you can tell which community the tag belongs to. Empty without a tag.",
     {
       "input": "!tag",
-      "output": "Thanks for wearing our tag!",
-      "code": "$if[$userGuildID==$guildID;Thanks for wearing our tag!;No tag from this server.]"
+      "code": "$if[$userGuildID==$guildID;Thanks for wearing our tag!;No tag from this server.]",
+      "reply": [
+        {
+          "content": "Thanks for wearing our tag!"
+        }
+      ]
     }
   ],
   "$userGuildTag": [
     "The short tag text (up to 4 characters) the user shows next to their name. Empty without a tag.",
     {
       "input": "!tag",
-      "output": "Your tag: [DFT]",
-      "code": "Your tag: [$userGuildTag]"
+      "code": "Your tag: [$userGuildTag]",
+      "reply": [
+        {
+          "content": "Your tag: [DCS]"
+        }
+      ]
     }
   ],
   "$userRawData": [
     "The user object as Discord sent it (or as it came with the event), with Discord's own field names. Handy for fields without a getter, together with the JSON functions.",
     {
-      "input": "!raw 700000000000000001",
-      "output": "{\"id\":\"700000000000000001\",\"username\":\"neo\",\"discriminator\":\"0\",\"global_name\":\"Neo\",\"avatar\":null}",
-      "code": "$userRawData[$message]"
+      "input": "!raw 1180000000000000502",
+      "code": "$userRawData[$message]",
+      "reply": [
+        {
+          "content": "{\"id\":\"1180000000000000502\",\"username\":\"bob\",\"global_name\":\"Bob\",\"discriminator\":\"0\",\"avatar\":\"9f9d51bc70ef21ca5c14f307980a29d8\",\"banner\":null,\"accent_color\":null,\"public_flags\":0}"
+        }
+      ]
     }
   ],
   "$userTag": [
     "Gives `username#1234` for accounts that still have a discriminator, and just the username otherwise, so it is safe for logs on both kinds of accounts.",
     {
       "input": "!tag",
-      "output": "You: vani, Neo: neo#4821",
-      "code": "You: $userTag, Neo: $userTag[700000000000000001]"
+      "code": "You: $userTag, Bob: $userTag[1180000000000000502]",
+      "reply": [
+        {
+          "content": "You: alice, Bob: bob"
+        }
+      ]
     }
   ],
   "$userURL": [
     "Builds the profile link from the ID without any request. The link opens the profile for anyone who can see the user.",
     {
       "input": "!profile",
-      "output": "[Open profile](https://discord.com/users/682590203624357891)",
-      "code": "[Open profile]($userURL)"
+      "code": "[Open profile]($userURL)",
+      "reply": [
+        {
+          "content": "[Open profile](https://discord.com/users/1180000000000000501)"
+        }
+      ]
     }
   ]
 }

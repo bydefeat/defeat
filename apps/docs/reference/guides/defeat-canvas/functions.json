@@ -3,8 +3,20 @@
     "Every image starts here. The new canvas becomes the current one, so the drawing functions after it need no canvas name. Width and height must be whole numbers from 1 to `maxSize` (4096 by default); anything else stops the command with an error.",
     {
       "input": "!banner",
-      "output": "Here is your banner!",
-      "code": "$createCanvas[banner;600;200;linear-gradient(90deg, #5865f2, #eb459e)]\n$attachCanvas[banner.png]\nHere is your banner!"
+      "code": "$createCanvas[banner;600;200;linear-gradient(90deg, #5865f2, #eb459e)]\n$attachCanvas[banner.png]\nHere is your banner!",
+      "reply": [
+        {
+          "content": "Here is your banner!",
+          "files": [
+            {
+              "name": "banner.png",
+              "url": "/examples/defeat-canvas/createcanvas-1-1.png",
+              "width": 600,
+              "height": 200
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `banner.png`, a 600×200 PNG. The background is painted over the whole canvas. It takes a color, a gradient or `pattern(...)`; anything else is loaded as an image (a URL, a user ID for their avatar, or `canvas:<name>`) and drawn to cover the canvas. Without a background the canvas is transparent. Creating a canvas with a name that already exists in the run replaces it.",
     "All canvases of one run, GIF frames included, share a budget of `maxRunBytes` (512 MB by default). Every pixel takes 4 bytes, so one 4096×4096 canvas uses 64 MB and a ninth one in the same run stops the command with `Canvases of this run would use 576 MB, the limit is 512 MB`."
@@ -13,20 +25,38 @@
     "Use it when a command works on more than one canvas: drawing functions always target the current canvas, which is the one created last until you switch.",
     {
       "input": "!switch",
-      "output": "Width: 400",
-      "code": "$createCanvas[card;400;200;#2b2d31]\n$createCanvas[badge;64;64;#5865f2]\n$useCanvas[card]\n$drawImage[canvas:badge;20;20]\nWidth: $canvasSize[width]"
+      "code": "$createCanvas[card;400;200;#2b2d31]\n$createCanvas[badge;64;64;#5865f2]\n$useCanvas[card]\n$drawImage[canvas:badge;20;20]\nWidth: $canvasSize[width]",
+      "reply": [
+        {
+          "content": "Width: 400"
+        }
+      ]
     },
     "A name that is not in the run is looked up among the canvases kept with `$keepCanvas` (under `sandbox`, only those of this server), and switching to a kept canvas makes it part of the run and counts its size in the run's byte budget. An unknown name stops the command with `No canvas named \"...\"`.",
     "A kept canvas comes back with its pixels (and GIF frames) only. The transform, `$save` states, clip and styles of the run that kept it start again from their defaults:",
     {
       "input": "!setup",
-      "output": "Kept.",
-      "code": "$createCanvas[bg;20;20;red]\n$translate[5;5]\n$fillStyle[blue]\n$keepCanvas\nKept."
+      "code": "$createCanvas[bg;20;20;red]\n$translate[5;5]\n$fillStyle[blue]\n$keepCanvas\nKept.",
+      "reply": [
+        {
+          "content": "Kept."
+        }
+      ]
     },
     {
       "input": "!reuse",
-      "output": "Transform: [1,0,0,1,0,0]\nPixel: #ff0000\nNew fill: #000000",
-      "code": "$useCanvas[bg]\nTransform: $getTransform\nPixel: $getPixel[1;1]\n$drawRect[0;0;2;2]New fill: $getPixel[1;1]"
+      "code": "$useCanvas[bg]\nTransform: $getTransform\nPixel: $getPixel[1;1]\n$drawRect[0;0;2;2]New fill: $getPixel[1;1]",
+      "setup": [
+        {
+          "input": "!setup",
+          "code": "$createCanvas[bg;20;20;red]\n$translate[5;5]\n$fillStyle[blue]\n$keepCanvas\nKept."
+        }
+      ],
+      "reply": [
+        {
+          "content": "Transform: [1,0,0,1,0,0]\nPixel: #ff0000\nNew fill: #000000"
+        }
+      ]
     },
     "The red pixels survive, but the translation and the blue fill do not: the new square is drawn at `0;0` in the default black."
   ],
@@ -34,8 +64,12 @@
     "Frees a canvas you no longer need, for example a scratch canvas used to build part of an image. Without a name it deletes the current canvas, and then there is no current canvas until you create or switch to another one.",
     {
       "input": "!scratch",
-      "output": "Before: true\nAfter: false",
-      "code": "$createCanvas[tmp;100;100;red]\nBefore: $canvasExists[tmp]$deleteCanvas[tmp]\nAfter: $canvasExists[tmp]"
+      "code": "$createCanvas[tmp;100;100;red]\nBefore: $canvasExists[tmp]$deleteCanvas[tmp]\nAfter: $canvasExists[tmp]",
+      "reply": [
+        {
+          "content": "Before: true\nAfter: false"
+        }
+      ]
     },
     "It also removes a kept canvas of the same name, so this is how you drop something stored with `$keepCanvas`."
   ],
@@ -43,13 +77,35 @@
     "Canvases normally vanish when the run ends. A kept canvas stays in memory, and any later run can switch to it with `$useCanvas` or draw it with the `canvas:<name>` image source. That saves rebuilding an expensive base image, like a background, every time.",
     {
       "input": "!makebadge",
-      "output": "Badge saved.",
-      "code": "$createCanvas[badge;64;64;#5865f2]\n$keepCanvas\nBadge saved."
+      "code": "$createCanvas[badge;64;64;#5865f2]\n$keepCanvas\nBadge saved.",
+      "reply": [
+        {
+          "content": "Badge saved."
+        }
+      ]
     },
     {
       "input": "!badge",
-      "output": "Reused the kept badge.",
-      "code": "$if[$canvasExists[badge];$useCanvas[badge]$attachCanvas[badge.png]Reused the kept badge.;No badge yet.]"
+      "code": "$if[$canvasExists[badge];$useCanvas[badge]$attachCanvas[badge.png]Reused the kept badge.;No badge yet.]",
+      "setup": [
+        {
+          "input": "!makebadge",
+          "code": "$createCanvas[badge;64;64;#5865f2]\n$keepCanvas\nBadge saved."
+        }
+      ],
+      "reply": [
+        {
+          "content": "Reused the kept badge.",
+          "files": [
+            {
+              "name": "badge.png",
+              "url": "/examples/defeat-canvas/keepcanvas-2-1.png",
+              "width": 64,
+              "height": 64
+            }
+          ]
+        }
+      ]
     },
     "The second command attaches `badge.png`, the 64×64 canvas the first one kept. The store lives in the bot's memory and is lost on restart. Without `sandbox` it is shared by every server; under `sandbox` each server has its own names, so two servers can both keep a `badge`. It holds up to `keep` canvases (32 by default) and `keepBytes` bytes in total (256 MB); keeping one more drops the one used longest ago. Under `sandbox` both limits count per server, so one server keeping many canvases never drops another server's. All kept canvases of every server together also stay within `keepTotalBytes` (1 GB); past it the least recently used are dropped, whichever server kept them. A canvas that is larger than `keepBytes` or `keepTotalBytes` on its own (pixels plus GIF frames) is refused with `Canvas \"...\" is too large to keep`. The kept canvas is the same canvas, not a copy, so drawing on it after `$useCanvas` changes what is stored. It comes back with its pixels only: the transform, `$save` states, clip and styles of the run that kept it are reset."
   ],
@@ -57,24 +113,44 @@
     "Checks a name before `$useCanvas` or a `canvas:<name>` source, which would otherwise stop the command with an error. Both canvases of the current run and kept canvases count (under `sandbox`, only those this server kept).",
     {
       "input": "!check",
-      "output": "card: true\nlogo: false",
-      "code": "$createCanvas[card;100;100]\ncard: $canvasExists[card]\nlogo: $canvasExists[logo]"
+      "code": "$createCanvas[card;100;100]\ncard: $canvasExists[card]\nlogo: $canvasExists[logo]",
+      "reply": [
+        {
+          "content": "card: true\nlogo: false"
+        }
+      ]
     }
   ],
   "$canvasSize": [
     "Returns one side in pixels, or both as an object when the property is left empty. Handy after `$trimCanvas` or `$resizeCanvas`, or to place things relative to the edges.",
     {
       "input": "!size",
-      "output": "{\"width\":800,\"height\":300}\nCenter: 400",
-      "code": "$createCanvas[card;800;300]\n$canvasSize\nCenter: $math[$canvasSize[width] / 2]"
+      "code": "$createCanvas[card;800;300]\n$canvasSize\nCenter: $math[$canvasSize[width] / 2]",
+      "reply": [
+        {
+          "content": "{\"width\":800,\"height\":300}\nCenter: 400"
+        }
+      ]
     }
   ],
   "$resizeCanvas": [
     "In the default `crop` mode the drawing stays at the top left: shrinking cuts off the right and bottom, growing adds transparent space. `scale` stretches the drawing to fill the new size instead. The new size has the same limits as `$createCanvas`.",
     {
       "input": "!thumb",
-      "output": "Thumbnail: 100x50",
-      "code": "$createCanvas[photo;400;200;linear-gradient(#5865f2, #eb459e)]\n$resizeCanvas[100;50;scale]\n$attachCanvas[thumb.png]\nThumbnail: $canvasSize[width]x$canvasSize[height]"
+      "code": "$createCanvas[photo;400;200;linear-gradient(#5865f2, #eb459e)]\n$resizeCanvas[100;50;scale]\n$attachCanvas[thumb.png]\nThumbnail: $canvasSize[width]x$canvasSize[height]",
+      "reply": [
+        {
+          "content": "Thumbnail: 100x50",
+          "files": [
+            {
+              "name": "thumb.png",
+              "url": "/examples/defeat-canvas/resizecanvas-1-1.png",
+              "width": 100,
+              "height": 50
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `thumb.png`, 100×50 pixels. Resizing resets the drawing settings of the canvas (`$fillStyle`, `$lineWidth`, transforms, clip, ...) to their defaults, so set them again afterwards. Frames added with `$addFrame` keep their old size, so the next `$addFrame` fails until you call `$clearFrames`. Growing counts against the run's byte budget, and a kept canvas must still fit in `keepBytes`."
   ],
@@ -82,8 +158,12 @@
     "Cuts away fully transparent rows and columns around the drawing. Useful when you draw on a large canvas and do not know the final size in advance, like a sticker or a block of text.",
     {
       "input": "!trim",
-      "output": "{\"width\":60,\"height\":60}",
-      "code": "$createCanvas[sticker;200;200]\n$drawCircle[100;100;30;#f1c40f]\n$trimCanvas\n$canvasSize"
+      "code": "$createCanvas[sticker;200;200]\n$drawCircle[100;100;30;#f1c40f]\n$trimCanvas\n$canvasSize",
+      "reply": [
+        {
+          "content": "{\"width\":60,\"height\":60}"
+        }
+      ]
     },
     "Only fully transparent pixels are trimmed: a canvas with a solid background stays as it is, and so does an empty canvas. Like `$resizeCanvas`, trimming resets the drawing settings (fill style, line width, transforms, ...) to their defaults."
   ],
@@ -91,14 +171,22 @@
     "Wipes the whole current canvas to transparent but keeps its size and settings. To clear only part of it, use `$drawRect` with mode `clear`.",
     {
       "input": "!clear",
-      "output": "Before: #ff0000\nAfter: #00000000",
-      "code": "$createCanvas[a;50;50;red]\nBefore: $getPixel[10;10]$clearCanvas\nAfter: $getPixel[10;10]"
+      "code": "$createCanvas[a;50;50;red]\nBefore: $getPixel[10;10]$clearCanvas\nAfter: $getPixel[10;10]",
+      "reply": [
+        {
+          "content": "Before: #ff0000\nAfter: #00000000"
+        }
+      ]
     },
     "It ignores the current transform, so the whole canvas is wiped even after `$translate` or `$rotate`:",
     {
       "input": "!corner",
-      "output": "Corner: #00000000",
-      "code": "$createCanvas[a;50;50;red]\n$translate[10;10]\n$clearCanvas\nCorner: $getPixel[5;5]"
+      "code": "$createCanvas[a;50;50;red]\n$translate[10;10]\n$clearCanvas\nCorner: $getPixel[5;5]",
+      "reply": [
+        {
+          "content": "Corner: #00000000"
+        }
+      ]
     },
     "A clip set with `$clip` still applies: only the clipped area is wiped. Call `$restore` first to clear everything."
   ],
@@ -106,14 +194,44 @@
     "Sends the image with the reply. The file name decides the format: `png`, `jpg`/`jpeg`, `webp`, `avif` or `gif`. Without a file name it is `<canvas name>.png`. A name with another or no extension is encoded as PNG and gets `.png` added, so Discord always shows a preview.",
     {
       "input": "!rank",
-      "output": "Here is your card.",
-      "code": "$createCanvas[rank;600;180;#2b2d31]\n$drawRect[20;20;560;140;#5865f2;24]\n$attachCanvas[rank.webp;;85]\nHere is your card."
+      "code": "$createCanvas[rank;600;180;#2b2d31]\n$drawRect[20;20;560;140;#5865f2;24]\n$attachCanvas[rank.webp;;85]\nHere is your card.",
+      "reply": [
+        {
+          "content": "Here is your card.",
+          "files": [
+            {
+              "name": "rank.webp",
+              "url": "/examples/defeat-canvas/attachcanvas-1-1.webp",
+              "width": 600,
+              "height": 180
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `rank.webp`, a 600×180 WebP at quality 85. You can attach several canvases, or the same one several times in different formats. To show the image inside an embed, attach it and use `$image[attachment://rank.webp]`. `gif` encodes the frames added with `$addFrame`, or the canvas as a single frame when there are none. `quality` (clamped to 0-100) applies to JPEG and WebP, where it defaults to 92, and to AVIF, where the encoder's default is used; PNG and GIF ignore it. The encoded file may be at most `maxFileBytes` (10 MB by default, Discord's upload limit without boosts); a larger one stops the command with `Canvas \"rank\" encodes to ... bytes as webp, the limit is ...`.",
     {
       "input": "!names",
-      "output": "Done.",
-      "code": "$createCanvas[x;10;10;red]\n$attachCanvas[x.bmp]\n$attachCanvas[rank]\nDone."
+      "code": "$createCanvas[x;10;10;red]\n$attachCanvas[x.bmp]\n$attachCanvas[rank]\nDone.",
+      "reply": [
+        {
+          "content": "Done.",
+          "files": [
+            {
+              "name": "x.bmp.png",
+              "url": "/examples/defeat-canvas/attachcanvas-3-1.png",
+              "width": 10,
+              "height": 10
+            },
+            {
+              "name": "rank.png",
+              "url": "/examples/defeat-canvas/attachcanvas-3-2.png",
+              "width": 10,
+              "height": 10
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `x.bmp.png` and `rank.png`."
   ],
@@ -121,8 +239,12 @@
     "Returns the encoded image file as Base64 text instead of attaching it, for example to send it to an API with `$httpRequest` or to store it in a variable. The text gets long quickly: even a 10x10 PNG is over 100 characters.",
     {
       "input": "!b64",
-      "output": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAANSURBVAiZY/jPwPAfAAUAAf+rzjaJAAAAAElFTkSuQmCC",
-      "code": "$createCanvas[dot;1;1;red]\n$canvasBase64"
+      "code": "$createCanvas[dot;1;1;red]\n$canvasBase64",
+      "reply": [
+        {
+          "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAANSURBVAiZY/jPwPAfAAUAAf+rzjaJAAAAAElFTkSuQmCC"
+        }
+      ]
     },
     "Use `$canvasDataUrl` when you need the `data:image/...` prefix too. The encoded image may be at most `maxFileBytes` (10 MB by default), as for `$attachCanvas`."
   ],
@@ -130,16 +252,24 @@
     "Exactly the same as `$canvasBase64`, under another name. It returns Base64 text, not a binary buffer.",
     {
       "input": "!len",
-      "output": "136",
-      "code": "$createCanvas[a;10;10]\n$charCount[$canvasBuffer]"
+      "code": "$createCanvas[a;10;10]\n$charCount[$canvasBuffer]",
+      "reply": [
+        {
+          "content": "136"
+        }
+      ]
     }
   ],
   "$canvasDataUrl": [
     "Same as `$canvasBase64`, with the `data:image/<format>;base64,` prefix added (`jpg` gives `image/jpeg`). Every canvas function that takes an image source accepts it. Discord embeds do not show data URLs, so use `$attachCanvas` to send the image.",
     {
       "input": "!dataurl",
-      "output": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAANSURBVAiZY/jPwPAfAAUAAf+rzjaJAAAAAElFTkSuQmCC",
-      "code": "$createCanvas[dot;1;1;red]\n$canvasDataUrl"
+      "code": "$createCanvas[dot;1;1;red]\n$canvasDataUrl",
+      "reply": [
+        {
+          "content": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAABHNCSVQICAgIfAhkiAAAAAFzUkdCAK7OHOkAAAANSURBVAiZY/jPwPAfAAUAAf+rzjaJAAAAAElFTkSuQmCC"
+        }
+      ]
     },
     "Within one run, the `canvas:<name>` source is a cheaper way to draw one canvas onto another. The encoded image may be at most `maxFileBytes` (10 MB by default)."
   ],
@@ -147,17 +277,33 @@
     "Writes the image to disk on the bot's machine. It is an unsafe function: the command does not compile unless the client is created with `allowUnsafe`, and never under `sandbox`. A relative path is resolved from the bot's working directory (not the `assets` folder), and the folder must already exist, otherwise the command stops with `$saveCanvas: ENOENT: no such file or directory, ...`.",
     {
       "input": "!render",
-      "output": "Saved.",
-      "code": "$createCanvas[card;400;200;#5865f2]\n$saveCanvas[renders/$authorID.png]\nSaved."
+      "code": "$createCanvas[card;400;200;#5865f2]\n$saveCanvas[renders/$authorID.png]\nSaved.",
+      "reply": [
+        {
+          "content": "Saved."
+        }
+      ]
     },
-    "Above, the file is `renders/175928847299117063.png`, a 400×200 PNG. The extension picks the format like `$attachCanvas`; an unknown extension writes PNG data."
+    "Above, the file is `renders/1180000000000000501.png`, a 400×200 PNG. The extension picks the format like `$attachCanvas`; an unknown extension writes PNG data."
   ],
   "$drawRect": [
     "The basic building block for cards and panels. Leave width or height empty to stretch to the right or bottom edge, so `$drawRect[0;0]` covers the whole canvas.",
     {
       "input": "!panel",
-      "output": "Panel drawn.",
-      "code": "$createCanvas[card;800;300;#1e1f22]\n$drawRect[20;20;760;260;#00000080;24]\n$drawRect[20;20;760;8;#5865f2;24 24 0 0]\n$attachCanvas[card.png]\nPanel drawn."
+      "code": "$createCanvas[card;800;300;#1e1f22]\n$drawRect[20;20;760;260;#00000080;24]\n$drawRect[20;20;760;8;#5865f2;24 24 0 0]\n$attachCanvas[card.png]\nPanel drawn.",
+      "reply": [
+        {
+          "content": "Panel drawn.",
+          "files": [
+            {
+              "name": "card.png",
+              "url": "/examples/defeat-canvas/drawrect-1-1.png",
+              "width": 800,
+              "height": 300
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `card.png`, 800×300. The radius takes one number for all corners or four for top-left, top-right, bottom-right and bottom-left. Mode `stroke` draws only the outline (use `lineWidth` for its thickness) and `clear` punches a transparent hole. With an empty style it uses the current `$fillStyle` (or `$strokeStyle` in stroke mode), which is black by default; a style given here applies to this rectangle only."
   ],
@@ -165,8 +311,12 @@
     "Draws a full circle around a center point. A gradient fills the circle's own bounding box, so `radial-gradient(...)` lights it from its middle.",
     {
       "input": "!dot",
-      "output": "Center: #f1c40f",
-      "code": "$createCanvas[dot;200;200]\n$drawCircle[100;100;60;#f1c40f]\n$drawCircle[100;100;60;white;stroke;6]\nCenter: $getPixel[100;100]"
+      "code": "$createCanvas[dot;200;200]\n$drawCircle[100;100;60;#f1c40f]\n$drawCircle[100;100;60;white;stroke;6]\nCenter: $getPixel[100;100]",
+      "reply": [
+        {
+          "content": "Center: #f1c40f"
+        }
+      ]
     },
     "For a round avatar use `$avatarCircle` or `$drawImage` with radius `circle`; `$drawCircle` only paints a color, gradient or pattern."
   ],
@@ -174,8 +324,12 @@
     "Like `$drawCircle` with separate horizontal and vertical radii. The rotation, in degrees, turns the ellipse around its center.",
     {
       "input": "!shadow",
-      "output": "#000000",
-      "code": "$createCanvas[a;200;100]\n$drawEllipse[100;50;90;30;black]\n$getPixel[100;50]"
+      "code": "$createCanvas[a;200;100]\n$drawEllipse[100;50;90;30;black]\n$getPixel[100;50]",
+      "reply": [
+        {
+          "content": "#000000"
+        }
+      ]
     },
     "A rotated ellipse keeps the gradient box of the unrotated one, so gradients do not turn with it."
   ],
@@ -183,8 +337,20 @@
     "Draws a single straight stroke. Style, width and cap default to the current `$strokeStyle`, `$lineWidth` and `$lineCap` (black, 1 pixel, `butt`); values given here apply to this line only.",
     {
       "input": "!divider",
-      "output": "Divider drawn.",
-      "code": "$createCanvas[card;800;300;#2b2d31]\n$drawLine[40;150;760;150;white;4;round]\n$attachCanvas[card.png]\nDivider drawn."
+      "code": "$createCanvas[card;800;300;#2b2d31]\n$drawLine[40;150;760;150;white;4;round]\n$attachCanvas[card.png]\nDivider drawn.",
+      "reply": [
+        {
+          "content": "Divider drawn.",
+          "files": [
+            {
+              "name": "card.png",
+              "url": "/examples/defeat-canvas/drawline-1-1.png",
+              "width": 800,
+              "height": 300
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `card.png`, 800×300. For a dashed line, call `$lineDash` first. For several connected segments, build a path with `$moveTo` and `$lineTo` and finish with `$stroke`."
   ],
@@ -192,8 +358,12 @@
     "Draws a closed shape through the given points, for stars, arrows, triangles and badges. Commas and spaces are both accepted between numbers, but there must be an even count of at least 6 numbers (3 points), otherwise the command stops with an error.",
     {
       "input": "!triangle",
-      "output": "#f1c40f",
-      "code": "$createCanvas[a;100;100]\n$drawPolygon[50,10 90,90 10,90;#f1c40f]\n$getPixel[50;60]"
+      "code": "$createCanvas[a;100;100]\n$drawPolygon[50,10 90,90 10,90;#f1c40f]\n$getPixel[50;60]",
+      "reply": [
+        {
+          "content": "#f1c40f"
+        }
+      ]
     },
     "The last point is joined back to the first automatically. A gradient fills the bounding box of the points."
   ],
@@ -201,8 +371,12 @@
     "Draws any shape you can describe as SVG path data, so icons copied from an SVG file work directly. Combine it with `$scale` and `$translate` to place and size them.",
     {
       "input": "!icon",
-      "output": "#5865f2",
-      "code": "$createCanvas[icon;100;100]\n$drawPath[M10 10 L90 10 L50 90 Z;#5865f2]\n$getPixel[50;30]"
+      "code": "$createCanvas[icon;100;100]\n$drawPath[M10 10 L90 10 L50 90 Z;#5865f2]\n$getPixel[50;30]",
+      "reply": [
+        {
+          "content": "#5865f2"
+        }
+      ]
     },
     "Unlike the other shape functions, a gradient here spans the whole canvas, not just the path. Mode `stroke` with a `lineWidth` draws the outline, `clear` cuts the shape out."
   ],
@@ -210,8 +384,12 @@
     "Starts a fresh path for manual drawing with `$moveTo`, `$lineTo`, `$arc`, `$rect` and the curve functions, which you then paint with `$fill` or `$stroke`.",
     {
       "input": "!two",
-      "output": "#ff0000 #0000ff",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$rect[0;0;50;50]\n$fill[red]\n$beginPath\n$rect[100;100;50;50]\n$fill[blue]\n$getPixel[10;10] $getPixel[120;120]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$rect[0;0;50;50]\n$fill[red]\n$beginPath\n$rect[100;100;50;50]\n$fill[blue]\n$getPixel[10;10] $getPixel[120;120]",
+      "reply": [
+        {
+          "content": "#ff0000 #0000ff"
+        }
+      ]
     },
     "`$fill` and `$stroke` do not clear the path. Without the second `$beginPath` above, `$fill[blue]` would repaint the first square blue as well. The shape functions (`$drawRect`, `$drawCircle`, ...) also start their own path, which throws away a manual path in progress, so paint a manual path before calling them."
   ],
@@ -219,24 +397,44 @@
     "Adds a straight segment from the current point back to the start of the path. A fill closes shapes on its own, so `$closePath` matters mainly before `$stroke`, where it draws the last edge and joins the corner cleanly.",
     {
       "input": "!outline",
-      "output": "#e74c3c",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;180]\n$lineTo[100;20]\n$lineTo[180;180]\n$closePath\n$stroke[#e74c3c;6]\n$getPixel[100;180]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;180]\n$lineTo[100;20]\n$lineTo[180;180]\n$closePath\n$stroke[#e74c3c;6]\n$getPixel[100;180]",
+      "reply": [
+        {
+          "content": "#e74c3c"
+        }
+      ]
     }
   ],
   "$moveTo": [
     "Sets the starting point of a path, or jumps to a new point without drawing so the path can have separate pieces. Start each manual shape with `$beginPath` and then `$moveTo`.",
     {
       "input": "!lines",
-      "output": "#ffffff #00000000",
-      "code": "$createCanvas[a;200;100]\n$beginPath\n$moveTo[10;30]\n$lineTo[190;30]\n$moveTo[10;70]\n$lineTo[190;70]\n$stroke[white;4]\n$getPixel[100;30] $getPixel[100;50]"
+      "code": "$createCanvas[a;200;100]\n$beginPath\n$moveTo[10;30]\n$lineTo[190;30]\n$moveTo[10;70]\n$lineTo[190;70]\n$stroke[white;4]\n$getPixel[100;30] $getPixel[100;50]",
+      "reply": [
+        {
+          "content": "#ffffff #00000000"
+        }
+      ]
     }
   ],
   "$lineTo": [
     "Adds a straight edge from the current point. Chain several calls to build polygons or line charts, then paint the path with `$fill` or `$stroke`.",
     {
       "input": "!chart",
-      "output": "Chart drawn.",
-      "code": "$createCanvas[chart;300;150;#2b2d31]\n$beginPath\n$moveTo[10;140]\n$lineTo[80;90]\n$lineTo[150;110]\n$lineTo[220;40]\n$lineTo[290;20]\n$lineJoin[round]\n$stroke[#57f287;4]\n$attachCanvas[chart.png]\nChart drawn."
+      "code": "$createCanvas[chart;300;150;#2b2d31]\n$beginPath\n$moveTo[10;140]\n$lineTo[80;90]\n$lineTo[150;110]\n$lineTo[220;40]\n$lineTo[290;20]\n$lineJoin[round]\n$stroke[#57f287;4]\n$attachCanvas[chart.png]\nChart drawn.",
+      "reply": [
+        {
+          "content": "Chart drawn.",
+          "files": [
+            {
+              "name": "chart.png",
+              "url": "/examples/defeat-canvas/lineto-1-1.png",
+              "width": 300,
+              "height": 150
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `chart.png`, 300×150. Without a starting point (right after `$beginPath`), the first `$lineTo` only sets the start, like `$moveTo`."
   ],
@@ -244,8 +442,12 @@
     "Rounds a corner: it draws a line from the current point toward (x1, y1) and an arc of the given radius that turns toward (x2, y2). It is the usual way to round one corner of a custom shape.",
     {
       "input": "!corner",
-      "output": "#ff0000 #00000000",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;20]\n$arcTo[180;20;180;180;40]\n$lineTo[180;180]\n$stroke[red;4]\n$getPixel[100;20] $getPixel[179;21]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;20]\n$arcTo[180;20;180;180;40]\n$lineTo[180;180]\n$stroke[red;4]\n$getPixel[100;20] $getPixel[179;21]",
+      "reply": [
+        {
+          "content": "#ff0000 #00000000"
+        }
+      ]
     },
     "The sharp corner at (180, 20) stays empty because the arc cuts across it. For a plain rounded rectangle, `$rect` or `$drawRect` with a radius is simpler."
   ],
@@ -253,8 +455,12 @@
     "Adds a smooth S-shaped or bent curve from the current point to (x, y). The curve leaves toward the first control point and arrives from the direction of the second; the control points themselves are not on the curve.",
     {
       "input": "!wave",
-      "output": "#ff0000",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;100]\n$bezierCurveTo[60;0;140;200;180;100]\n$stroke[red;4]\n$getPixel[100;100]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;100]\n$bezierCurveTo[60;0;140;200;180;100]\n$stroke[red;4]\n$getPixel[100;100]",
+      "reply": [
+        {
+          "content": "#ff0000"
+        }
+      ]
     },
     "For a curve with a single bend, `$quadraticCurveTo` needs one control point fewer."
   ],
@@ -262,8 +468,12 @@
     "Adds a curve with one control point from the current point to (x, y). The curve bends toward the control point without reaching it.",
     {
       "input": "!hill",
-      "output": "#ff0000",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;180]\n$quadraticCurveTo[100;0;180;180]\n$stroke[red;4]\n$getPixel[100;90]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;180]\n$quadraticCurveTo[100;0;180;180]\n$stroke[red;4]\n$getPixel[100;90]",
+      "reply": [
+        {
+          "content": "#ff0000"
+        }
+      ]
     },
     "Above, the control point is at y 0 but the top of the curve is at y 90, halfway between it and the end points."
   ],
@@ -271,8 +481,12 @@
     "Adds a circle or part of one to the path. Angles are in degrees, with 0 pointing right and angles growing clockwise, so -90 is straight up. Without start and end it is a full circle.",
     {
       "input": "!pie",
-      "output": "25%",
-      "code": "$createCanvas[pie;200;200]\n$beginPath\n$moveTo[100;100]\n$arc[100;100;80;-90;0]\n$closePath\n$fill[#5865f2]\n25%"
+      "code": "$createCanvas[pie;200;200]\n$beginPath\n$moveTo[100;100]\n$arc[100;100;80;-90;0]\n$closePath\n$fill[#5865f2]\n25%",
+      "reply": [
+        {
+          "content": "25%"
+        }
+      ]
     },
     "If the path already has a point, a straight line joins it to the start of the arc. That is how the pie slice above gets its two straight edges; call `$beginPath` (or `$moveTo` to the arc's start) when you do not want that line."
   ],
@@ -280,8 +494,12 @@
     "The path version of `$drawEllipse`: an elliptical arc with its own radii, rotation, and start and end angles in degrees. Without angles it is a full ellipse.",
     {
       "input": "!oval",
-      "output": "#ff0000 #00000000",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$ellipse[100;100;80;30]\n$fill[red]\n$getPixel[170;100] $getPixel[100;50]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$ellipse[100;100;80;30]\n$fill[red]\n$getPixel[170;100] $getPixel[100;50]",
+      "reply": [
+        {
+          "content": "#ff0000 #00000000"
+        }
+      ]
     },
     "As with `$arc`, a straight line joins it to the existing path if there is one."
   ],
@@ -289,8 +507,12 @@
     "Adds a rectangle to the path without painting it. Use it when you want to combine shapes into one fill, cut holes with the `evenodd` rule, or clip to a rounded area with `$clip`.",
     {
       "input": "!frame",
-      "output": "#ff0000 #00000000",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$rect[0;0;200;200]\n$rect[50;50;100;100;12]\n$fill[red;evenodd]\n$getPixel[10;10] $getPixel[100;100]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$rect[0;0;200;200]\n$rect[50;50;100;100;12]\n$fill[red;evenodd]\n$getPixel[10;10] $getPixel[100;100]",
+      "reply": [
+        {
+          "content": "#ff0000 #00000000"
+        }
+      ]
     },
     "The radius works like in `$drawRect`: one number, or four for the corners."
   ],
@@ -298,8 +520,12 @@
     "Paints the inside of the current path. A style given here becomes the new `$fillStyle` for later drawing too; a gradient spans the whole canvas.",
     {
       "input": "!star",
-      "output": "#f1c40f",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[100;10]\n$lineTo[130;190]\n$lineTo[10;70]\n$lineTo[190;70]\n$lineTo[70;190]\n$closePath\n$fill[#f1c40f]\n$getPixel[100;40]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[100;10]\n$lineTo[130;190]\n$lineTo[10;70]\n$lineTo[190;70]\n$lineTo[70;190]\n$closePath\n$fill[#f1c40f]\n$getPixel[100;40]",
+      "reply": [
+        {
+          "content": "#f1c40f"
+        }
+      ]
     },
     "The rule decides which overlapping areas count as inside. With the default `nonzero`, the star above is solid; with `evenodd` its center pentagon is left empty. The path is not cleared after filling, so call `$beginPath` before the next shape."
   ],
@@ -307,8 +533,12 @@
     "Draws the outline of the current path. A style or width given here becomes the new `$strokeStyle` or `$lineWidth` for later strokes too.",
     {
       "input": "!ring",
-      "output": "#5865f2 #00000000",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$arc[100;100;60]\n$stroke[#5865f2;10]\n$getPixel[160;100] $getPixel[100;100]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$arc[100;100;60]\n$stroke[#5865f2;10]\n$getPixel[160;100] $getPixel[100;100]",
+      "reply": [
+        {
+          "content": "#5865f2 #00000000"
+        }
+      ]
     },
     "The line is centered on the path, so half of the width falls outside the shape. A width of `0` is ignored. Corners and ends follow `$lineJoin`, `$lineCap` and `$lineDash`."
   ],
@@ -316,8 +546,12 @@
     "Limits all later drawing to the inside of the current path, typically to crop an image or a gradient to a circle or rounded rectangle. The clip stays until the canvas state is restored, so put `$save` before building the path and `$restore` after the clipped drawing.",
     {
       "input": "!clip",
-      "output": "inside: #ff0000\noutside: #ffffff\nafter restore: #0000ff",
-      "code": "$createCanvas[a;200;200;white]\n$save\n$beginPath\n$arc[100;100;50]\n$clip\n$drawRect[0;0;200;200;red]\n$restore\n$drawRect[0;0;20;20;blue]\ninside: $getPixel[100;100]\noutside: $getPixel[30;30]\nafter restore: $getPixel[5;5]"
+      "code": "$createCanvas[a;200;200;white]\n$save\n$beginPath\n$arc[100;100;50]\n$clip\n$drawRect[0;0;200;200;red]\n$restore\n$drawRect[0;0;20;20;blue]\ninside: $getPixel[100;100]\noutside: $getPixel[30;30]\nafter restore: $getPixel[5;5]",
+      "reply": [
+        {
+          "content": "inside: #ff0000\noutside: #ffffff\nafter restore: #0000ff"
+        }
+      ]
     },
     "Calling `$clip` again narrows the region to the overlap of both paths; it never widens it."
   ],
@@ -325,8 +559,12 @@
     "Sets the style used whenever a fill has no style of its own: `$fill`, the shape functions without a style, and text. A style passed directly to a shape only applies to that shape and does not change this default.",
     {
       "input": "!blocks",
-      "output": "#5865f2 #ff0000 #5865f2",
-      "code": "$createCanvas[a;200;100]\n$fillStyle[#5865f2]\n$drawRect[0;0;50;50]\n$drawRect[60;0;50;50;red]\n$drawRect[120;0;50;50]\n$getPixel[10;10] $getPixel[80;10] $getPixel[130;10]"
+      "code": "$createCanvas[a;200;100]\n$fillStyle[#5865f2]\n$drawRect[0;0;50;50]\n$drawRect[60;0;50;50;red]\n$drawRect[120;0;50;50]\n$getPixel[10;10] $getPixel[80;10] $getPixel[130;10]",
+      "reply": [
+        {
+          "content": "#5865f2 #ff0000 #5865f2"
+        }
+      ]
     },
     "A gradient set here spans the whole canvas rather than each shape, so give gradients to the shape function directly when each shape should have the full color range. The default style is black, and `$resizeCanvas` resets it."
   ],
@@ -334,16 +572,24 @@
     "Sets the style used for outlines that have no style of their own: `$stroke`, `$drawLine`, and shapes in `stroke` mode. Like `$fillStyle`, a gradient here spans the whole canvas.",
     {
       "input": "!outline",
-      "output": "#ff0000 #ff0000",
-      "code": "$createCanvas[a;200;200]\n$strokeStyle[red]\n$lineWidth[10]\n$drawRect[20;20;160;160;;;stroke]\n$drawLine[0;100;200;100]\n$getPixel[20;60] $getPixel[100;100]"
+      "code": "$createCanvas[a;200;200]\n$strokeStyle[red]\n$lineWidth[10]\n$drawRect[20;20;160;160;;;stroke]\n$drawLine[0;100;200;100]\n$getPixel[20;60] $getPixel[100;100]",
+      "reply": [
+        {
+          "content": "#ff0000 #ff0000"
+        }
+      ]
     }
   ],
   "$lineWidth": [
     "Sets the default thickness of strokes in pixels (1 by default). `$stroke` and the shape functions can override it for a single call.",
     {
       "input": "!thick",
-      "output": "#ff0000",
-      "code": "$createCanvas[a;200;200]\n$lineWidth[12]\n$drawLine[0;100;200;100;red]\n$getPixel[100;95]"
+      "code": "$createCanvas[a;200;200]\n$lineWidth[12]\n$drawLine[0;100;200;100;red]\n$getPixel[100;95]",
+      "reply": [
+        {
+          "content": "#ff0000"
+        }
+      ]
     },
     "The value is not checked: text that is not a number, zero or a negative number is ignored and the previous width stays."
   ],
@@ -351,8 +597,12 @@
     "Decides how corners of a stroked path look: `miter` (sharp, the default), `round` or `bevel` (cut off). It matters most with thick lines.",
     {
       "input": "!join",
-      "output": "round: #00000000\nmiter: #0000ff",
-      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;180]\n$lineTo[100;20]\n$lineTo[180;180]\n$lineJoin[round]\n$stroke[red;30]\nround: $getPixel[100;3]$lineJoin[miter]$stroke[blue;30]\nmiter: $getPixel[100;3]"
+      "code": "$createCanvas[a;200;200]\n$beginPath\n$moveTo[20;180]\n$lineTo[100;20]\n$lineTo[180;180]\n$lineJoin[round]\n$stroke[red;30]\nround: $getPixel[100;3]$lineJoin[miter]$stroke[blue;30]\nmiter: $getPixel[100;3]",
+      "reply": [
+        {
+          "content": "round: #00000000\nmiter: #0000ff"
+        }
+      ]
     },
     "Above, the sharp miter corner reaches higher than the round one. Any other value is a compile error."
   ],
@@ -360,8 +610,12 @@
     "Decides how the open ends of lines look: `butt` (flat at the end point, the default), `round` or `square` (both stick out by half the line width). `$drawLine` can also set it for one line.",
     {
       "input": "!caps",
-      "output": "round: #ff0000\nbutt: #00000000",
-      "code": "$createCanvas[a;200;200]\n$lineCap[round]\n$drawLine[20;100;180;100;red;20]\nround: $getPixel[14;100]$lineCap[butt]$drawLine[20;50;180;50;red;20]\nbutt: $getPixel[14;50]"
+      "code": "$createCanvas[a;200;200]\n$lineCap[round]\n$drawLine[20;100;180;100;red;20]\nround: $getPixel[14;100]$lineCap[butt]$drawLine[20;50;180;50;red;20]\nbutt: $getPixel[14;50]",
+      "reply": [
+        {
+          "content": "round: #ff0000\nbutt: #00000000"
+        }
+      ]
     },
     "Caps also apply to each dash of a `$lineDash` pattern, so `round` gives dotted lines rounded ends."
   ],
@@ -369,8 +623,12 @@
     "Only has an effect while a dash pattern is set with `$lineDash`. It shifts where the pattern starts along the line: an offset of `2` on a `4 2` pattern starts halfway through the first dash. The value is a plain number of pixels and stays in place for every later stroke.",
     {
       "input": "!dash",
-      "output": "x=1: #ff0000\nx=3: #00000000",
-      "code": "$createCanvas[dash;20;10]\n$lineDash[4 2]\n$lineDashOffset[2]\n$drawLine[0;5;20;5;red;2]\nx=1: $getPixel[1;5]\nx=3: $getPixel[3;5]"
+      "code": "$createCanvas[dash;20;10]\n$lineDash[4 2]\n$lineDashOffset[2]\n$drawLine[0;5;20;5;red;2]\nx=1: $getPixel[1;5]\nx=3: $getPixel[3;5]",
+      "reply": [
+        {
+          "content": "x=1: #ff0000\nx=3: #00000000"
+        }
+      ]
     },
     "Changing the offset a little on each GIF frame (`$addFrame`) gives the classic \"marching ants\" border."
   ],
@@ -378,8 +636,12 @@
     "Lengths are separated by spaces or commas and alternate dash, gap, dash, gap. The pattern applies to every later stroke (`$drawLine`, `$stroke`, `$drawRect` in `stroke` mode, ...) until you change it. Call it with no argument to go back to a solid line.",
     {
       "input": "!dash",
-      "output": "x=1: #ff0000\nx=5: #00000000",
-      "code": "$createCanvas[dash;20;10]\n$lineDash[4 2]\n$drawLine[0;5;20;5;red;2]\nx=1: $getPixel[1;5]\nx=5: $getPixel[5;5]"
+      "code": "$createCanvas[dash;20;10]\n$lineDash[4 2]\n$drawLine[0;5;20;5;red;2]\nx=1: $getPixel[1;5]\nx=5: $getPixel[5;5]",
+      "reply": [
+        {
+          "content": "x=1: #ff0000\nx=5: #00000000"
+        }
+      ]
     },
     "Use `$lineDashOffset` to shift where the pattern starts."
   ],
@@ -387,8 +649,12 @@
     "Pushes the whole drawing state onto a stack: fill and stroke styles, line settings, font and text settings, transform, clip region, opacity, blend mode, shadow and filter. Pair every `$save` with a `$restore` so a temporary change (a rotation, a clip, a shadow) does not leak into the rest of the drawing.",
     {
       "input": "!badge",
-      "output": "inside: #ff0000\noutside: #000000",
-      "code": "$createCanvas[badge;20;20]\n$save\n$translate[10;10]\n$fillStyle[red]\n$drawRect[0;0;5;5]\n$restore\n$drawRect[0;0;5;5]\ninside: $getPixel[12;12]\noutside: $getPixel[2;2]"
+      "code": "$createCanvas[badge;20;20]\n$save\n$translate[10;10]\n$fillStyle[red]\n$drawRect[0;0;5;5]\n$restore\n$drawRect[0;0;5;5]\ninside: $getPixel[12;12]\noutside: $getPixel[2;2]",
+      "reply": [
+        {
+          "content": "inside: #ff0000\noutside: #000000"
+        }
+      ]
     },
     "The second `$drawRect` is black and at the origin because `$restore` undid both the translation and the red fill. The canvas pixels themselves are not saved: use `$keepCanvas` or a second canvas for that."
   ],
@@ -396,16 +662,24 @@
     "Pops the state pushed by the matching `$save`, undoing every style, transform, clip and filter change made since then. Saves nest, so each `$restore` undoes one `$save`. Calling it with nothing saved does nothing.",
     {
       "input": "!color",
-      "output": "#0000ff",
-      "code": "$createCanvas[c;20;20]\n$fillStyle[blue]\n$save\n$fillStyle[red]\n$restore\n$drawRect[0;0;5;5]\n$getPixel[2;2]"
+      "code": "$createCanvas[c;20;20]\n$fillStyle[blue]\n$save\n$fillStyle[red]\n$restore\n$drawRect[0;0;5;5]\n$getPixel[2;2]",
+      "reply": [
+        {
+          "content": "#0000ff"
+        }
+      ]
     }
   ],
   "$translate": [
     "Moves the origin, so later coordinates are measured from the new point. Translations add up: two `$translate[10;0]` move the origin 20 pixels. Wrap them in `$save` / `$restore`, or call `$resetTransform`, to go back.",
     {
       "input": "!origin",
-      "output": "[1,0,0,1,50,20]",
-      "code": "$createCanvas[c;200;100]\n$translate[50;20]\n$getTransform"
+      "code": "$createCanvas[c;200;100]\n$translate[50;20]\n$getTransform",
+      "reply": [
+        {
+          "content": "[1,0,0,1,50,20]"
+        }
+      ]
     },
     "This is handy for drawing the same group of shapes several times: translate, draw them at `0;0`, restore, and repeat at the next position."
   ],
@@ -413,8 +687,20 @@
     "The angle is in degrees and positive values turn clockwise. Unlike the raw canvas `rotate`, which always turns around the origin, `$rotate` turns around a point: the middle of the canvas by default, or `x;y` if given. Like every transform it stacks with the previous ones, so put it between `$save` and `$restore`.",
     {
       "input": "!stamp",
-      "output": "Stamped!",
-      "code": "$createCanvas[stamp;400;200;white]\n$save\n$rotate[-10]\n$drawText[SALE;200;110;red;bold 64px sans-serif]\n$restore\n$attachCanvas[stamp.png]\nStamped!"
+      "code": "$createCanvas[stamp;400;200;white]\n$save\n$rotate[-10]\n$drawText[SALE;200;110;red;bold 64px sans-serif]\n$restore\n$attachCanvas[stamp.png]\nStamped!",
+      "reply": [
+        {
+          "content": "Stamped!",
+          "files": [
+            {
+              "name": "stamp.png",
+              "url": "/examples/defeat-canvas/rotate-1-1.png",
+              "width": 400,
+              "height": 200
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `stamp.png`, 400×200. To spin something around its own center, pass that center: `$rotate[45;100;100]` before drawing a shape centred on `100;100`."
   ],
@@ -422,8 +708,12 @@
     "Multiplies all later coordinates and sizes. With one argument both axes use it, so `$scale[2]` doubles everything. A negative factor mirrors the drawing (`$scale[-1;1]` flips horizontally around the origin, usually combined with `$translate`).",
     {
       "input": "!zoom",
-      "output": "#ff0000",
-      "code": "$createCanvas[c;100;100]\n$scale[2]\n$drawRect[0;0;10;10;red]\n$getPixel[15;15]"
+      "code": "$createCanvas[c;100;100]\n$scale[2]\n$drawRect[0;0;10;10;red]\n$getPixel[15;15]",
+      "reply": [
+        {
+          "content": "#ff0000"
+        }
+      ]
     },
     "The 10x10 square covers 20x20 pixels, so the pixel at `15;15` is red. Line widths and font sizes are scaled too."
   ],
@@ -431,8 +721,12 @@
     "Combines the matrix with the current transform, so it builds on any earlier `$translate`, `$rotate` or `$scale`. All six numbers are required. `$transform[1;0;0;1;x;y]` is a translation and `$transform[1;0;0.5;1;0;0]` skews horizontally, which `$rotate` and `$scale` cannot do.",
     {
       "input": "!skew",
-      "output": "[1,0,0.5,1,20,0]",
-      "code": "$createCanvas[c;100;100]\n$translate[20;0]\n$transform[1;0;0.5;1;0;0]\n$getTransform"
+      "code": "$createCanvas[c;100;100]\n$translate[20;0]\n$transform[1;0;0.5;1;0;0]\n$getTransform",
+      "reply": [
+        {
+          "content": "[1,0,0.5,1,20,0]"
+        }
+      ]
     },
     "Use `$setTransform` to replace the matrix instead of combining with it."
   ],
@@ -440,48 +734,72 @@
     "Throws away the current transform and uses this matrix as is. `$setTransform[1;0;0;1;0;0]` is the same as `$resetTransform`.",
     {
       "input": "!matrix",
-      "output": "[1,0,0,1,5,5]",
-      "code": "$createCanvas[c;100;100]\n$translate[20;0]\n$setTransform[1;0;0;1;5;5]\n$getTransform"
+      "code": "$createCanvas[c;100;100]\n$translate[20;0]\n$setTransform[1;0;0;1;5;5]\n$getTransform",
+      "reply": [
+        {
+          "content": "[1,0,0,1,5,5]"
+        }
+      ]
     }
   ],
   "$resetTransform": [
     "Clears every translate, rotate, scale and matrix change in one call. Unlike `$restore`, it touches only the transform and leaves styles, clip and filters as they are.",
     {
       "input": "!reset",
-      "output": "[2,0,0,2,50,20] -> [1,0,0,1,0,0]",
-      "code": "$createCanvas[c;200;100]\n$translate[50;20]\n$scale[2]\n$getTransform -> $resetTransform$getTransform"
+      "code": "$createCanvas[c;200;100]\n$translate[50;20]\n$scale[2]\n$getTransform -> $resetTransform$getTransform",
+      "reply": [
+        {
+          "content": "[2,0,0,2,50,20] -> [1,0,0,1,0,0]"
+        }
+      ]
     }
   ],
   "$getTransform": [
     "Returns the matrix as a JSON array `[a,b,c,d,e,f]`. `e` and `f` are the translation; `a` and `d` hold the scale. Values come straight from floating point math, so a rotation can give numbers like `6.123233995736766e-17` instead of `0`.",
     {
       "input": "!matrix",
-      "output": "[2,0,0,2,50,20]",
-      "code": "$createCanvas[c;200;100]\n$translate[50;20]\n$scale[2]\n$getTransform"
+      "code": "$createCanvas[c;200;100]\n$translate[50;20]\n$scale[2]\n$getTransform",
+      "reply": [
+        {
+          "content": "[2,0,0,2,50,20]"
+        }
+      ]
     }
   ],
   "$blendMode": [
     "Sets the canvas `globalCompositeOperation` for everything drawn afterwards. Any name outside the 26 modes is rejected when the code is compiled. `multiply` darkens (good for tinting), `screen` lightens, and `destination-out` erases where you draw, which is a quick way to punch holes. Set it back to `source-over` when you are done, or wrap the change in `$save` / `$restore`.",
     {
       "input": "!tint",
-      "output": "#ff8800",
-      "code": "$createCanvas[c;10;10;white]\n$blendMode[multiply]\n$drawRect[0;0;10;10;#ff8800]\n$blendMode[source-over]\n$getPixel[5;5]"
+      "code": "$createCanvas[c;10;10;white]\n$blendMode[multiply]\n$drawRect[0;0;10;10;#ff8800]\n$blendMode[source-over]\n$getPixel[5;5]",
+      "reply": [
+        {
+          "content": "#ff8800"
+        }
+      ]
     }
   ],
   "$compositeOperation": [
     "Same function as `$blendMode` under the canvas API name. The example erases the left half of a red square with `destination-out`:",
     {
       "input": "!erase",
-      "output": "left: #00000000\nright: #ff0000",
-      "code": "$createCanvas[c;10;10;red]\n$compositeOperation[destination-out]\n$drawRect[0;0;5;10;black]\n$compositeOperation[source-over]\nleft: $getPixel[2;5]\nright: $getPixel[7;5]"
+      "code": "$createCanvas[c;10;10;red]\n$compositeOperation[destination-out]\n$drawRect[0;0;5;10;black]\n$compositeOperation[source-over]\nleft: $getPixel[2;5]\nright: $getPixel[7;5]",
+      "reply": [
+        {
+          "content": "left: #00000000\nright: #ff0000"
+        }
+      ]
     }
   ],
   "$opacity": [
     "Values of 2 or more are read as a percentage and divided by 100, so `50` and `0.5` are the same. Values from 1 up to 2 count as fully opaque, so `1` (or `1.5`) is full opacity, not 1%. The result is clamped between 0 and 1 and applies to all later drawing, images and text included, until you set it again.",
     {
       "input": "!fade",
-      "output": "#7f0080",
-      "code": "$createCanvas[c;10;10;red]\n$opacity[50]\n$drawRect[0;0;10;10;blue]\n$opacity[1]\n$getPixel[5;5]"
+      "code": "$createCanvas[c;10;10;red]\n$opacity[50]\n$drawRect[0;0;10;10;blue]\n$opacity[1]\n$getPixel[5;5]",
+      "reply": [
+        {
+          "content": "#7f0080"
+        }
+      ]
     },
     "Blue at half opacity over red gives purple. Reset with `$opacity[1]` before drawing anything that should be solid."
   ],
@@ -489,8 +807,12 @@
     "The shadow is added to every later shape, text and image until `$clearShadow` (or `$restore`). Blur defaults to 10 and both offsets to 0, so `$shadow[black]` gives a soft glow around the shape. The color accepts the same formats as other colors, including alpha like `#00000099`.",
     {
       "input": "!shadow",
-      "output": "shadow: #000000\nno shadow: #00000000",
-      "code": "$createCanvas[c;40;40]\n$shadow[#000000;0;10;10]\n$drawRect[0;0;10;10;red]shadow: $getPixel[15;15]\n$clearShadow$drawRect[20;0;10;10;red]no shadow: $getPixel[35;15]"
+      "code": "$createCanvas[c;40;40]\n$shadow[#000000;0;10;10]\n$drawRect[0;0;10;10;red]shadow: $getPixel[15;15]\n$clearShadow$drawRect[20;0;10;10;red]no shadow: $getPixel[35;15]",
+      "reply": [
+        {
+          "content": "shadow: #000000\nno shadow: #00000000"
+        }
+      ]
     },
     "Draw the shadowed element, then clear the shadow: otherwise text drawn later on top of a card gets a shadow too."
   ],
@@ -498,8 +820,19 @@
     "Same function as `$shadow`, under another name. A soft drop shadow under a card:",
     {
       "input": "!card",
-      "output": "",
-      "code": "$createCanvas[card;440;240;#f2f3f5]\n$shadowOptions[#00000066;24;0;8]\n$drawRect[20;20;400;200;white;16]\n$clearShadow\n$attachCanvas[card.png]"
+      "code": "$createCanvas[card;440;240;#f2f3f5]\n$shadowOptions[#00000066;24;0;8]\n$drawRect[20;20;400;200;white;16]\n$clearShadow\n$attachCanvas[card.png]",
+      "reply": [
+        {
+          "files": [
+            {
+              "name": "card.png",
+              "url": "/examples/defeat-canvas/shadowoptions-1-1.png",
+              "width": 440,
+              "height": 240
+            }
+          ]
+        }
+      ]
     },
     "The reply has no text, only `card.png` (440×240)."
   ],
@@ -507,8 +840,19 @@
     "Resets the shadow color to transparent and the blur and offsets to 0. Use it right after the element that needed a shadow; `$restore` also works if the shadow was set after a `$save`.",
     {
       "input": "!title",
-      "output": "",
-      "code": "$createCanvas[t;400;120;#5865f2]\n$shadow[#00000080;8;0;4]\n$drawText[Welcome;200;70;white;bold 40px sans-serif]\n$clearShadow\n$drawText[to the server;200;100;white;16px sans-serif]\n$attachCanvas[title.png]"
+      "code": "$createCanvas[t;400;120;#5865f2]\n$shadow[#00000080;8;0;4]\n$drawText[Welcome;200;70;white;bold 40px sans-serif]\n$clearShadow\n$drawText[to the server;200;100;white;16px sans-serif]\n$attachCanvas[title.png]",
+      "reply": [
+        {
+          "files": [
+            {
+              "name": "title.png",
+              "url": "/examples/defeat-canvas/clearshadow-1-1.png",
+              "width": 400,
+              "height": 120
+            }
+          ]
+        }
+      ]
     },
     "The reply has no text, only `title.png` (400×120): the title has a shadow, the line under it does not."
   ],
@@ -516,16 +860,24 @@
     "Smoothing is on by default, which blurs small images when they are scaled up. Turn it off before drawing pixel art or tiny sprites so each source pixel becomes a sharp block. The optional quality (`low`, `medium`, `high`) only changes anything while smoothing is on.",
     {
       "input": "!pixel",
-      "output": "#ff0000 #ff0000 #0000ff",
-      "code": "$let[sprite;<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"><rect width=\"2\" height=\"2\" fill=\"red\"/><rect x=\"2\" width=\"2\" height=\"2\" fill=\"blue\"/></svg>]\n$createCanvas[c;40;20]\n$imageSmoothing[false]\n$drawImage[$get[sprite];0;0;40;20]\n$getPixel[9;10] $getPixel[11;10] $getPixel[30;10]"
+      "code": "$let[sprite;<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"><rect width=\"2\" height=\"2\" fill=\"red\"/><rect x=\"2\" width=\"2\" height=\"2\" fill=\"blue\"/></svg>]\n$createCanvas[c;40;20]\n$imageSmoothing[false]\n$drawImage[$get[sprite];0;0;40;20]\n$getPixel[9;10] $getPixel[11;10] $getPixel[30;10]",
+      "reply": [
+        {
+          "content": "#ff0000 #ff0000 #0000ff"
+        }
+      ]
     }
   ],
   "$filter": [
     "Sets the filter for shapes, text and images drawn afterwards, replacing any filter set before. Up to 8 filters can be chained in one string (more is an error, also through `$addFilter`). A blank value (a space, or an empty variable) removes the filter, but the argument itself is required: `$filter[]` does not compile, use `$clearFilter`.",
     {
       "input": "!filters",
-      "output": "blur(4px) grayscale(1)",
-      "code": "$createCanvas[c;200;100]\n$filter[blur(4px) grayscale(1)]\n$getFilter"
+      "code": "$createCanvas[c;200;100]\n$filter[blur(4px) grayscale(1)]\n$getFilter",
+      "reply": [
+        {
+          "content": "blur(4px) grayscale(1)"
+        }
+      ]
     },
     "A common pattern is a blurred, darkened background image with sharp text on top: set the filter, draw the image, then `$clearFilter` before drawing the text. To filter pixels that are already on the canvas, use `$applyFilter`."
   ],
@@ -533,40 +885,60 @@
     "Adds one more filter to the end of the current list instead of replacing it. With no filter set it behaves like `$filter`.",
     {
       "input": "!filters",
-      "output": "blur(4px) sepia(1)",
-      "code": "$createCanvas[c;200;100]\n$filter[blur(4px)]\n$addFilter[sepia(1)]\n$getFilter"
+      "code": "$createCanvas[c;200;100]\n$filter[blur(4px)]\n$addFilter[sepia(1)]\n$getFilter",
+      "reply": [
+        {
+          "content": "blur(4px) sepia(1)"
+        }
+      ]
     }
   ],
   "$removeFilter": [
     "Takes the filter name without parentheses (`blur`, not `blur(4px)`) and removes every filter with that name, keeping the others in order. If nothing is left, the filter becomes `none`. A name that is not in the list changes nothing.",
     {
       "input": "!filters",
-      "output": "grayscale(1) sepia(1)",
-      "code": "$createCanvas[c;200;100]\n$filter[blur(4px) grayscale(1) sepia(1)]\n$removeFilter[blur]\n$getFilter"
+      "code": "$createCanvas[c;200;100]\n$filter[blur(4px) grayscale(1) sepia(1)]\n$removeFilter[blur]\n$getFilter",
+      "reply": [
+        {
+          "content": "grayscale(1) sepia(1)"
+        }
+      ]
     }
   ],
   "$clearFilter": [
     "Sets the filter back to `none`. Only later drawing is affected: what was already drawn with the filter keeps it.",
     {
       "input": "!filters",
-      "output": "blur(4px) -> none",
-      "code": "$createCanvas[c;200;100]\n$filter[blur(4px)]\n$getFilter -> $clearFilter$getFilter"
+      "code": "$createCanvas[c;200;100]\n$filter[blur(4px)]\n$getFilter -> $clearFilter$getFilter",
+      "reply": [
+        {
+          "content": "blur(4px) -> none"
+        }
+      ]
     }
   ],
   "$getFilter": [
     "Returns the filter string exactly as the canvas stores it, or `none` when no filter is set.",
     {
       "input": "!filters",
-      "output": "none | blur(2px)",
-      "code": "$createCanvas[c;200;100]\n$getFilter | $filter[blur(2px)]$getFilter"
+      "code": "$createCanvas[c;200;100]\n$getFilter | $filter[blur(2px)]$getFilter",
+      "reply": [
+        {
+          "content": "none | blur(2px)"
+        }
+      ]
     }
   ],
   "$applyFilter": [
     "Re-draws the existing pixels through the filter, so it works on anything already on the canvas, including images and text drawn without a filter. Without a region it filters the whole canvas. The region is in canvas pixels and ignores the current transform; pixels outside it are untouched.",
     {
       "input": "!gray",
-      "output": "left: #363636\nright: #ff0000",
-      "code": "$createCanvas[c;20;20;red]\n$applyFilter[grayscale(1);0;0;10;20]\nleft: $getPixel[5;5]\nright: $getPixel[15;5]"
+      "code": "$createCanvas[c;20;20;red]\n$applyFilter[grayscale(1);0;0;10;20]\nleft: $getPixel[5;5]\nright: $getPixel[15;5]",
+      "reply": [
+        {
+          "content": "left: #363636\nright: #ff0000"
+        }
+      ]
     },
     "It does not change the filter used by later drawing; that is `$filter`."
   ],
@@ -574,8 +946,12 @@
     "Takes the CSS `font` shorthand: optional style and weight, a size, then the family. Passing only a number sets the size in pixels and keeps the current family, but drops the weight and style, so `$font[32]` after `$font[bold 24px Inter]` gives a regular `32px Inter`. A string the canvas cannot parse stops the command with `Invalid font \"...\", expected CSS like \"bold 24px Inter\"`.",
     {
       "input": "!font",
-      "output": "bold: 78.234375\nsize only: 72.921875",
-      "code": "$createCanvas[c;200;100]\n$font[bold 32px sans-serif]\nbold: $measureText[Hello]\n$font[32]size only: $measureText[Hello]"
+      "code": "$createCanvas[c;200;100]\n$font[bold 32px sans-serif]\nbold: $measureText[Hello]\n$font[32]size only: $measureText[Hello]",
+      "reply": [
+        {
+          "content": "bold: 78.234375\nsize only: 72.921875"
+        }
+      ]
     },
     "Custom fonts must be loaded first with `$registerFont`. The font set here is used by `$drawText` and `$measureText`; `$textBox` only borrows its size and family as defaults. Under `sandbox`, a family that another server registered is refused with `Font family \"...\" is not available here`."
   ],
@@ -583,8 +959,19 @@
     "Controls which part of the text sits at the x coordinate of `$drawText`: `left` starts there, `center` centers on it and `right` ends there. `start` and `end` follow the text direction (left and right for left-to-right text). `$textBox` ignores this setting and uses its own `align` option.",
     {
       "input": "!align",
-      "output": "",
-      "code": "$createCanvas[c;400;100;#2b2d31]\n$textAlign[center]\n$drawText[Centered title;200;60;white;bold 32px sans-serif]\n$attachCanvas[title.png]"
+      "code": "$createCanvas[c;400;100;#2b2d31]\n$textAlign[center]\n$drawText[Centered title;200;60;white;bold 32px sans-serif]\n$attachCanvas[title.png]",
+      "reply": [
+        {
+          "files": [
+            {
+              "name": "title.png",
+              "url": "/examples/defeat-canvas/textalign-1-1.png",
+              "width": 400,
+              "height": 100
+            }
+          ]
+        }
+      ]
     },
     "The reply has no text, only `title.png` (400×100). Centering on half the canvas width is the usual way to center a title without measuring it."
   ],
@@ -592,8 +979,12 @@
     "Controls which part of the text sits at the y coordinate of `$drawText`. The canvas default is `alphabetic`, so `y` is the line the letters stand on and text drawn at `y = 0` ends up above the canvas. `top` puts the top of the text at `y`, and `middle` centers it vertically, which is easiest for placing text inside a box.",
     {
       "input": "!baseline",
-      "output": "top: #ff0000\nalphabetic: #00000000",
-      "code": "$createCanvas[a;100;30]\n$textBaseline[top]\n$drawText[Hi;0;0;red;20px sans-serif]top: $getPixel[3;8]\n$createCanvas[b;100;30]$drawText[Hi;0;0;red;20px sans-serif]alphabetic: $getPixel[3;8]"
+      "code": "$createCanvas[a;100;30]\n$textBaseline[top]\n$drawText[Hi;0;0;red;20px sans-serif]top: $getPixel[3;8]\n$createCanvas[b;100;30]$drawText[Hi;0;0;red;20px sans-serif]alphabetic: $getPixel[3;8]",
+      "reply": [
+        {
+          "content": "top: #ff0000\nalphabetic: #00000000"
+        }
+      ]
     },
     "`$textBox` always lays out its lines itself and ignores this setting."
   ],
@@ -601,24 +992,43 @@
     "A bare number is read as pixels; CSS units such as `em` are passed through. The spacing is added after every character, so it also changes what `$measureText` returns. `$textBox` resets it to 0 while drawing.",
     {
       "input": "!spacing",
-      "output": "41.123046875 | 53.123046875",
-      "code": "$createCanvas[c;200;100]\n$font[20px sans-serif]\n$measureText[ABC] | $letterSpacing[4]$measureText[ABC]"
+      "code": "$createCanvas[c;200;100]\n$font[20px sans-serif]\n$measureText[ABC] | $letterSpacing[4]$measureText[ABC]",
+      "reply": [
+        {
+          "content": "41.123046875 | 53.123046875"
+        }
+      ]
     }
   ],
   "$wordSpacing": [
     "Adds space at each space character, on top of the normal width of a space. A bare number is read as pixels. Like `$letterSpacing`, it affects `$drawText` and `$measureText`.",
     {
       "input": "!spacing",
-      "output": "43.359375 | 63.359375",
-      "code": "$createCanvas[c;200;100]\n$font[20px sans-serif]\n$measureText[a b c] | $wordSpacing[10]$measureText[a b c]"
+      "code": "$createCanvas[c;200;100]\n$font[20px sans-serif]\n$measureText[a b c] | $wordSpacing[10]$measureText[a b c]",
+      "reply": [
+        {
+          "content": "43.359375 | 63.359375"
+        }
+      ]
     }
   ],
   "$fontVariantCaps": [
     "Draws lowercase letters as small capitals (or the other cap styles) for later `$drawText` calls. Only the listed values are accepted. How good it looks depends on the font: fonts without real small caps get synthesized ones.",
     {
       "input": "!caps",
-      "output": "",
-      "code": "$createCanvas[c;400;100;white]\n$fontVariantCaps[small-caps]\n$drawText[Level Up;20;60;#5865f2;bold 36px sans-serif]\n$attachCanvas[caps.png]"
+      "code": "$createCanvas[c;400;100;white]\n$fontVariantCaps[small-caps]\n$drawText[Level Up;20;60;#5865f2;bold 36px sans-serif]\n$attachCanvas[caps.png]",
+      "reply": [
+        {
+          "files": [
+            {
+              "name": "caps.png",
+              "url": "/examples/defeat-canvas/fontvariantcaps-1-1.png",
+              "width": 400,
+              "height": 100
+            }
+          ]
+        }
+      ]
     },
     "The reply has no text, only `caps.png` (400×100)."
   ],
@@ -626,8 +1036,19 @@
     "Draws one line exactly where you say, using `$textAlign` and `$textBaseline` to decide what `x;y` refers to. It does not wrap and does not parse formatting or emoji; use `$textBox` for that. Setting `maxWidth` squeezes longer text horizontally instead of cutting it. The text may be up to 20,000 characters.",
     {
       "input": "!hello Alice",
-      "output": "",
-      "code": "$createCanvas[hi;500;120;#2b2d31]\n$textAlign[center]\n$textBaseline[middle]\n$drawText[Hello, $message!;250;60;white;bold 40px sans-serif;460]\n$attachCanvas[hello.png]"
+      "code": "$createCanvas[hi;500;120;#2b2d31]\n$textAlign[center]\n$textBaseline[middle]\n$drawText[Hello, $message!;250;60;white;bold 40px sans-serif;460]\n$attachCanvas[hello.png]",
+      "reply": [
+        {
+          "files": [
+            {
+              "name": "hello.png",
+              "url": "/examples/defeat-canvas/drawtext-1-1.png",
+              "width": 500,
+              "height": 120
+            }
+          ]
+        }
+      ]
     },
     "The reply has no text, only `hello.png` (500×120). The `style` only applies to this draw. The `font` argument, however, also stays as the current font for later text, so pass it on every call or reset it with `$font`. Use `stroke` mode with a `lineWidth` to draw outlined text, for example a dark outline under a white fill."
   ],
@@ -635,8 +1056,12 @@
     "Returns a number in pixels, so you can position things next to text or check whether it fits before drawing. A `font` given here is used only for this measurement; the current font is put back afterwards. It also works before any canvas exists (then the default is `10px sans-serif`). Text longer than 20,000 characters stops the command with `$measureText: text is N characters, the limit is 20000`.",
     {
       "input": "!measure",
-      "output": "width: 45.576171875\nascent: 15",
-      "code": "width: $measureText[Hello;20px sans-serif]\nascent: $measureText[Hi;20px sans-serif;actualBoundingBoxAscent]"
+      "code": "width: $measureText[Hello;20px sans-serif]\nascent: $measureText[Hi;20px sans-serif;actualBoundingBoxAscent]",
+      "reply": [
+        {
+          "content": "width: 45.576171875\nascent: 15"
+        }
+      ]
     },
     "The result includes `$letterSpacing` and `$wordSpacing`. For wrapped text you do not need to measure: `$textBox` wraps and shrinks on its own."
   ],
@@ -644,14 +1069,36 @@
     "The text wraps at `width` and is drawn from the top-left corner `x;y`. Inline formatting is parsed: `**bold**`, `*italic*`, `<#ffd166>colored</>` and emoji. Font size and family default to the current `$font`, and color to the current fill style. Options are `key=value` arguments after the width, in any order, and all of them are optional. An unknown option or a non-numeric value stops the command with an error naming it, such as `$textBox: unknown option \"foo\", expected one of height, font, size, ...`.",
     {
       "input": "!levelup Alice",
-      "output": "",
-      "code": "$createCanvas[lv;500;120;#1e1f22]\n$textBox[**$message** reached <#ffd166>level 12</>!;20;20;460;size=32;color=white]\n$attachCanvas[levelup.png]"
+      "code": "$createCanvas[lv;500;120;#1e1f22]\n$textBox[**$message** reached <#ffd166>level 12</>!;20;20;460;size=32;color=white]\n$attachCanvas[levelup.png]",
+      "reply": [
+        {
+          "files": [
+            {
+              "name": "levelup.png",
+              "url": "/examples/defeat-canvas/textbox-1-1.png",
+              "width": 500,
+              "height": 120
+            }
+          ]
+        }
+      ]
     },
     "The reply has no text, only `levelup.png` (500×120). To keep long input inside a fixed area, give `height`, `maxLines` or both: extra lines are cut and the last one ends with `ellipsis` (default `…`). With `fit=true`, or with a `minSize`, the text is drawn at the largest size down to `minSize` (default 8 with `fit`) at which it fits without being cut or breaking a word, which suits names of unknown length.",
     {
       "input": "!banner A really long server name that would never fit",
-      "output": "",
-      "code": "$createCanvas[b;400;80;#5865f2]\n$textBox[$message;20;10;360;height=60;size=40;fit=true;minSize=14;maxLines=1;valign=middle;align=center;color=white]\n$attachCanvas[banner.png]"
+      "code": "$createCanvas[b;400;80;#5865f2]\n$textBox[$message;20;10;360;height=60;size=40;fit=true;minSize=14;maxLines=1;valign=middle;align=center;color=white]\n$attachCanvas[banner.png]",
+      "reply": [
+        {
+          "files": [
+            {
+              "name": "banner.png",
+              "url": "/examples/defeat-canvas/textbox-3-1.png",
+              "width": 400,
+              "height": 80
+            }
+          ]
+        }
+      ]
     },
     "Color tags take a color name, `#hex` or a color function (`<gold>`, `<rgb(255,0,0)>`), and `</>` closes the latest one; Discord color numbers and hex without `#` are not tags. Put `\\` before `*` or `<` to draw it as text. The text may be up to 20,000 characters, `size` and `minSize` must be above 0 and at most 2048, and `ellipsis` at most 32 characters.",
     "With the default configuration, Unicode emoji are drawn as Twemoji 17.0.3 images downloaded from jsDelivr, and custom Discord emoji (`<:name:id>`) from the Discord CDN. One call loads at most 64 different emoji images; the rest, and any image that failed to load in the last minute, are drawn with the font instead. Symbols that are text unless followed by U+FE0F, such as ©, ®, ™ and ▶, are drawn with the font when written without it. A bot configured with `emoji: false` draws Unicode emoji with the font. `$textBox` draws its lines with its own alignment, so `$textAlign` and `$textBaseline` have no effect on it."
@@ -660,8 +1107,20 @@
     "Downloads (or reads) a font file and registers it under `family`, after which you use that name in `$font`, `$drawText`, `$textBox` or the cards' `font` option. The source can be an `http(s)` URL, a `data:` URI, or a path in the `assets` folder the bot configured (any path when the client allows unsafe functions).",
     {
       "input": "!card",
-      "output": "Font ready.",
-      "code": "$if[$fontExists[MyInter]==false;$registerFont[https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.ttf;MyInter]]\n$createCanvas[card;400;100;white]\n$drawText[Hello;20;60;black;48px MyInter]\n$attachCanvas[card.png]\nFont ready."
+      "code": "$if[$fontExists[MyInter]==false;$registerFont[https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.ttf;MyInter]]\n$createCanvas[card;400;100;white]\n$drawText[Hello;20;60;black;48px MyInter]\n$attachCanvas[card.png]\nFont ready.",
+      "reply": [
+        {
+          "content": "Font ready.",
+          "files": [
+            {
+              "name": "card.png",
+              "url": "/examples/defeat-canvas/registerfont-1-1.png",
+              "width": 400,
+              "height": 100
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `card.png` (400×100) with the text in Inter Bold. URLs go through the bot's network policy: private and local addresses are refused unless the client sets `allowPrivateNetwork`, the download must finish within 10 seconds, and the file may be at most 10 MB. A file the canvas cannot load as a font stops the command with `Could not register font \"...\"`.",
     "Fonts are global to the process and stay loaded, so check with `$fontExists` first instead of downloading the file on every run. For the same reason the family must be new: generic names (`sans-serif`, `monospace`, ...), common system fonts (Arial, Roboto, Segoe UI, ...) and any family already installed are refused with `Font family \"Arial\" already exists, register the font under a new name`. The family name written inside the file is registered too (the example above also adds `Inter`) and must be new as well. A family you registered yourself can be registered again. A bot accepts at most `maxFonts` fonts (64 by default); registering the same file under the same family again does nothing and does not count toward it. Under `sandbox`, one server may register at most `maxFontsPerGuild` of them (8 by default), refused with `At most 8 fonts can be registered per guild`. Under `sandbox`, a family belongs to the server that registered it: other servers can neither use it nor see it in `$fontFamilies`."
@@ -670,8 +1129,12 @@
     "Returns a sorted JSON array of family names: the fonts installed on the machine running the bot plus those added with `$registerFont`. The system list differs between hosts, so do not rely on a font being present without checking.",
     {
       "input": "!fonts",
-      "output": "MyInter listed: true",
-      "code": "$if[$fontExists[MyInter]==false;$registerFont[https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.ttf;MyInter]]\n$let[fonts;$fontFamilies]\nMyInter listed: $arrayIncludes[fonts;MyInter]"
+      "code": "$if[$fontExists[MyInter]==false;$registerFont[https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.ttf;MyInter]]\n$let[fonts;$fontFamilies]\nMyInter listed: $arrayIncludes[fonts;MyInter]",
+      "reply": [
+        {
+          "content": "MyInter listed: true"
+        }
+      ]
     },
     "The list is a JSON array, so the array functions (`$arrayIncludes`, `$arrayLength`, `$arrayJoin`) work on it once it is stored with `$let`. Under `sandbox`, families registered by other servers are left out."
   ],
@@ -679,8 +1142,12 @@
     "Returns `true` if the family is installed or registered. The name is case-sensitive (`Arial` can be `true` where `arial` is `false`). Generic CSS names such as `sans-serif` are not families and return `false`, even though they work in `$font`.",
     {
       "input": "!font sans-serif",
-      "output": "sans-serif: false",
-      "code": "$message: $fontExists[$message]"
+      "code": "$message: $fontExists[$message]",
+      "reply": [
+        {
+          "content": "sans-serif: false"
+        }
+      ]
     },
     "Use it to skip `$registerFont` when the font is already loaded. Under `sandbox`, a family another server registered returns `false`."
   ],
@@ -688,14 +1155,29 @@
     "With only `x;y` the image is drawn at its natural size. With only a width (or only a height) the other side follows the aspect ratio. With both, the image fills the frame and is cropped (`cover`); use `contain` to letterbox it instead, or `fill` to stretch.",
     {
       "input": "!avatar",
-      "output": "",
-      "code": "$createCanvas[av;240;240;#2b2d31]\n$drawImage[$authorID;20;20;200;200;circle]\n$attachCanvas[avatar.png]"
+      "code": "$createCanvas[av;240;240;#2b2d31]\n$drawImage[$authorID;20;20;200;200;circle]\n$attachCanvas[avatar.png]",
+      "reply": [
+        {
+          "files": [
+            {
+              "name": "avatar.png",
+              "url": "/examples/defeat-canvas/drawimage-1-1.png",
+              "width": 240,
+              "height": 240
+            }
+          ]
+        }
+      ]
     },
     "The reply has no text, only `avatar.png` (240×240) with the avatar cropped to a circle. `radius` rounds the corners of the frame (one value, or four for each corner) and `circle` crops to a circle. Use `$loadImage` to give a long source a short name, and `$imageSmoothing[false]` for crisp pixel art.",
     {
       "input": "!pixel",
-      "output": "#ff0000 #0000ff",
-      "code": "$let[sprite;<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"><rect width=\"2\" height=\"2\" fill=\"red\"/><rect x=\"2\" width=\"2\" height=\"2\" fill=\"blue\"/></svg>]\n$createCanvas[c;40;20]\n$drawImage[$get[sprite];0;0;40]\n$getPixel[5;5] $getPixel[30;10]"
+      "code": "$let[sprite;<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"><rect width=\"2\" height=\"2\" fill=\"red\"/><rect x=\"2\" width=\"2\" height=\"2\" fill=\"blue\"/></svg>]\n$createCanvas[c;40;20]\n$drawImage[$get[sprite];0;0;40]\n$getPixel[5;5] $getPixel[30;10]",
+      "reply": [
+        {
+          "content": "#ff0000 #0000ff"
+        }
+      ]
     },
     "How sources load: an `http(s)` URL is downloaded through the bot's network policy, so private and local addresses are refused (`127.0.0.1 is a private or local address, scripts may only reach public hosts`) unless the client sets `allowPrivateNetwork`; only the Discord CDN and the emoji URL configured by the bot owner may point at private addresses, and a redirect from them is checked like any other URL. The response must be an image (`image/*` or `application/octet-stream`), at most 10 MB, and arrive within 10 seconds. PNG, JPEG, GIF, WebP, AVIF and SVG are decoded, up to 4096×4096 pixels; SVG with `<use>`, `<script>` or `<foreignObject>` elements, entity declarations, an external DTD, `@import`, or an `href` or `url(...)` to anything but an `#id` or a non-SVG `data:` URI is refused. A user ID draws that user's avatar as a PNG (their default Discord avatar if they have none, or when the run already fetched 10 users that were not in the bot's cache); animated avatars are drawn still. A plain path is read from the `assets` folder the bot configured (paths outside it are refused), or from anywhere when unsafe functions are allowed; otherwise it fails with `Local files need the assets option or allowUnsafe`. Decoded images are cached for the whole bot (256 MB, 10 minutes by default)."
   ],
@@ -703,8 +1185,12 @@
     "All eight numbers are required. `sx;sy;sw;sh` select a rectangle of the source image in its own pixels, and `x;y;width;height` say where and how big to draw it on the canvas. There is no fit or radius handling: the region is stretched to the destination. Use it to cut a tile out of a sprite sheet or one quarter of an image.",
     {
       "input": "!tile",
-      "output": "#0000ff #0000ff",
-      "code": "$let[sheet;<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"><rect width=\"2\" height=\"2\" fill=\"red\"/><rect x=\"2\" width=\"2\" height=\"2\" fill=\"blue\"/></svg>]\n$createCanvas[c;40;20]\n$drawImageArea[$get[sheet];2;0;2;2;0;0;40;20]\n$getPixel[5;5] $getPixel[35;15]"
+      "code": "$let[sheet;<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"><rect width=\"2\" height=\"2\" fill=\"red\"/><rect x=\"2\" width=\"2\" height=\"2\" fill=\"blue\"/></svg>]\n$createCanvas[c;40;20]\n$drawImageArea[$get[sheet];2;0;2;2;0;0;40;20]\n$getPixel[5;5] $getPixel[35;15]",
+      "reply": [
+        {
+          "content": "#0000ff #0000ff"
+        }
+      ]
     },
     "Only the right half of the sheet (the blue tile) is drawn, stretched over the whole canvas."
   ],
@@ -712,8 +1198,20 @@
     "Every drawing function that takes an image source loads it on demand, so `$loadImage` is never required. Use it to give a long source (a URL, a data URI, `<svg>` text) a short name you can pass to `$drawImage`, `$avatarCircle`, `$imageSize` and friends, or to make a broken link fail at the top of the command instead of halfway through drawing.",
     {
       "input": "!pair",
-      "output": "One download, two drawings.",
-      "code": "$loadImage[https://cdn.discordapp.com/embed/avatars/0.png;avatar]\n$createCanvas[pair;400;200;#1e1f22]\n$drawImage[avatar;20;20;160;160]\n$drawImage[avatar;220;20;160;160]\n$attachCanvas[pair.png]\nOne download, two drawings."
+      "code": "$loadImage[https://cdn.discordapp.com/embed/avatars/0.png;avatar]\n$createCanvas[pair;400;200;#1e1f22]\n$drawImage[avatar;20;20;160;160]\n$drawImage[avatar;220;20;160;160]\n$attachCanvas[pair.png]\nOne download, two drawings.",
+      "reply": [
+        {
+          "content": "One download, two drawings.",
+          "files": [
+            {
+              "name": "pair.png",
+              "url": "/examples/defeat-canvas/loadimage-1-1.png",
+              "width": 400,
+              "height": 200
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `pair.png` (400×200). The name only exists for the current run. The decoded image itself stays in a cache shared by the whole bot (10 minutes and 256 MB by default), so the next run that uses the same source does not download it again. A source that is not a PNG, JPEG, GIF, WebP, AVIF or SVG image, that is too large (10 MB, 4096×4096 pixels) or that the network policy refuses throws an error; see `$drawImage` for the rules."
   ],
@@ -721,8 +1219,20 @@
     "Same as `$loadImage`: loads the source into the cache and, if you give a name, lets you reuse it in this run. A user ID loads that user's avatar (or their default avatar if they have none).",
     {
       "input": "!me",
-      "output": "Here you are.",
-      "code": "$preloadImage[$authorID;me]\n$createCanvas[me;128;128]\n$drawImage[me;0;0;128;128]\n$attachCanvas[me.png]\nHere you are."
+      "code": "$preloadImage[$authorID;me]\n$createCanvas[me;128;128]\n$drawImage[me;0;0;128;128]\n$attachCanvas[me.png]\nHere you are.",
+      "reply": [
+        {
+          "content": "Here you are.",
+          "files": [
+            {
+              "name": "me.png",
+              "url": "/examples/defeat-canvas/preloadimage-1-1.png",
+              "width": 128,
+              "height": 128
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `me.png` (128×128)."
   ],
@@ -730,8 +1240,12 @@
     "Loads the image (downloading it if it is not cached yet) and reads its real size. With no property you get a JSON object with both values; with `width` or `height` you get a single number. `canvas:name` gives the size of a canvas.",
     {
       "input": "!size https://cdn.discordapp.com/embed/avatars/0.png",
-      "output": "Width: 256\nHeight: 256\nBoth: {\"width\":256,\"height\":256}",
-      "code": "$let[img;$message]\nWidth: $imageSize[$get[img];width]\nHeight: $imageSize[$get[img];height]\nBoth: $imageSize[$get[img]]"
+      "code": "$let[img;$message]\nWidth: $imageSize[$get[img];width]\nHeight: $imageSize[$get[img];height]\nBoth: $imageSize[$get[img]]",
+      "reply": [
+        {
+          "content": "Width: 256\nHeight: 256\nBoth: {\"width\":256,\"height\":256}"
+        }
+      ]
     },
     "This is handy to size a canvas after an image, for example a canvas at half the size of a background: `$createCanvas[thumb;$divide[$imageSize[bg;width];2];$divide[$imageSize[bg;height];2]]`."
   ],
@@ -739,15 +1253,34 @@
     "Loads the image (from the cache when it is already there) and shrinks it to 64×64 pixels. Pixels that are more than half transparent (alpha under 128) are skipped, and the rest are sorted into buckets of similar colours, 16 levels per red, green and blue channel. The biggest bucket wins, and the result is the average of the pixels in it, so you get a real colour from the image rather than a muddy average of everything.",
     {
       "input": "!dominant",
-      "output": "#3366ff\nrgb(51, 102, 255)",
-      "code": "$createCanvas[d;10;10;#3366ff]\n$drawRect[0;0;3;3;#ff0000]\n$dominantColor[canvas:d]\n$dominantColor[canvas:d;rgb]"
+      "code": "$createCanvas[d;10;10;#3366ff]\n$drawRect[0;0;3;3;#ff0000]\n$dominantColor[canvas:d]\n$dominantColor[canvas:d;rgb]",
+      "reply": [
+        {
+          "content": "#3366ff\nrgb(51, 102, 255)"
+        }
+      ]
     },
     "The red square covers 9 of the 100 pixels, so blue wins. A large area of one flat colour always beats details, which is usually what you want for a background or an avatar. On a gradient, the colour of the biggest band is picked: a `linear-gradient(to right, #5865f2, #eb459e)` canvas gives `#875ad7`.",
     "Pass a user ID to read that user's avatar, and `int` to get the number Discord uses for embed colours (embeds also take the hex form directly). Darken or lighten the result with the core colour functions when text has to stay readable on it:",
     {
       "input": "!profile",
-      "output": "(an embed with Vani's avatar, its border in the avatar's main colour)",
-      "code": "$let[accent;$dominantColor[$authorID]]\n$title[$username]\n$thumbnail[$userAvatar]\n$color[$get[accent]]\n$footer[Accent colour: $get[accent]]"
+      "code": "$let[accent;$dominantColor[$authorID]]\n$title[$username]\n$thumbnail[$userAvatar]\n$color[$get[accent]]\n$footer[Accent colour: $get[accent]]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "alice",
+              "thumbnail": {
+                "url": "https://cdn.discordapp.com/avatars/1180000000000000501/6384e2b2184bcbf58eccf10ca7a6563c.png?size=2048"
+              },
+              "color": 5793266,
+              "footer": {
+                "text": "Accent colour: #5865f2"
+              }
+            }
+          ]
+        }
+      ]
     },
     "The format is applied the same way as in `$getPixel`, and the colour is always opaque, so `hexa` ends in `ff` and `rgba`/`array` have alpha `1`. A fully transparent image, such as a new canvas nothing was drawn on, has no colour to pick and stops the command with `The image has no opaque pixels`."
   ],
@@ -755,8 +1288,12 @@
     "Use it when the image behind a URL changed and you want the next load to download it again. It accepts the same source you loaded, or the short name given with `$loadImage`; a name is removed too, so a second call with that name finds nothing.",
     {
       "input": "!refresh",
-      "output": "First: true\nAgain: false",
-      "code": "$loadImage[https://cdn.discordapp.com/embed/avatars/0.png;bg]\nFirst: $deleteImage[bg]\nAgain: $deleteImage[bg]"
+      "code": "$loadImage[https://cdn.discordapp.com/embed/avatars/0.png;bg]\nFirst: $deleteImage[bg]\nAgain: $deleteImage[bg]",
+      "reply": [
+        {
+          "content": "First: true\nAgain: false"
+        }
+      ]
     },
     "It returns `false` when the source was not cached. A GIF decoded for `$gifInfo` or `frame:N:` sources is removed as well. Under `sandbox` the cache is still shared, so it only drops this server's hold on the entry: it returns `true` if this server had loaded the image, and the image leaves the cache once no other server uses it."
   ],
@@ -764,24 +1301,44 @@
     "Empties both the image cache and the decoded GIF cache. Without `sandbox` the cache is shared by every server the bot is in, so this affects everyone; keep it in an owner-only command. Under `sandbox` it only drops what this server loaded, and images other servers also use stay cached. Canvases kept with `$keepCanvas` are not touched. To drop a single image, use `$deleteImage`.",
     {
       "input": "!clearcache",
-      "output": "Image cache cleared.",
-      "code": "$clearImageCache\nImage cache cleared."
+      "code": "$clearImageCache\nImage cache cleared.",
+      "reply": [
+        {
+          "content": "Image cache cleared."
+        }
+      ]
     }
   ],
   "$clearCanvasCache": [
     "Same as `$clearImageCache`: removes the cached images and GIFs (only this server's under `sandbox`). Kept canvases stay.",
     {
       "input": "!clearcache",
-      "output": "Image cache cleared.",
-      "code": "$clearCanvasCache\nImage cache cleared."
+      "code": "$clearCanvasCache\nImage cache cleared.",
+      "reply": [
+        {
+          "content": "Image cache cleared."
+        }
+      ]
     }
   ],
   "$avatarCircle": [
     "Draws the image cropped to fill a `size × size` square (like `cover`), then clips it to the shape: `circle`, `rounded` (corner radius 20% of the size) or `square`. Pass a user ID to draw their avatar; users without one get their default Discord avatar.",
     {
       "input": "!avatar",
-      "output": "Corner: #1e1f22 Border: #5865f2",
-      "code": "$createCanvas[avatar;260;260;#1e1f22]\n$avatarCircle[$authorID;30;30;200;6;#5865f2]\n$attachCanvas[avatar.png]\nCorner: $getPixel[2;2] Border: $getPixel[130;27]"
+      "code": "$createCanvas[avatar;260;260;#1e1f22]\n$avatarCircle[$authorID;30;30;200;6;#5865f2]\n$attachCanvas[avatar.png]\nCorner: $getPixel[2;2] Border: $getPixel[130;27]",
+      "reply": [
+        {
+          "content": "Corner: #1e1f22 Border: #5865f2",
+          "files": [
+            {
+              "name": "avatar.png",
+              "url": "/examples/defeat-canvas/avatarcircle-1-1.png",
+              "width": 260,
+              "height": 260
+            }
+          ]
+        }
+      ]
     },
     "The reply also carries `avatar.png` (260×260). The border is drawn outside the image: with `x` 30 and a border of 6, the ring starts at 24. Leave room for it, or the ring is cut at the canvas edge."
   ],
@@ -789,8 +1346,20 @@
     "The filled part is `value / max` of the bar, clamped between empty and full, so values below 0 or above `max` are safe. A `max` of 0 draws an empty bar. A very small non-zero value still shows a round dot as wide as the bar is tall, so progress is always visible.",
     {
       "input": "!xp 340",
-      "output": "340 / 500 XP",
-      "code": "$let[xp;$message]\n$createCanvas[bar;520;60;#1e1f22]\n$progressBar[20;12;480;36;$get[xp];500;#ffd166]\n$attachCanvas[xp.png]\n$get[xp] / 500 XP"
+      "code": "$let[xp;$message]\n$createCanvas[bar;520;60;#1e1f22]\n$progressBar[20;12;480;36;$get[xp];500;#ffd166]\n$attachCanvas[xp.png]\n$get[xp] / 500 XP",
+      "reply": [
+        {
+          "content": "340 / 500 XP",
+          "files": [
+            {
+              "name": "xp.png",
+              "url": "/examples/defeat-canvas/progressbar-1-1.png",
+              "width": 520,
+              "height": 60
+            }
+          ]
+        }
+      ]
     },
     "The reply also carries `xp.png` (520×60). `color` and `background` accept any style, including gradients such as `linear-gradient(90deg, #57f287, #fee75c)`; use `none` as the background to draw only the filled part. `radius` can be one number or four (one per corner). With `vertical`, the bar fills from the bottom up."
   ],
@@ -798,10 +1367,28 @@
     "Renders a single frame of a Lottie (Bodymovin) JSON animation at `x`/`y`, scaled to `width` × `height` (the animation size by default). To make a GIF, loop over every frame: clear, draw, `$addFrame`. `$lottieInfo` gives the frame count and size.",
     {
       "input": "!bounce",
-      "output": "Here is your animation! (30 frames)",
-      "code": "$createCanvas[anim;$lottieInfo[bounce.json;width];$lottieInfo[bounce.json;height]]\n$loop[$lottieInfo[bounce.json;frames];$clearCanvas$drawLottie[bounce.json;$sub[$get[f];1]]$addFrame[33];f;true]\n$attachGif[bounce.gif]\nHere is your animation! ($frameCount frames)"
+      "code": "$createCanvas[anim;$lottieInfo[bounce.json;width];$lottieInfo[bounce.json;height]]\n$loop[$lottieInfo[bounce.json;frames];$clearCanvas$drawLottie[bounce.json;$sub[$get[f];1]]$addFrame[33];f;true]\n$attachGif[bounce.gif]\nHere is your animation! ($frameCount frames)",
+      "setup": [
+        {
+          "input": "!savebounce",
+          "code": "$writeFile[bounce.json;eyJ2IjoiNS43LjQiLCJmciI6MzAsImlwIjowLCJvcCI6MzAsInciOjIwMCwiaCI6MjAwLCJubSI6ImJvdW5jZSIsImRkZCI6MCwiYXNzZXRzIjpbXSwibGF5ZXJzIjpbeyJkZGQiOjAsImluZCI6MSwidHkiOjQsIm5tIjoiYmFsbCIsInNyIjoxLCJrcyI6eyJvIjp7ImEiOjAsImsiOjEwMH0sInIiOnsiYSI6MCwiayI6MH0sInAiOnsiYSI6MSwiayI6W3sidCI6MCwicyI6WzEwMCw0MCwwXSwiaSI6eyJ4IjpbMC41XSwieSI6WzFdfSwibyI6eyJ4IjpbMC41XSwieSI6WzBdfX0seyJ0IjoxNSwicyI6WzEwMCwxNjAsMF0sImkiOnsieCI6WzAuNV0sInkiOlsxXX0sIm8iOnsieCI6WzAuNV0sInkiOlswXX19LHsidCI6MzAsInMiOlsxMDAsNDAsMF19XX0sImEiOnsiYSI6MCwiayI6WzAsMCwwXX0sInMiOnsiYSI6MCwiayI6WzEwMCwxMDAsMTAwXX19LCJhbyI6MCwic2hhcGVzIjpbeyJ0eSI6ImdyIiwiaXQiOlt7InR5IjoiZWwiLCJwIjp7ImEiOjAsImsiOlswLDBdfSwicyI6eyJhIjowLCJrIjpbNDAsNDBdfSwiZCI6MX0seyJ0eSI6ImZsIiwiYyI6eyJhIjowLCJrIjpbMC4zNDUwOTgwMzkyMTU2ODYyNywwLjM5NjA3ODQzMTM3MjU0OSwwLjk0OTAxOTYwNzg0MzEzNzIsMV19LCJvIjp7ImEiOjAsImsiOjEwMH0sInIiOjF9LHsidHkiOiJ0ciIsInAiOnsiYSI6MCwiayI6WzAsMF19LCJhIjp7ImEiOjAsImsiOlswLDBdfSwicyI6eyJhIjowLCJrIjpbMTAwLDEwMF19LCJyIjp7ImEiOjAsImsiOjB9LCJvIjp7ImEiOjAsImsiOjEwMH19XX1dLCJpcCI6MCwib3AiOjMwLCJzdCI6MCwiYm0iOjB9XX0=;base64]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Here is your animation! (30 frames)",
+          "files": [
+            {
+              "name": "bounce.gif",
+              "url": "/examples/defeat-canvas/drawlottie-1-1.gif",
+              "width": 200,
+              "height": 200
+            }
+          ]
+        }
+      ]
     },
-    "`bounce.json` here is a 200×200, 30-frame animation in the bot's `assets` folder. The reply carries `bounce.gif`, 200×200 with 30 frames of 33 ms.",
+    "`bounce.json` here is a 200×200, 30-frame animation of a bouncing ball, saved in the bot's folder by the setup step. The reply carries `bounce.gif`, 200×200 with 30 frames of 33 ms.",
     "The source can be a path in `assets`, a `data:` URI or a URL. A URL goes through the bot's network policy and may serve the file as `application/json` or `text/plain` (as GitHub and jsDelivr do), an image type or `application/octet-stream`. Images inside the animation must be base64 `data:image/...` URIs within the image limits; a reference to an outside file is refused (`Lottie asset 0 refers to an external file, only data URIs work`), and fonts cannot be loaded from a path (register them with `$registerFont`).",
     "Each source is downloaded and parsed once per run, so drawing every frame in a loop reads the file only once. A canvas holds at most 300 GIF frames, fewer for large canvases."
   ],
@@ -809,40 +1396,80 @@
     "Same as `$drawLottie`: draws one frame of a Lottie animation on the current canvas, at `0;0` and the animation's own size unless you pass a position and size.",
     {
       "input": "!frame",
-      "output": "Frame 15 drawn. Ball: #5865f2",
-      "code": "$createCanvas[still;100;100]\n$lottieRender[bounce.json;15;0;0;100;100]\n$attachCanvas[still.png]\nFrame 15 drawn. Ball: $getPixel[50;80]"
+      "code": "$createCanvas[still;100;100]\n$lottieRender[bounce.json;15;0;0;100;100]\n$attachCanvas[still.png]\nFrame 15 drawn. Ball: $getPixel[50;80]",
+      "setup": [
+        {
+          "input": "!savebounce",
+          "code": "$writeFile[bounce.json;eyJ2IjoiNS43LjQiLCJmciI6MzAsImlwIjowLCJvcCI6MzAsInciOjIwMCwiaCI6MjAwLCJubSI6ImJvdW5jZSIsImRkZCI6MCwiYXNzZXRzIjpbXSwibGF5ZXJzIjpbeyJkZGQiOjAsImluZCI6MSwidHkiOjQsIm5tIjoiYmFsbCIsInNyIjoxLCJrcyI6eyJvIjp7ImEiOjAsImsiOjEwMH0sInIiOnsiYSI6MCwiayI6MH0sInAiOnsiYSI6MSwiayI6W3sidCI6MCwicyI6WzEwMCw0MCwwXSwiaSI6eyJ4IjpbMC41XSwieSI6WzFdfSwibyI6eyJ4IjpbMC41XSwieSI6WzBdfX0seyJ0IjoxNSwicyI6WzEwMCwxNjAsMF0sImkiOnsieCI6WzAuNV0sInkiOlsxXX0sIm8iOnsieCI6WzAuNV0sInkiOlswXX19LHsidCI6MzAsInMiOlsxMDAsNDAsMF19XX0sImEiOnsiYSI6MCwiayI6WzAsMCwwXX0sInMiOnsiYSI6MCwiayI6WzEwMCwxMDAsMTAwXX19LCJhbyI6MCwic2hhcGVzIjpbeyJ0eSI6ImdyIiwiaXQiOlt7InR5IjoiZWwiLCJwIjp7ImEiOjAsImsiOlswLDBdfSwicyI6eyJhIjowLCJrIjpbNDAsNDBdfSwiZCI6MX0seyJ0eSI6ImZsIiwiYyI6eyJhIjowLCJrIjpbMC4zNDUwOTgwMzkyMTU2ODYyNywwLjM5NjA3ODQzMTM3MjU0OSwwLjk0OTAxOTYwNzg0MzEzNzIsMV19LCJvIjp7ImEiOjAsImsiOjEwMH0sInIiOjF9LHsidHkiOiJ0ciIsInAiOnsiYSI6MCwiayI6WzAsMF19LCJhIjp7ImEiOjAsImsiOlswLDBdfSwicyI6eyJhIjowLCJrIjpbMTAwLDEwMF19LCJyIjp7ImEiOjAsImsiOjB9LCJvIjp7ImEiOjAsImsiOjEwMH19XX1dLCJpcCI6MCwib3AiOjMwLCJzdCI6MCwiYm0iOjB9XX0=;base64]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Frame 15 drawn. Ball: #5865f2",
+          "files": [
+            {
+              "name": "still.png",
+              "url": "/examples/defeat-canvas/lottierender-1-1.png",
+              "width": 100,
+              "height": 100
+            }
+          ]
+        }
+      ]
     },
-    "`bounce.json` here is a 200×200, 30-frame animation in the bot's `assets` folder. Drawn at half size, frame 15 has the ball at the bottom; the reply carries `still.png` (100×100)."
+    "`bounce.json` is the bouncing ball from `$drawLottie`, 200×200 with 30 frames. Drawn at half size, frame 15 has the ball at the bottom; the reply carries `still.png` (100×100)."
   ],
   "$lottieInfo": [
     "Reads a value from the animation file: `duration` is in seconds, `fps` is frames per second, `frames` is the number of frames, `width`/`height` are the animation size, `version` is the Bodymovin version, and `inPoint`/`outPoint` are the first and last frame markers.",
     {
       "input": "!lottie bounce.json",
-      "output": "Length: 1s at 30 fps (30 frames), 200×200",
-      "code": "$let[src;$message]\nLength: $lottieInfo[$get[src];duration]s at $lottieInfo[$get[src];fps] fps ($lottieInfo[$get[src];frames] frames), $lottieInfo[$get[src];width]×$lottieInfo[$get[src];height]"
+      "code": "$let[src;$message]\nLength: $lottieInfo[$get[src];duration]s at $lottieInfo[$get[src];fps] fps ($lottieInfo[$get[src];frames] frames), $lottieInfo[$get[src];width]×$lottieInfo[$get[src];height]",
+      "setup": [
+        {
+          "input": "!savebounce",
+          "code": "$writeFile[bounce.json;eyJ2IjoiNS43LjQiLCJmciI6MzAsImlwIjowLCJvcCI6MzAsInciOjIwMCwiaCI6MjAwLCJubSI6ImJvdW5jZSIsImRkZCI6MCwiYXNzZXRzIjpbXSwibGF5ZXJzIjpbeyJkZGQiOjAsImluZCI6MSwidHkiOjQsIm5tIjoiYmFsbCIsInNyIjoxLCJrcyI6eyJvIjp7ImEiOjAsImsiOjEwMH0sInIiOnsiYSI6MCwiayI6MH0sInAiOnsiYSI6MSwiayI6W3sidCI6MCwicyI6WzEwMCw0MCwwXSwiaSI6eyJ4IjpbMC41XSwieSI6WzFdfSwibyI6eyJ4IjpbMC41XSwieSI6WzBdfX0seyJ0IjoxNSwicyI6WzEwMCwxNjAsMF0sImkiOnsieCI6WzAuNV0sInkiOlsxXX0sIm8iOnsieCI6WzAuNV0sInkiOlswXX19LHsidCI6MzAsInMiOlsxMDAsNDAsMF19XX0sImEiOnsiYSI6MCwiayI6WzAsMCwwXX0sInMiOnsiYSI6MCwiayI6WzEwMCwxMDAsMTAwXX19LCJhbyI6MCwic2hhcGVzIjpbeyJ0eSI6ImdyIiwiaXQiOlt7InR5IjoiZWwiLCJwIjp7ImEiOjAsImsiOlswLDBdfSwicyI6eyJhIjowLCJrIjpbNDAsNDBdfSwiZCI6MX0seyJ0eSI6ImZsIiwiYyI6eyJhIjowLCJrIjpbMC4zNDUwOTgwMzkyMTU2ODYyNywwLjM5NjA3ODQzMTM3MjU0OSwwLjk0OTAxOTYwNzg0MzEzNzIsMV19LCJvIjp7ImEiOjAsImsiOjEwMH0sInIiOjF9LHsidHkiOiJ0ciIsInAiOnsiYSI6MCwiayI6WzAsMF19LCJhIjp7ImEiOjAsImsiOlswLDBdfSwicyI6eyJhIjowLCJrIjpbMTAwLDEwMF19LCJyIjp7ImEiOjAsImsiOjB9LCJvIjp7ImEiOjAsImsiOjEwMH19XX1dLCJpcCI6MCwib3AiOjMwLCJzdCI6MCwiYm0iOjB9XX0=;base64]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Length: 1s at 30 fps (30 frames), 200×200"
+        }
+      ]
     },
-    "`bounce.json` is in the bot's `assets` folder. Values come straight from the file as decimals: another animation reports `20.000000596046448` frames, so round `frames` before using it as a loop count. Like `$drawLottie`, it parses each source once per run, so reading several properties of the same file costs one download, and a URL may serve the file as JSON."
+    "`bounce.json` is the bouncing ball from `$drawLottie`. Values come straight from the file as decimals: another animation reports `20.000000596046448` frames, so round `frames` before using it as a loop count. Like `$drawLottie`, it parses each source once per run, so reading several properties of the same file costs one download, and a URL may serve the file as JSON."
   ],
   "$getPixel": [
     "Without a format, opaque pixels come back as `#rrggbb` and transparent or semi-transparent ones as `#rrggbbaa`. Coordinates outside the canvas, and areas nothing was drawn on, read as fully transparent `#00000000`.",
     {
       "input": "!pick",
-      "output": "Left: #5865f2\nAs number: 5793266\nRight: #00000000",
-      "code": "$createCanvas[c;100;100]\n$fillStyle[#5865f2]\n$drawRect[0;0;50;100]\nLeft: $getPixel[10;10]\nAs number: $getPixel[10;10;int]\nRight: $getPixel[80;10]"
+      "code": "$createCanvas[c;100;100]\n$fillStyle[#5865f2]\n$drawRect[0;0;50;100]\nLeft: $getPixel[10;10]\nAs number: $getPixel[10;10;int]\nRight: $getPixel[80;10]",
+      "reply": [
+        {
+          "content": "Left: #5865f2\nAs number: 5793266\nRight: #00000000"
+        }
+      ]
     },
     "A quick way to get an accent color from an avatar is to draw it into a 1×1 canvas and read that single pixel. The `int` format is the number Discord uses for embed and role colors.",
     {
       "input": "!accent",
-      "output": "Your accent color: #60b57a",
-      "code": "$createCanvas[sample;1;1]\n$drawImage[$authorID;0;0;1;1]\nYour accent color: $getPixel[0;0]"
+      "code": "$createCanvas[sample;1;1]\n$drawImage[$authorID;0;0;1;1]\nYour accent color: $getPixel[0;0]",
+      "reply": [
+        {
+          "content": "Your accent color: #5865f2"
+        }
+      ]
     }
   ],
   "$getPixels": [
     "Reads a rectangle of pixels row by row, left to right. In `hex` format every pixel is an 8-digit `#rrggbbaa` string (alpha always included); in `rgba` format you get a flat list of four numbers per pixel (0 to 255).",
     {
       "input": "!pixels",
-      "output": "[\"#ff0000ff\",\"#0000ffff\",\"#ff0000ff\",\"#ff0000ff\"]\n[255,0,0,255,0,0,255,255]",
-      "code": "$createCanvas[c;2;2;red]\n$fillStyle[blue]\n$drawRect[1;0;1;1]\n$getPixels[0;0;2;2]\n$getPixels[0;0;2;1;rgba]"
+      "code": "$createCanvas[c;2;2;red]\n$fillStyle[blue]\n$drawRect[1;0;1;1]\n$getPixels[0;0;2;2]\n$getPixels[0;0;2;1;rgba]",
+      "reply": [
+        {
+          "content": "[\"#ff0000ff\",\"#0000ffff\",\"#ff0000ff\",\"#ff0000ff\"]\n[255,0,0,255,0,0,255,255]"
+        }
+      ]
     },
     "The width and height must be whole numbers and the region no larger than the canvas area, and the result may have at most 1,000,000 items (one per pixel in `hex`, four per pixel in `rgba`); larger requests stop the command with `$getPixels would return N items, the limit is 1000000`. Read only the area you need; for a single pixel, `$getPixel` is simpler."
   ],
@@ -850,14 +1477,30 @@
     "Writes `width × height` colors directly into the canvas, row by row. Colors are separated by commas; commas inside `rgb(...)` are kept. Any color format works, including transparency. The pixels are replaced as they are: transforms, clipping, opacity and blend modes do not apply.",
     {
       "input": "!flag",
-      "output": "[\"#ff0000ff\",\"#ffffffff\",\"#0000ffff\"]",
-      "code": "$createCanvas[flag;3;1]\n$setPixels[0;0;3;1;red, white, rgb(0, 0, 255)]\n$getPixels[0;0;3;1]"
+      "code": "$createCanvas[flag;3;1]\n$setPixels[0;0;3;1;red, white, rgb(0, 0, 255)]\n$getPixels[0;0;3;1]",
+      "reply": [
+        {
+          "content": "[\"#ff0000ff\",\"#ffffffff\",\"#0000ffff\"]"
+        }
+      ]
     },
     "The number of colors must match the region exactly, otherwise it throws `$setPixels needs N colours, got M`. For pixel art, draw the tiny canvas onto a big one with `$imageSmoothing[false]` so the pixels stay sharp:",
     {
       "input": "!heart",
-      "output": "Here is a heart.",
-      "code": "$createCanvas[heart;5;4]\n$setPixels[0;0;5;4;transparent,red,transparent,red,transparent,red,red,red,red,red,transparent,red,red,red,transparent,transparent,transparent,red,transparent,transparent]\n$createCanvas[big;250;200]\n$imageSmoothing[false]\n$drawImage[canvas:heart;0;0;250;200]\n$attachCanvas[heart.png]\nHere is a heart."
+      "code": "$createCanvas[heart;5;4]\n$setPixels[0;0;5;4;transparent,red,transparent,red,transparent,red,red,red,red,red,transparent,red,red,red,transparent,transparent,transparent,red,transparent,transparent]\n$createCanvas[big;250;200]\n$imageSmoothing[false]\n$drawImage[canvas:heart;0;0;250;200]\n$attachCanvas[heart.png]\nHere is a heart.",
+      "reply": [
+        {
+          "content": "Here is a heart.",
+          "files": [
+            {
+              "name": "heart.png",
+              "url": "/examples/defeat-canvas/setpixels-3-1.png",
+              "width": 250,
+              "height": 200
+            }
+          ]
+        }
+      ]
     },
     "The reply also carries `heart.png` (250×200)."
   ],
@@ -865,16 +1508,32 @@
     "Same as `$setPixels`: the list must contain exactly `width × height` comma-separated colors, row by row.",
     {
       "input": "!flag",
-      "output": "[\"#ff0000ff\",\"#ffffffff\",\"#0000ffff\"]",
-      "code": "$createCanvas[flag;3;1]\n$putPixels[0;0;3;1;red,white,blue]\n$getPixels[0;0;3;1]"
+      "code": "$createCanvas[flag;3;1]\n$putPixels[0;0;3;1;red,white,blue]\n$getPixels[0;0;3;1]",
+      "reply": [
+        {
+          "content": "[\"#ff0000ff\",\"#ffffffff\",\"#0000ffff\"]"
+        }
+      ]
     }
   ],
   "$addFrame": [
     "Takes a snapshot of the canvas as it is now and adds it as a GIF frame. Draw, add a frame, clear, draw the next step, and so on; then export with `$attachGif`. The delay is in milliseconds (100 by default), kept between 0 and 655350, the most a GIF can store.",
     {
       "input": "!ball",
-      "output": "10 frames",
-      "code": "$createCanvas[ball;200;100;white]\n$loop[10;$clearCanvas$drawCircle[$multi[$get[i];20];50;15;red]$addFrame[80];i;true]\n$attachGif[ball.gif]\n$frameCount frames"
+      "code": "$createCanvas[ball;200;100;white]\n$loop[10;$clearCanvas$drawCircle[$multi[$get[i];20];50;15;red]$addFrame[80];i;true]\n$attachGif[ball.gif]\n$frameCount frames",
+      "reply": [
+        {
+          "content": "10 frames",
+          "files": [
+            {
+              "name": "ball.gif",
+              "url": "/examples/defeat-canvas/addframe-1-1.gif",
+              "width": 200,
+              "height": 100
+            }
+          ]
+        }
+      ]
     },
     "The reply also carries `ball.gif`, 200×100 with 10 frames of 80 ms. Every frame must have the size of the first one: after a resize the next `$addFrame` stops with `Frames must all have the same size: the first is 10x10, the canvas is 20x20 ($clearFrames starts over)`. A canvas holds at most 300 frames (`maxFrames`), fewer for large canvases because the frames must fit in 256 MB: a 4096×4096 canvas gets 4 (`This GIF can have at most 4 frames`). Frames also count in the run's 512 MB budget."
   ],
@@ -882,24 +1541,44 @@
     "Removes one frame by position (from 0), or the last one when you leave the index empty. A negative index counts from the end (`-1` is the last frame), and an index past the end changes nothing.",
     {
       "input": "!frames",
-      "output": "Left: 2, 1, 0",
-      "code": "$createCanvas[a;10;10]\n$addFrame$addFrame$addFrame\nLeft: $deleteFrame$frameCount, $deleteFrame[0]$frameCount, $clearFrames$frameCount"
+      "code": "$createCanvas[a;10;10]\n$addFrame$addFrame$addFrame\nLeft: $deleteFrame$frameCount, $deleteFrame[0]$frameCount, $clearFrames$frameCount",
+      "reply": [
+        {
+          "content": "Left: 2, 1, 0"
+        }
+      ]
     }
   ],
   "$clearFrames": [
     "Drops all frames of the current canvas but keeps what is drawn on it and its loop setting. Use it to restart an animation, for example after `$resizeCanvas`.",
     {
       "input": "!reset",
-      "output": "Before: 2, after: 0",
-      "code": "$createCanvas[a;10;10]\n$addFrame$addFrame\nBefore: $frameCount, after: $clearFrames$frameCount"
+      "code": "$createCanvas[a;10;10]\n$addFrame$addFrame\nBefore: $frameCount, after: $clearFrames$frameCount",
+      "reply": [
+        {
+          "content": "Before: 2, after: 0"
+        }
+      ]
     }
   ],
   "$frameCount": [
     "Counts the frames added with `$addFrame` on the current canvas. It is `0` for a new canvas.",
     {
       "input": "!ball",
-      "output": "10 frames",
-      "code": "$createCanvas[ball;200;100;white]\n$loop[10;$clearCanvas$drawCircle[$multi[$get[i];20];50;15;red]$addFrame[80];i;true]\n$attachGif[ball.gif]\n$frameCount frames"
+      "code": "$createCanvas[ball;200;100;white]\n$loop[10;$clearCanvas$drawCircle[$multi[$get[i];20];50;15;red]$addFrame[80];i;true]\n$attachGif[ball.gif]\n$frameCount frames",
+      "reply": [
+        {
+          "content": "10 frames",
+          "files": [
+            {
+              "name": "ball.gif",
+              "url": "/examples/defeat-canvas/framecount-1-1.gif",
+              "width": 200,
+              "height": 100
+            }
+          ]
+        }
+      ]
     },
     "The reply also carries `ball.gif` (200×100, 10 frames)."
   ],
@@ -907,24 +1586,44 @@
     "Sets the loop count written into the GIF by `$attachGif` (and `$canvasDataUrl[gif]`, etc.). The default `0` loops forever. Negative numbers become 0, counts above 65535 become 65535, and decimals are rounded down.",
     {
       "input": "!loops",
-      "output": "3",
-      "code": "$createCanvas[a;40;30;red]\n$addFrame\n$gifLoops[3]\n$gifInfo[$canvasDataUrl[gif];loops]"
+      "code": "$createCanvas[a;40;30;red]\n$addFrame\n$gifLoops[3]\n$gifInfo[$canvasDataUrl[gif];loops]",
+      "reply": [
+        {
+          "content": "3"
+        }
+      ]
     }
   ],
   "$setEncoderLoops": [
     "Same as `$gifLoops`: `0` loops forever, any other number is written as the GIF loop count.",
     {
       "input": "!loops",
-      "output": "3",
-      "code": "$createCanvas[a;40;30;red]\n$addFrame\n$setEncoderLoops[3]\n$gifInfo[$canvasDataUrl[gif];loops]"
+      "code": "$createCanvas[a;40;30;red]\n$addFrame\n$setEncoderLoops[3]\n$gifInfo[$canvasDataUrl[gif];loops]",
+      "reply": [
+        {
+          "content": "3"
+        }
+      ]
     }
   ],
   "$attachGif": [
     "Encodes the frames of the canvas as a GIF and adds it to the reply. With no frames, the current drawing becomes a single-frame GIF. Without a file name the file is `<canvas name>.gif`; a name that does not end in `.gif` gets `.gif` added (`anim` becomes `anim.gif`, `anim.png` becomes `anim.png.gif`).",
     {
       "input": "!ball",
-      "output": "Here is your animation.",
-      "code": "$createCanvas[ball;200;100;white]\n$loop[10;$clearCanvas$drawCircle[$multi[$get[i];20];50;15;red]$addFrame[80];i;true]\n$attachGif\nHere is your animation."
+      "code": "$createCanvas[ball;200;100;white]\n$loop[10;$clearCanvas$drawCircle[$multi[$get[i];20];50;15;red]$addFrame[80];i;true]\n$attachGif\nHere is your animation.",
+      "reply": [
+        {
+          "content": "Here is your animation.",
+          "files": [
+            {
+              "name": "ball.gif",
+              "url": "/examples/defeat-canvas/attachgif-1-1.gif",
+              "width": 200,
+              "height": 100
+            }
+          ]
+        }
+      ]
     },
     "The file above is named `ball.gif` (200×100, 10 frames of 80 ms). Use the second argument to export another canvas without switching to it. Like `$attachCanvas`, the GIF may be at most `maxFileBytes` (10 MB by default)."
   ],
@@ -932,8 +1631,12 @@
     "Downloads and decodes the GIF (the result is cached), then reports its size, frame count, loop count (`0` means forever, `1` when the GIF does not say) and total `duration` in milliseconds. With no property you get all of them as a JSON object.",
     {
       "input": "!gifinfo https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif",
-      "output": "Size: 400×400\nFrames: 44\nLength: 3960 ms",
-      "code": "$let[gif;$message]\nSize: $gifInfo[$get[gif];width]×$gifInfo[$get[gif];height]\nFrames: $gifInfo[$get[gif];frames]\nLength: $gifInfo[$get[gif];duration] ms"
+      "code": "$let[gif;$message]\nSize: $gifInfo[$get[gif];width]×$gifInfo[$get[gif];height]\nFrames: $gifInfo[$get[gif];frames]\nLength: $gifInfo[$get[gif];duration] ms",
+      "reply": [
+        {
+          "content": "Size: 400×400\nFrames: 44\nLength: 3960 ms"
+        }
+      ]
     },
     "Decoding stops at 300 frames (`maxFrames`, fewer for very large GIFs), so `frames` and `duration` never count past that. The download follows the same network policy and limits as images. A source that is not a GIF throws `... is not a GIF`. That includes a user ID, which always loads the static PNG avatar; for animated avatars pass `$userAvatar`, which ends in `.gif` only when the avatar is animated (check with `$checkContains[$userAvatar;.gif]`). To draw a single frame, use the `frame:N:source` image source."
   ],
@@ -941,16 +1644,24 @@
     "Returns how long one frame is shown, in milliseconds. A frame index that does not exist gives an empty result rather than an error. Use `$gifInfo[...;duration]` for the total length.",
     {
       "input": "!delay https://upload.wikimedia.org/wikipedia/commons/2/2c/Rotating_earth_%28large%29.gif",
-      "output": "First frame: 90 ms\nFrame 99:",
-      "code": "$let[gif;$message]\nFirst frame: $gifFrameDelay[$get[gif];0] ms\nFrame 99: $gifFrameDelay[$get[gif];99]"
+      "code": "$let[gif;$message]\nFirst frame: $gifFrameDelay[$get[gif];0] ms\nFrame 99: $gifFrameDelay[$get[gif];99]",
+      "reply": [
+        {
+          "content": "First frame: 90 ms\nFrame 99:"
+        }
+      ]
     }
   ],
   "$layout": [
     "Splits a region into named boxes, so you can place things with `$box` instead of computing coordinates by hand. The region is `x y width height`, an existing box name (to split a box further), or empty for the whole canvas. A canvas must exist first. At least one box is required.",
     {
       "input": "!layout",
-      "output": "avatar: {\"x\":20,\"y\":20,\"width\":220,\"height\":260,\"centerX\":130,\"centerY\":150,\"right\":240,\"bottom\":280}\nname: {\"x\":260,\"y\":20,\"width\":520,\"height\":60,\"centerX\":520,\"centerY\":50,\"right\":780,\"bottom\":80}\nbar: {\"x\":260,\"y\":240,\"width\":520,\"height\":40,\"centerX\":520,\"centerY\":260,\"right\":780,\"bottom\":280}",
-      "code": "$createCanvas[card;800;300;#1e1f22]\n$layout[row;20 20 760 260;20;avatar=220;info]\n$layout[column;info;10;name=60;bio;bar=40]\navatar: $box[avatar]\nname: $box[name]\nbar: $box[bar]"
+      "code": "$createCanvas[card;800;300;#1e1f22]\n$layout[row;20 20 760 260;20;avatar=220;info]\n$layout[column;info;10;name=60;bio;bar=40]\navatar: $box[avatar]\nname: $box[name]\nbar: $box[bar]",
+      "reply": [
+        {
+          "content": "avatar: {\"x\":20,\"y\":20,\"width\":220,\"height\":260,\"centerX\":130,\"centerY\":150,\"right\":240,\"bottom\":280}\nname: {\"x\":260,\"y\":20,\"width\":520,\"height\":60,\"centerX\":520,\"centerY\":50,\"right\":780,\"bottom\":80}\nbar: {\"x\":260,\"y\":240,\"width\":520,\"height\":40,\"centerX\":520,\"centerY\":260,\"right\":780,\"bottom\":280}"
+        }
+      ]
     },
     "Sizes: a plain number is pixels, `%` is a share of the space left after gaps, and `Nfr` (or no size) shares what remains after fixed sizes. Above, `info` is 760 − 220 − 20 = 520 wide and `bio` takes the 140 pixels left in the column. Boxes keep their names for the rest of the run; reusing a name overwrites it."
   ],
@@ -958,8 +1669,20 @@
     "Reads a box created by `$layout`. `right` and `bottom` are `x + width` and `y + height`; `centerX`/`centerY` are the middle, useful for centering. With no property you get every value as a JSON object.",
     {
       "input": "!card",
-      "output": "Card ready.",
-      "code": "$createCanvas[card;800;300;#1e1f22]\n$layout[row;20 20 760 260;20;avatar=220;info]\n$layout[column;info;10;name;bar=40]\n$avatarCircle[$authorID;$box[avatar;x];$sub[$box[avatar;centerY];110];220]\n$progressBar[$box[bar;x];$box[bar;y];$box[bar;width];$box[bar;height];340;500]\n$attachCanvas[card.png]\nCard ready."
+      "code": "$createCanvas[card;800;300;#1e1f22]\n$layout[row;20 20 760 260;20;avatar=220;info]\n$layout[column;info;10;name;bar=40]\n$avatarCircle[$authorID;$box[avatar;x];$sub[$box[avatar;centerY];110];220]\n$progressBar[$box[bar;x];$box[bar;y];$box[bar;width];$box[bar;height];340;500]\n$attachCanvas[card.png]\nCard ready.",
+      "reply": [
+        {
+          "content": "Card ready.",
+          "files": [
+            {
+              "name": "card.png",
+              "url": "/examples/defeat-canvas/box-1-1.png",
+              "width": 800,
+              "height": 300
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `card.png` (800×300). A name that was never laid out throws `No layout box named \"...\"`."
   ],
@@ -967,8 +1690,20 @@
     "Creates a new 934×282 canvas (named `rankCard` unless you set `name`), draws the whole card, and leaves it as the current canvas so you can draw more on top before `$attachCanvas`. Options are `key=value` arguments in any order, all optional: `$rankCard` alone draws level 0 for the user who ran the command.",
     {
       "input": "!rank",
-      "output": "Your rank card:",
-      "code": "$rankCard[level=12;xp=340;needed=500;rank=3;status=online]\n$attachCanvas[rank.png]\nYour rank card:"
+      "code": "$rankCard[level=12;xp=340;needed=500;rank=3;status=online]\n$attachCanvas[rank.png]\nYour rank card:",
+      "reply": [
+        {
+          "content": "Your rank card:",
+          "files": [
+            {
+              "name": "rank.png",
+              "url": "/examples/defeat-canvas/rankcard-1-1.png",
+              "width": 934,
+              "height": 282
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `rank.png` (934×282). Without `user`, the avatar and display name come from the user who ran the command; `avatar` and `username` override them. `xp` defaults to 0 and `needed` to 100, and XP is shown in short form (`1.2K`). `rank` and `status` are only drawn when set; `status` also accepts any color. `accent` colors the level, avatar ring and bar.",
     "An unknown key, a value without `=`, or a non-number `xp`/`needed` stops the command with an error such as `$rankCard: unknown option \"lvl\", expected one of user, avatar, ...`."
@@ -977,8 +1712,20 @@
     "Creates a 1024×450 canvas (named `welcomeCard` by default) with the avatar centered at the top, a title and an optional subtitle, and makes it the current canvas. It fits naturally in a member-join event, where the event user is the new member. All options are optional.",
     {
       "input": "!welcome",
-      "output": "Welcome aboard!",
-      "code": "$welcomeCard[user=$authorID;subtitle=You are member number **42**]\n$attachCanvas[welcome.webp]\nWelcome aboard!"
+      "code": "$welcomeCard[user=$authorID;subtitle=You are member number **42**]\n$attachCanvas[welcome.webp]\nWelcome aboard!",
+      "reply": [
+        {
+          "content": "Welcome aboard!",
+          "files": [
+            {
+              "name": "welcome.webp",
+              "url": "/examples/defeat-canvas/welcomecard-1-1.webp",
+              "width": 1024,
+              "height": 450
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `welcome.webp` (1024×450). The title defaults to `**Welcome <name>**`. Title and subtitle support the rich text of `$textBox` (`**bold**`, `<#color>text</>`) and shrink to fit. When `background` is an image URL rather than a color or gradient, it is drawn to cover the card and darkened so the text stays readable. `accent` is the color of the avatar ring."
   ],
@@ -986,8 +1733,20 @@
     "Creates an 800×500 canvas (named `profileCard` by default) with a banner, avatar, name, bio and a row of stat boxes, and makes it the current canvas. Without `user`, the avatar and name come from the user who ran the command. All options are optional.",
     {
       "input": "!profile",
-      "output": "Here is your profile.",
-      "code": "$profileCard[bio=Loves code and coffee;stats=Level:12|Coins:250|Rep:9]\n$attachCanvas[profile.png]\nHere is your profile."
+      "code": "$profileCard[bio=Loves code and coffee;stats=Level:12|Coins:250|Rep:9]\n$attachCanvas[profile.png]\nHere is your profile.",
+      "reply": [
+        {
+          "content": "Here is your profile.",
+          "files": [
+            {
+              "name": "profile.png",
+              "url": "/examples/defeat-canvas/profilecard-1-1.png",
+              "width": 800,
+              "height": 500
+            }
+          ]
+        }
+      ]
     },
     "The reply carries `profile.png` (800×500). `stats` is a `|`-separated list of `Label:Value` pairs; the boxes share the width evenly, and an item without `:` shows only the value. Labels and values are drawn as written: `**` or `<#red>` in them shows as typed, not as markup. `banner` can be a color, gradient or image URL; by default it is a gradient from `accent` to pink. The bio wraps and shrinks to fit about three lines."
   ]

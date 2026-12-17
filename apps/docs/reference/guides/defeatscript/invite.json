@@ -2,9 +2,13 @@
   "$getInvite": [
     "Looks up an invite by its code and reads one property. The code is the part after `discord.gg/`; a full link is not recognized. Each call sends its own request to Discord, so a command that reads several properties makes several requests.",
     {
-      "input": "!invite defeat",
-      "output": "**https://discord.gg/defeat**\nServer: 400\nMembers: 1284 (312 online)\nCreated by: <@300>",
-      "code": "$if[$inviteExists[$message] == false;That invite is invalid or expired.;**$getInvite[$message;url]**\nServer: $getInvite[$message;guildID]\nMembers: $getInvite[$message;memberCount] ($getInvite[$message;presenceCount] online)\nCreated by: <@$getInvite[$message;authorID]>]"
+      "input": "!invite abc123",
+      "code": "$if[$inviteExists[$message] == false;That invite is invalid or expired.;**$getInvite[$message;url]**\nServer: $guildName[$getInvite[$message;guildID]]\nChannel: <#$getInvite[$message;channelID]>\nCreated by: <@$getInvite[$message;authorID]>]",
+      "reply": [
+        {
+          "content": "**https://discord.gg/abc123**\nServer: Defeat's Cool Server\nChannel: <#1180000000000000101>\nCreated by: <@1180000000000000501>"
+        }
+      ]
     },
     "An unknown or expired code gives empty for every property. Leave the property empty to get the raw invite data as JSON. Discord does not return usage data for a single invite, so `uses`, `maxUses`, `maxAge`, `temporary` and `timestamp` are empty here."
   ],
@@ -12,34 +16,42 @@
     "Asks Discord whether the code still works. Expired, deleted and mistyped codes all give `false`, as does a full `discord.gg/...` link: pass only the code.",
     {
       "input": "!invite xyz",
-      "output": "That invite is invalid or expired.",
-      "code": "$if[$inviteExists[$message] == false;That invite is invalid or expired.;That invite works!]"
+      "code": "$if[$inviteExists[$message] == false;That invite is invalid or expired.;That invite works!]",
+      "reply": [
+        {
+          "content": "That invite is invalid or expired."
+        }
+      ]
     }
   ],
   "$deleteInvite": [
     "Revokes an invite so nobody can join with it any more. It returns `false` instead of stopping the command when the code does not exist or the bot lacks permission, so check the result.",
     {
-      "input": "!revoke defeat",
-      "output": "Invite defeat revoked.",
-      "code": "$if[$deleteInvite[$message;Revoked by $username];Invite $message revoked.;Could not revoke $message.]"
+      "input": "!revoke abc123",
+      "code": "$if[$deleteInvite[$message;Revoked by $username];Invite $message revoked.;Could not revoke $message.]",
+      "reply": [
+        {
+          "content": "Invite abc123 revoked."
+        }
+      ]
     },
     "Without a reason, the reason set by `$setAuditLogReason` is used. In sandbox mode only invites of the server the script runs for can be deleted: any other invite returns `false`, and `$lastError` says it is outside the sandbox."
   ],
   "$inviterCode": [
     "Tells you which invite a new member used. It only works with the client's `trackInvites` option: the bot then stores every invite's use count when it joins a server, fetches the list again when a member joins, and the invite whose count went up is the one that was used. The `guildMemberAdd` command runs after that check, so it is the place to read the result.",
     {
-      "input": "(vani joins the server through discord.gg/summer24, created by user 301)",
-      "output": "<@300> joined using **summer24**, invited by <@301>.",
-      "code": "$c[guildMemberAdd event command]$useChannel[222222222222222222]<@$authorID> joined using **$inviterCode**, invited by <@$inviterID>."
+      "input": "(erin joins the server through discord.gg/abc123, created by alice)",
+      "output": "<@1180000000000000505> joined using **abc123**, invited by <@1180000000000000501>.",
+      "code": "$c[guildMemberAdd event command]$useChannel[1180000000000000101]<@$authorID> joined using **$inviterCode**, invited by <@$inviterID>."
     },
     "The result is empty when it cannot be worked out: without `trackInvites`, when the bot lacks `ManageGuild`, for vanity URLs, or when no invite count went up."
   ],
   "$inviterID": [
     "Returns the user who created the invite the new member used, from the same tracking as `$inviterCode` (it needs the client's `trackInvites` option).",
     {
-      "input": "(vani joins the server through an invite created by user 301)",
-      "output": "<@300> was invited by <@301>.",
-      "code": "$c[guildMemberAdd event command]$useChannel[222222222222222222]<@$authorID> was invited by <@$inviterID>."
+      "input": "(erin joins the server through an invite created by alice)",
+      "output": "<@1180000000000000505> was invited by <@1180000000000000501>.",
+      "code": "$c[guildMemberAdd event command]$useChannel[1180000000000000101]<@$authorID> was invited by <@$inviterID>."
     },
     "Empty when the invite cannot be determined, and also for invites that have no creator, such as a server's vanity URL."
   ]

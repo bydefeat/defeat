@@ -3,8 +3,12 @@
     "Starts a fresh `multipart/form-data` body for the next `$httpRequest`, replacing any form built earlier in the run. Fill it with `$httpAppendValue` and `$httpAppendFile`; the `Content-Type` header with its boundary is set automatically, so do not add one yourself.",
     {
       "input": "!upload hi there",
-      "output": "Sent fields: vani, hi there",
-      "code": "$httpAddForm\n$httpAppendValue[name;$username]\n$httpAppendValue[note;$message]\n$!httpRequest[https://httpbin.org/post;POST;res]\nSent fields: $jsonGet[$get[res];form.name], $jsonGet[$get[res];form.note]"
+      "code": "$httpAddForm\n$httpAppendValue[name;$username]\n$httpAppendValue[note;$message]\n$!httpRequest[https://httpbin.org/post;POST;res]\nSent fields: $jsonGet[$get[res];form.name], $jsonGet[$get[res];form.note]",
+      "reply": [
+        {
+          "content": "Sent fields: alice, hi there"
+        }
+      ]
     },
     "If `$httpSetBody` is also used, the body wins and the form is not sent. The form is cleared once the request is sent."
   ],
@@ -12,8 +16,12 @@
     "Sets a request header for the next `$httpRequest`. Several value arguments are joined with `;`. Headers are cleared after each request, so set them again before the next one.",
     {
       "input": "!t",
-      "output": "200\nKey: abc123\nAccept: */*",
-      "code": "$httpAddHeader[X-Api-Key;abc123]\n$httpAddHeader[Accept;application/json]\n$httpRemoveHeader[Accept]\n$httpRequest[https://httpbin.org/headers;GET]\nKey: $httpResult[headers;X-Api-Key]\nAccept: $httpResult[headers;Accept]"
+      "code": "$httpAddHeader[X-Api-Key;abc123]\n$httpAddHeader[Accept;application/json]\n$httpRemoveHeader[Accept]\n$httpRequest[https://httpbin.org/headers;GET]\nKey: $httpResult[headers;X-Api-Key]\nAccept: $httpResult[headers;Accept]",
+      "reply": [
+        {
+          "content": "200\nKey: abc123\nAccept: */*"
+        }
+      ]
     },
     "The name is stored exactly as written, so `$httpAddHeader[accept;a]` and `$httpAddHeader[Accept;b]` are two entries, which the server receives joined as `a, b`; stick to one spelling. `$httpRemoveHeader` also needs the exact spelling."
   ],
@@ -21,8 +29,12 @@
     "Downloads the file at the URL during the command and adds it to the form under `key`. The file name sent is the last part of the URL path (without the query), or `file` if the path is empty.",
     {
       "input": "!t",
-      "output": "Status: 200\nFile received: yes",
-      "code": "$httpAddForm\n$httpAppendFile[file;https://httpbin.org/image/png]\nStatus: $httpRequest[https://httpbin.org/post;POST;res]\nFile received: $if[$charCount[$jsonGet[$get[res];files.file]]>0;yes;no]"
+      "code": "$httpAddForm\n$httpAppendFile[file;https://httpbin.org/image/png]\nStatus: $httpRequest[https://httpbin.org/post;POST;res]\nFile received: $if[$charCount[$jsonGet[$get[res];files.file]]>0;yes;no]",
+      "reply": [
+        {
+          "content": "Status: 200\nFile received: yes"
+        }
+      ]
     },
     "Only `http://` and `https://` URLs are accepted; anything else stops the command with `$httpAppendFile needs an http(s) URL`, even without a form. The download follows the same network rules as `$httpRequest`: private and local addresses are refused unless the bot enables `allowPrivateNetwork`, the file may be at most 25 MiB, and it must arrive within 30 seconds. Without `$httpAddForm` first, nothing is downloaded or added."
   ],
@@ -30,8 +42,12 @@
     "Adds a text field to the form. The same key can be added several times; the server receives every value.",
     {
       "input": "!t",
-      "output": "Sent fields: vani, hi there",
-      "code": "$httpAddForm\n$httpAppendValue[name;$username]\n$httpAppendValue[note;hi there]\n$!httpRequest[https://httpbin.org/post;POST;res]\nSent fields: $jsonGet[$get[res];form.name], $jsonGet[$get[res];form.note]"
+      "code": "$httpAddForm\n$httpAppendValue[name;$username]\n$httpAppendValue[note;hi there]\n$!httpRequest[https://httpbin.org/post;POST;res]\nSent fields: $jsonGet[$get[res];form.name], $jsonGet[$get[res];form.note]",
+      "reply": [
+        {
+          "content": "Sent fields: alice, hi there"
+        }
+      ]
     },
     "It does nothing if `$httpAddForm` has not been called in this run, so the request goes out without the field and with no error."
   ],
@@ -39,8 +55,12 @@
     "Reads a response header of the last `$httpRequest`, for example a rate-limit counter or the content type. Names are case-insensitive.",
     {
       "input": "!t",
-      "output": "200 application/json; charset=utf-8",
-      "code": "$httpRequest[https://jsonplaceholder.typicode.com/users/1;GET] $httpGetHeader[content-type]"
+      "code": "$httpRequest[https://jsonplaceholder.typicode.com/users/1;GET] $httpGetHeader[content-type]",
+      "reply": [
+        {
+          "content": "200 application/json; charset=utf-8"
+        }
+      ]
     },
     "The result is empty if the header is missing or no request has succeeded in this run."
   ],
@@ -48,17 +68,25 @@
     "Gives the time in milliseconds from sending the last `$httpRequest` to receiving its response headers, rounded. Reading the body is not included.",
     {
       "input": "!apiping",
-      "output": "Status 200 in 223 ms",
-      "code": "Status $httpRequest[https://jsonplaceholder.typicode.com/users/1;GET] in $httpPing ms"
+      "code": "$!httpRequest[https://jsonplaceholder.typicode.com/users/1;GET]\n$if[$httpPing<1000;The API answered in under a second;The API is slow right now ($httpPing ms)]",
+      "reply": [
+        {
+          "content": "The API answered in under a second"
+        }
+      ]
     },
-    "The time above is one sample. It is `0` before any request and after a request that failed without a response."
+    "The time is a real measurement, so it changes from one request to the next. It is `0` before any request and after a request that failed without a response."
   ],
   "$httpRemoveHeader": [
     "Removes a header added with `$httpAddHeader` before the request goes out, for example to drop an `Authorization` header that was set in a shared snippet. The name must match exactly as it was added.",
     {
       "input": "!t",
-      "output": "200\nKey: abc123\nAccept: */*",
-      "code": "$httpAddHeader[X-Api-Key;abc123]\n$httpAddHeader[Accept;application/json]\n$httpRemoveHeader[Accept]\n$httpRequest[https://httpbin.org/headers;GET]\nKey: $httpResult[headers;X-Api-Key]\nAccept: $httpResult[headers;Accept]"
+      "code": "$httpAddHeader[X-Api-Key;abc123]\n$httpAddHeader[Accept;application/json]\n$httpRemoveHeader[Accept]\n$httpRequest[https://httpbin.org/headers;GET]\nKey: $httpResult[headers;X-Api-Key]\nAccept: $httpResult[headers;Accept]",
+      "reply": [
+        {
+          "content": "200\nKey: abc123\nAccept: */*"
+        }
+      ]
     },
     "Above, the server sees its default `Accept: */*` because the custom one was removed."
   ],
@@ -66,14 +94,22 @@
     "Sends the request with everything prepared so far (headers, body or form, forced content type) and then clears those settings. The response body is stored in the variable (default `result`): `application/json` is parsed into an object, images become Base64 text and everything else stays text. The function itself returns the status code.",
     {
       "input": "!user 1",
-      "output": "200 Leanne Graham (Gwenborough)",
-      "code": "$httpRequest[https://jsonplaceholder.typicode.com/users/$message;GET] $httpResult[name] ($httpResult[address;city])"
+      "code": "$httpRequest[https://jsonplaceholder.typicode.com/users/$message;GET] $httpResult[name] ($httpResult[address;city])",
+      "reply": [
+        {
+          "content": "200 Leanne Graham (Gwenborough)"
+        }
+      ]
     },
     "Error statuses such as `404` are returned like any other; check the code before reading the result. When the server cannot be reached (a host that does not resolve, a refused connection, or no answer within 30 seconds), the command stops with an error, such as `$httpRequest: Could not resolve does-not-exist.invalid (at 1:1)`; wrap the call in `$try` to handle it. Requests the script itself got wrong stop the command instead: an invalid URL (`Invalid URL \"...\"`), a scheme other than http or https (`Only http, https URLs are allowed, got \"...\"`), a body or form on `GET` or `HEAD` (`$httpRequest: a GET request cannot have a body`), a response body over 25 MiB (`Response is over the limit of 26214400 bytes`), and more than 5 redirects (`Too many redirects fetching ...`). Large integers in a JSON response, such as Discord IDs, keep every digit. The variable is an ordinary one, so `$get[result]` reads it too. Use `$!httpRequest` when you do not want the status code in the reply.",
     {
       "input": "!post Hello there",
-      "output": "Status: 201\nNew post ID: 101",
-      "code": "$httpAddHeader[Content-Type;application/json]\n$httpSetBody[{\"title\":\"$message\",\"userId\":1}]\nStatus: $httpRequest[https://jsonplaceholder.typicode.com/posts;POST]\nNew post ID: $httpResult[id]"
+      "code": "$httpAddHeader[Content-Type;application/json]\n$httpSetBody[{\"title\":\"$message\",\"userId\":1}]\nStatus: $httpRequest[https://jsonplaceholder.typicode.com/posts;POST]\nNew post ID: $httpResult[id]",
+      "reply": [
+        {
+          "content": "Status: 201\nNew post ID: 101"
+        }
+      ]
     },
     "Scripts can only reach public hosts: an address that is or resolves to loopback, a private network, link-local or another non-public range (such as `localhost`, `127.0.0.1`, `::1` or cloud metadata at `169.254.169.254`) stops the command with `... is a private or local address, scripts may only reach public hosts`, unless the bot enables the `allowPrivateNetwork` client option. Redirects are followed up to 5 times, each hop checked by the same rule, and `Authorization`, `Cookie` and `Proxy-Authorization` headers are dropped when a redirect leads to another origin. A `303` redirect, or a `301`/`302` after `POST`, continues as a `GET` without the body."
   ],
@@ -81,8 +117,12 @@
     "Walks into the response stored in `result` one key per argument; use numbers for array items. Without arguments (or without brackets) it returns the whole response.",
     {
       "input": "!user 1",
-      "output": "200 Leanne Graham (Gwenborough)",
-      "code": "$httpRequest[https://jsonplaceholder.typicode.com/users/$message;GET] $httpResult[name] ($httpResult[address;city])"
+      "code": "$httpRequest[https://jsonplaceholder.typicode.com/users/$message;GET] $httpResult[name] ($httpResult[address;city])",
+      "reply": [
+        {
+          "content": "200 Leanne Graham (Gwenborough)"
+        }
+      ]
     },
     "It always reads the variable `result`. If you passed another variable name to `$httpRequest`, read it with `$get` or `$jsonGet` instead. A missing key gives an empty result."
   ],
@@ -90,8 +130,12 @@
     "Sets the raw request body. Nothing is added automatically: for JSON APIs, also set `Content-Type: application/json` with `$httpAddHeader`. When building JSON from user input, make sure quotes in the input do not break it.",
     {
       "input": "!post Hello there",
-      "output": "Status: 201\nNew post ID: 101",
-      "code": "$httpAddHeader[Content-Type;application/json]\n$httpSetBody[{\"title\":\"$message\",\"userId\":1}]\nStatus: $httpRequest[https://jsonplaceholder.typicode.com/posts;POST]\nNew post ID: $httpResult[id]"
+      "code": "$httpAddHeader[Content-Type;application/json]\n$httpSetBody[{\"title\":\"$message\",\"userId\":1}]\nStatus: $httpRequest[https://jsonplaceholder.typicode.com/posts;POST]\nNew post ID: $httpResult[id]",
+      "reply": [
+        {
+          "content": "Status: 201\nNew post ID: 101"
+        }
+      ]
     },
     "`GET` and `HEAD` cannot carry a body: `$httpRequest` stops the command with `$httpRequest: a GET request cannot have a body`. A body set here takes priority over a form from `$httpAddForm`."
   ],
@@ -99,8 +143,12 @@
     "Overrides how the next response is read. `Json` parses it even when the server sends `text/plain`, and `Text` keeps raw text even for `application/json` (and for images, which would otherwise become Base64). The setting applies to one request only.",
     {
       "input": "!raw",
-      "output": "200 | 83 characters | title:",
-      "code": "$httpSetContentType[Text]\n$httpRequest[https://jsonplaceholder.typicode.com/todos/1;GET] | $charCount[$httpResult] characters | title: $httpResult[title]"
+      "code": "$httpSetContentType[Text]\n$httpRequest[https://jsonplaceholder.typicode.com/todos/1;GET] | $charCount[$httpResult] characters | title: $httpResult[title]",
+      "reply": [
+        {
+          "content": "200 | 83 characters | title:"
+        }
+      ]
     },
     "With `Text`, `$httpResult` with keys returns empty because the result is a string. With `Json` on a body that is not JSON, the command stops with the parser's error, for example `$httpRequest: JSON Parse error: Unrecognized token '<'`."
   ]

@@ -8,9 +8,9 @@
     },
     "`$voiceID` is the voice channel of the user who ran the command, so `$onlyIf` stops early when they are not in one:",
     {
-      "input": "(vani is not in a voice channel) !play https://example.com/song.ogg",
-      "output": "Join a voice channel first",
-      "code": "$onlyIf[$voiceID;Join a voice channel first]$joinVC[$voiceID]$queueAudio[$message]Added to the queue"
+      "input": "(alice has left the voice channel) !play https://example.com/song.ogg",
+      "code": "$onlyIf[$voiceID;Join a voice channel first]$joinVC[$voiceID]$queueAudio[$message]Added to the queue",
+      "output": "Join a voice channel first"
     },
     "The bot has one voice connection per server. With sandbox mode on, a script can only join voice channels of the server it runs for."
   ],
@@ -18,16 +18,26 @@
     "Stops the current track, clears the queue, and disconnects. If the bot has no connection in the server, it still asks Discord to leave and does not throw an error. Without brackets it uses the current server.",
     {
       "input": "!leave",
-      "output": "Left the voice channel",
-      "code": "Left the voice channel$leaveVC"
+      "code": "Left the voice channel$leaveVC",
+      "reply": [
+        {
+          "content": "Left the voice channel"
+        }
+      ]
     }
   ],
   "$playAudio": [
     "Starts the file right away and cuts the current track; the queue is kept. To wait for the current track to end, use `$queueAudio`. The command waits until the file starts loading and throws an error if it cannot be read or decoded.",
     {
-      "input": "(the bot is in a voice channel) !intro",
-      "output": "Playing the intro",
-      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$playAudio[https://example.com/intro.ogg]Playing the intro"
+      "input": "!intro",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$playAudio[https://example.com/intro.ogg]Playing the intro",
+      "setup": [
+        {
+          "input": "!join",
+          "code": "$joinVC[$voiceID]"
+        }
+      ],
+      "output": "Playing the intro"
     },
     "Ogg Opus files are streamed directly. Other formats (MP3, WAV...) go through `ffmpeg`, which must be on the host's PATH (or set with the `FFMPEG_PATH` environment variable).",
     "An http(s) URL must point at a public host: private and local addresses are refused unless the bot is started with `allowPrivateNetwork`. A local file path needs `allowUnsafe`, otherwise the command stops with `$playAudio reads local files only with allowUnsafe, use an http(s) URL`."
@@ -35,66 +45,132 @@
   "$queueAudio": [
     "If nothing is playing, the file starts at once; otherwise it waits at the end of the queue (see `$audioQueue`). When a track ends, the next one starts by itself.",
     {
-      "input": "(a song is playing) !add https://example.com/next.ogg",
-      "output": "Queued. Up next: [\"https://example.com/next.ogg\"]",
-      "code": "$queueAudio[$message]Queued. Up next: $audioQueue"
+      "input": "!add https://example.com/next.ogg",
+      "code": "$queueAudio[$message]Queued. Up next: $audioQueue",
+      "setup": [
+        {
+          "input": "!play https://example.com/song.ogg",
+          "code": "$joinVC[$voiceID]$queueAudio[$message]"
+        }
+      ],
+      "output": "Queued. Up next: [\"https://example.com/next.ogg\"]"
     },
     "A file that starts at once is loaded before the command goes on, so an unreadable file stops the command with an error. A queued file is only loaded when its turn comes; if it fails then, the error is reported to the bot and the next track starts. The same URL and file rules as `$playAudio` apply."
   ],
   "$skipAudio": [
     "Stops the current track and starts the next one in the queue, if any. Throws an error when the bot has no voice connection in the server, so check `$voiceConnected` first for a friendly message.",
     {
-      "input": "(a song is playing, one more is queued) !skip",
-      "output": "Skipped, queue left: []",
-      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$skipAudio Skipped, queue left: $audioQueue"
+      "input": "!skip",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$skipAudio Skipped, queue left: $audioQueue",
+      "setup": [
+        {
+          "input": "!play https://example.com/a.ogg",
+          "code": "$joinVC[$voiceID]$queueAudio[$message]"
+        },
+        {
+          "input": "!add https://example.com/b.ogg",
+          "code": "$queueAudio[$message]"
+        }
+      ],
+      "output": "Skipped, queue left: []"
     }
   ],
   "$stopAudio": [
     "Stops the track and empties the queue, but stays connected. `$leaveVC` also disconnects.",
     {
-      "input": "(a song is playing) !stop",
-      "output": "Stopped and cleared the queue",
-      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$stopAudio Stopped and cleared the queue"
+      "input": "!stop",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$stopAudio Stopped and cleared the queue",
+      "setup": [
+        {
+          "input": "!play https://example.com/song.ogg",
+          "code": "$joinVC[$voiceID]$queueAudio[$message]"
+        }
+      ],
+      "output": "Stopped and cleared the queue"
     }
   ],
   "$pauseAudio": [
     "Does nothing if no track is playing or it is already paused. While paused, `$isPlaying` is `false`. Continue with `$resumeAudio`; `$skipAudio` and `$stopAudio` also clear the pause.",
     {
-      "input": "(a song is playing) !pause",
-      "output": "Paused",
-      "code": "$onlyIf[$isPlaying;Nothing is playing right now]$pauseAudio Paused"
+      "input": "!pause",
+      "code": "$onlyIf[$isPlaying;Nothing is playing right now]$pauseAudio Paused",
+      "setup": [
+        {
+          "input": "!play https://example.com/song.ogg",
+          "code": "$joinVC[$voiceID]$queueAudio[$message]"
+        }
+      ],
+      "output": "Paused"
     }
   ],
   "$resumeAudio": [
     "Continues a track paused with `$pauseAudio` from where it stopped. Does nothing when nothing is paused.",
     {
-      "input": "(after !pause) !resume",
-      "output": "Resumed, playing: true",
-      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$resumeAudio Resumed, playing: $isPlaying"
+      "input": "!resume",
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$resumeAudio Resumed, playing: $isPlaying",
+      "setup": [
+        {
+          "input": "!play https://example.com/song.ogg",
+          "code": "$joinVC[$voiceID]$queueAudio[$message]"
+        },
+        {
+          "input": "!pause",
+          "code": "$pauseAudio"
+        }
+      ],
+      "output": "Resumed, playing: true"
     }
   ],
   "$isPlaying": [
     "`true` only while a track is playing: `false` when paused, between tracks, or when the bot is not connected. It never throws an error.",
     {
-      "input": "(right after !pause) !np",
-      "output": "Playing: false, connected: true",
-      "code": "Playing: $isPlaying, connected: $voiceConnected"
+      "input": "!np",
+      "code": "Playing: $isPlaying, connected: $voiceConnected",
+      "setup": [
+        {
+          "input": "!play https://example.com/song.ogg",
+          "code": "$joinVC[$voiceID]$queueAudio[$message]"
+        },
+        {
+          "input": "!pause",
+          "code": "$pauseAudio"
+        }
+      ],
+      "output": "Playing: false, connected: true"
     }
   ],
   "$voiceConnected": [
     "`true` once the voice connection is fully ready. Check it before `$playAudio`, `$skipAudio`, and the other controls, which throw an error without a connection.",
     {
       "input": "!skip",
-      "output": "I am not in a voice channel",
-      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$skipAudio Skipped"
+      "code": "$onlyIf[$voiceConnected;I am not in a voice channel]$skipAudio Skipped",
+      "reply": [
+        {
+          "content": "I am not in a voice channel"
+        }
+      ]
     }
   ],
   "$audioQueue": [
     "Lists the sources waiting after the current track, in play order, as a JSON array. It is `[]` when the queue is empty or the bot is not connected.",
     {
-      "input": "(one song is playing, two more are queued) !queue",
-      "output": "Up next: [\"https://example.com/b.ogg\",\"https://example.com/c.ogg\"]",
-      "code": "$if[$audioQueue==[];The queue is empty;Up next: $audioQueue]"
+      "input": "!queue",
+      "code": "$if[$audioQueue==[];The queue is empty;Up next: $audioQueue]",
+      "setup": [
+        {
+          "input": "!play https://example.com/a.ogg",
+          "code": "$joinVC[$voiceID]$queueAudio[$message]"
+        },
+        {
+          "input": "!add https://example.com/b.ogg",
+          "code": "$queueAudio[$message]"
+        },
+        {
+          "input": "!add https://example.com/c.ogg",
+          "code": "$queueAudio[$message]"
+        }
+      ],
+      "output": "Up next: [\"https://example.com/b.ogg\",\"https://example.com/c.ogg\"]"
     }
   ],
   "$stageSpeak": [

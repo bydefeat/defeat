@@ -17,8 +17,12 @@
     "An unreachable server is not an error: the status is `{\"online\":false,\"host\",\"port\",\"error\"}`, with an `error` such as `timed out` or `connect ECONNREFUSED ...`. Store the status with `$let` to read several values from it:",
     {
       "input": "!mc play.example.com",
-      "output": "**Survival 1.21**\n3/20 players · Paper 1.21.4 · 42 ms",
-      "code": "$let[s;$mcStatus[$message]]\n$if[$get[s].online;**$get[s].motd.text**\n$get[s].players.online/$get[s].players.max players · $get[s].version.name · $get[s].latency ms;$message is offline: $get[s].error]"
+      "code": "$let[s;$mcStatus[$message]]\n$if[$get[s].online;**$get[s].motd.text**\n$get[s].players.online/$get[s].players.max players · $get[s].version.name · $get[s].latency ms;$message is offline: $get[s].error]",
+      "reply": [
+        {
+          "content": "play.example.com is offline: could not resolve play.example.com"
+        }
+      ]
     },
     "An address from a script is resolved first, and a private or local IP (`127.0.0.1`, `10.x`, `192.168.x`, `::1`, ...) stops the command with `$mcStatus: 192.168.1.10 is a private or local address, scripts may only reach public hosts`, unless the client has `allowPrivateNetwork`. Servers in the `servers` option are exempt. A malformed address (`\"bad host!\" is not a server address, use host or host:port`) or a port over 65535 is an error too."
   ],
@@ -50,9 +54,9 @@
     "Sends a RakNet unconnected ping over UDP, the packet Bedrock clients send to list a server, and reads the answer. UDP packets can be lost, so the ping is sent again every second until an answer arrives or `timeout` runs out. The server needs no setting.",
     "`server` is a name from the `servers` option or an address. Without a port, 19132; there is no SRV lookup. Empty means the first server with `edition: \"bedrock\"` in the options.",
     {
-      "input": "!pe",
-      "output": "**Bedrock Survival** (MCPE 1.21.50)\n7/30 players, Survival on Survival world",
-      "code": "$let[s;$mcBedrockStatus[$message]]\n$onlyIf[$get[s].online;$message is offline.]\n**$get[s].motd.text** ($get[s].edition $get[s].version.name)\n$get[s].players.online/$get[s].players.max players, $get[s].gamemode on $get[s].map"
+      "input": "!pe pe.example.com",
+      "code": "$let[s;$mcBedrockStatus[$message]]\n$onlyIf[$get[s].online;$message is offline.]\n**$get[s].motd.text** ($get[s].edition $get[s].version.name)\n$get[s].players.online/$get[s].players.max players, $get[s].gamemode on $get[s].map",
+      "output": "**Bedrock Survival** (MCPE 1.21.50)\n7/30 players, Survival on Survival world"
     },
     "The status has `edition` (`MCPE`, or `MCEE` for Education Edition), `motd` (`text` and `raw`, like `$mcStatus`), `version` (`name` and `protocol`), `players` (`online` and `max`, no names), `serverId`, `map` (the world name) and `gamemode`. Fields a server leaves out are empty.",
     {
@@ -82,8 +86,12 @@
     "Asks Mojang's API for the player with this username (`api.mojang.com/users/profiles/minecraft/{name}`) and returns their UUID with dashes. The case of the name does not matter. A name that no account has returns empty.",
     {
       "input": "!uuid notch",
-      "output": "notch is 069a79f4-44e9-4726-a5be-fca90e38aaf5",
-      "code": "$let[id;$mcUUID[$message]]\n$if[$get[id] == \"\";No player is called $message.;$message is $get[id]]"
+      "code": "$let[id;$mcUUID[$message]]\n$if[$get[id] == \"\";No player is called $message.;$message is $get[id]]",
+      "reply": [
+        {
+          "content": "notch is 069a79f4-44e9-4726-a5be-fca90e38aaf5"
+        }
+      ]
     },
     "The answer, unknown names included, is cached for `profileTTL` (10 minutes by default), so asking again for the same name makes no request. Only Java Edition accounts have a UUID here; Bedrock players (Xbox gamertags) are not found.",
     "A name with characters other than letters, digits and `_`, or longer than 25 characters, is an error before any request: `$mcUUID: \"not a name\" is not a Minecraft username`. When Mojang's rate limit is reached it fails with `$mcUUID: Mojang's rate limit was reached, try again in a minute`, which is not cached."
@@ -92,23 +100,59 @@
     "Asks Mojang's session server for the profile with this UUID and returns the player's current name. Use it to show the name of a player you stored by UUID, since a name can change but the UUID cannot.",
     {
       "input": "!name 069a79f4-44e9-4726-a5be-fca90e38aaf5",
-      "output": "This UUID belongs to Notch.",
-      "code": "$let[n;$mcUsername[$message]]\n$if[$get[n] == \"\";Nobody has this UUID.;This UUID belongs to $get[n].]"
+      "code": "$let[n;$mcUsername[$message]]\n$if[$get[n] == \"\";Nobody has this UUID.;This UUID belongs to $get[n].]",
+      "reply": [
+        {
+          "content": "This UUID belongs to Notch."
+        }
+      ]
     },
     "The UUID can have dashes or not, in any case. Something else is an error: `$mcUsername: \"1234\" is not a UUID`. An unknown UUID returns empty. It shares its cache with `$mcProfile`, `$mcSkin`, `$mcHead` and `$mcBody`, so `$mcUsername` and then `$mcSkin` for the same UUID make one request to the session server."
   ],
   "$mcProfile": [
     "Returns the whole profile of a player as JSON. `player` is a username, looked up like `$mcUUID` (one more request), or a UUID with or without dashes.",
     {
-      "input": "!profile Alex_Builds",
-      "output": "{\"uuid\":\"6ab43178-89fd-4905-97f6-0f67d9d76fd9\",\"id\":\"6ab4317889fd490597f60f67d9d76fd9\",\"name\":\"Alex_Builds\",\"skin\":\"https://textures.minecraft.net/texture/83cee5ca6afcdb171285aa00e8049c297b2dbeba0efb8ff970a5677a1b644032\",\"cape\":\"https://textures.minecraft.net/texture/2340c0e03dd24a11b15a8b33c2a7e9e32abb2051b2481d0ba7defd635ca7a933\",\"model\":\"slim\",\"head\":\"https://mc-heads.net/avatar/6ab4317889fd490597f60f67d9d76fd9/64\",\"body\":\"https://mc-heads.net/body/6ab4317889fd490597f60f67d9d76fd9/128\"}",
-      "code": "$mcProfile[$message]"
+      "input": "!profile Notch",
+      "code": "$mcProfile[$message]",
+      "reply": [
+        {
+          "content": "{\"uuid\":\"069a79f4-44e9-4726-a5be-fca90e38aaf5\",\"id\":\"069a79f444e94726a5befca90e38aaf5\",\"name\":\"Notch\",\"skin\":\"https://textures.minecraft.net/texture/292009a4925b58f02c77dadc3ecef07ea4c7472f64e0fdc32ce5522489362680\",\"cape\":null,\"model\":\"classic\",\"head\":\"https://mc-heads.net/avatar/069a79f444e94726a5befca90e38aaf5/64\",\"body\":\"https://mc-heads.net/body/069a79f444e94726a5befca90e38aaf5/128\"}"
+        }
+      ]
     },
     "`uuid` has dashes and `id` does not. `skin` and `cape` are texture URLs on `textures.minecraft.net` (sent as `https`), or `null` for a default skin or no cape. `model` is `slim` for the thin-armed skin model and `classic` otherwise. `head` and `body` are image URLs from the `head` and `body` options, at the default sizes 64 and 128; use `$mcHead` and `$mcBody` for other sizes.",
     {
-      "input": "!profile Alex_Builds",
-      "output": "(an embed titled Alex_Builds with the player's head, their UUID, Model: slim and Cape: yes)",
-      "code": "$let[p;$mcProfile[$message]]\n$onlyIf[$get[p] != \"\";No player is called $message.]\n$title[$get[p].name]\n$thumbnail[$get[p].head]\n$addField[UUID;$get[p].uuid]\n$addField[Model;$get[p].model;true]\n$addField[Cape;$if[$get[p].cape == \"\";no;yes];true]"
+      "input": "!profile Notch",
+      "code": "$let[p;$mcProfile[$message]]\n$onlyIf[$get[p] != \"\";No player is called $message.]\n$title[$get[p].name]\n$thumbnail[$get[p].head]\n$addField[UUID;$get[p].uuid]\n$addField[Model;$get[p].model;true]\n$addField[Cape;$if[$get[p].cape == \"\";no;yes];true]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Notch",
+              "thumbnail": {
+                "url": "https://mc-heads.net/avatar/069a79f444e94726a5befca90e38aaf5/64"
+              },
+              "fields": [
+                {
+                  "name": "UUID",
+                  "value": "069a79f4-44e9-4726-a5be-fca90e38aaf5",
+                  "inline": false
+                },
+                {
+                  "name": "Model",
+                  "value": "classic",
+                  "inline": true
+                },
+                {
+                  "name": "Cape",
+                  "value": "no",
+                  "inline": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     "An unknown player returns empty, with or without `property`. Profiles are cached for `profileTTL`. A name that is not a valid username, Mojang's rate limit and an unreachable Mojang are errors, as in `$mcUUID`."
   ],
@@ -116,8 +160,19 @@
     "Returns the skin texture URL from the player's profile: the flat PNG the game wraps around the model, not a rendered picture. It is empty when the player uses one of the default skins (Steve, Alex and the others) or does not exist.",
     {
       "input": "!skin Notch",
-      "output": "(an embed titled The skin of Notch with the skin texture as its image)",
-      "code": "$let[s;$mcSkin[$message]]\n$onlyIf[$get[s] != \"\";$message has no custom skin.]\n$image[$get[s]]\n$title[The skin of $message]"
+      "code": "$let[s;$mcSkin[$message]]\n$onlyIf[$get[s] != \"\";$message has no custom skin.]\n$image[$get[s]]\n$title[The skin of $message]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "image": {
+                "url": "https://textures.minecraft.net/texture/292009a4925b58f02c77dadc3ecef07ea4c7472f64e0fdc32ce5522489362680"
+              },
+              "title": "The skin of Notch"
+            }
+          ]
+        }
+      ]
     },
     "The URL is on `textures.minecraft.net` and stays valid for as long as the player keeps that skin. Use `$mcProfile[player;model]` to know whether it is meant for the slim or the classic model, and `$mcHead` or `$mcBody` for a rendered image to show in an embed."
   ],
@@ -125,14 +180,29 @@
     "Builds the URL of a head image from the `head` option, `https://mc-heads.net/avatar/{id}/{size}` by default. DefeatMinecraft does not download the image: Discord does when it shows the embed, so put it in `$thumbnail` or `$image`.",
     {
       "input": "!head Notch",
-      "output": "https://mc-heads.net/avatar/069a79f444e94726a5befca90e38aaf5/64",
-      "code": "$mcHead[$message]"
+      "code": "$mcHead[$message]",
+      "reply": [
+        {
+          "content": "https://mc-heads.net/avatar/069a79f444e94726a5befca90e38aaf5/64"
+        }
+      ]
     },
     "With a UUID, the URL is built without any request. A username is first turned into a UUID with Mojang's API (cached like `$mcUUID`), and an unknown name returns empty. `size` must be a whole number from 8 to 512, otherwise it fails with `$mcHead: size must be 8 to 512, got 4`.",
     {
       "input": "!card",
-      "output": "(an embed titled Notch with a 128 px head in the corner)",
-      "code": "$title[$mcUsername[069a79f4-44e9-4726-a5be-fca90e38aaf5]]\n$thumbnail[$mcHead[069a79f4-44e9-4726-a5be-fca90e38aaf5;128]]"
+      "code": "$title[$mcUsername[069a79f4-44e9-4726-a5be-fca90e38aaf5]]\n$thumbnail[$mcHead[069a79f4-44e9-4726-a5be-fca90e38aaf5;128]]",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Notch",
+              "thumbnail": {
+                "url": "https://mc-heads.net/avatar/069a79f444e94726a5befca90e38aaf5/128"
+              }
+            }
+          ]
+        }
+      ]
     },
     "To use another renderer, set the `head` option: `{uuid}` is replaced with the UUID with dashes, `{id}` without, and `{size}` with the size. For Crafatar: `https://crafatar.com/avatars/{uuid}?size={size}&overlay`."
   ],
@@ -140,8 +210,12 @@
     "Builds the URL of a full-body image from the `body` option, `https://mc-heads.net/body/{id}/{size}` by default, the same way as `$mcHead`: no download, no request for a UUID, and empty for an unknown username. The default size is 128.",
     {
       "input": "!body Notch",
-      "output": "https://mc-heads.net/body/069a79f444e94726a5befca90e38aaf5/256",
-      "code": "$mcBody[$message;256]"
+      "code": "$mcBody[$message;256]",
+      "reply": [
+        {
+          "content": "https://mc-heads.net/body/069a79f444e94726a5befca90e38aaf5/256"
+        }
+      ]
     },
     "`size` must be a whole number from 8 to 512. With another renderer in the `body` option, what `size` means depends on that renderer. The placeholders are `{uuid}`, `{id}` and `{size}`, as for `head`."
   ],
