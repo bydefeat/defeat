@@ -39,6 +39,11 @@ description: "Short answers to common DefeatMusic problems: Lavalink not connect
     Discord did not confirm the voice connection: the bot lacks **Connect**, the channel is full, or the bot does not receive voice events.
     DefeatScript always requests the `GuildVoiceStates` intent, unless you set `intents` on the client yourself; then include it.
   </FaqItem>
+  <FaqItem q="$playTrack says this server made 30 music requests in the last minute?">
+    DefeatMusic counts the Lavalink loads of `$playTrack` and `$searchTrack` per server over a rolling minute, 30 by default, so one busy
+    server cannot flood a Lavalink shared by many. The error says how many seconds to wait. Raise or turn off the limit with the
+    `requestsPerMinute` [option](/defeat-music/guide/installation#options) (`0` turns it off).
+  </FaqItem>
   <FaqItem q="The queue is gone after restarting the bot?">
     Players and queues live in the bot's memory. A Lavalink restart is survived, a bot restart is not. To keep a queue, save each track's
     `uri` from `$queue` with [DefeatDB](/defeat-db/guide) and play them again on start.
@@ -49,8 +54,10 @@ description: "Short answers to common DefeatMusic problems: Lavalink not connect
 
 <Faq>
   <FaqItem q="Can I use DefeatMusic with $joinVC and $playAudio?">
-    Not in the same server at the same time: both control the bot's single voice connection there, so one moves the other out. You can load
-    both and use each in different servers. DefeatMusic's `$isTrackPlaying` is named so that it does not clash with core's `$isPlaying`.
+    Not in the same server at the same time: both control the bot's single voice connection there. While the bot is in a voice channel
+    joined with `$joinVC`, `$playTrack` in that server errors and asks for `$leaveVC` first instead of taking the connection over. A
+    `$joinVC` while music plays is not stopped and breaks the music player, so call `$leaveMusic` before it. You can load both and use each
+    in different servers. DefeatMusic's `$isTrackPlaying` is named so that it does not clash with core's `$isPlaying`.
   </FaqItem>
   <FaqItem q="Does DefeatLSP know the music functions?">
     Yes, once you add `@bydefeat/defeat.music` to `defeatscript.extensions`. DefeatMusic exports `definitions()`, which lists its functions

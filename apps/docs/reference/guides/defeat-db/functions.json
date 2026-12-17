@@ -584,10 +584,10 @@
       "output": "[{\"type\":\"custom\",\"name\":\"order\",\"id\":\"A-17\",\"guildId\":\"\",\"value\":\"pizza\",\"expires\":0},{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
       "code": "$getDB"
     },
-    "`expires` is a timestamp in milliseconds, or `0` for no expiry. In sandbox mode only the server's own records are returned, and its user, global and custom variables show an empty `guildId`."
+    "`expires` is a timestamp in milliseconds, or `0` for no expiry. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$getDB acts on the whole bot and is disabled in sandbox mode`): a server's data also holds what the bot's own JavaScript wrote there. Use `$searchDB` with a filter instead."
   ],
   "$getDataBase": [
-    "Another name for `$getDB`. Combine it with the JSON functions to count or inspect records:",
+    "Another name for `$getDB`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$getDataBase acts on the whole bot and is disabled in sandbox mode`). Combine it with the JSON functions to count or inspect records:",
     {
       "input": "!records",
       "output": "2 records",
@@ -595,7 +595,7 @@
     }
   ],
   "$getRecords": [
-    "Another name for `$getDB`.",
+    "Another name for `$getDB`. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$getRecords acts on the whole bot and is disabled in sandbox mode`).",
     {
       "input": "!records",
       "output": "[{\"type\":\"user\",\"name\":\"coins\",\"id\":\"300\",\"guildId\":\"\",\"value\":50,\"expires\":0}]",
@@ -637,7 +637,7 @@
       "output": "Deleted 2 warning records",
       "code": "Deleted $deleteRecords[warns;;member;;$guildID] warning records"
     },
-    "At least one filter is required: with every filter empty (for example a single variable that happened to be empty) the command fails with `$deleteRecords needs at least one filter, use $wipeDB to delete everything` instead of deleting everything. Cooldowns are not variables, so they survive; `$wipeDB` removes those too. Each removed record emits `variableDelete`. On Redis and Deno KV the records are deleted one by one: a crash midway leaves the rest, and a record changed meanwhile may be deleted with its new value. In sandbox mode only the server's own records are deleted."
+    "At least one filter is required: with every filter empty (for example a single variable that happened to be empty) the command fails with `$deleteRecords needs at least one filter, use $wipeDB to delete everything` instead of deleting everything. Cooldowns are not variables, so they survive; `$wipeDB` removes those too. Each removed record emits `variableDelete`. It searches first, then deletes what it found, and leaves a record that changed in between. On Redis the delete is one script, so all at once; on Deno KV it is one atomic commit per 100 records, so a larger delete is made commit by commit and a crash midway leaves the rest. In sandbox mode only the server's own records are deleted."
   ],
   "$deleteVars": [
     "Another name for `$deleteRecords`. A `%` pattern clears a family of variables at once:",
@@ -664,7 +664,7 @@
       "output": "Database wiped. Coins: 0",
       "code": "$onlyIf[$authorID==300;Owner only.]$wipeDB[]Database wiped. Coins: $getUserVar[coins;;0]"
     },
-    "On Redis it is one script, so every DefeatDB key goes at once. On Deno KV it deletes record by record: a crash midway leaves the rest. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$wipeDB acts on the whole bot and is disabled in sandbox mode`)."
+    "On Redis it is one script, so every DefeatDB key goes at once. On Deno KV it deletes up to 1,000 keys per atomic commit: a larger database is wiped commit by commit, and a crash midway leaves the rest. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$wipeDB acts on the whole bot and is disabled in sandbox mode`)."
   ],
   "$deleteDB": [
     "Another name for `$wipeDB`: deletes all variables and keys, without events. This is an `admin` function: with the client's `sandbox` option on, code that uses it is refused when it is compiled (`$deleteDB acts on the whole bot and is disabled in sandbox mode`).",

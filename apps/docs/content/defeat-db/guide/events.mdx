@@ -65,6 +65,8 @@ Replace `123456789012345678` with the ID of your announcement channel.
 
 A delete that removed nothing fires no `variableDelete`.
 
+While something listens, writes to the same variable from one process are made one after another, so two commands creating it at the same moment fire one `variableCreate` and one `variableUpdate`. Several processes sharing one database (shards run apart, say) are not ordered with each other.
+
 ## Events cost a read only when something listens
 
 To fill `$oldData`, a write reads the previous value first. DefeatDB only does that read when something listens: a command of type `variableCreate`, `variableUpdate` or `variableDelete`, or a JavaScript listener added to `ext.db.listeners`. A bot without any of them writes without the extra read.

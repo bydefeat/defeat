@@ -141,8 +141,8 @@ defeatDB({ url: "rediss://default:password@your-host:6380" });
 <Callout type="warn" title="Redis-specific limits">
   Redis cannot undo writes: a `$dbTransaction` that fails keeps what it wrote before the error, and its events still fire. See
   [Transactions](/defeat-db/guide/transactions#redis-and-deno-kv). Searches (`$getDB`, `$deleteRecords`) and key listings walk every key in
-  the database with `SCAN`, so give the bot a Redis database of its own. `$deleteRecords` deletes record by record: a crash midway leaves
-  the rest, and a record changed while it runs may be deleted with its new value.
+  the database with `SCAN`, so give the bot a Redis database of its own. `$deleteRecords` deletes what it found in one script, so all at
+  once, and leaves a record that changed since the search.
 </Callout>
 
 ## Deno KV
@@ -169,8 +169,9 @@ defeatDB({ url: "denokv:https://api.deno.com/databases/<id>/connect" });
   Deno KV cannot undo writes either: a `$dbTransaction` that fails keeps what it wrote. One value can be at most 64 KiB once written as
   JSON, and text with characters outside Latin-1 (Vietnamese letters, emoji) takes 2 bytes per character, so keep large objects out of
   single variables. Keys are limited to 2 KiB, so very long variable names or IDs are refused. Counting a leaderboard
-  (`$getUserLeaderboardLength` and the like) walks all its entries. `$deleteRecords` and `$wipeDB` delete record by record: a crash midway
-  leaves the rest, and a record changed while they run may be deleted with its new value.
+  (`$getUserLeaderboardLength` and the like) walks all its entries. `$deleteRecords` deletes in atomic commits of up to 100 records (fewer
+  when their keys are long) and leaves a record that changed since the search; `$wipeDB` deletes up to 1,000 keys per commit. A delete that
+  needs more than one commit is made commit by commit: a crash midway leaves the rest.
 </Callout>
 
 ## Synchronous and asynchronous

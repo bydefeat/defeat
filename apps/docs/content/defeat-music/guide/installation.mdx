@@ -68,13 +68,14 @@ DefeatMusic connects to Lavalink as soon as the bot is ready, and reconnects by 
 
 ## Options
 
-| Option          | Default      | Description                                                                                                                                                                                                                                        |
-| --------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `url`           | required     | Lavalink's address, such as `http://localhost:2333` or `https://lavalink.example.com`. The WebSocket address comes from it (`http` becomes `ws`, `https` becomes `wss`).                                                                           |
-| `password`      | required     | The password set in Lavalink's `application.yml` (`lavalink.server.password`).                                                                                                                                                                     |
-| `search`        | `"ytsearch"` | The search prefix used when [`$playTrack`](/defeat-music/functions/playtrack) or [`$searchTrack`](/defeat-music/functions/searchtrack) get text instead of a URL and no engine. See [search engines](/defeat-music/guide/lavalink#search-engines). |
-| `resumeTimeout` | `60000`      | How long Lavalink keeps the players playing after the bot loses its connection, in milliseconds. If the bot reconnects in time, nothing is interrupted.                                                                                            |
-| `maxQueue`      | `1000`       | Most tracks a server's queue holds. A playlist is cut to fit, and `$playTrack` errors with `The queue is full (1000 tracks)` when the queue is full.                                                                                               |
+| Option              | Default      | Description                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `url`               | required     | Lavalink's address, such as `http://localhost:2333` or `https://lavalink.example.com`. The WebSocket address comes from it (`http` becomes `ws`, `https` becomes `wss`).                                                                                                                                                                                                               |
+| `password`          | required     | The password set in Lavalink's `application.yml` (`lavalink.server.password`).                                                                                                                                                                                                                                                                                                         |
+| `search`            | `"ytsearch"` | The search prefix used when [`$playTrack`](/defeat-music/functions/playtrack) or [`$searchTrack`](/defeat-music/functions/searchtrack) get text instead of a URL and no engine. See [search engines](/defeat-music/guide/lavalink#search-engines).                                                                                                                                     |
+| `resumeTimeout`     | `60000`      | How long Lavalink keeps the players playing after the bot loses its connection, in milliseconds. If the bot reconnects in time, nothing is interrupted.                                                                                                                                                                                                                                |
+| `maxQueue`          | `1000`       | Most tracks a server's queue holds. A playlist is cut to fit, and `$playTrack` errors with `The queue is full (1000 tracks)` when the queue is full.                                                                                                                                                                                                                                   |
+| `requestsPerMinute` | `30`         | Most [`$playTrack`](/defeat-music/functions/playtrack) and [`$searchTrack`](/defeat-music/functions/searchtrack) calls a server makes in a rolling minute (counted per user in DMs), so one server cannot flood a shared Lavalink. Over it they error with `this server made 30 music requests in the last minute, try again in 12s` without asking Lavalink. `0` turns the limit off. |
 
 With other extensions:
 
@@ -120,7 +121,9 @@ Join a voice channel and type `!play never gonna give you up`. The bot joins you
 
 <Callout type="warn" title="One voice system per server">
   DefeatScript's own voice functions (`$joinVC`, `$playAudio`, `$queueAudio`) and DefeatMusic both control the bot's voice connection. Use
-  one of them per server, never both: a `$joinVC` while DefeatMusic plays moves the bot away from Lavalink's connection.
+  one of them per server, never both. While the bot is in a voice channel that DefeatMusic did not join, `$playTrack` in that server
+  refuses with `use $leaveVC first` instead of taking the connection over. The other way round is not checked: a `$joinVC` while DefeatMusic
+  plays moves the bot away from Lavalink's connection, so call `$leaveMusic` first.
 </Callout>
 
 ## Next steps

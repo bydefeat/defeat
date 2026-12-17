@@ -46,6 +46,10 @@ Each queued track remembers its **requester**, the user who ran `$playTrack` (em
 
 A server's queue holds at most `maxQueue` tracks (1000 by default, an [option](/defeat-music/guide/installation#options) of `defeatMusic()`): a playlist is cut to fit, and `$playTrack` on a full queue fails with `The queue is full (1000 tracks)`.
 
+Each `$playTrack` and `$searchTrack` asks Lavalink to load, and a server may do that `requestsPerMinute` times in a rolling minute (30 by default, `0` turns it off). Past that they fail with `this server made 30 music requests in the last minute, try again in 12s` and Lavalink is not asked.
+
+`$playTrack` also refuses while the bot is in a voice channel of the server that DefeatMusic did not join, for example with `$joinVC`: it fails with `... outside the music extension (such as with $joinVC), use $leaveVC first` and loads nothing. Run `$leaveVC` first. If joining fails after the bot entered the channel, `$playTrack` leaves it again.
+
 To let users pick from several results, list them with [`$searchTrack`](/defeat-music/functions/searchtrack) (up to 10 by default) and play the chosen one by its `uri`.
 
 ## The queue

@@ -146,7 +146,7 @@ $bulkSetVar[user;coins;{"111111111111111111": 500, "222222222222222222": 300}]
 | ----------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------- |
 | `$searchDB[name?;id?;type?;value?;guild?]`      | `$searchRecords`, `$searchDataBase` | Returns a JSON array of matching records.                                           |
 | `$deleteRecords[name?;id?;type?;value?;guild?]` | `$deleteVars`, `$deleteVariables`   | Deletes matching records, returns how many were deleted.                            |
-| `$getDB`                                        | `$getDataBase`, `$getRecords`       | Every record, as a JSON array.                                                      |
+| `$getDB`                                        | `$getDataBase`, `$getRecords`       | Every record, as a JSON array. Admin level, refused under `sandbox`.                |
 | `$wipeDB`                                       | `$deleteDB`, `$clearDB`             | Deletes **all** variables and key-value data. Admin level, refused under `sandbox`. |
 
 Each record has `type`, `name`, `id`, `guildId`, `value`, `expires`. Matching rules:
@@ -169,7 +169,7 @@ Deleted $deleteRecords[quest_%;;member;;$guildID] records
   To delete everything, use `$wipeDB` deliberately.
 </Callout>
 
-On Redis and Deno KV, `$deleteRecords` deletes record by record. It is not atomic: a crash midway leaves the rest, and a record changed while it runs may be deleted with its new value.
+`$deleteRecords` searches first, then deletes what it found. A record that changed between the two is left. On Redis the delete is one script, so all at once. On Deno KV it is one atomic commit per 100 records: a larger delete is made commit by commit, and a crash midway leaves the rest.
 
 ## Using it from JavaScript
 

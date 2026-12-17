@@ -22,11 +22,11 @@ A server's scripts only see what scripts of **that same server** have written:
 
 - `user`, `global` and `custom` variables are separated per server. `$getGlobalVar[x]` in server A and server B are two different values.
 - `member`, `channel`, `role` and `guild` variables can only be read and written for the current server. Passing another server's ID as the `guild` argument throws an error such as `Guild ... is outside this script's sandbox (guild ... only)`.
-- Leaderboards, `$searchDB`, `$getDB` and `$deleteRecords` only see that server's data.
+- Leaderboards, `$searchDB` and `$deleteRecords` only see that server's data.
 - Cooldowns are separated per server.
 - Each DM channel is its own space.
 
-The functions that affect the whole database are rejected: `$wipeDB` (with its aliases `$deleteDB` and `$clearDB`), `$dbExport` and `$dbImport`. They are admin level, so they are rejected at compile time. A server's partition also holds what the bot's own JavaScript wrote for that server, so a server's script must not be able to wipe it. To clear a server's data, use `$deleteRecords` with a filter.
+The functions that affect the whole database are rejected: `$getDB` (with its aliases `$getDataBase` and `$getRecords`), `$wipeDB` (with its aliases `$deleteDB` and `$clearDB`), `$dbExport` and `$dbImport`. They are admin level, so they are rejected at compile time, with an error such as `$getDB acts on the whole bot and is disabled in sandbox mode`. A server's partition also holds what the bot's own JavaScript wrote for that server, so a server's script must not be able to read all of it with `$getDB` or wipe it. To clear a server's data, use `$deleteRecords` with a filter.
 
 A server's `$schedule` entries survive restarts like any other data.
 
