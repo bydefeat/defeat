@@ -16,7 +16,7 @@ npm run reference
 
 ## Updating `data/` and `outputs.json` after the packages change
 
-Both are read from the sources in the Defeat folder (DefeatScript, DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked side by side), never from an older npm build:
+Both are read from the sources in the Defeat folder (DefeatScript, DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft side by side), never from an older npm build:
 
 ```sh
 bun scripts/data.ts B:/Development/Defeat
@@ -24,4 +24,4 @@ npx vp fmt reference/data/*.json
 TS=<path to a typescript 5 or 6 package> node scripts/outputs.mjs B:/Development/Defeat
 ```
 
-`package` and `version` in each data file are kept as they are. Pull the five Defeat repos first (`git pull`), rebuild DefeatScript (`bun run build`) and `bun install --force` in DefeatDB/DefeatCanvas/DefeatMusic/DefeatLinked, which link `file:../DefeatScript`; the versions must match npm. A function without a description or guide still gets a page, only without that text.
+`package` and `version` in each data file are kept as they are. Pull the six Defeat repos first (`git pull`), rebuild DefeatScript (`bun run build`) and `bun install --force` in DefeatDB/DefeatCanvas/DefeatMusic/DefeatLinked/DefeatMinecraft, which link `file:../DefeatScript`; the versions must match npm. A function without a description or guide still gets a page, only without that text.

@@ -1,0 +1,95 @@
+---
+title: FAQ
+description: "Short answers to common DefeatMinecraft problems: servers that show offline, missing players, Query and RCON errors, private addresses, skins and other packages."
+---
+
+## Server status
+
+<Faq>
+  <FaqItem q="$mcStatus says online: false but the server is up?">
+    Read `$mcStatus[server;error]`. `timed out` means nothing answered within `timeout`: a firewall between the bot and the server, the
+    wrong port, or a Bedrock server asked with `$mcStatus` (use `$mcBedrockStatus`). `connect ECONNREFUSED` means nothing listens on that
+    port. A server that takes long to answer, such as one starting up, needs a larger `timeout`. See [Java
+    status](/defeat-minecraft/guide/java-status#offline-servers).
+  </FaqItem>
+  <FaqItem q="The status does not change for a few seconds?">
+    Statuses are cached for `statusTTL`, 10 seconds by default, so a burst of commands makes one request. Set `statusTTL: 0` to ask the
+    server every time.
+  </FaqItem>
+  <FaqItem q="$mcPlayers misses players, or lists strange names?">
+    It returns the player sample of the status, which the server chooses: vanilla sends up to 12 random players, some servers none, and some
+    plugins put text lines in it. Enable Query on the server and use `$mcQuery[server;players.list]` for every player.
+  </FaqItem>
+  <FaqItem q="$mcQuery always returns online: false?">
+    The server needs `enable-query=true` in `server.properties`, and a restart. Query uses UDP on `query.port` (the game port by default),
+    which the firewall must let through. If `query.port` differs from the game port, set `queryPort` in the options. A server without Query
+    does not answer at all, so `$mcQuery` waits for `timeout` before it gives up.
+  </FaqItem>
+  <FaqItem q="The address works in the game but not in $mcStatus?">
+    The game follows the `_minecraft._tcp` SRV record of a host name, and so does `$mcStatus` when no port is given. With a port, the SRV
+    record is skipped, like in the game. Check also that the host is not private: see the next section.
+  </FaqItem>
+</Faq>
+
+## Addresses
+
+<Faq>
+  <FaqItem q="Why is my server a private or local address?">
+    Scripts may only reach public addresses, so `127.0.0.1`, `localhost`, `192.168.x`, `10.x` and host names that resolve to them are
+    refused. Add the server to the `servers` option and use its name: configured servers are exempt. See [Sandbox and security](/defeat-minecraft/guide/sandbox-and-security).
+  </FaqItem>
+  <FaqItem q="Can users check any server with my bot?">
+    Yes, any public address, which is what `!mc <address>` commands are for. Each request is one status ping, cached for `statusTTL`. Add
+    a cooldown to the command if you expect heavy use.
+  </FaqItem>
+</Faq>
+
+## Players
+
+<Faq>
+  <FaqItem q="$mcUUID returns empty for a player that exists?">
+    Only Java Edition accounts are in Mojang's API: Bedrock gamertags are not. Check the spelling (the case does not matter). Unknown names
+    are cached for `profileTTL` too, so a player who just renamed is found once the entry expires.
+  </FaqItem>
+  <FaqItem q="Mojang's rate limit was reached?">
+    Mojang limits how often one IP may call its API. Answers are cached for `profileTTL`, 10 minutes by default; raise it, store UUIDs
+    instead of looking names up again, and use UUIDs in `$mcHead` and `$mcBody`, which make no request. Wrap the calls in `$try` to answer
+    something else meanwhile. See [Players and skins](/defeat-minecraft/guide/players-and-skins#rate-limits-and-errors).
+  </FaqItem>
+  <FaqItem q="$mcSkin returns empty?">
+    The player uses one of the default skins, which have no texture in the profile, or the player does not exist. For an existing player,
+    `$mcHead` and `$mcBody` still give an image of their default skin through the renderer.
+  </FaqItem>
+  <FaqItem q="The head image does not show in the embed?">
+    DefeatMinecraft only builds the URL; Discord downloads it from the renderer. Open the URL in a browser to check that the renderer
+    answers, or switch renderer with the `head` and `body` options.
+  </FaqItem>
+</Faq>
+
+## RCON
+
+<Faq>
+  <FaqItem q="$mcRcon says the server has no rcon in the options?">
+    `$mcRcon` only takes names of servers in `servers` that have an `rcon` entry, never an address. Add `rcon: {password}` to the server in
+    the options. See [RCON](/defeat-minecraft/guide/rcon).
+  </FaqItem>
+  <FaqItem q="The RCON password was refused?">
+    The `password` in the options must match `rcon.password` in `server.properties` exactly. Restart the Minecraft server after changing it.
+  </FaqItem>
+  <FaqItem q="Can scripts in sandbox mode use RCON?">
+    No. `$mcRcon` is `admin` and refused when the code is compiled in sandbox mode. The status and player functions remain available.
+  </FaqItem>
+</Faq>
+
+## Other packages
+
+<Faq>
+  <FaqItem q="Does DefeatLSP know the Minecraft functions?">
+    Yes, once you add `@bydefeat/defeat.minecraft` to `defeatscript.extensions`. DefeatMinecraft exports `definitions()`, which lists its
+    functions without contacting any server. See [DefeatLSP extensions](/defeat-lsp/guide/extensions).
+  </FaqItem>
+  <FaqItem q="Can a bot join a server as a player?">
+    No. DefeatMinecraft reads servers from the outside, like the server list, and runs commands through RCON. It does not log in as a
+    player, so it needs no Minecraft account.
+  </FaqItem>
+</Faq>

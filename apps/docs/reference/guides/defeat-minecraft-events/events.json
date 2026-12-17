@@ -1,0 +1,32 @@
+{
+  "serverOnline": [
+    "Runs when the watcher polls a server from the `servers` option and it answers after its previous poll did not. It needs the `watch` option: without it nothing polls and no event runs. The first poll after login only records each server's state, so a server that is already online when the bot starts runs no event.",
+    "`$event` holds `server` (the server's name in the options) and its new status, the same object as `$mcStatus` (or `$mcBedrockStatus` for a Bedrock server): `$event.players.online`, `$event.motd.text`, `$event.version.name`. The event has no channel and no server, so send the message yourself.",
+    {
+      "input": "(the survival server comes back up)",
+      "output": ":green_circle: **survival** is back online with 1/20 players.",
+      "code": "$sendMessage[123456789012345678;:green_circle: **$event.server** is back online with $event.players.online/$event.players.max players.]"
+    },
+    "A server that comes back runs `serverOnline` only, not `playerCountChange`, even when its player count differs from before it went down."
+  ],
+  "serverOffline": [
+    "Runs when a server from the `servers` option stops answering after its previous poll did, which means its status request failed or timed out within `timeout`. A server that was already offline at the first poll runs no event.",
+    "`$event` holds `server`, `online` (`false`), `host`, `port` and `error`, the reason such as `timed out` or `connect ECONNREFUSED ...`. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(the survival server stops)",
+      "output": ":red_circle: **survival** is offline: connect ECONNREFUSED 203.0.113.7:25565",
+      "code": "$sendMessage[123456789012345678;:red_circle: **$event.server** is offline: $event.error]"
+    },
+    "One lost answer is enough: a server that is restarting or lags for longer than `timeout` at the moment of the poll is reported offline, then online at the next poll. Raise `timeout` or `watch` if that is too often."
+  ],
+  "playerCountChange": [
+    "Runs when a server from the `servers` option was online at the previous poll and still is, and `players.online` changed. Several players joining or leaving between two polls make one event.",
+    "`$event` holds `server`, the new status (like `$mcStatus`), and `previous`, the count at the previous poll. `$event.players.online` is the new count.",
+    {
+      "input": "(two players join the survival server)",
+      "output": "survival: 3 → 5 players",
+      "code": "$sendMessage[123456789012345678;$event.server: $event.previous → $event.players.online players]"
+    },
+    "It runs at most once per server per poll, so with `watch: 60_000` at most once a minute per server. To keep a channel name or a status message up to date, edit it here rather than sending a message each time. Like the other events, it has no channel."
+  ]
+}

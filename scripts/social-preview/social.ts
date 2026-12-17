@@ -318,6 +318,40 @@ const pages: Record<string, Node> = {
       ),
     ),
   ),
+  DefeatMinecraft: page(
+    "DefeatMinecraft",
+    "DefeatMinecraft",
+    "Minecraft server status, player profiles and RCON for DefeatScript.",
+    h(
+      "div",
+      { display: "flex", flexDirection: "column", gap: 16 },
+      panel("commands/status.ds", code("$onlyIf[$mcOnline[play.example.net];Server is offline]\nOnline: **$mcStatus[play.example.net;players.online]**\n$mcRcon[main;say Hello from Discord]")),
+      h(
+        "div",
+        { display: "flex", flexDirection: "column", background: "#111113", border: "1px solid #27272a", borderRadius: 14, padding: "20px 22px", gap: 14 },
+        h(
+          "div",
+          { display: "flex", alignItems: "center", gap: 18 },
+          img(icon("DefeatMinecraft"), { width: 72, height: 72, borderRadius: 12 }),
+          h(
+            "div",
+            { display: "flex", flexDirection: "column", flexGrow: 1, gap: 4 },
+            h("div", { display: "flex", color: "#4ade80", fontSize: 13, fontWeight: 600, letterSpacing: 1 }, "ONLINE · 38 MS"),
+            h("div", { display: "flex", fontSize: 22, fontWeight: 600, color: "#fafafa" }, "play.example.net"),
+            h("div", { display: "flex", fontSize: 16, color: "#a1a1aa" }, "A Defeat survival server · 1.21.11"),
+          ),
+          h("div", { display: "flex", padding: "5px 10px", border: "1px solid #27272a", borderRadius: 999, fontSize: 13, color: "#d4d4d8" }, "42 / 100"),
+        ),
+        h(
+          "div",
+          { display: "flex", gap: 10, borderTop: "1px solid #27272a", paddingTop: 12, fontSize: 14, color: "#a1a1aa" },
+          ...["Steve", "Alex", "Notch", "Herobrine"].map((n) =>
+            h("span", { display: "flex", padding: "4px 10px", background: "#18181b", border: "1px solid #27272a", borderRadius: 8 }, n),
+          ),
+        ),
+      ),
+    ),
+  ),
 }
 
 for (const [repo, node] of Object.entries(pages)) {

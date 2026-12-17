@@ -1,0 +1,137 @@
+---
+title: Bedrock and Query
+description: "Read Bedrock Edition servers with $mcBedrockStatus over RakNet, and every online player, plugin and the map of a Java server with $mcQuery."
+---
+
+Both protocols on this page use **UDP**: one packet out, one packet back. UDP has no connection, so a server that is down or a firewall that drops the packets looks the same: no answer, and after `timeout` the result is `{"online":false,...,"error":"timed out"}`.
+
+## Bedrock status
+
+[`$mcBedrockStatus`](/defeat-minecraft/functions/mcbedrockstatus) sends a RakNet **unconnected ping**, the packet Bedrock clients send to fill the server list, and reads the answer. The server needs no setting. A lost packet is sent again every second until an answer arrives or `timeout` runs out.
+
+```text
+$mcBedrockStatus[pe.example.com]
+```
+
+```json
+{
+  "online": true,
+  "host": "pe.example.com",
+  "port": 19132,
+  "latency": 38,
+  "edition": "MCPE",
+  "motd": { "text": "Bedrock Survival", "raw": "§bBedrock §fSurvival" },
+  "version": { "name": "1.21.50", "protocol": 766 },
+  "players": { "online": 7, "max": 30 },
+  "serverId": "11528016453412366284",
+  "map": "Survival world",
+  "gamemode": "Survival"
+}
+```
+
+| Field      | Content                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------- |
+| `latency`  | Milliseconds between the ping and its answer, counting the resends.                     |
+| `edition`  | `MCPE` for Bedrock, `MCEE` for Education Edition.                                       |
+| `motd`     | `text` and `raw`, like the [Java status](/defeat-minecraft/guide/java-status#the-motd). |
+| `version`  | `name` (such as `1.21.50`) and `protocol`.                                              |
+| `players`  | `online` and `max`. Bedrock does not send names.                                        |
+| `serverId` | The server's random GUID.                                                               |
+| `map`      | The world name (`level-name`).                                                          |
+| `gamemode` | `Survival`, `Creative` or `Adventure`.                                                  |
+
+Fields an older or custom server leaves out are empty. Without a port, `19132` is used; there is no SRV lookup. An empty server argument picks the first server with `edition: "bedrock"` in the options.
+
+```text
+$let[s;$mcBedrockStatus[$message]]
+$onlyIf[$get[s].online;$message is offline.]
+**$get[s].motd.text** ($get[s].edition $get[s].version.name)
+$get[s].players.online/$get[s].players.max players, $get[s].gamemode on $get[s].map
+```
+
+```text
+**Bedrock Survival** (MCPE 1.21.50)
+7/30 players, Survival on Survival world
+```
+
+Java servers with [Geyser](https://geysermc.org) answer the same ping on their Bedrock port, so `$mcBedrockStatus[play.example.com:19132]` works for them too.
+
+## Query
+
+The Server List Ping of [`$mcStatus`](/defeat-minecraft/functions/mcstatus) only gives a sample of players. [`$mcQuery`](/defeat-minecraft/functions/mcquery) uses the **Query** protocol (GameSpy 4) for the full stat: every online player, the server software, plugins and map. The Java server must have it enabled in `server.properties`:
+
+```properties
+enable-query=true
+query.port=25565
+```
+
+`query.port` is the server's own port number by default, but over UDP instead of TCP, so the firewall must let UDP through on it. Name the port in the options when it differs from the game port:
+
+```ts
+servers: {
+  survival: { host: "play.example.com", queryPort: 25566 },
+}
+```
+
+```text
+$mcQuery[play.example.com]
+```
+
+```json
+{
+  "online": true,
+  "host": "play.example.com",
+  "port": 25565,
+  "latency": 31,
+  "motd": { "text": "Survival 1.21", "raw": "§6Survival §a1.21" },
+  "gametype": "SMP",
+  "version": "1.21.4",
+  "software": "Paper on 1.21.4-232",
+  "plugins": ["LuckPerms 5.4.145", "EssentialsX 2.20.1", "WorldEdit 7.3.9"],
+  "map": "world",
+  "players": { "online": 3, "max": 20, "list": ["Alice", "Bob", "Carol"] }
+}
+```
+
+| Field          | Content                                                                                                        |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| `port`         | The Query port that answered.                                                                                  |
+| `latency`      | Milliseconds of the stat request, after the handshake.                                                         |
+| `gametype`     | `SMP` on every Java server.                                                                                    |
+| `version`      | The game version, such as `1.21.4`.                                                                            |
+| `software`     | The part of the plugin string before `:`, such as `Paper on 1.21.4-232`. `Vanilla` when the server sends none. |
+| `plugins`      | The plugins with their versions, as an array. Empty on vanilla servers and on servers that hide them.          |
+| `map`          | The world name.                                                                                                |
+| `players.list` | Every online player's name.                                                                                    |
+
+Every player, not a sample:
+
+```text
+$let[p;$mcQuery[play.example.com;players.list]]
+$arrayLength[p] online: $arrayJoin[p;, ]
+```
+
+```text
+3 online: Alice, Bob, Carol
+```
+
+And the plugins:
+
+```text
+$let[pl;$mcQuery[survival;plugins]]
+$mcQuery[survival;software]: $arrayJoin[pl;, ]
+```
+
+```text
+Paper on 1.21.4-232: LuckPerms 5.4.145, EssentialsX 2.20.1, WorldEdit 7.3.9
+```
+
+Query has no "disabled" answer: a server without it does not reply at all, so `$mcQuery` waits for `timeout` and returns `online: false` with `timed out`. Check `online` before reading the list, and use `$mcStatus` to tell a server without Query from a server that is down.
+
+## Shared behaviour
+
+Both functions work like the Java status:
+
+- The result is cached for `statusTTL` per address. `$mcStatus` and `$mcQuery` on the same server are cached separately.
+- An address from a script must be public; servers in the options are exempt. See [Sandbox and security](/defeat-minecraft/guide/sandbox-and-security).
+- Answers come only from the address and port that was asked: packets from anywhere else are ignored.

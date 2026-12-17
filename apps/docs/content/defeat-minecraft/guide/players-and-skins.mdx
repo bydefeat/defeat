@@ -1,0 +1,155 @@
+---
+title: Players and skins
+description: "Look up Minecraft players with Mojang's API: UUIDs and names, profiles, skins and capes, head and body images, caching and the rate limit."
+---
+
+Six functions read Java Edition player accounts from Mojang. They need no Minecraft server, only access to `api.mojang.com` and `sessionserver.mojang.com`.
+
+| Function                                                                | Returns                         | Requests                      |
+| ----------------------------------------------------------------------- | ------------------------------- | ----------------------------- |
+| [`$mcUUID[name]`](/defeat-minecraft/functions/mcuuid)                   | The UUID with dashes            | 1                             |
+| [`$mcUsername[uuid]`](/defeat-minecraft/functions/mcusername)           | The current name                | 1                             |
+| [`$mcProfile[player;property?]`](/defeat-minecraft/functions/mcprofile) | The whole profile, or one value | 1, or 2 for a name            |
+| [`$mcSkin[player]`](/defeat-minecraft/functions/mcskin)                 | The skin texture URL            | 1, or 2 for a name            |
+| [`$mcHead[player;size?]`](/defeat-minecraft/functions/mchead)           | A head image URL                | none for a UUID, 1 for a name |
+| [`$mcBody[player;size?]`](/defeat-minecraft/functions/mcbody)           | A body image URL                | none for a UUID, 1 for a name |
+
+`player` is a username or a UUID, with or without dashes. A cached answer needs no request at all, see [Caching](#caching).
+
+## Names and UUIDs
+
+A player's **UUID** never changes; their **name** can, at most once every 30 days. Store UUIDs, and turn them into names when you show them:
+
+```text
+$mcUUID[Notch]
+$mcUsername[069a79f4-44e9-4726-a5be-fca90e38aaf5]
+```
+
+The first returns `069a79f4-44e9-4726-a5be-fca90e38aaf5`, the second `Notch`. The name's case does not matter in `$mcUUID`, and `$mcUsername` returns the name as the player writes it.
+
+An unknown name or UUID returns **empty**, so test it before using the result:
+
+```text
+$let[id;$mcUUID[$message]]
+$if[$get[id] == "";No player is called $message.;$message is $get[id]]
+```
+
+Input that cannot be a player is an error before any request: `$mcUUID: "not a name" is not a Minecraft username` (only letters, digits and `_`), `$mcUsername: "1234" is not a UUID`.
+
+Only Java Edition accounts are in Mojang's API. Bedrock players (Xbox gamertags) are not found.
+
+## Profiles
+
+```text
+$mcProfile[Alex_Builds]
+```
+
+```json
+{
+  "uuid": "6ab43178-89fd-4905-97f6-0f67d9d76fd9",
+  "id": "6ab4317889fd490597f60f67d9d76fd9",
+  "name": "Alex_Builds",
+  "skin": "https://textures.minecraft.net/texture/83cee5ca6afcdb171285aa00e8049c297b2dbeba0efb8ff970a5677a1b644032",
+  "cape": "https://textures.minecraft.net/texture/2340c0e03dd24a11b15a8b33c2a7e9e32abb2051b2481d0ba7defd635ca7a933",
+  "model": "slim",
+  "head": "https://mc-heads.net/avatar/6ab4317889fd490597f60f67d9d76fd9/64",
+  "body": "https://mc-heads.net/body/6ab4317889fd490597f60f67d9d76fd9/128"
+}
+```
+
+| Field   | Content                                                              |
+| ------- | -------------------------------------------------------------------- |
+| `uuid`  | The UUID with dashes.                                                |
+| `id`    | The UUID without dashes, as Mojang writes it.                        |
+| `name`  | The current name.                                                    |
+| `skin`  | The skin texture URL, or `null` when the player uses a default skin. |
+| `cape`  | The cape texture URL, or `null`.                                     |
+| `model` | `slim` for the thin-armed model (Alex), `classic` otherwise (Steve). |
+| `head`  | A head image from the `head` option, 64 pixels.                      |
+| `body`  | A body image from the `body` option, 128 pixels.                     |
+
+Texture URLs are always `https`. A profile card:
+
+```text
+$let[p;$mcProfile[$message]]
+$onlyIf[$get[p] != "";No player is called $message.]
+$title[$get[p].name]
+$thumbnail[$get[p].head]
+$addField[UUID;$get[p].uuid]
+$addField[Model;$get[p].model;true]
+$addField[Cape;$if[$get[p].cape == "";no;yes];true]
+```
+
+## Skins
+
+[`$mcSkin`](/defeat-minecraft/functions/mcskin) returns the **texture**: the flat PNG the game wraps around the model. It is what players upload, useful to download or to show as is. For a picture of the player, use the head and body images below.
+
+```text
+$let[s;$mcSkin[$message]]
+$onlyIf[$get[s] != "";$message has no custom skin.]
+$image[$get[s]]
+$title[The skin of $message]
+```
+
+Players with one of the default skins have no texture in their profile, and `$mcSkin` returns empty for them.
+
+## Head and body images
+
+[`$mcHead`](/defeat-minecraft/functions/mchead) and [`$mcBody`](/defeat-minecraft/functions/mcbody) build an image URL from a template. DefeatMinecraft does not download or render anything: Discord fetches the image when it shows the embed.
+
+```text
+$thumbnail[$mcHead[$message]]
+$image[$mcBody[$message;256]]
+```
+
+`size` is a whole number from 8 to 512, 64 by default for heads and 128 for bodies. Anything else is an error: `$mcHead: size must be 8 to 512, got 4`. With a UUID, no request is made: the URL is built right away. A name is turned into a UUID first, and an unknown name returns empty.
+
+The templates are the `head` and `body` options. Three placeholders are replaced:
+
+| Placeholder | Replaced with           |
+| ----------- | ----------------------- |
+| `{uuid}`    | The UUID with dashes    |
+| `{id}`      | The UUID without dashes |
+| `{size}`    | The size                |
+
+The defaults use [mc-heads.net](https://mc-heads.net). To use another renderer, such as [Crafatar](https://crafatar.com):
+
+```ts
+defeatMinecraft({
+  head: "https://crafatar.com/avatars/{uuid}?size={size}&overlay",
+  body: "https://crafatar.com/renders/body/{uuid}?scale=10&overlay",
+});
+```
+
+`$mcHead[Notch;100]` then returns `https://crafatar.com/avatars/069a79f4-44e9-4726-a5be-fca90e38aaf5?size=100&overlay`. A template does not have to use every placeholder; this `body` has no `{size}`, so the size argument does not change it. The `head` and `body` of `$mcProfile` use the same templates.
+
+## Caching
+
+Mojang limits how often one IP may call its API. DefeatMinecraft keeps every answer for `profileTTL`, 10 minutes by default:
+
+- Names to UUIDs, by name in any case. Unknown names are cached too, so a typo asked twice makes one request.
+- Profiles, by UUID. `$mcUsername`, `$mcProfile`, `$mcSkin`, `$mcHead` and `$mcBody` share them.
+- Calls at the same moment for the same player share the request in progress.
+
+A name change or a new skin shows up when the entry expires. Set `profileTTL: 0` to always ask Mojang, or a longer time to ask less. The cache keeps the last 1000 entries of each kind.
+
+## Rate limits and errors
+
+When Mojang answers `429 Too Many Requests`, the function stops the command with `$mcUUID: Mojang's rate limit was reached, try again in a minute`. The error is not cached: the next call asks again. Catch it with `$try`:
+
+```text
+$try[$mcSkin[$message];Mojang is busy, try again in a minute.]
+```
+
+Other errors name the function:
+
+| Error                                                    | Meaning                                           |
+| -------------------------------------------------------- | ------------------------------------------------- |
+| `Mojang's rate limit was reached, try again in a minute` | Mojang answered 429.                              |
+| `Mojang is unreachable: ...`                             | The request failed or took longer than `timeout`. |
+| `Mojang answered 503`                                    | Any other unexpected status.                      |
+| `Mojang sent an invalid response`                        | The answer was not JSON or was over 64 KiB.       |
+
+An unknown player is never an error: Mojang's `204`, `400` and `404` answers all mean empty.
+
+For a bot in many servers, look players up when they register (and store the UUID), not on every message, and prefer UUIDs in `$mcHead` and `$mcBody`, which make no request.

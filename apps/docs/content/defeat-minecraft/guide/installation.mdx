@@ -1,0 +1,121 @@
+---
+title: Installation
+description: "Install DefeatMinecraft alongside DefeatScript, name your servers and add it to the client."
+---
+
+## Requirements
+
+| Runtime                               | Version        |
+| ------------------------------------- | -------------- |
+| <Tech icon="bun">Bun</Tech>           | latest stable  |
+| <Tech icon="nodedotjs">Node.js</Tech> | 22.13 or later |
+| <Tech icon="deno">Deno</Tech>         | 2 or later     |
+
+- `@bydefeat/defeatscript` **1.2.1** or later. This is a **peer dependency**: you install it in your project, DefeatMinecraft does not install it for you.
+- Nothing on the Minecraft side for the status functions: every server answers the Server List Ping. Query needs `enable-query=true` and RCON needs `enable-rcon=true` in `server.properties`, see [Bedrock and Query](/defeat-minecraft/guide/bedrock-and-query) and [RCON](/defeat-minecraft/guide/rcon).
+- Outgoing access from the bot to the servers (TCP for Java status and RCON, UDP for Bedrock and Query) and to `api.mojang.com` and `sessionserver.mojang.com` over HTTPS for player profiles.
+
+## Install the package
+
+<Tabs items={["bun", "npm", "pnpm", "deno"]}>
+<Tab value="bun">
+
+```sh
+bun add @bydefeat/defeatscript @bydefeat/defeat.minecraft
+```
+
+</Tab>
+<Tab value="npm">
+
+```sh
+npm install @bydefeat/defeatscript @bydefeat/defeat.minecraft
+```
+
+</Tab>
+<Tab value="pnpm">
+
+```sh
+pnpm add @bydefeat/defeatscript @bydefeat/defeat.minecraft
+```
+
+</Tab>
+<Tab value="deno">
+
+```sh
+deno add npm:@bydefeat/defeatscript npm:@bydefeat/defeat.minecraft
+```
+
+</Tab>
+</Tabs>
+
+## Add it to the client
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatMinecraft } from "@bydefeat/defeat.minecraft";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [
+    defeatMinecraft({
+      servers: {
+        survival: { host: "play.example.com" },
+      },
+    }),
+  ],
+  commands: [{ name: "status", code: "$mcStatus[survival;players.online]/$mcStatus[survival;players.max] players online" }],
+});
+await client.login();
+```
+
+Every option is optional: `defeatMinecraft()` alone works with addresses typed in scripts, such as `$mcStatus[play.example.com]`. Naming your servers in `servers` lets scripts use the name, makes them the default when the server argument is empty, and is needed for RCON and the events. [Servers and options](/defeat-minecraft/guide/servers-and-options) describes each field.
+
+## Options
+
+| Option       | Default                                   | Description                                                                                                                                                                       |
+| ------------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `servers`    |                                           | Named servers: `{ host, port?, edition?, queryPort?, rcon? }`. See [Servers and options](/defeat-minecraft/guide/servers-and-options).                                            |
+| `timeout`    | `5000`                                    | Milliseconds for each status, Query, RCON or Mojang request.                                                                                                                      |
+| `statusTTL`  | `10000`                                   | How long a status is reused, in milliseconds. `0` turns the cache off.                                                                                                            |
+| `profileTTL` | `600000`                                  | How long Mojang profiles and UUIDs are kept, unknown players included. `0` turns the cache off.                                                                                   |
+| `head`       | `https://mc-heads.net/avatar/{id}/{size}` | The head image URL. `{uuid}` is the UUID with dashes, `{id}` without, `{size}` the size. See [Players and skins](/defeat-minecraft/guide/players-and-skins#head-and-body-images). |
+| `body`       | `https://mc-heads.net/body/{id}/{size}`   | The body image URL, with the same placeholders.                                                                                                                                   |
+| `watch`      |                                           | Polls every server in `servers` this often, in milliseconds (at least 10000), for the events. See [Watching servers](/defeat-minecraft/guide/watching).                           |
+
+`defeatMinecraft()` throws right away when a server in `servers` has no `host`, or has `rcon` without a `password`.
+
+## The extension from JavaScript
+
+`defeatMinecraft()` returns the extension with a `minecraft` property, the object behind the functions. Its `options` are the options you passed. To shut down, call `client.destroy()`: the extension's `destroy` hook stops the watcher.
+
+```ts
+const minecraft = defeatMinecraft({ servers: { survival: { host: "play.example.com" } }, watch: 60_000 });
+const client = new DefeatClient({ token, extensions: [minecraft] });
+await client.login();
+
+process.on("SIGTERM", () => client.destroy());
+```
+
+The package also exports the protocol helpers it uses: `strip` (removes `§` codes), `legacy` (turns a JSON chat component into `§` codes), `varint` and `readVarInt`.
+
+## Editor support
+
+DefeatMinecraft exports a `definitions()` function that lists its functions without contacting any server, so [DefeatLSP](/defeat-lsp/guide/extensions) can check and complete them. Add the package to your editor's settings:
+
+```json
+{
+  "defeatscript.extensions": ["@bydefeat/defeat.minecraft"]
+}
+```
+
+## Verify
+
+Send `$mcStatus[survival;online]` from a command. `true` means the bot reached the server. With `false`, `$mcStatus[survival;error]` gives the reason: `timed out` when nothing answers (a firewall, a wrong port), `connect ECONNREFUSED ...` when the port is closed, `could not resolve ...` for a host name that does not exist.
+
+## Next steps
+
+<Cards>
+  <Card title="Quick start" href="/defeat-minecraft/guide/quick-start" />
+  <Card title="Servers and options" href="/defeat-minecraft/guide/servers-and-options" />
+</Cards>

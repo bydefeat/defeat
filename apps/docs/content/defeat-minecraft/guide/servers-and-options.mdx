@@ -1,0 +1,97 @@
+---
+title: Servers and options
+description: "Name your Minecraft servers in the servers option: host and port, Java or Bedrock edition, the Query port and RCON, and how scripts pick a server."
+---
+
+Every DefeatMinecraft function that talks to a server takes a `server` argument. It is either a **name** from the `servers` option or an **address** typed in the script. Naming your own servers is optional for the status functions, and required for RCON and the events.
+
+## The servers option
+
+```ts
+defeatMinecraft({
+  servers: {
+    survival: {
+      host: "play.example.com",
+      queryPort: 25565,
+      rcon: { port: 25575, password: process.env.RCON_SURVIVAL! },
+    },
+    creative: { host: "play.example.com", port: 25566, rcon: { password: process.env.RCON_CREATIVE!, port: 25576 } },
+    pe: { host: "pe.example.com", edition: "bedrock" },
+    lobby: { host: "10.0.0.20", port: 25565 },
+  },
+});
+```
+
+| Field       | Default                     | Meaning                                                                                                                                                  |
+| ----------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host`      | required                    | The host name or IP. It may include a port, `play.example.com:25566`, or be an IPv6 address in brackets, `[2001:db8::1]:25565`.                          |
+| `port`      | from `host`, then see below | The game port. Set it to skip the SRV lookup.                                                                                                            |
+| `edition`   | `java`                      | `java` or `bedrock`. It decides which server an empty argument picks and which status the watcher reads. Every function can still be used on any server. |
+| `queryPort` | `port`                      | The UDP port of Query (`query.port` in `server.properties`), for [`$mcQuery`](/defeat-minecraft/functions/mcquery).                                      |
+| `rcon`      |                             | `{ password, port?, host? }` for [`$mcRcon`](/defeat-minecraft/functions/mcrcon). `port` defaults to 25575 and `host` to the server's host.              |
+
+The server names are yours to choose and appear in the events as `$event.server`. A server without `host`, or with `rcon` but no `password`, makes `defeatMinecraft()` throw when the bot starts.
+
+Servers in the options belong to you, so they may be on your own network: `lobby` above, on `10.0.0.20`, works even though scripts may not reach private addresses themselves. See [Sandbox and security](/defeat-minecraft/guide/sandbox-and-security).
+
+## How a script picks a server
+
+| `server` argument        | Server used                                                                                                                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| empty                    | The first server in the options with the function's edition: Java for `$mcStatus`, `$mcOnline`, `$mcPlayers` and `$mcQuery`, Bedrock for `$mcBedrockStatus`. For `$mcRcon`, the first server with `rcon`. |
+| a name from the options  | That server, with its port, `queryPort` and `rcon`.                                                                                                                                                       |
+| `play.example.com`       | That address. Not for `$mcRcon`, which only takes names.                                                                                                                                                  |
+| `play.example.com:25566` | That address and port.                                                                                                                                                                                    |
+| an IPv6 address          | That address. Put it in brackets to add a port: `[address]:19132`.                                                                                                                                        |
+
+"First" follows the order of the keys in `servers`. With no matching server in the options, an empty argument is an error such as `$mcStatus needs a server address`.
+
+```text
+$mcStatus[;players.online]
+$mcStatus[creative;players.online]
+$mcStatus[mc.example.org:25570;players.online]
+```
+
+A name is looked up first: a server named `play.example.com` in the options wins over the address of the same name.
+
+## Ports
+
+When neither the address nor the options give a port:
+
+| Function                               | Port                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `$mcStatus`, `$mcOnline`, `$mcPlayers` | The `_minecraft._tcp` SRV record of the host if there is one, as the game does, otherwise 25565. |
+| `$mcBedrockStatus`                     | 19132. Bedrock has no SRV records.                                                               |
+| `$mcQuery`                             | `queryPort`, then `port`, then 25565.                                                            |
+| `$mcRcon`                              | `rcon.port`, then 25575.                                                                         |
+
+When an SRV record is followed, the status still shows the host and port you asked for (`play.example.com`, `25565`), and the handshake sends them, so servers behind a proxy that routes by host name answer correctly.
+
+## Editions
+
+Java and Bedrock servers speak different protocols, on different ports:
+
+- **Java** servers answer the Server List Ping over TCP ([`$mcStatus`](/defeat-minecraft/functions/mcstatus)), and Query over UDP when enabled ([`$mcQuery`](/defeat-minecraft/functions/mcquery)).
+- **Bedrock** servers answer the RakNet ping over UDP ([`$mcBedrockStatus`](/defeat-minecraft/functions/mcbedrockstatus)).
+
+A Java server with [Geyser](https://geysermc.org) has both: its Java port answers `$mcStatus` and its Bedrock port (usually 19132) answers `$mcBedrockStatus`. Name it twice to use both in empty arguments and the watcher:
+
+```ts
+servers: {
+  java: { host: "play.example.com" },
+  bedrock: { host: "play.example.com", port: 19132, edition: "bedrock" },
+}
+```
+
+## Other options
+
+| Option       | Default  | Description                                                                                                                                           |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `timeout`    | `5000`   | Milliseconds for each status, Query, RCON or Mojang request, DNS lookups included. A server that does not answer in time is offline with `timed out`. |
+| `statusTTL`  | `10000`  | How long a status is reused, in milliseconds. `0` asks the server every time.                                                                         |
+| `profileTTL` | `600000` | How long Mojang UUIDs and profiles are kept. `0` asks Mojang every time.                                                                              |
+| `head`       | mc-heads | The head image URL template. See [Players and skins](/defeat-minecraft/guide/players-and-skins#head-and-body-images).                                 |
+| `body`       | mc-heads | The body image URL template.                                                                                                                          |
+| `watch`      |          | The polling interval for the events, at least 10000. See [Watching servers](/defeat-minecraft/guide/watching).                                        |
+
+The servers can be changed while the bot runs through `minecraft.options.servers` on the extension: the next call and the next poll use the new list.

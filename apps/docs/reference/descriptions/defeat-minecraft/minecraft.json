@@ -1,0 +1,160 @@
+{
+  "$mcStatus": {
+    "description": "Reads a Java Edition server's status with the Server List Ping, the request the multiplayer screen sends: players, version, MOTD, favicon, mods and latency.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option or an address: `play.example.com` or `play.example.com:25566`. Empty for the first Java server in the options."
+      },
+      {
+        "name": "property",
+        "description": "A value to return instead of the whole status, with dots: `players.online`, `motd.text`, `version.name`, `players.sample.0.name`."
+      }
+    ],
+    "returns": "The status as a JSON object (`online`, `host`, `port`, `latency`, `version`, `players`, `motd`, `favicon`, `mods`), or the value of `property`. An unreachable server is `{\"online\":false,\"host\",\"port\",\"error\"}`.",
+    "output": "any"
+  },
+  "$mcOnline": {
+    "description": "Checks whether a Java Edition server answers the Server List Ping.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option or an address. Empty for the first Java server in the options."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$mcPlayers": {
+    "description": "Returns the names in a Java Edition server's player sample, the list shown when hovering the player count in the multiplayer screen.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option or an address. Empty for the first Java server in the options."
+      },
+      {
+        "name": "separator",
+        "description": "Joins the names into text with this separator. Leave it out for a JSON array."
+      }
+    ],
+    "returns": "A JSON array of names, or the names joined with `separator`. Empty when the server is offline or sends no sample."
+  },
+  "$mcBedrockStatus": {
+    "description": "Reads a Bedrock Edition server's status with a RakNet unconnected ping: players, version, MOTD, map, game mode and latency.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option or an address. Without a port, 19132. Empty for the first Bedrock server in the options."
+      },
+      {
+        "name": "property",
+        "description": "A value to return instead of the whole status, with dots: `players.online`, `motd.text`, `version.name`."
+      }
+    ],
+    "returns": "The status as a JSON object (`online`, `host`, `port`, `latency`, `edition`, `motd`, `version`, `players`, `serverId`, `map`, `gamemode`), or the value of `property`. An unreachable server is `{\"online\":false,\"host\",\"port\",\"error\"}`.",
+    "output": "any"
+  },
+  "$mcQuery": {
+    "description": "Reads a Java Edition server's full stat over the Query protocol (GameSpy 4): every online player, the server software, plugins and map. The server needs `enable-query=true`.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option (its `queryPort` is used) or an address. Without a port, 25565. Empty for the first Java server in the options."
+      },
+      {
+        "name": "property",
+        "description": "A value to return instead of the whole stat, with dots: `players.list`, `software`, `plugins`, `map`."
+      }
+    ],
+    "returns": "The stat as a JSON object (`online`, `host`, `port`, `latency`, `motd`, `gametype`, `version`, `software`, `plugins`, `map`, `players`), or the value of `property`. A server that does not answer is `{\"online\":false,\"host\",\"port\",\"error\"}`.",
+    "output": "any"
+  },
+  "$mcUUID": {
+    "description": "Looks up a player's UUID from their username, with Mojang's API.",
+    "args": [
+      {
+        "name": "name",
+        "description": "A Java Edition username, any case: letters, digits and `_`."
+      }
+    ],
+    "returns": "The UUID with dashes, such as `069a79f4-44e9-4726-a5be-fca90e38aaf5`. Empty when no player has that name."
+  },
+  "$mcUsername": {
+    "description": "Looks up a player's current username from their UUID, with Mojang's session server.",
+    "args": [
+      {
+        "name": "uuid",
+        "description": "The player's UUID, with or without dashes."
+      }
+    ],
+    "returns": "The username with its current case. Empty when no player has that UUID."
+  },
+  "$mcProfile": {
+    "description": "Returns a player's profile: UUID, name, skin and cape URLs, skin model, and head and body image URLs.",
+    "args": [
+      {
+        "name": "player",
+        "description": "A username or a UUID, with or without dashes."
+      },
+      {
+        "name": "property",
+        "description": "`uuid`, `id`, `name`, `skin`, `cape`, `model`, `head` or `body`. Leave it out for the whole profile."
+      }
+    ],
+    "returns": "The profile as a JSON object, or the value of `property`. Empty for an unknown player.",
+    "output": "any"
+  },
+  "$mcSkin": {
+    "description": "Returns the URL of a player's skin texture, a PNG on `textures.minecraft.net`.",
+    "args": [
+      {
+        "name": "player",
+        "description": "A username or a UUID."
+      }
+    ],
+    "returns": "The texture URL. Empty when the player uses a default skin or does not exist."
+  },
+  "$mcHead": {
+    "description": "Returns the URL of an image of a player's head, from the renderer in the `head` option (mc-heads.net by default).",
+    "args": [
+      {
+        "name": "player",
+        "description": "A username or a UUID. A UUID needs no request to Mojang."
+      },
+      {
+        "name": "size",
+        "description": "The size in pixels, a whole number from 8 to 512. Defaults to 64."
+      }
+    ],
+    "returns": "The image URL, such as `https://mc-heads.net/avatar/069a79f444e94726a5befca90e38aaf5/64`. Empty for an unknown player.",
+    "output": "string"
+  },
+  "$mcBody": {
+    "description": "Returns the URL of an image of a player's whole body, from the renderer in the `body` option (mc-heads.net by default).",
+    "args": [
+      {
+        "name": "player",
+        "description": "A username or a UUID. A UUID needs no request to Mojang."
+      },
+      {
+        "name": "size",
+        "description": "The size in pixels, a whole number from 8 to 512. Defaults to 128."
+      }
+    ],
+    "returns": "The image URL, such as `https://mc-heads.net/body/069a79f444e94726a5befca90e38aaf5/128`. Empty for an unknown player.",
+    "output": "string"
+  },
+  "$mcRcon": {
+    "description": "Runs a console command on a server from the `servers` option over RCON and returns its output.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `rcon`. Empty for the first server with `rcon`."
+      },
+      {
+        "name": "command",
+        "description": "The command without the leading `/`, such as `whitelist add Notch`. Up to 1446 bytes."
+      }
+    ],
+    "returns": "The command's output without `§` codes. Empty for commands that print nothing."
+  }
+}

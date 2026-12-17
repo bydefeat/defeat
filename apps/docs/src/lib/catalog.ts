@@ -56,6 +56,16 @@ export const catalog: Package[] = [
     description: "Discord linked roles: the OAuth2 flow, encrypted tokens and role connection metadata, set from DefeatScript.",
   },
   {
+    slug: "defeat-minecraft",
+    title: "DefeatMinecraft",
+    npm: "@bydefeat/defeat.minecraft",
+    repo: "https://github.com/bydefeat/DefeatMinecraft",
+    icon: "/products/defeat-minecraft/icon.svg",
+    tagline: "Minecraft",
+    description:
+      "Minecraft servers and players: Java and Bedrock status, Query, RCON, Mojang profiles and server events, with no dependencies.",
+  },
+  {
     slug: "defeat-lsp",
     title: "DefeatLSP",
     npm: "@bydefeat/defeat.lsp",
@@ -69,13 +79,6 @@ export const catalog: Package[] = [
 export type Upcoming = Pick<Package, "slug" | "title" | "icon" | "tagline" | "description">;
 
 export const upcoming: Upcoming[] = [
-  {
-    slug: "defeat-minecraft",
-    title: "DefeatMinecraft",
-    icon: "/products/defeat-minecraft/icon.svg",
-    tagline: "Minecraft",
-    description: "Minecraft for your bot: server status, player profiles and RCON from DefeatScript.",
-  },
   {
     slug: "defeat-mcp",
     title: "DefeatMCP",

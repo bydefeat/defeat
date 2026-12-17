@@ -1,0 +1,165 @@
+{
+  "$mcStatus": [
+    "Connects to the server over TCP and sends the Server List Ping, the same request the multiplayer screen sends, then a ping packet to measure `latency` (when the server does not answer the ping within a second, the time of the status request is used). The server does not need any plugin or setting.",
+    "`server` is a name from the `servers` option or an address. Without a port, the `_minecraft._tcp` SRV record of the host is looked up first, then port 25565 is used. Empty means the first Java server in the options; with none, it fails with `$mcStatus needs a server address`.",
+    {
+      "input": "!players",
+      "output": "3/20 players online",
+      "code": "$mcStatus[survival;players.online]/$mcStatus[survival;players.max] players online"
+    },
+    "The second call above makes no new connection: a status is reused for `statusTTL` (10 seconds by default), so reading several values costs one request. Without `property` it returns the whole status:",
+    {
+      "input": "!status",
+      "output": "{\"online\":true,\"host\":\"play.example.com\",\"port\":25565,\"latency\":42,\"version\":{\"name\":\"Paper 1.21.4\",\"protocol\":769},\"players\":{\"online\":3,\"max\":20,\"sample\":[{\"name\":\"Alice\",\"id\":\"4566e69f-c907-48ee-8d71-d7ba5aa00d20\"},{\"name\":\"Bob\",\"id\":\"e7c3d7b2-2b5f-4f6c-9d1a-0e5d8f7c6b42\"},{\"name\":\"Carol\",\"id\":\"1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9\"}]},\"motd\":{\"text\":\"Survival 1.21\",\"raw\":\"§6Survival §a§l1.21\"},\"favicon\":null,\"mods\":[]}",
+      "code": "$mcStatus[play.example.com]"
+    },
+    "`version.name` and the player names come without `§` codes. `motd.text` is the MOTD as plain text and `motd.raw` keeps the colours as `§` codes, converted from the JSON chat component that newer servers send. `favicon` is the server icon as a `data:image/png;base64,...` URL, or `null`. `mods` lists the Forge mods (`id`, `version`) when the server sends them, and is empty otherwise. `players.sample` is the short list the server chooses to show, often up to 12 players and sometimes empty or made up; use `$mcQuery` for every online player.",
+    "An unreachable server is not an error: the status is `{\"online\":false,\"host\",\"port\",\"error\"}`, with an `error` such as `timed out` or `connect ECONNREFUSED ...`. Store the status with `$let` to read several values from it:",
+    {
+      "input": "!mc play.example.com",
+      "output": "**Survival 1.21**\n3/20 players · Paper 1.21.4 · 42 ms",
+      "code": "$let[s;$mcStatus[$message]]\n$if[$get[s].online;**$get[s].motd.text**\n$get[s].players.online/$get[s].players.max players · $get[s].version.name · $get[s].latency ms;$message is offline: $get[s].error]"
+    },
+    "An address from a script is resolved first, and a private or local IP (`127.0.0.1`, `10.x`, `192.168.x`, `::1`, ...) stops the command with `$mcStatus: 192.168.1.10 is a private or local address, scripts may only reach public hosts`, unless the client has `allowPrivateNetwork`. Servers in the `servers` option are exempt. A malformed address (`\"bad host!\" is not a server address, use host or host:port`) or a port over 65535 is an error too."
+  ],
+  "$mcOnline": [
+    "Returns `true` when the server answers the Server List Ping within `timeout`, otherwise `false`. It uses the same request and cache as `$mcStatus`, so `$mcOnline` followed by `$mcStatus` on the same server makes one connection.",
+    {
+      "input": "!up",
+      "output": "The server is up.",
+      "code": "$if[$mcOnline[survival];The server is up.;The server is down.]"
+    },
+    "`server` works like in `$mcStatus`: a name from the options, an address, or empty for the first Java server. An unreachable server is `false`, but an address that is malformed or private is still an error, such as `$mcOnline: localhost is a private or local address, scripts may only reach public hosts`. For Bedrock servers, use `$mcBedrockStatus[server;online]`."
+  ],
+  "$mcPlayers": [
+    "Returns the names from the status's player sample (`players.sample`), without `§` codes. Without `separator` it is a JSON array, to loop over or count; with one, the names joined into text.",
+    {
+      "input": "!online",
+      "output": "Alice, Bob, Carol",
+      "code": "$mcPlayers[survival;, ]"
+    },
+    "The sample is what the server shows when you hover the player count in the multiplayer screen. Vanilla servers send up to 12 random online players, some servers hide it or put text in it, and an offline server has none, so the result can be shorter than `players.online`:",
+    {
+      "input": "!who",
+      "output": "3 of 3 players: Alice, Bob, Carol",
+      "code": "$let[p;$mcPlayers[survival]]\n$arrayLength[p] of $mcStatus[survival;players.online] players: $arrayJoin[p;, ]"
+    },
+    "For the complete list, enable Query on the server and use `$mcQuery[server;players.list]`."
+  ],
+  "$mcBedrockStatus": [
+    "Sends a RakNet unconnected ping over UDP, the packet Bedrock clients send to list a server, and reads the answer. UDP packets can be lost, so the ping is sent again every second until an answer arrives or `timeout` runs out. The server needs no setting.",
+    "`server` is a name from the `servers` option or an address. Without a port, 19132; there is no SRV lookup. Empty means the first server with `edition: \"bedrock\"` in the options.",
+    {
+      "input": "!pe",
+      "output": "**Bedrock Survival** (MCPE 1.21.50)\n7/30 players, Survival on Survival world",
+      "code": "$let[s;$mcBedrockStatus[$message]]\n$onlyIf[$get[s].online;$message is offline.]\n**$get[s].motd.text** ($get[s].edition $get[s].version.name)\n$get[s].players.online/$get[s].players.max players, $get[s].gamemode on $get[s].map"
+    },
+    "The status has `edition` (`MCPE`, or `MCEE` for Education Edition), `motd` (`text` and `raw`, like `$mcStatus`), `version` (`name` and `protocol`), `players` (`online` and `max`, no names), `serverId`, `map` (the world name) and `gamemode`. Fields a server leaves out are empty.",
+    {
+      "input": "!pe status",
+      "output": "{\"online\":true,\"host\":\"pe.example.com\",\"port\":19132,\"latency\":38,\"edition\":\"MCPE\",\"motd\":{\"text\":\"Bedrock Survival\",\"raw\":\"§bBedrock §fSurvival\"},\"version\":{\"name\":\"1.21.50\",\"protocol\":766},\"players\":{\"online\":7,\"max\":30},\"serverId\":\"11528016453412366284\",\"map\":\"Survival world\",\"gamemode\":\"Survival\"}",
+      "code": "$mcBedrockStatus[pe.example.com]"
+    },
+    "Like `$mcStatus`, the status is cached for `statusTTL`, an unreachable server is `{\"online\":false,...}` with `error: \"timed out\"`, and private addresses from scripts are refused. Many Java servers with Geyser also answer it on their Bedrock port."
+  ],
+  "$mcQuery": [
+    "Runs the Query protocol over UDP: a handshake for a challenge token, then the full stat. Unlike the Server List Ping it lists **every** online player and the plugins, but the server must have `enable-query=true` in `server.properties`. It listens on `query.port`, which is the server port (25565) unless changed.",
+    "`server` is a name from the `servers` option, whose `queryPort` is used (or else its `port`), or an address. Empty means the first Java server in the options.",
+    {
+      "input": "!list",
+      "output": "3 online: Alice, Bob, Carol",
+      "code": "$let[p;$mcQuery[play.example.com;players.list]]\n$arrayLength[p] online: $arrayJoin[p;, ]"
+    },
+    "The stat has `motd` (`text` and `raw`), `gametype` (`SMP`), `version`, `software`, `plugins`, `map` and `players` (`online`, `max` and `list`). `software` and `plugins` come from the server's plugin string: Paper and Spigot send `Paper on 1.21.4-232: LuckPerms 5.4.145; ...`, a vanilla server sends nothing, so `software` is `Vanilla` and `plugins` an empty array.",
+    {
+      "input": "!plugins",
+      "output": "Paper on 1.21.4-232: LuckPerms 5.4.145, EssentialsX 2.20.1, WorldEdit 7.3.9",
+      "code": "$let[pl;$mcQuery[survival;plugins]]\n$mcQuery[survival;software]: $arrayJoin[pl;, ]"
+    },
+    "Query has no error answer: a server without it enabled (or a firewall that drops UDP) does not reply, and the stat is `{\"online\":false,\"host\",\"port\",\"error\":\"timed out\"}` after `timeout`. Check `online` before reading the other values. Results are cached for `statusTTL` and private addresses from scripts are refused, like `$mcStatus`."
+  ],
+  "$mcUUID": [
+    "Asks Mojang's API for the player with this username (`api.mojang.com/users/profiles/minecraft/{name}`) and returns their UUID with dashes. The case of the name does not matter. A name that no account has returns empty.",
+    {
+      "input": "!uuid notch",
+      "output": "notch is 069a79f4-44e9-4726-a5be-fca90e38aaf5",
+      "code": "$let[id;$mcUUID[$message]]\n$if[$get[id] == \"\";No player is called $message.;$message is $get[id]]"
+    },
+    "The answer, unknown names included, is cached for `profileTTL` (10 minutes by default), so asking again for the same name makes no request. Only Java Edition accounts have a UUID here; Bedrock players (Xbox gamertags) are not found.",
+    "A name with characters other than letters, digits and `_`, or longer than 25 characters, is an error before any request: `$mcUUID: \"not a name\" is not a Minecraft username`. When Mojang's rate limit is reached it fails with `$mcUUID: Mojang's rate limit was reached, try again in a minute`, which is not cached."
+  ],
+  "$mcUsername": [
+    "Asks Mojang's session server for the profile with this UUID and returns the player's current name. Use it to show the name of a player you stored by UUID, since a name can change but the UUID cannot.",
+    {
+      "input": "!name 069a79f4-44e9-4726-a5be-fca90e38aaf5",
+      "output": "This UUID belongs to Notch.",
+      "code": "$let[n;$mcUsername[$message]]\n$if[$get[n] == \"\";Nobody has this UUID.;This UUID belongs to $get[n].]"
+    },
+    "The UUID can have dashes or not, in any case. Something else is an error: `$mcUsername: \"1234\" is not a UUID`. An unknown UUID returns empty. It shares its cache with `$mcProfile`, `$mcSkin`, `$mcHead` and `$mcBody`, so `$mcUsername` and then `$mcSkin` for the same UUID make one request to the session server."
+  ],
+  "$mcProfile": [
+    "Returns the whole profile of a player as JSON. `player` is a username, looked up like `$mcUUID` (one more request), or a UUID with or without dashes.",
+    {
+      "input": "!profile Alex_Builds",
+      "output": "{\"uuid\":\"6ab43178-89fd-4905-97f6-0f67d9d76fd9\",\"id\":\"6ab4317889fd490597f60f67d9d76fd9\",\"name\":\"Alex_Builds\",\"skin\":\"https://textures.minecraft.net/texture/83cee5ca6afcdb171285aa00e8049c297b2dbeba0efb8ff970a5677a1b644032\",\"cape\":\"https://textures.minecraft.net/texture/2340c0e03dd24a11b15a8b33c2a7e9e32abb2051b2481d0ba7defd635ca7a933\",\"model\":\"slim\",\"head\":\"https://mc-heads.net/avatar/6ab4317889fd490597f60f67d9d76fd9/64\",\"body\":\"https://mc-heads.net/body/6ab4317889fd490597f60f67d9d76fd9/128\"}",
+      "code": "$mcProfile[$message]"
+    },
+    "`uuid` has dashes and `id` does not. `skin` and `cape` are texture URLs on `textures.minecraft.net` (sent as `https`), or `null` for a default skin or no cape. `model` is `slim` for the thin-armed skin model and `classic` otherwise. `head` and `body` are image URLs from the `head` and `body` options, at the default sizes 64 and 128; use `$mcHead` and `$mcBody` for other sizes.",
+    {
+      "input": "!profile Alex_Builds",
+      "output": "(an embed titled Alex_Builds with the player's head, their UUID, Model: slim and Cape: yes)",
+      "code": "$let[p;$mcProfile[$message]]\n$onlyIf[$get[p] != \"\";No player is called $message.]\n$title[$get[p].name]\n$thumbnail[$get[p].head]\n$addField[UUID;$get[p].uuid]\n$addField[Model;$get[p].model;true]\n$addField[Cape;$if[$get[p].cape == \"\";no;yes];true]"
+    },
+    "An unknown player returns empty, with or without `property`. Profiles are cached for `profileTTL`. A name that is not a valid username, Mojang's rate limit and an unreachable Mojang are errors, as in `$mcUUID`."
+  ],
+  "$mcSkin": [
+    "Returns the skin texture URL from the player's profile: the flat PNG the game wraps around the model, not a rendered picture. It is empty when the player uses one of the default skins (Steve, Alex and the others) or does not exist.",
+    {
+      "input": "!skin Notch",
+      "output": "(an embed titled The skin of Notch with the skin texture as its image)",
+      "code": "$let[s;$mcSkin[$message]]\n$onlyIf[$get[s] != \"\";$message has no custom skin.]\n$image[$get[s]]\n$title[The skin of $message]"
+    },
+    "The URL is on `textures.minecraft.net` and stays valid for as long as the player keeps that skin. Use `$mcProfile[player;model]` to know whether it is meant for the slim or the classic model, and `$mcHead` or `$mcBody` for a rendered image to show in an embed."
+  ],
+  "$mcHead": [
+    "Builds the URL of a head image from the `head` option, `https://mc-heads.net/avatar/{id}/{size}` by default. DefeatMinecraft does not download the image: Discord does when it shows the embed, so put it in `$thumbnail` or `$image`.",
+    {
+      "input": "!head Notch",
+      "output": "https://mc-heads.net/avatar/069a79f444e94726a5befca90e38aaf5/64",
+      "code": "$mcHead[$message]"
+    },
+    "With a UUID, the URL is built without any request. A username is first turned into a UUID with Mojang's API (cached like `$mcUUID`), and an unknown name returns empty. `size` must be a whole number from 8 to 512, otherwise it fails with `$mcHead: size must be 8 to 512, got 4`.",
+    {
+      "input": "!card",
+      "output": "(an embed titled Notch with a 128 px head in the corner)",
+      "code": "$title[$mcUsername[069a79f4-44e9-4726-a5be-fca90e38aaf5]]\n$thumbnail[$mcHead[069a79f4-44e9-4726-a5be-fca90e38aaf5;128]]"
+    },
+    "To use another renderer, set the `head` option: `{uuid}` is replaced with the UUID with dashes, `{id}` without, and `{size}` with the size. For Crafatar: `https://crafatar.com/avatars/{uuid}?size={size}&overlay`."
+  ],
+  "$mcBody": [
+    "Builds the URL of a full-body image from the `body` option, `https://mc-heads.net/body/{id}/{size}` by default, the same way as `$mcHead`: no download, no request for a UUID, and empty for an unknown username. The default size is 128.",
+    {
+      "input": "!body Notch",
+      "output": "https://mc-heads.net/body/069a79f444e94726a5befca90e38aaf5/256",
+      "code": "$mcBody[$message;256]"
+    },
+    "`size` must be a whole number from 8 to 512. With another renderer in the `body` option, what `size` means depends on that renderer. The placeholders are `{uuid}`, `{id}` and `{size}`, as for `head`."
+  ],
+  "$mcRcon": [
+    "Connects to the server's RCON port, logs in with the password from the options, sends the command and returns its output. Long outputs that the server splits over several packets are put back together, and `§` codes are removed.",
+    "Only servers from the `servers` option with an `rcon` entry can be used: the password never appears in a script. RCON needs `enable-rcon=true`, `rcon.port` and `rcon.password` in `server.properties`.",
+    {
+      "input": "!whitelist Notch",
+      "output": "Added Notch to the whitelist",
+      "code": "$mcRcon[survival;whitelist add $message]"
+    },
+    "An empty `server` means the first server with `rcon`. The command is written without `/`, exactly as in the server console; commands that print nothing, such as `say`, return empty. The server answers like the console, including its own errors, such as `Unknown or incomplete command`.",
+    {
+      "input": "!online",
+      "output": "There are 3 of a max of 20 players online: Alice, Bob, Carol",
+      "code": "$mcRcon[;list]"
+    },
+    "Errors stop the command: `$mcRcon: server lobby has no rcon in the options` (also for an address, which is never accepted), `$mcRcon: no server has rcon`, `$mcRcon: the command is empty`, `$mcRcon: the command is over 1446 bytes`, and for connection problems the server name and the reason, such as `$mcRcon: survival: the RCON password was refused` or `$mcRcon: survival: timed out`. Wrap it in `$try` to answer something else when the server is down.",
+    "Anyone who can run the command runs console commands on your server, so guard it with `$onlyIf` and a permission check. It is `admin`: refused at compile time in sandbox mode."
+  ]
+}

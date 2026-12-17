@@ -1,0 +1,123 @@
+---
+title: Quick start
+description: "Build a Minecraft bot with DefeatMinecraft: server status, the player list, skins, a whitelist command over RCON and an alert when the server goes down."
+popular: true
+---
+
+This page builds a bot for a Minecraft community with a Java server and a Bedrock server: status commands, a player list, skins, a whitelist command over RCON, and a message when the Java server goes down. Install the package first, as described in [Installation](/defeat-minecraft/guide/installation).
+
+In the examples the Java server is `play.example.com` and the Bedrock server `pe.example.com`. Replace them with your own addresses, and `123456789012345678` with the ID of the channel for alerts.
+
+## 1. The server side
+
+Status needs nothing: every Minecraft server answers the Server List Ping. For the full player list and RCON, set these in the Java server's `server.properties` and restart it:
+
+```properties
+enable-query=true
+query.port=25565
+enable-rcon=true
+rcon.port=25575
+rcon.password=a-long-random-password
+```
+
+Query uses UDP and RCON TCP. Open them to the bot's machine only, never RCON to the whole internet: see [RCON](/defeat-minecraft/guide/rcon#securing-rcon).
+
+## 2. The bot
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatMinecraft } from "@bydefeat/defeat.minecraft";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [
+    defeatMinecraft({
+      servers: {
+        survival: { host: "play.example.com", rcon: { port: 25575, password: process.env.RCON_PASSWORD! } },
+        pe: { host: "pe.example.com", edition: "bedrock" },
+      },
+      watch: 60_000,
+    }),
+  ],
+  commands: [
+    {
+      name: "status",
+      code: "$if[$mcOnline;$mcStatus[;players.online]/$mcStatus[;players.max] online: $mcPlayers[;, ];The server is down.]",
+    },
+    {
+      name: "pe",
+      code: "$if[$mcBedrockStatus[;online];$mcBedrockStatus[;players.online]/$mcBedrockStatus[;players.max] on Bedrock $mcBedrockStatus[;version.name];The Bedrock server is down.]",
+    },
+    {
+      name: "mc",
+      code: `$onlyIf[$message != "";Give a server address, like !mc play.example.com]
+$let[s;$mcStatus[$message]]
+$if[$get[s].online;**$get[s].motd.text**
+$get[s].players.online/$get[s].players.max players · $get[s].version.name · $get[s].latency ms;$message is offline: $get[s].error]`,
+    },
+    {
+      name: "skin",
+      code: `$let[p;$mcProfile[$message]]
+$onlyIf[$get[p] != "";No player is called $message.]
+$title[$get[p].name]
+$thumbnail[$get[p].head]
+$image[$mcBody[$get[p].id;256]]
+$footer[$get[p].uuid]`,
+    },
+    {
+      name: "whitelist",
+      code: `$onlyIf[$hasPerms[$guildID;$authorID;ManageGuild];You need Manage Server.]
+$onlyIf[$mcUUID[$message] != "";No player is called $message.]
+$try[$mcRcon[survival;whitelist add $message];The server is not reachable: $error]`,
+    },
+    { type: "serverOffline", code: "$sendMessage[123456789012345678;:red_circle: **$event.server** is down ($event.error)]" },
+    { type: "serverOnline", code: "$sendMessage[123456789012345678;:green_circle: **$event.server** is back up]" },
+  ],
+});
+await client.login();
+```
+
+What each part does:
+
+- `servers` names the two servers. `survival` is a Java server (the default edition) with RCON; `pe` is a Bedrock server. The names are what scripts use, and an empty server argument picks the first server of the right edition: `$mcStatus[;...]` is `survival`, `$mcBedrockStatus[;...]` is `pe`.
+- `rcon.password` comes from the environment. It is only in the options: [`$mcRcon`](/defeat-minecraft/functions/mcrcon) takes a server name, never a password.
+- `watch: 60_000` polls both servers every minute and runs the events when something changes.
+
+## 3. The commands
+
+| Command                     | Answer                                                                |
+| --------------------------- | --------------------------------------------------------------------- |
+| `!status`                   | `3/20 online: Alice, Bob, Carol`, or `The server is down.`            |
+| `!pe`                       | `7/30 on Bedrock 1.21.50`                                             |
+| `!mc play.example.com`      | `**Survival 1.21**` and `3/20 players · Paper 1.21.4 · 42 ms`         |
+| `!skin Notch`               | An embed with the player's head, a 256 px body render and their UUID  |
+| `!whitelist Notch`          | `Added Notch to the whitelist`, for members with **Manage Server**    |
+| (the Java server goes down) | `:red_circle: **survival** is down (timed out)` in the alerts channel |
+
+A few details:
+
+- `!status` reads the server three times but connects once: the status is [cached](/defeat-minecraft/guide/java-status#caching) for 10 seconds.
+- `!mc` takes any address a user types. Private and local addresses are refused, so users cannot make the bot probe your own network: see [Sandbox and security](/defeat-minecraft/guide/sandbox-and-security).
+- `!skin` asks Mojang twice (name to UUID, then the profile). `$mcBody` with the `id` it already has makes no more requests, and repeated lookups of the same player are cached for 10 minutes.
+- `!whitelist` checks the name with Mojang first, so a typo does not end up in the whitelist, and catches the error when the server is down.
+
+## 4. Watching
+
+The first poll, right after login, only records the state of each server. From the next one on, a server that stops answering runs `serverOffline`, one that answers again `serverOnline`, and a change in the player count `playerCountChange`. [Watching servers](/defeat-minecraft/guide/watching) shows how to keep a channel name or a status message up to date with them.
+
+## Next steps
+
+<Cards>
+  <Card
+    title="Servers and options"
+    href="/defeat-minecraft/guide/servers-and-options"
+    description="Ports, editions, Query and RCON per server."
+  />
+  <Card title="Java status" href="/defeat-minecraft/guide/java-status" description="Everything $mcStatus returns, MOTD, mods and errors." />
+  <Card
+    title="Players and skins"
+    href="/defeat-minecraft/guide/players-and-skins"
+    description="Profiles, renderers and Mojang's rate limit."
+  />
+</Cards>

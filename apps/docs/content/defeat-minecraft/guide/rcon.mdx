@@ -1,0 +1,118 @@
+---
+title: RCON
+description: "Run console commands on your Minecraft servers with $mcRcon: enabling RCON, passwords that stay in the options, the admin tier, limits, errors and securing the port."
+---
+
+[`$mcRcon`](/defeat-minecraft/functions/mcrcon) runs a command on a server's console over **RCON** and returns what the console prints. A bot can whitelist players, kick, broadcast or run any plugin command, from Discord.
+
+```text
+$mcRcon[survival;whitelist add Notch]
+```
+
+```text
+Added Notch to the whitelist
+```
+
+## Enabling RCON
+
+In the server's `server.properties`, then restart it:
+
+```properties
+enable-rcon=true
+rcon.port=25575
+rcon.password=a-long-random-password
+```
+
+Then give the server an `rcon` entry in the options, with the password from the environment:
+
+```ts
+defeatMinecraft({
+  servers: {
+    survival: { host: "play.example.com", rcon: { password: process.env.RCON_PASSWORD! } },
+    creative: { host: "play.example.com", port: 25566, rcon: { port: 25576, password: process.env.RCON_CREATIVE! } },
+    proxied: { host: "play.example.com", rcon: { host: "10.0.0.21", password: process.env.RCON_PROXIED! } },
+  },
+});
+```
+
+| Field      | Default           | Meaning                                                                                      |
+| ---------- | ----------------- | -------------------------------------------------------------------------------------------- |
+| `password` | required          | `rcon.password`. A server with `rcon` but no password makes `defeatMinecraft()` throw.       |
+| `port`     | `25575`           | `rcon.port`.                                                                                 |
+| `host`     | the server's host | Where RCON listens, when it differs from the game address, such as a backend behind a proxy. |
+
+## Only your servers, only from the options
+
+`$mcRcon` takes a **server name** from the options, never an address, and never a password. Scripts cannot point it at another machine or try passwords: `$mcRcon[play.example.com;list]` fails with `$mcRcon: server play.example.com has no rcon in the options` unless a server has that name.
+
+An empty server name means the first server with `rcon`:
+
+```text
+$mcRcon[;list]
+```
+
+```text
+There are 3 of a max of 20 players online: Alice, Bob, Carol
+```
+
+Because the servers come from your options, RCON may reach your own network (`10.0.0.21` above, `127.0.0.1` when the bot runs on the same machine). The private address rule of [Sandbox and security](/defeat-minecraft/guide/sandbox-and-security) does not apply.
+
+## The admin tier
+
+`$mcRcon` is an **admin** function: it acts on something outside any Discord server. In [sandbox mode](/defeatscript/guide/sandbox) it is refused when the code is compiled, before anything runs:
+
+```text
+$mcRcon acts on the whole bot and is disabled in sandbox mode
+```
+
+Outside sandbox mode, it is available to every command, so **check permissions yourself**. Anyone who can run the command runs console commands, and `op`, `stop` or `ban` are console commands too:
+
+```text
+$onlyIf[$hasPerms[$guildID;$authorID;ManageGuild];You need Manage Server.]
+$onlyIf[$mcUUID[$message] != "";No player is called $message.]
+$try[$mcRcon[survival;whitelist add $message];The server is not reachable: $error]
+```
+
+Prefer commands that build the console command themselves, like this one, over a command that passes whatever the user typed to `$mcRcon`.
+
+## Output
+
+The output is what the console prints for that command, without `§` codes:
+
+| Command               | Output                                                         |
+| --------------------- | -------------------------------------------------------------- |
+| `list`                | `There are 3 of a max of 20 players online: Alice, Bob, Carol` |
+| `whitelist add Notch` | `Added Notch to the whitelist`                                 |
+| `say Restarting soon` | empty: `say` prints nothing back                               |
+| `tps` (Paper)         | `TPS from last 1m, 5m, 15m: 20.0, 20.0, 19.98`                 |
+| `foo`                 | `Unknown or incomplete command, see below for error...`        |
+
+Errors from the game, such as an unknown command or a player who is not online, are output like any other: `$mcRcon` does not fail on them. Long outputs that the server splits over several RCON packets (more than about 4 KiB) are put back together. Write commands without the leading `/`.
+
+## Limits
+
+- A command is at most **1446 bytes**, the limit of the RCON protocol. A longer one fails with `$mcRcon: the command is over 1446 bytes` and nothing is sent. An empty command fails with `$mcRcon: the command is empty`.
+- Each call opens a connection, logs in, runs one command and closes. The whole call ends after `timeout`.
+- Each RCON packet the server sends may be up to 1 MiB.
+
+## Errors
+
+Every error stops the command, so wrap `$mcRcon` in `$try` when the server may be down:
+
+| Error                                                 | Cause                                                             |
+| ----------------------------------------------------- | ----------------------------------------------------------------- |
+| `$mcRcon: server lobby has no rcon in the options`    | The name is not in `servers`, or that server has no `rcon`.       |
+| `$mcRcon: no server has rcon`                         | An empty name, and no server has `rcon`.                          |
+| `$mcRcon: survival: the RCON password was refused`    | The password in the options differs from `rcon.password`.         |
+| `$mcRcon: survival: connect ECONNREFUSED ...`         | RCON is not enabled, or listens on another port.                  |
+| `$mcRcon: survival: timed out`                        | Nothing answered within `timeout`: a firewall, or the wrong host. |
+| `$mcRcon: survival: the server closed the connection` | The server closed the connection before answering.                |
+
+## Securing RCON
+
+RCON sends the password and the commands **unencrypted**, and anyone with the password controls the server. Keep the port away from the internet:
+
+- Run the bot on the same machine or private network as the server, and point `rcon.host` at the private address.
+- Otherwise, allow the RCON port in the firewall only from the bot's IP.
+- Use a long random password, and keep it in an environment variable, not in your code.
+- Never send the password through a script or a message. DefeatMinecraft has no way to do it, on purpose.

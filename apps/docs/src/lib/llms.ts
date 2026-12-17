@@ -14,7 +14,7 @@ export function index() {
   const lines = [
     "# DefeatScript documentation",
     "",
-    "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked and DefeatLSP.",
+    "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft and DefeatLSP.",
     "",
   ];
   for (const pkg of catalog) {

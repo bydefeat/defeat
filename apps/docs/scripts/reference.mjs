@@ -121,6 +121,14 @@ const PACKAGES = [
     data: "defeat-linked",
     source: () => "src/index.ts",
   },
+  {
+    slug: "defeat-minecraft",
+    title: "DefeatMinecraft",
+    npm: "@bydefeat/defeat.minecraft",
+    repo: "DefeatMinecraft",
+    data: "defeat-minecraft",
+    source: () => "src/index.ts",
+  },
   { slug: "defeat-lsp", title: "DefeatLSP", npm: "@bydefeat/defeat.lsp", repo: "DefeatLSP" },
 ];
 

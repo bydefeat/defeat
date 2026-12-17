@@ -1,0 +1,146 @@
+---
+title: Java status
+description: "Read a Java Edition server's status with $mcStatus, $mcOnline and $mcPlayers: players, version, MOTD, favicon, Forge mods, latency, caching and errors."
+---
+
+[`$mcStatus`](/defeat-minecraft/functions/mcstatus), [`$mcOnline`](/defeat-minecraft/functions/mconline) and [`$mcPlayers`](/defeat-minecraft/functions/mcplayers) read a Java Edition server the way the multiplayer screen does: with the **Server List Ping**. The bot opens a TCP connection, sends a handshake and a status request, reads the JSON answer, then sends a ping to measure the latency. Every Java server answers it, vanilla or modded, with no plugin or setting.
+
+## The status
+
+```text
+$mcStatus[play.example.com]
+```
+
+```json
+{
+  "online": true,
+  "host": "play.example.com",
+  "port": 25565,
+  "latency": 42,
+  "version": { "name": "Paper 1.21.4", "protocol": 769 },
+  "players": {
+    "online": 3,
+    "max": 20,
+    "sample": [
+      { "name": "Alice", "id": "4566e69f-c907-48ee-8d71-d7ba5aa00d20" },
+      { "name": "Bob", "id": "e7c3d7b2-2b5f-4f6c-9d1a-0e5d8f7c6b42" },
+      { "name": "Carol", "id": "1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9" }
+    ]
+  },
+  "motd": { "text": "Survival 1.21", "raw": "§6Survival §a§l1.21" },
+  "favicon": null,
+  "mods": []
+}
+```
+
+| Field              | Content                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `online`           | `true`. An unreachable server has `false`, see [Offline servers](#offline-servers).                                              |
+| `host`, `port`     | The address you asked for. After an SRV lookup they are still the original host and 25565.                                       |
+| `latency`          | Milliseconds of the ping, rounded. When the server does not answer the ping within a second, the time of the status request.     |
+| `version.name`     | The version text the server sends, such as `Paper 1.21.4`, without `§` codes. Proxies and plugins often put their own text here. |
+| `version.protocol` | The protocol number, such as `769` for 1.21.4. Use it to compare versions.                                                       |
+| `players.online`   | Players online, as the server reports it.                                                                                        |
+| `players.max`      | The player limit.                                                                                                                |
+| `players.sample`   | Some online players, `name` and `id` (UUID). Vanilla sends up to 12, some servers none or a text of their own.                   |
+| `motd.text`        | The MOTD as plain text.                                                                                                          |
+| `motd.raw`         | The MOTD with `§` colour and style codes.                                                                                        |
+| `favicon`          | The server icon as a `data:image/png;base64,...` URL, or `null`.                                                                 |
+| `mods`             | Forge mods, `id` and `version`, when the server lists them. Empty otherwise.                                                     |
+
+## Reading values
+
+The second argument picks a value, with dots for nested fields and numbers for list items:
+
+```text
+$mcStatus[survival;players.online]
+$mcStatus[survival;motd.text]
+$mcStatus[survival;players.sample.0.name]
+```
+
+Objects and arrays come back as JSON. A path that does not exist returns empty. To read several values, either call `$mcStatus` once per value (the [cache](#caching) makes it one request) or store the status:
+
+```text
+$let[s;$mcStatus[$message]]
+$if[$get[s].online;**$get[s].motd.text**
+$get[s].players.online/$get[s].players.max players · $get[s].version.name · $get[s].latency ms;$message is offline: $get[s].error]
+```
+
+`!mc play.example.com` answers:
+
+```text
+**Survival 1.21**
+3/20 players · Paper 1.21.4 · 42 ms
+```
+
+## The MOTD
+
+Servers send the MOTD either as text with `§` codes or as a JSON chat component, with colours and styles on each part. DefeatMinecraft turns both into the same two values:
+
+- `motd.text` has no formatting at all. Use it in messages and embeds.
+- `motd.raw` keeps the formatting as `§` codes: `{"text":"Survival ","color":"gold","extra":[{"text":"1.21","color":"green","bold":true}]}` becomes `§6Survival §a§l1.21`.
+
+Hex colours (`"color":"#ff8800"`) have no `§` code: those parts get `§r` instead. Translated texts show their translation key.
+
+## The player list
+
+[`$mcPlayers`](/defeat-minecraft/functions/mcplayers) returns the names of `players.sample`, as an array or joined with a separator:
+
+```text
+$mcPlayers[survival;, ]
+```
+
+The sample is only what the server chooses to show. Vanilla sends up to 12 random players, a server with `hide-online-players=true` sends none, and some plugins replace it with lines of text. For the complete list, use Query: `$mcQuery[survival;players.list]`, see [Bedrock and Query](/defeat-minecraft/guide/bedrock-and-query#query).
+
+## Mods
+
+Forge servers list their mods in the status. `mods` holds them as `id` and `version`:
+
+```text
+$let[m;$mcStatus[modded.example.com;mods]]
+$arrayMap[m;x;$get[x].id $get[x].version;lines]
+$arrayLength[m] mods: $arrayJoin[lines;, ]
+```
+
+```text
+3 mods: minecraft 1.20.1, forge 47.3.0, create 0.5.1.f
+```
+
+Both the current format (`forgeData`) and the one of 1.12 and older (`modinfo`) are read. Fabric servers do not list their mods, so `mods` is empty for them.
+
+## Offline servers
+
+An unreachable server is **not an error**. The status is:
+
+```json
+{ "online": false, "host": "down.example.com", "port": 25565, "error": "connect ECONNREFUSED 203.0.113.7:25565" }
+```
+
+`$mcOnline` returns `false` and `$mcPlayers` an empty list. Common values of `error`:
+
+| `error`                                     | Meaning                                                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `timed out`                                 | Nothing answered within `timeout`: the server is down, a firewall drops the packets, or the port is wrong. |
+| `connect ECONNREFUSED ...`                  | The machine is up but nothing listens on that port.                                                        |
+| `could not resolve play.example.com`        | The host name does not exist.                                                                              |
+| `the server closed the connection`          | The server closed the connection before answering, such as a proxy that refused the handshake.             |
+| `the status response is not JSON`           | Something answered, but not a Minecraft server.                                                            |
+| `the server sent a packet of 4194304 bytes` | The answer was over the 1 MiB limit or garbled.                                                            |
+
+Problems with the **request itself** are errors that stop the command, as for any function: an address that cannot be parsed (`"bad host!" is not a server address, use host or host:port`), a port over 65535, a private address from a script, or an empty server with no Java server in the options.
+
+## Caching
+
+Each status is kept for `statusTTL` milliseconds, 10 seconds by default, per address and port. Within that time, `$mcStatus`, `$mcOnline` and `$mcPlayers` on the same server all reuse it: the command
+
+```text
+$mcStatus[survival;players.online]/$mcStatus[survival;players.max] players online
+```
+
+connects once. Several commands at the same moment also share the request in progress. Offline results are cached too, so a server that went down is asked again only after `statusTTL`.
+
+Set `statusTTL: 0` to ask the server on every call, or a longer time for a busy bot. The cache keeps the last 1000 addresses.
+
+## Timeouts and limits
+
+Every request ends after `timeout` (5 seconds by default), DNS lookups included. An answer is read up to 1 MiB; a server that sends more is offline with an error, so a hostile address cannot make the bot buffer an unbounded amount. The connection is closed as soon as the status and the ping are read.

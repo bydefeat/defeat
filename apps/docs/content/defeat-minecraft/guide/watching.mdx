@@ -1,0 +1,85 @@
+---
+title: Watching servers
+description: "Poll your Minecraft servers with the watch option and react with the serverOnline, serverOffline and playerCountChange events."
+---
+
+With the `watch` option, DefeatMinecraft polls every server in `servers` at a fixed interval and runs an event when something changes. A bot can post an alert when the server goes down, announce when it is back, or keep a channel name like `🟢 3/20 online` up to date.
+
+```ts
+defeatMinecraft({
+  servers: {
+    survival: { host: "play.example.com" },
+    pe: { host: "pe.example.com", edition: "bedrock" },
+  },
+  watch: 60_000,
+});
+```
+
+## How polling works
+
+- `watch` is the interval in milliseconds, **at least 10000**: a smaller value is raised to 10 seconds. Without `watch`, nothing polls and the events never run.
+- Every server in `servers` is polled at the same time: Java servers with the Server List Ping (like `$mcStatus`), servers with `edition: "bedrock"` with the RakNet ping (like `$mcBedrockStatus`). Servers typed in scripts are not watched.
+- The first poll starts when the bot logs in, and only **records** each server's state. No event runs for it, so a restart of the bot does not announce every server.
+- Each later poll compares a server's new state with the previous one and runs at most one event for it.
+- A poll that is still running when the next one is due is skipped, so a slow server never stacks up polls.
+- The watcher stops with `client.destroy()`.
+
+Polls use the status cache like the functions, so with the default `statusTTL` of 10 seconds, a poll right after a command reuses that command's status.
+
+## The events
+
+| Event                                                             | Runs when                                                      | `$event`                                    |
+| ----------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------- |
+| [`serverOnline`](/defeat-minecraft/events/serveronline)           | A server answers, and did not at the previous poll.            | `server` and the new status                 |
+| [`serverOffline`](/defeat-minecraft/events/serveroffline)         | A server does not answer, and did at the previous poll.        | `server`, `online`, `host`, `port`, `error` |
+| [`playerCountChange`](/defeat-minecraft/events/playercountchange) | A server is online at both polls and `players.online` changed. | `server`, the new status and `previous`     |
+
+Handle them with a command whose `type` is the event name. `$event.server` is the server's name in the options, and the rest is the status of [`$mcStatus`](/defeat-minecraft/functions/mcstatus) or [`$mcBedrockStatus`](/defeat-minecraft/functions/mcbedrockstatus):
+
+```ts
+commands: [
+  { type: "serverOffline", code: "$sendMessage[123456789012345678;:red_circle: **$event.server** is offline: $event.error]" },
+  {
+    type: "serverOnline",
+    code: "$sendMessage[123456789012345678;:green_circle: **$event.server** is back online with $event.players.online/$event.players.max players.]",
+  },
+  { type: "playerCountChange", code: "$sendMessage[123456789012345678;$event.server: $event.previous → $event.players.online players]" },
+];
+```
+
+When `survival` stops, then comes back, the channel gets:
+
+```text
+:red_circle: **survival** is offline: timed out
+:green_circle: **survival** is back online with 1/20 players.
+```
+
+The events need no gateway intent: they come from DefeatMinecraft's own timer.
+
+## Where the output goes
+
+The events have **no channel and no server**: a command's plain output is not sent anywhere. Send it yourself with [`$sendMessage`](/defeatscript/functions/sendmessage)`[channel ID;...]`, or change something with functions that take a channel ID.
+
+A channel name that shows the player count:
+
+```ts
+{
+  type: "playerCountChange",
+  code: "$if[$event.server == survival;$setChannelName[123456789012345678;🟢 $event.players.online/$event.players.max online]]",
+}
+```
+
+Discord allows only a few channel renames every 10 minutes, so with this use a `watch` of a few minutes, not seconds.
+
+## What counts as a change
+
+- A server is **online** when its status request succeeds and **offline** when it fails or times out within `timeout`. One failed poll is enough for `serverOffline`: a server that lags for longer than `timeout` at that moment is reported offline, then online again at the next poll. Raise `timeout` if it happens too often.
+- A server that comes back runs `serverOnline` only, even when its player count changed while it was down.
+- Several players joining between two polls make one `playerCountChange`, with `previous` the count at the previous poll.
+- A server whose name or address changes in `minecraft.options.servers` keeps its previous state under its name.
+
+Errors in the event commands go to `onError` and the `error` commands, like any command.
+
+## Choosing the interval
+
+Each poll is one request per server. A minute is a good default: alerts come within a minute, and a server with many bots watching it barely notices. Use 10 to 30 seconds only for a few servers you own. The player count changes often on a busy server, so `playerCountChange` can run at every poll; act on it with something that does not spam, like a channel name or an edited message, rather than a new message each time.
