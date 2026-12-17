@@ -33,11 +33,11 @@ Some functions (such as `$attachCanvas`, `$canvasSize`, `$deleteCanvas`) also ta
 
 - A canvas lives for **one run** of a command. When the command ends, the canvas is released.
 - Code the command starts without waiting for (`$async`, timers, collectors, socket events) still draws on the same canvases.
-- `$keepCanvas[name?]` keeps a canvas in memory for later runs. Next time, `$useCanvas[name]` gets it back. The number of kept canvases and their total size are limited (`keep`, `keepBytes`), and the oldest canvas is dropped first. A kept canvas comes back with its pixels only: transform, `$save` states, clip and styles start from their defaults.
+- `$keepCanvas[name?]` keeps a canvas in memory for later runs. Next time, `$useCanvas[name]` gets it back. The number of kept canvases and their total size are limited (`keep`, `keepBytes`), and the canvas used longest ago is dropped first. A kept canvas comes back with its pixels only: transform, `$save` states, clip and styles start from their defaults.
 - `$deleteCanvas[name?]` deletes a canvas, including a kept one.
 - `$canvasExists[name]` checks whether a canvas exists (in the current run or kept).
 
-Under `sandbox` mode, each server (or each DM) has its own kept canvases: other servers cannot see, draw on or delete them, and `keep` and `keepBytes` count per server.
+Under `sandbox` mode, each server (or each DM) has its own kept canvases: other servers cannot see, draw on or delete them, and `keep` and `keepBytes` count per server. `keepTotalBytes` still caps the kept canvases of all servers together, dropping the least recently used first.
 
 ## Styles: colors, gradients, patterns
 

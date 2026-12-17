@@ -14,23 +14,25 @@ defeatCanvas({
 });
 ```
 
-| Option           | Default                      | Meaning                                                                                                                                                                                               |
-| ---------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `maxSize`        | `4096`                       | Maximum width and height of a canvas.                                                                                                                                                                 |
-| `maxFrames`      | `300`                        | Maximum number of frames of a GIF when encoding or decoding. The frame count is also limited to fit `cacheBytes`.                                                                                     |
-| `maxImageBytes`  | 10 MB                        | Maximum size of one download, one data URI or one file read from disk.                                                                                                                                |
-| `maxImagePixels` | 4096×4096                    | Larger images are rejected from the header, before decoding. Images with no size in the header, or that decode to a different size than the header (larger, for AVIF), are rejected too.              |
-| `fetchTimeout`   | `10000`                      | Maximum time for one download (ms).                                                                                                                                                                   |
-| `cacheBytes`     | 256 MB                       | Image cache size, shared by images and decoded GIFs. Each entry counts as its decoded RGBA bytes or its original size, whichever is larger.                                                           |
-| `cacheTTL`       | 10 minutes                   | How long an image in the cache is reused.                                                                                                                                                             |
-| `keep`           | `32`                         | Number of canvases kept across runs with `$keepCanvas`. The oldest is dropped first. Under `sandbox` it applies per server.                                                                           |
-| `keepBytes`      | 256 MB                       | Total size (pixels and GIF frames) of kept canvases. Under `sandbox` it applies per server. A kept canvas that grows must still fit.                                                                  |
-| `maxRunBytes`    | 512 MB                       | Total size of canvases and GIF frames one run may hold, including code it starts (`$async`, timers, collectors) and kept canvases it uses. Creating, resizing or adding frames beyond it is an error. |
-| `maxFonts`       | `64`                         | Maximum number of fonts registered with `$registerFont` (fonts stay for the life of the process). Registering the same file under the same family again is not counted.                               |
-| `maxFileBytes`   | 10 MB                        | Largest encoded image for `$attachCanvas`, `$attachGif`, `$canvasBase64` and `$canvasDataUrl` (Discord's upload limit without boosts). A larger one is an error.                                      |
-| `assets`         |                              | The folder local images and fonts may be read from. Without it, reading files requires `allowUnsafe`.                                                                                                 |
-| `emoji`          | Twemoji 17.0.3 on jsDelivr   | URL template with `{code}` for Unicode emoji in `$textBox`. `false` draws emoji with the font.                                                                                                        |
-| `cdn`            | `https://cdn.discordapp.com` | Where avatars and custom emoji are fetched from.                                                                                                                                                      |
+| Option             | Default                      | Meaning                                                                                                                                                                                                             |
+| ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maxSize`          | `4096`                       | Maximum width and height of a canvas.                                                                                                                                                                               |
+| `maxFrames`        | `300`                        | Maximum number of frames of a GIF when encoding or decoding. The frame count is also limited to fit `cacheBytes`.                                                                                                   |
+| `maxImageBytes`    | 10 MB                        | Maximum size of one download, one data URI or one file read from disk.                                                                                                                                              |
+| `maxImagePixels`   | 4096×4096                    | Larger images are rejected from the header, before decoding. Images with no size in the header, or that decode to a different size than the header (larger, for AVIF), are rejected too.                            |
+| `fetchTimeout`     | `10000`                      | Maximum time for one download (ms).                                                                                                                                                                                 |
+| `cacheBytes`       | 256 MB                       | Image cache size, shared by images and decoded GIFs. Each entry counts as its decoded RGBA bytes or its original size, whichever is larger.                                                                         |
+| `cacheTTL`         | 10 minutes                   | How long an image in the cache is reused.                                                                                                                                                                           |
+| `keep`             | `32`                         | Number of canvases kept across runs with `$keepCanvas`. The one used longest ago is dropped first. Under `sandbox` it applies per server.                                                                                         |
+| `keepBytes`        | 256 MB                       | Total size (pixels and GIF frames) of kept canvases. Under `sandbox` it applies per server. A kept canvas that grows must still fit.                                                                                |
+| `keepTotalBytes`   | 1 GB                         | Total size of all kept canvases in the process, across every server. Keeping one more drops the least recently used kept canvases of any server until it fits. A canvas larger than this on its own cannot be kept. |
+| `maxRunBytes`      | 512 MB                       | Total size of canvases and GIF frames one run may hold, including code it starts (`$async`, timers, collectors) and kept canvases it uses. Creating, resizing or adding frames beyond it is an error.               |
+| `maxFonts`         | `64`                         | Maximum number of fonts registered with `$registerFont` (fonts stay for the life of the process). Registering the same file under the same family again is not counted.                                             |
+| `maxFontsPerGuild` | `8`                          | Under `sandbox`, maximum number of fonts one server may register, counted on top of `maxFonts`.                                                                                                                     |
+| `maxFileBytes`     | 10 MB                        | Largest encoded image for `$attachCanvas`, `$attachGif`, `$canvasBase64` and `$canvasDataUrl` (Discord's upload limit without boosts). A larger one is an error.                                                    |
+| `assets`           |                              | The folder local images and fonts may be read from. Without it, reading files requires `allowUnsafe`.                                                                                                               |
+| `emoji`            | Twemoji 17.0.3 on jsDelivr   | URL template with `{code}` for Unicode emoji in `$textBox`. `false` draws emoji with the font.                                                                                                                      |
+| `cdn`              | `https://cdn.discordapp.com` | Where avatars and custom emoji are fetched from.                                                                                                                                                                    |
 
 Sizes are in bytes and times in milliseconds. For example, `cacheTTL: 30 * 60_000` is 30 minutes.
 
@@ -83,13 +85,13 @@ Format and "decompression bomb" checks:
 
 DefeatCanvas is safe when the bot runs servers' scripts (`sandbox: true` on the client):
 
-| Resource                      | Scope                                                                                                 |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Kept canvases (`$keepCanvas`) | Per server (and per DM). Other servers cannot see, draw on or delete them.                            |
-| Image cache                   | Shared to save memory, but `$deleteImage` and `$clearImageCache` only remove what that server loaded. |
-| Fonts                         | Per server: a server only sees and uses system fonts, the bot's fonts and its own.                    |
-| Memory                        | Each run is limited by `maxRunBytes`, kept canvases by `keep` and `keepBytes`.                        |
-| Local files                   | `$saveCanvas` is rejected (unsafe functions are blocked at compile time under sandbox).               |
+| Resource                      | Scope                                                                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Kept canvases (`$keepCanvas`) | Per server (and per DM). Other servers cannot see, draw on or delete them.                                                              |
+| Image cache                   | Shared to save memory, but `$deleteImage` and `$clearImageCache` only remove what that server loaded.                                   |
+| Fonts                         | Per server: a server only sees and uses system fonts, the bot's fonts and its own, and registers at most `maxFontsPerGuild`.            |
+| Memory                        | Each run is limited by `maxRunBytes`, kept canvases by `keep` and `keepBytes` per server and `keepTotalBytes` for all servers together. |
+| Local files                   | `$saveCanvas` is rejected (unsafe functions are blocked at compile time under sandbox).                                                 |
 
 ## JavaScript API
 

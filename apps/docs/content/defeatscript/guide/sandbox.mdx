@@ -44,15 +44,16 @@ Each server (and each DM channel) is a **tenant**. A script always runs as the t
 
 Each server (and each DM) has its own quotas, so a busy or malicious server cannot take over the bot's shared capacity:
 
-| Quota             | Default                                                                  | When exceeded                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `requests`        | 300 Discord requests per minute                                          | Requests fail as if Discord refused them (`$lastError` gives the reason)                                          |
-| `gatewayCommands` | 20 gateway commands per minute (voice joins and leaves, member requests) | The function fails, so one server cannot hold back the voice commands of the others on its shard                  |
-| `runs`            | 25 concurrent script runs                                                | The run is refused and reported to `onError`                                                                      |
-| `storeKeys`       | 10,000 keys in the store                                                 | Writes fail                                                                                                       |
-| `storeBytes`      | 10 MB of keys and values                                                 | Writes fail                                                                                                       |
-| `schedules`       | 100 pending schedules (`$schedule`)                                      | `$schedule` fails                                                                                                 |
-| `invalidRequests` | 1000 requests rejected by Discord (401, 403, 429) in 10 minutes          | That server's requests fail until the 10 minutes are up, so one server cannot push the whole bot toward an IP ban |
+| Quota             | Default                                                                    | When exceeded                                                                                                     |
+| ----------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `requests`        | 300 Discord requests per minute                                            | Requests fail as if Discord refused them (`$lastError` gives the reason)                                          |
+| `gatewayCommands` | 20 gateway commands per minute (voice joins and leaves, member requests)   | The function fails, so one server cannot hold back the voice commands of the others on its shard                  |
+| `runs`            | 25 concurrent script runs, `$setTimeout` and `$setInterval` ticks included | The run is refused and reported to `onError`. A refused tick is skipped, as for `timerTicks`                      |
+| `storeKeys`       | 10,000 keys in the store                                                   | Writes fail                                                                                                       |
+| `storeBytes`      | 10 MB of keys and values                                                   | Writes fail                                                                                                       |
+| `schedules`       | 100 pending schedules (`$schedule`)                                        | `$schedule` fails                                                                                                 |
+| `invalidRequests` | 1000 requests rejected by Discord (401, 403, 429) in 10 minutes            | That server's requests fail until the 10 minutes are up, so one server cannot push the whole bot toward an IP ban |
+| `timerTicks`      | 120 `$setTimeout` and `$setInterval` ticks per minute                      | The tick is skipped and reported once to `onError`. The interval stays set and runs again when the minute is up   |
 
 Change them with `tenantLimits`. `Infinity` disables a quota:
 
@@ -81,7 +82,7 @@ $addField[Size;$round[$divide[$sandboxUsage[storeBytes];1024]] KB;true]
 $addField[Schedules;$sandboxUsage[schedules]/$sandboxLimit[schedules];true]
 ```
 
-The argument is one of `requests`, `gatewayCommands`, `runs`, `storeKeys`, `storeBytes`, `schedules`, `invalidRequests`. Outside the sandbox both functions return empty. `$sandboxLimit` is also empty when the quota is `Infinity`.
+The argument is one of `requests`, `gatewayCommands`, `runs`, `storeKeys`, `storeBytes`, `schedules`, `invalidRequests`, `timerTicks`. Outside the sandbox both functions return empty. `$sandboxLimit` is also empty when the quota is `Infinity`.
 
 ## Storage in the sandbox
 
