@@ -1,0 +1,70 @@
+---
+title: Tokens and security
+description: "How DefeatLinked keeps user tokens: AES-256-GCM with a key derived from the client secret, the state cookie, refreshing, the cases that unlink a user, and changing the client secret."
+---
+
+To update a user's role connection after they linked, the bot needs their OAuth2 token, which only allows `identify` and `role_connections.write` for your app. DefeatLinked stores one token per user in the client's store, encrypted, and refreshes it when it expires.
+
+## Where tokens are kept
+
+Each linked user has one key in the client's store (`client.baseStore`, not split per server even in sandbox mode):
+
+| Key                    | Content                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `linked:user:<id>`     | The access and refresh tokens, encrypted; when they expire; the granted scopes; the role connection sent last. |
+| `linked:state:<state>` | A pending link, kept for 10 minutes and deleted when the callback uses it.                                     |
+
+With DefeatDB, these live in its database, next to your variables. Without a persistent store they are kept in memory: every user has to link again after a restart, and DefeatLinked reports `DefeatLinked keeps tokens in memory: they are lost on restart and every user has to link again. Add a store such as DefeatDB` to `onError` when the bot logs in.
+
+The role connection sent last (platform name, username and metadata values) is stored as is, not encrypted: it is what [`$setLinkedValue`](/defeat-linked/functions/setlinkedvalue) starts from, and it is visible on the user's profile anyway.
+
+## Encryption
+
+- Two keys are derived from the `clientSecret` with **HKDF-SHA-256**: an **AES-256-GCM** key for the tokens and an **HMAC-SHA-256** key for the state cookie. There is nothing more to configure, and nothing is written to disk.
+- Every write uses a new random 12-byte IV. GCM also authenticates the data, so a token that was changed in the database does not decrypt.
+- Everything runs on the runtime's own `crypto.subtle`, on Bun, Node.js and Deno.
+
+Someone who reads your database gets nothing usable without the client secret. Someone who has the client secret can already act as your app, so keep it as secret as the bot token.
+
+## The state cookie
+
+Linking is protected against CSRF (a link started by someone else completing in the user's browser) twice:
+
+1. `{url}/linked-role` makes a random 32-byte `state`, keeps it in the store for 10 minutes and sends it to Discord.
+2. It also sets a `defeat_linked` cookie with the `state` and its HMAC signature: `HttpOnly`, `SameSite=Lax`, `Secure` on `https://`, limited to the `url`'s path, for 10 minutes.
+3. `{url}/callback` accepts the code only when the `state` Discord sends back equals the cookie's, the signature is valid and the `state` is still in the store. The `state` is then deleted, so each link works once, and the cookie is cleared.
+
+A link left open for more than 10 minutes, a second click on the same callback, or a callback in another browser fails with `This link has expired or was already used. Start again from Discord.`
+
+## Refreshing
+
+Discord's access tokens last 7 days. Before each use, a token that expires within a minute is refreshed with its refresh token, and the new tokens are saved. When several commands need the same user's token at once, they share one refresh. There is no background job: a user nobody touches keeps an old token until the next function call, which refreshes it then.
+
+If several processes share the store and refresh the same token at the same moment, Discord accepts only one. The other process reads the store again and uses the new token when there is one.
+
+## When a user is unlinked
+
+DefeatLinked deletes a user's token and runs [`userUnlinked`](/defeat-linked/events/userunlinked) in these cases:
+
+| Case                                                                                   | What the call does                                                                                                           |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [`$unlinkUser`](/defeat-linked/functions/unlinkuser)                                   | Clears the role connection on Discord and revokes the token (failures go to `onError`), forgets the user and returns `true`. |
+| Discord answers `401`: the user removed the app in **User Settings → Authorized Apps** | The function fails with `user ... removed the app's access, they are unlinked now`.                                          |
+| The refresh token is refused (`invalid_grant`)                                         | `$isLinked` returns `false`; the other functions fail with `user ... has not linked their account`.                          |
+| The stored token does not decrypt, for example after the client secret changed         | Same as above.                                                                                                               |
+
+A `401` is never retried: Discord blocks an IP for a while after 10,000 `401`, `403` and `429` answers in 10 minutes, and a bot that kept trying dead tokens would get there. A `429` (rate limit) waits the `retry_after` Discord asks for and tries once more; a second `429` fails with `Discord API 429: ...`.
+
+The user can link again at any time, which runs `userLinked` again.
+
+## Changing the client secret
+
+The encryption key comes from the client secret. After **Reset Secret** in the Developer Portal and the new secret in your options, no stored token decrypts any more: each user is unlinked (with `userUnlinked`) the first time a function needs their token, and has to link again. Links started before the change fail as well, because the cookie signature no longer matches.
+
+Discord keeps the role connections it already has, so users keep their roles until your bot can update them again.
+
+## What scripts can do
+
+The functions that write (`$setRoleConnection`, `$setLinkedValue`, `$unlinkUser`, `$registerLinkedMetadata`) and those that read data about any user (`$getRoleConnection`, `$linkedUsers`) are `admin`. No function returns a token. In [sandbox mode](/defeat-linked/guide/sandbox) only `$linkedUrl`, `$isLinked` and `$linkedMetadata` remain.
+
+Requests only go to `discord.com`, never to an address a script chose, so DefeatScript's network policy has nothing to check.

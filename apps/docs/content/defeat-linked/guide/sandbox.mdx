@@ -1,0 +1,45 @@
+---
+title: Sandbox
+description: "Under DefeatScript's sandbox mode, DefeatLinked's writing functions are admin and refused at compile time: only $linkedUrl, $isLinked and $linkedMetadata remain."
+---
+
+DefeatScript's `sandbox` mode is for bots that run code written by the servers themselves. Each server's scripts then act as if the bot were only in that server. Linked roles do not fit in one server, so DefeatLinked keeps them out of the sandbox.
+
+Outside sandbox mode, nothing on this page applies.
+
+## Why the writing functions are admin
+
+- **A role connection belongs to the user and your app, not to a server.** The values a script sets for a user count in **every** server that has a linked role on your app. A script from server A that could call `$setRoleConnection` would give or take roles in server B.
+- **The schema is one per app.** Five records at most, shared by every server; `$registerLinkedMetadata` from one server would replace everyone's.
+- **The user list and the stored values span all servers.** `$linkedUsers` and `$getRoleConnection` would show one server data about users of another.
+
+So these functions are `admin`, the tier for functions that act on the whole bot:
+
+| Function                                                                     | Tier    | In sandbox mode |
+| ---------------------------------------------------------------------------- | ------- | --------------- |
+| [`$linkedUrl`](/defeat-linked/functions/linkedurl)                           | `safe`  | available       |
+| [`$isLinked`](/defeat-linked/functions/islinked)                             | `safe`  | available       |
+| [`$linkedMetadata`](/defeat-linked/functions/linkedmetadata)                 | `safe`  | available       |
+| [`$setRoleConnection`](/defeat-linked/functions/setroleconnection)           | `admin` | refused         |
+| [`$setLinkedValue`](/defeat-linked/functions/setlinkedvalue)                 | `admin` | refused         |
+| [`$getRoleConnection`](/defeat-linked/functions/getroleconnection)           | `admin` | refused         |
+| [`$unlinkUser`](/defeat-linked/functions/unlinkuser)                         | `admin` | refused         |
+| [`$linkedUsers`](/defeat-linked/functions/linkedusers)                       | `admin` | refused         |
+| [`$registerLinkedMetadata`](/defeat-linked/functions/registerlinkedmetadata) | `admin` | refused         |
+
+Like every `admin` function, they are refused **when the code is compiled**, before anything runs, with an error such as `$setRoleConnection acts on the whole bot and is disabled in sandbox mode`.
+
+## What still works
+
+With `sandbox: true`, linked roles are read-only for scripts. A server's scripts can send users the verification URL and check whether they linked:
+
+```text
+$onlyIf[$isLinked;Link your account first: $linkedUrl]
+You are linked.
+```
+
+The OAuth2 flow itself does not depend on scripts: users can still link, and the tokens are stored as usual. But `userLinked` cannot set anything, since `$setRoleConnection` does not compile, so linked roles only make sense for a bot whose own trusted scripts run without the sandbox.
+
+`userLinked` and `userUnlinked` carry no server. Under sandbox they run outside every server's data space, so a server's variables are not visible there.
+
+DefeatLinked's own data (tokens, pending links) is kept in `client.baseStore`, outside every server's partition, and does not count toward any server's `storeKeys` or `storeBytes` quota.

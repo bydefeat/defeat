@@ -1,0 +1,95 @@
+{
+  "$linkedUrl": [
+    "Returns `{url}/linked-role`, built from the `url` option with trailing slashes removed. It is the same address as **Linked Roles Verification URL** in the Developer Portal, the one Discord opens when a user picks a linked role. Sending it yourself lets users link from a command, before any server has a linked role.",
+    "Opening it redirects to Discord's consent screen; after the user accepts, `userLinked` runs. Put it on a link button with `$addButton[$linkedUrl;Get your roles;Link]` after `$addActionRow`.",
+    {
+      "input": "!link",
+      "output": "Link your account to get your roles: https://bot.example.com/discord/linked-role",
+      "code": "Link your account to get your roles: $linkedUrl"
+    },
+    "It needs no network call and works in sandbox mode."
+  ],
+  "$isLinked": [
+    "Returns `true` when DefeatLinked has a token for the user. When that token expires within a minute, it is refreshed first: if Discord refuses the refresh token, the user is unlinked, `userUnlinked` runs and the result is `false`. Otherwise no request is made, so a user who removed the app in **Authorized Apps** still counts as linked until the bot next calls Discord with their token.",
+    "An empty `user` means the user of the command or event. Use it before `$setLinkedValue` or `$setRoleConnection`, which stop the command with `user ... has not linked their account` for a user who never linked.",
+    {
+      "input": "!roles",
+      "output": "You have not linked your account yet: https://bot.example.com/discord/linked-role",
+      "code": "$onlyIf[$isLinked;You have not linked your account yet: $linkedUrl]\nYou are linked. Your level is $getUserVar[level;$authorID]."
+    },
+    "It works in sandbox mode, where the functions that write are refused."
+  ],
+  "$linkedMetadata": [
+    "Returns the schema DefeatLinked checks values against: after login, the `metadata` option when it was given, or else Discord's current schema; after `$registerLinkedMetadata`, the new one. Before the bot logs in it is an empty array.",
+    "Each record has `type` (a number from `1` to `8`), `key`, `name`, `description`, and `name_localizations` and `description_localizations` when they are set. Store it in a variable to read the records:",
+    {
+      "input": "!schema",
+      "output": "**Level**: Level at least\n**VIP**: Has VIP",
+      "code": "$let[m;$linkedMetadata]\n$arrayMap[m;r;**$get[r].name**: $get[r].description;lines]\n$arrayJoin[lines;\n]"
+    }
+  ],
+  "$setRoleConnection": [
+    "Sends the user's whole role connection to Discord with their token: `metadata`, `platform_name` and `platform_username`. It **replaces** what was set before, so a key you leave out is removed, and so is a platform username you do not pass again. To change one value and keep the others, use `$setLinkedValue`.",
+    "`metadata` is a JSON object whose keys must be in the schema (`$linkedMetadata`). Integers take a whole number or a numeric string; dates take a millisecond timestamp (such as `$getTimestamp` or `$userCreatedAt[...]`) or a date string like `2024-03-01`, sent in ISO 8601; booleans take `true`, `false`, `1` or `0`. `null` or `\"\"` leaves the key out. An unknown key (`coins is not in the metadata schema`), an invalid value (`\"1.5\" is not a valid value for level`) or JSON that is not an object (`metadata must be a JSON object`) stops the command before anything is sent.",
+    {
+      "input": "!sync",
+      "output": "Your linked roles now use level 12.",
+      "code": "$try[$setRoleConnection[$authorID;{\"level\":$getUserVar[level;$authorID],\"vip\":$getUserVar[vip;$authorID]}]Your linked roles now use level $getUserVar[level;$authorID].;Link your account first: $linkedUrl]"
+    },
+    "An empty platform name uses the `platformName` option; the platform name is up to 50 characters and the username up to 100. The usual place to call it is the `userLinked` event, where `$authorID` is the user who just linked.",
+    "The user must have linked: otherwise it fails with `$setRoleConnection: user 42 has not linked their account`. When Discord answers `401` because the user removed the app, the token is deleted, `userUnlinked` runs and it fails with `user ... removed the app's access, they are unlinked now`. A `429` waits and tries once more. It is `admin`: refused in sandbox mode."
+  ],
+  "$setLinkedValue": [
+    "Takes the role connection DefeatLinked saved after the last `$setRoleConnection` or `$setLinkedValue` for this user, changes `key` and sends the whole connection again, since Discord only accepts the whole object. The platform name and username are kept. Values of keys that are no longer in the schema are dropped.",
+    "The value is checked and converted like in `$setRoleConnection`: `level` must be a whole number, booleans `true`/`false`/`1`/`0`, dates a timestamp or a date string. An empty value removes the key. A key that is not in the schema is an error such as `$setLinkedValue: coins is not in the metadata schema`.",
+    {
+      "input": "!levelup",
+      "output": "Level 13!",
+      "code": "$let[level;$incrementVar[user;level]]\n$if[$isLinked;$setLinkedValue[$authorID;level;$get[level]]]\nLevel $get[level]!"
+    },
+    "The `$isLinked` guard skips users who never linked, for whom it fails with `$setLinkedValue: user ... has not linked their account`. It makes one request to Discord, so for many users at once spread the calls out. It is `admin`: refused in sandbox mode."
+  ],
+  "$getRoleConnection": [
+    "Asks Discord, with the user's token, for the role connection of your app: `platform_name`, `platform_username` and `metadata`. The values are what Discord stores, so they are strings: integers as `\"12\"`, booleans as `\"1\"` or `\"0\"`, dates as `2023-11-14T22:13:20.000Z`. Without `property` it returns the whole object as JSON; a property that is not set returns empty.",
+    {
+      "input": "!myroles",
+      "output": "Platform: My Game\nLevel: 12\nVIP: yes",
+      "code": "$let[c;$getRoleConnection[$authorID]]\nPlatform: $get[c].platform_name\nLevel: $get[c].metadata.level\nVIP: $if[$get[c].metadata.vip == 1;yes;no]"
+    },
+    "Use it to check what Discord really has when a user does not get a role. The user must have linked (`$getRoleConnection: user ... has not linked their account`). It is `admin`, because it reads data about any user: refused in sandbox mode."
+  ],
+  "$unlinkUser": [
+    "Clears the user's role connection on Discord (so their linked roles go away), revokes their token, deletes it from the store and runs `userUnlinked`. Failures of the two Discord requests, such as an expired token, go to `onError` and do not stop the unlinking. It returns `true`, or `false` when the user was not linked, without doing anything.",
+    {
+      "input": "!unlink",
+      "output": "Your account is unlinked.",
+      "code": "$if[$unlinkUser[$authorID];Your account is unlinked.;Your account was not linked.]"
+    },
+    "The user can link again at any time. It is `admin`: refused in sandbox mode."
+  ],
+  "$linkedUsers": [
+    "Lists every user with a token in the store, in the order the store returns them. Users are added when they link and removed when they are unlinked, so the list is what `$setRoleConnection` can reach. With several processes sharing the store, every process sees the same list.",
+    "Loop over it to update everyone, for example after adding a record to the schema or a daily reset. Wrap each call in `$try` so a user who removed the app does not stop the loop:",
+    {
+      "input": "!syncall",
+      "output": "Synced 3 linked users.",
+      "code": "$let[ids;$linkedUsers]\n$arrayForEach[ids;id;$try[$setLinkedValue[$get[id];level;$getUserVar[level;$get[id]]];]]\nSynced $arrayLength[ids] linked users."
+    },
+    "Each user is one request to Discord. It is `admin`: refused in sandbox mode."
+  ],
+  "$registerLinkedMetadata": [
+    "Checks the schema like the `metadata` option (at most 5 records, `type` from `1` to `8`, `key` of `a-z`, `0-9` and `_`, `name` up to 100 and `description` up to 200 characters, no key twice), then sends it to Discord with the bot token. It replaces the whole schema, and `$linkedMetadata` returns the new one right away.",
+    {
+      "input": "!setup roles",
+      "output": "Registered 2 records.",
+      "code": "$registerLinkedMetadata[[{\"type\":2,\"key\":\"level\",\"name\":\"Level\",\"description\":\"Level at least\"},{\"type\":7,\"key\":\"vip\",\"name\":\"VIP\",\"description\":\"Has VIP\"}]]\n$let[m;$linkedMetadata]\nRegistered $arrayLength[m] records."
+    },
+    "Errors name the record: `$registerLinkedMetadata: record 1: type must be 1 to 8`, `invalid JSON` or `the schema must be an array of records`.",
+    {
+      "input": "!setup roles",
+      "output": "Error: $registerLinkedMetadata: record 1: type must be 1 to 8 (at 1:6)",
+      "code": "$try[$registerLinkedMetadata[[{\"type\":9,\"key\":\"x\",\"name\":\"X\",\"description\":\"d\"}]];Error: $error]"
+    },
+    "When the client also has the `metadata` option, that schema is registered again at the next login if it differs, so use one or the other. It is `admin`: refused in sandbox mode."
+  ]
+}

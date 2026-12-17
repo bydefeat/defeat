@@ -47,6 +47,15 @@ export const catalog: Package[] = [
     description: "The music extension: Lavalink v4 playback, queues, loop modes, filters and track events, with no dependencies.",
   },
   {
+    slug: "defeat-linked",
+    title: "DefeatLinked",
+    npm: "@bydefeat/defeat.linked",
+    repo: "https://github.com/bydefeat/DefeatLinked",
+    icon: "/products/defeat-linked/icon.svg",
+    tagline: "Linked roles",
+    description: "Discord linked roles: the OAuth2 flow, encrypted tokens and role connection metadata, set from DefeatScript.",
+  },
+  {
     slug: "defeat-lsp",
     title: "DefeatLSP",
     npm: "@bydefeat/defeat.lsp",
@@ -66,13 +75,6 @@ export const upcoming: Upcoming[] = [
     icon: "/products/defeat-minecraft/icon.svg",
     tagline: "Minecraft",
     description: "Minecraft for your bot: server status, player profiles and RCON from DefeatScript.",
-  },
-  {
-    slug: "defeat-linked",
-    title: "DefeatLinked",
-    icon: "/products/defeat-linked/icon.svg",
-    tagline: "Linked roles",
-    description: "Discord linked roles: the OAuth2 flow and role connection metadata, written in DefeatScript.",
   },
   {
     slug: "defeat-mcp",

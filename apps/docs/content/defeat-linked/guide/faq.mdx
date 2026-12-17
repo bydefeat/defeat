@@ -1,0 +1,71 @@
+---
+title: FAQ
+description: "Short answers to common DefeatLinked problems: redirect errors, expired links, users who do not get the role, lost tokens and other packages."
+---
+
+## Setting up
+
+<Faq>
+  <FaqItem q="Discord says Invalid OAuth2 redirect_uri?">
+    The redirect DefeatLinked sends is `{url}/callback`, built from the `url` option. It must be listed exactly, including `https://`, the
+    path and no trailing slash, under **OAuth2 → Redirects** in the Developer Portal. When `url` is `https://bot.example.com/discord`, add
+    `https://bot.example.com/discord/callback`. `ext.linked.redirect` prints the value to copy.
+  </FaqItem>
+  <FaqItem q="login() fails as soon as I add DefeatLinked?">
+    When the bot logs in, DefeatLinked reads the metadata schema of the application `clientId` with the bot token, registers `metadata` if
+    it changed, and opens `port`. A `clientId` of another application, a schema Discord refuses, or a port that is already in use stops
+    `login()` with that error.
+  </FaqItem>
+  <FaqItem q="The page says Not ready, try again in a moment?">
+    The routes answer `503` until `client.login()` has finished setting up the extension. This happens when you mount `handle` or `listener`
+    in a server that starts before the bot. Wait for the login, or start the server after it.
+  </FaqItem>
+  <FaqItem q="Do I need HTTPS?">
+    For users on the internet, yes: the cookie that protects the link is `Secure`, and the user's OAuth2 code travels in the callback URL.
+    DefeatLinked serves plain HTTP, so put Caddy, nginx, Cloudflare Tunnel or ngrok in front of it. An `http://localhost` `url` is fine for
+    testing on your own machine. See [Hosting](/defeat-linked/guide/hosting#https).
+  </FaqItem>
+</Faq>
+
+## Linking
+
+<Faq>
+  <FaqItem q="Users see This link has expired or was already used?">
+    The callback did not find a valid `state`: the user waited more than 10 minutes on Discord's screen, opened the callback twice (back
+    button, reload), finished in another browser than the one that started, or the browser dropped the cookie. With several processes behind
+    a load balancer, they must share the store. Starting again from Discord or `$linkedUrl` fixes it.
+  </FaqItem>
+  <FaqItem q="A user linked but did not get the role?">
+    Discord gives the role only when the user's values meet the role's requirement. Check that `userLinked` calls `$setRoleConnection`
+    (without it Discord has no values), that the command did not fail (errors go to `onError`), and what Discord has with
+    `$getRoleConnection[user ID]`. The key in the server's requirement must be in your schema (`$linkedMetadata`). Discord may take a moment
+    to update roles.
+  </FaqItem>
+  <FaqItem q="Do users have to link again after a restart?">
+    Only when the tokens were kept in memory. Add a persistent store, such as [DefeatDB](/defeat-db/guide) with SQLite or a database server;
+    DefeatLinked reports a warning to `onError` when there is none. They also have to link again after the client secret changes, see
+    [Changing the client secret](/defeat-linked/guide/tokens-and-security#changing-the-client-secret).
+  </FaqItem>
+  <FaqItem q="How do I update everyone's values at once?">
+    Loop over `$linkedUsers` and call `$setLinkedValue` or `$setRoleConnection` for each, inside `$try` so one unlinked user does not stop
+    the loop. See the [Quick start](/defeat-linked/guide/quick-start#4-keeping-the-values-up-to-date). For many users, spread it out with
+    `$wait` or a `$setInterval`: each user is one request to Discord.
+  </FaqItem>
+</Faq>
+
+## Other packages
+
+<Faq>
+  <FaqItem q="Is this ForgeLinked for DefeatScript?">
+    No. ForgeScript's ForgeLinked plays music through Lavalink; for that, use [DefeatMusic](/defeat-music/guide). DefeatLinked is about
+    Discord's linked roles.
+  </FaqItem>
+  <FaqItem q="Can scripts in sandbox mode use linked roles?">
+    Only `$linkedUrl`, `$isLinked` and `$linkedMetadata`. A role connection counts in every server, so the functions that write are `admin`
+    and refused in sandbox mode. See [Sandbox](/defeat-linked/guide/sandbox).
+  </FaqItem>
+  <FaqItem q="Does DefeatLSP know the linked roles functions?">
+    Yes, once you add `@bydefeat/defeat.linked` to `defeatscript.extensions`. DefeatLinked exports `definitions()`, which lists its
+    functions without contacting Discord. See [DefeatLSP extensions](/defeat-lsp/guide/extensions).
+  </FaqItem>
+</Faq>

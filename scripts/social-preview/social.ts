@@ -275,9 +275,53 @@ const pages: Record<string, Node> = {
       ),
     ),
   ),
+  DefeatLinked: page(
+    "DefeatLinked",
+    "DefeatLinked",
+    "Discord linked roles: OAuth2 and role connection metadata for DefeatScript.",
+    h(
+      "div",
+      { display: "flex", flexDirection: "column", gap: 16 },
+      panel("events/linked.ds", code('$setRoleConnection[;{"level":$getUserVar[level],"verified":true}]\nLinked as **$username**')),
+      h(
+        "div",
+        { display: "flex", flexDirection: "column", background: "#111113", border: "1px solid #27272a", borderRadius: 14, padding: "20px 22px", gap: 14 },
+        h(
+          "div",
+          { display: "flex", alignItems: "center", gap: 18 },
+          img(icon("DefeatLinked"), { width: 72, height: 72, borderRadius: 12 }),
+          h(
+            "div",
+            { display: "flex", flexDirection: "column", flexGrow: 1, gap: 4 },
+            h("div", { display: "flex", color: "#22d3ee", fontSize: 13, fontWeight: 600, letterSpacing: 1 }, "LINKED ROLE"),
+            h("div", { display: "flex", fontSize: 22, fontWeight: 600, color: "#fafafa" }, "Verified Player"),
+            h("div", { display: "flex", fontSize: 16, color: "#a1a1aa" }, "Defeat Arena · player"),
+          ),
+        ),
+        h(
+          "div",
+          { display: "flex", flexDirection: "column", borderTop: "1px solid #27272a", paddingTop: 8 },
+          ...[
+            ["Level at least 10", "12"],
+            ["Verified", "Yes"],
+            ["Member for 30 days", "41 days"],
+          ].map(([rule, value]) =>
+            h(
+              "div",
+              { display: "flex", alignItems: "center", gap: 12, padding: "6px 0", fontSize: 15 },
+              img(uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'), { width: 16, height: 16 }),
+              h("span", { color: "#e4e4e7", flexGrow: 1 }, rule as string),
+              h("span", { color: "#71717a" }, value as string),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
 }
 
 for (const [repo, node] of Object.entries(pages)) {
+  if (process.argv[3] && repo !== process.argv[3]) continue
   const svg = await satori(node as never, { width: 1280, height: 640, fonts })
   writeFileSync(`${DEFEAT}/${repo}/.github/social-preview.png`, new Resvg(svg, { fitTo: { mode: "width", value: 1280 } }).render().asPng())
   console.log(`${repo}/.github/social-preview.png`)

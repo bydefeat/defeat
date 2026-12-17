@@ -1,0 +1,69 @@
+---
+title: Events
+description: "React to DefeatLinked's events: userLinked to set the new user's role connection, userUnlinked to clean up when a user is unlinked."
+---
+
+DefeatLinked adds two events. Like any DefeatScript event, you handle them with a command whose `type` is the event name:
+
+```ts
+commands: [
+  { type: "userLinked", code: '$setRoleConnection[$authorID;{"level":$getUserVar[level;$authorID]}]' },
+  { type: "userUnlinked", code: "$deleteUserVar[vip_since;$authorID]" },
+];
+```
+
+| Event                                                | Runs when                                                                                                                          |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [`userLinked`](/defeat-linked/events/userlinked)     | A user finished linking: the callback checked the `state`, got a token and stored it.                                              |
+| [`userUnlinked`](/defeat-linked/events/userunlinked) | A user's token was deleted: `$unlinkUser`, Discord answered `401`, the refresh token was refused, or the token no longer decrypts. |
+
+They need no gateway intent: they come from DefeatLinked's HTTP routes and function calls, not from Discord's gateway.
+
+## Event data
+
+[`$event`](/defeatscript/functions/event) holds the event's data. Read a field with property access (`$event.user.username`) or [`$jsonGet`](/defeatscript/functions/jsonget)`[$event;user.username]`.
+
+| Field     | In           | Content                                                                                                                                                     |
+| --------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user_id` | both         | The user's ID. `$authorID` returns it too.                                                                                                                  |
+| `user`    | both         | In `userLinked`, the Discord user from `GET /users/@me`: `id`, `username`, `global_name`, `avatar` and the other user fields. In `userUnlinked`, only `id`. |
+| `scopes`  | `userLinked` | The scopes the user granted, as an array: `["identify","role_connections.write"]`.                                                                          |
+
+Functions that take an optional user, such as [`$isLinked`](/defeat-linked/functions/islinked) and [`$getRoleConnection`](/defeat-linked/functions/getroleconnection), use the event's user when it is left empty, like `$authorID`.
+
+## Where the output goes
+
+Neither event has a channel or a server, so a command's plain output is **not sent anywhere**. To tell someone, send the message yourself:
+
+```ts
+{
+  type: "userLinked",
+  code: `$setRoleConnection[$authorID;{"level":$getUserVar[level;$authorID]}]
+$try[$sendDM[$authorID;Thanks for linking, $event.user.username! Your roles update in a moment.];]`,
+}
+```
+
+The `$try` keeps a user with closed DMs from turning the event into an error. To log links in a staff channel, use [`$sendMessage`](/defeatscript/functions/sendmessage)`[channel ID;...]`.
+
+## Setting the first values
+
+`userLinked` is the moment to send the user's values: until a role connection is set, Discord has nothing to compare and gives no linked role. Errors in the event go to `onError` and the `error` commands like in any command, and the user's browser already shows that the link worked, so check the values you send:
+
+```ts
+{
+  type: "userLinked",
+  code: `$setRoleConnection[$authorID;{"level":$getUserVar[level;$authorID],"vip":$getUserVar[vip;$authorID],"joined":$userCreatedAt[$authorID]};;$event.user.username]`,
+}
+```
+
+The fourth argument sets `platform_username`, shown on the profile next to the connection.
+
+## Cleaning up
+
+`userUnlinked` runs after the token is already deleted: `$isLinked` is `false` and the functions that need the token fail. Use it to forget what you kept about the link:
+
+```ts
+{ type: "userUnlinked", code: "$deleteUserVar[ingame_name;$authorID]" }
+```
+
+When the user removed the app from **Authorized Apps**, nothing tells the bot right away. `userUnlinked` runs the next time the bot calls Discord with that user's token: a `$setRoleConnection`, `$setLinkedValue` or `$getRoleConnection`, or a refresh when the token expires. Until then `$isLinked` still returns `true`, since it only calls Discord to refresh.

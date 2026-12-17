@@ -23,6 +23,7 @@ const { docs } = await import(join(defeat, "DefeatScript/src/cli/docs.ts"));
 const { defeatDB } = await import(join(defeat, "DefeatDB/src/index.ts"));
 const { defeatCanvas } = await import(join(defeat, "DefeatCanvas/src/index.ts"));
 const music = (await import(join(defeat, "DefeatMusic/src/index.ts"))).definitions();
+const linked = (await import(join(defeat, "DefeatLinked/src/index.ts"))).definitions();
 const { functions, events, enums } = docs();
 
 const lists = {
@@ -30,6 +31,7 @@ const lists = {
   "defeat-db": { functions: defeatDB({ path: ":memory:" }).functions.map(shape) },
   "defeat-canvas": { functions: defeatCanvas().functions.map(shape) },
   "defeat-music": { functions: music.functions.map(shape), events: music.events.map((name: string) => ({ name, intents: 0 })) },
+  "defeat-linked": { functions: linked.functions.map(shape), events: linked.events.map((name: string) => ({ name, intents: 0 })) },
 };
 
 for (const [pkg, data] of Object.entries(lists)) {

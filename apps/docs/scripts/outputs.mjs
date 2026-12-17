@@ -10,7 +10,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const defeat = process.argv[2];
 if (!defeat) throw new Error("usage: node scripts/outputs.mjs <path to Defeat folder>");
 
-const REPOS = { defeatscript: "DefeatScript", "defeat-db": "DefeatDB", "defeat-canvas": "DefeatCanvas", "defeat-music": "DefeatMusic" };
+const REPOS = {
+  defeatscript: "DefeatScript",
+  "defeat-db": "DefeatDB",
+  "defeat-canvas": "DefeatCanvas",
+  "defeat-music": "DefeatMusic",
+  "defeat-linked": "DefeatLinked",
+};
 
 function kindOf(checker, type) {
   if (type.isUnion()) {

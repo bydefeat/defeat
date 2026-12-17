@@ -1,0 +1,21 @@
+{
+  "userLinked": [
+    "Runs once each time a user completes linking, in the process that answered `{url}/callback`. `$event` holds `user` (the Discord user from `GET /users/@me`: `id`, `username`, `global_name`, `avatar` and the other user fields), `user_id` and `scopes` (an array, `[\"identify\",\"role_connections.write\"]`). `$authorID` is the user, and functions with an optional user, such as `$isLinked` and `$getRoleConnection[;metadata]`, use them when it is empty.",
+    "Until a role connection is set, Discord has no values to compare and gives no linked role, so set the user's values here. The event has no channel and no server: plain output is not sent anywhere, so reply with `$sendDM` or `$sendMessage`.",
+    {
+      "input": "(a user finishes linking in the browser)",
+      "output": "Thanks for linking, alice! Your roles update in a moment.",
+      "code": "$setRoleConnection[$authorID;{\"level\":$getUserVar[level;$authorID],\"vip\":$getUserVar[vip;$authorID]};;$event.user.username]\n$try[$sendDM[$authorID;Thanks for linking, $event.user.username! Your roles update in a moment.];]"
+    },
+    "The user's browser already shows that the link worked when the event runs, so an error here (such as a value that does not fit the schema) only reaches `onError` and the `error` commands. A user who links again, for example after unlinking, runs the event again."
+  ],
+  "userUnlinked": [
+    "Runs after a user's token was deleted, in four cases: `$unlinkUser`; Discord answered `401` to a request with the token (the user removed the app in **Authorized Apps**); Discord refused the refresh token; or the stored token does not decrypt, such as after the client secret changed. `$event` holds `user_id` and `user` with only `id`, and `$authorID` is the user.",
+    "When it runs, `$isLinked` is already `false`. Removing the app is only noticed the next time the bot calls Discord with the token, not at the moment the user does it. Like `userLinked`, it has no channel: send messages with `$sendMessage` or `$sendDM`.",
+    {
+      "input": "(a user removed the app, then a $setLinkedValue runs for them)",
+      "output": "<@42> unlinked their account.",
+      "code": "$deleteUserVar[ingame_name;$authorID]\n$sendMessage[500;<@$authorID> unlinked their account.]"
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+---
+title: Quick start
+description: "Set up linked roles with DefeatLinked: the Developer Portal settings, a bot that gives level and VIP roles, and keeping the values up to date."
+popular: true
+---
+
+This page builds a bot whose users can earn linked roles for their level and VIP status: the Developer Portal settings, the bot itself, then the role on the server side. Install the package first, as described in [Installation](/defeat-linked/guide/installation).
+
+In the examples, the bot is reachable at `https://bot.example.com`, and `url` is `https://bot.example.com/discord`. Replace it with your own address everywhere; [Hosting](/defeat-linked/guide/hosting) shows how to get one with a reverse proxy or a tunnel.
+
+## 1. The Developer Portal
+
+<Steps>
+  <Step>
+    Open your application in the [Discord Developer Portal](https://discord.com/developers/applications). Under **General Information**, set
+    **Linked Roles Verification URL** to `{url}/linked-role`, here `https://bot.example.com/discord/linked-role`, and save. This is the page
+    Discord opens when a user starts linking.
+  </Step>
+  <Step>
+    Under **OAuth2**, add `{url}/callback`, here `https://bot.example.com/discord/callback`, to **Redirects** and save. It must match
+    exactly, or Discord refuses to send the user back.
+  </Step>
+  <Step>
+    Still under **OAuth2**, copy the **Client ID** and the **Client Secret** (click **Reset Secret** if you never copied it). Keep the
+    secret out of your code, like the bot token.
+  </Step>
+</Steps>
+
+There are no scopes to tick in the portal: DefeatLinked asks for `identify` (to know who the user is) and `role_connections.write` (to set their role connection) itself, and shows the user Discord's consent screen every time.
+
+## 2. The bot
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+import { defeatLinked, MetadataType } from "@bydefeat/defeat.linked";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [
+    defeatDB({ path: "data/bot.sqlite", variables: { level: 0, vip: false } }),
+    defeatLinked({
+      clientId: process.env.CLIENT_ID!,
+      clientSecret: process.env.CLIENT_SECRET!,
+      url: "https://bot.example.com/discord",
+      port: 3000,
+      platformName: "My Game",
+      metadata: [
+        { type: MetadataType.IntegerGreaterThanOrEqual, key: "level", name: "Level", description: "Level at least" },
+        { type: MetadataType.BooleanEqual, key: "vip", name: "VIP", description: "Has VIP" },
+      ],
+    }),
+  ],
+  commands: [
+    {
+      type: "userLinked",
+      code: '$setRoleConnection[$authorID;{"level":$getUserVar[level;$authorID],"vip":$getUserVar[vip;$authorID]}]',
+    },
+    {
+      name: "levelup",
+      code: "$let[level;$incrementVar[user;level]]$if[$isLinked;$setLinkedValue[$authorID;level;$get[level]]]Level $get[level]",
+    },
+    {
+      name: "link",
+      code: `$addActionRow
+$addButton[$linkedUrl;Get your roles;Link]
+Link your account to get the level and VIP roles.`,
+    },
+  ],
+});
+await client.login();
+```
+
+What each part does:
+
+- `metadata` is the schema: two records, `level` (a number the user's value must be at least) and `vip` (a yes/no). When the bot logs in, DefeatLinked registers it with Discord if it changed. [Metadata](/defeat-linked/guide/metadata) lists every type.
+- `port: 3000` serves the two routes on `http://localhost:3000/discord/linked-role` and `/discord/callback`. Your reverse proxy or tunnel forwards `https://bot.example.com` to it.
+- `platformName` is shown on the user's profile next to the connection.
+- DefeatDB keeps the levels and, through the client's store, the user tokens. Without a persistent store the tokens are lost on restart and DefeatLinked reports a warning to `onError`.
+
+## 3. What happens when a user links
+
+1. The user opens the verification URL, from a linked role's requirement in Discord or from the `!link` button ([`$linkedUrl`](/defeat-linked/functions/linkedurl)).
+2. DefeatLinked redirects them to Discord's consent screen, with a one-use `state` and a signed cookie.
+3. The user accepts. Discord sends them back to `{url}/callback`, DefeatLinked checks the `state`, trades the code for a token, reads who the user is and stores the token, encrypted.
+4. The [`userLinked`](/defeat-linked/events/userlinked) command runs with `$authorID` set to that user. Here it reads their level and VIP status and sends them to Discord with [`$setRoleConnection`](/defeat-linked/functions/setroleconnection).
+5. The browser shows `Your account is linked. You can close this tab.` (or goes to your `done` page). Discord checks the values against every linked role that uses your app and gives the matching roles.
+
+`userLinked` has no channel, so its plain output is not sent anywhere. Use [`$sendDM`](/defeatscript/functions/senddm) or [`$sendMessage`](/defeatscript/functions/sendmessage) to tell the user something. See [Events](/defeat-linked/guide/events).
+
+## 4. Keeping the values up to date
+
+Discord only knows what the bot last sent. When a user's level changes, send the new value; the `levelup` command above does it with [`$setLinkedValue`](/defeat-linked/functions/setlinkedvalue), which changes one key and keeps the others. [`$isLinked`](/defeat-linked/functions/islinked) skips users who never linked, for whom `$setLinkedValue` would stop the command with `$setLinkedValue: user ... has not linked their account`.
+
+```text
+$onlyIf[$mentioned[0] != "";Mention the user.]
+$setUserVar[vip;true;$mentioned[0]]
+$if[$isLinked[$mentioned[0]];$setLinkedValue[$mentioned[0];vip;true]]
+<@$mentioned[0]> is VIP now.
+```
+
+To send everything again for every linked user, for example after adding a record to the schema, loop over [`$linkedUsers`](/defeat-linked/functions/linkedusers):
+
+```text
+$let[ids;$linkedUsers]
+$arrayForEach[ids;id;$try[$setLinkedValue[$get[id];level;$getUserVar[level;$get[id]]];]]
+Synced $arrayLength[ids] linked users.
+```
+
+The `$try` lets the loop go on when one user removed the app in the meantime.
+
+## 5. The role on the server
+
+A server admin, in a server where the bot is a member:
+
+1. Opens **Server Settings → Roles** and creates or edits a role.
+2. In the **Links** tab, clicks **Add requirement**, picks your app and sets the condition, such as **Level** at least `10`.
+
+Users then see the role in the server's **Linked Roles** list. Picking it opens your verification URL; after linking, Discord gives them the role when their values meet the condition, and takes it away when a later update no longer does.
+
+## Next steps
+
+<Cards>
+  <Card title="Metadata" href="/defeat-linked/guide/metadata" description="Record types, limits and value conversion." />
+  <Card title="Hosting" href="/defeat-linked/guide/hosting" description="Reverse proxy, tunnels and mounting the routes yourself." />
+  <Card title="Events" href="/defeat-linked/guide/events" description="userLinked and userUnlinked." />
+</Cards>

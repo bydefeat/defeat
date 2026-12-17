@@ -1,0 +1,115 @@
+---
+title: Metadata
+description: "The linked roles metadata schema: records, the 8 types, Discord's limits, how DefeatLinked converts values, and the metadata option versus $registerLinkedMetadata."
+---
+
+The metadata schema is the list of values your app can tell Discord about each user, such as `level` or `vip`. Server admins build linked role requirements from these records ("**Level** at least 10"), and your bot sets each user's values with [`$setRoleConnection`](/defeat-linked/functions/setroleconnection) or [`$setLinkedValue`](/defeat-linked/functions/setlinkedvalue).
+
+An application has **one** schema of at most **5 records**, shared by every server the bot is in.
+
+## Records
+
+```ts
+import { MetadataType } from "@bydefeat/defeat.linked";
+
+const metadata = [
+  { type: MetadataType.IntegerGreaterThanOrEqual, key: "level", name: "Level", description: "Level at least" },
+  { type: MetadataType.BooleanEqual, key: "vip", name: "VIP", description: "Has VIP" },
+  {
+    type: MetadataType.DatetimeGreaterThanOrEqual,
+    key: "joined",
+    name: "Member for",
+    description: "Days since joining the game",
+    name_localizations: { vi: "Thành viên" },
+  },
+];
+```
+
+| Field                       | Description                                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `type`                      | One of the 8 types below, `1` to `8`. It decides what the user's value is and how the server's condition compares. |
+| `key`                       | The name your scripts use, 1 to 50 characters of `a-z`, `0-9` and `_`. Unique in the schema.                       |
+| `name`                      | What server admins see when they pick the requirement, 1 to 100 characters.                                        |
+| `description`               | The text under the name, 1 to 200 characters.                                                                      |
+| `name_localizations`        | Optional. The name in other languages, keyed by Discord locale such as `vi` or `fr`.                               |
+| `description_localizations` | Optional. The description in other languages.                                                                      |
+
+Any other field on a record is dropped before it is sent to Discord.
+
+## Types
+
+`MetadataType` holds the 8 types by name. In JSON (for `$registerLinkedMetadata`) use the number.
+
+| `MetadataType`               | Number | The user's value  | The server's requirement                     |
+| ---------------------------- | ------ | ----------------- | -------------------------------------------- |
+| `IntegerLessThanOrEqual`     | 1      | a whole number    | value ≤ the number the admin sets            |
+| `IntegerGreaterThanOrEqual`  | 2      | a whole number    | value ≥ the number                           |
+| `IntegerEqual`               | 3      | a whole number    | value = the number                           |
+| `IntegerNotEqual`            | 4      | a whole number    | value ≠ the number                           |
+| `DatetimeLessThanOrEqual`    | 5      | a date            | at most this many days have passed since it  |
+| `DatetimeGreaterThanOrEqual` | 6      | a date            | at least this many days have passed since it |
+| `BooleanEqual`               | 7      | `true` or `false` | value is `true`                              |
+| `BooleanNotEqual`            | 8      | `true` or `false` | value is `false`                             |
+
+Dates are compared in days before today: a `DatetimeGreaterThanOrEqual` record `joined` with the requirement "at least 30" gives the role to users whose `joined` date is 30 or more days ago. Use it for account age, membership length or "subscriber since".
+
+## Limits
+
+DefeatLinked checks the schema before Discord sees it, both for the `metadata` option (when `defeatLinked()` is called) and for `$registerLinkedMetadata`:
+
+| Rule                                     | Error                                                         |
+| ---------------------------------------- | ------------------------------------------------------------- |
+| The schema is an array                   | `metadata: the schema must be an array of records`            |
+| At most 5 records                        | `metadata: Discord allows at most 5 records, got 6`           |
+| Each record is an object                 | `metadata: record 2 is not an object`                         |
+| `type` is a whole number from 1 to 8     | `metadata: record 2: type must be 1 to 8`                     |
+| `key` is 1 to 50 of `a-z`, `0-9` and `_` | `metadata: record 2: key must be 1 to 50 of a-z, 0-9 and _`   |
+| `key` is unique                          | `metadata: record 2: key level is used twice`                 |
+| `name` is 1 to 100 characters            | `metadata: record 2: name must be 1 to 100 characters`        |
+| `description` is 1 to 200 characters     | `metadata: record 2: description must be 1 to 200 characters` |
+
+From a script, the errors start with `$registerLinkedMetadata:` instead of `metadata:`.
+
+## The option or the function
+
+There are two ways to set the schema. Pick one.
+
+**The `metadata` option** is the usual way. When the bot logs in, DefeatLinked reads Discord's current schema and registers yours only if it differs, so a restart does not re-register an unchanged schema. Records are compared in order, so reordering them counts as a change.
+
+**[`$registerLinkedMetadata`](/defeat-linked/functions/registerlinkedmetadata)** registers a schema from a script, as a JSON array of records with numeric types. It is an `admin` function. Use it for a bot whose schema is configured at run time, and leave the `metadata` option out: otherwise the option's schema is registered again at the next login.
+
+```text
+$registerLinkedMetadata[[{"type":2,"key":"level","name":"Level","description":"Level at least"},{"type":7,"key":"vip","name":"VIP","description":"Has VIP"}]]
+$let[m;$linkedMetadata]
+Registered $arrayLength[m] records.
+```
+
+Without the option, DefeatLinked uses whatever schema Discord has, including one registered earlier by another tool. [`$linkedMetadata`](/defeat-linked/functions/linkedmetadata) returns the schema in use as a JSON array.
+
+Registering replaces the whole schema. Values you set for a key that is no longer in it stop counting; [`$setLinkedValue`](/defeat-linked/functions/setlinkedvalue) also drops them from the user's saved values the next time it runs.
+
+## Setting values
+
+[`$setRoleConnection`](/defeat-linked/functions/setroleconnection)`[user;metadata]` takes a JSON object of schema keys and **replaces** everything set before. [`$setLinkedValue`](/defeat-linked/functions/setlinkedvalue)`[user;key;value]` changes one key and keeps the rest of the last `$setRoleConnection`.
+
+Each value is checked and converted for its record's type before it is sent:
+
+| Type     | Accepted                                                                                                                 | Sent as                                |
+| -------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| Integer  | A number or a numeric string that is a whole number between -(2^53 - 1) and 2^53 - 1: `12`, `"12"`, `-3`                 | `"12"`                                 |
+| Datetime | A timestamp in milliseconds (a number or a string of digits, such as `$getTimestamp`), or a date string (`"2024-03-01"`) | ISO 8601, `"2024-03-01T00:00:00.000Z"` |
+| Boolean  | `true`, `false`, `1`, `0`, `"true"`, `"false"`, `"1"`, `"0"`                                                             | `"1"` or `"0"`                         |
+
+`null` or an empty string leaves the key out, so the user no longer meets requirements on it. Anything else is an error that names the key, such as `$setRoleConnection: "1.5" is not a valid value for level`, and a key that is not in the schema is `$setRoleConnection: coins is not in the metadata schema`. Nothing is sent to Discord when a value is refused.
+
+```text
+$setRoleConnection[$authorID;{"level":12,"vip":true,"joined":$userCreatedAt[$authorID]}]
+```
+
+## Platform name and username
+
+A role connection also has a `platform_name` (up to 50 characters) and a `platform_username` (up to 100), shown on the user's profile with the connection. The third and fourth arguments of `$setRoleConnection` set them; an empty platform name falls back to the `platformName` option. `$setLinkedValue` keeps the ones set last.
+
+```text
+$setRoleConnection[$authorID;{"level":12};My Game;$getUserVar[ingame_name;$authorID]]
+```

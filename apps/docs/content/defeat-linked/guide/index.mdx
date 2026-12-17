@@ -1,0 +1,50 @@
+---
+title: Overview
+description: "Discord linked roles for DefeatScript: the OAuth2 flow, encrypted tokens and role connection metadata, with no dependencies."
+kind: product
+---
+
+DefeatLinked (`@bydefeat/defeat.linked`) is the official [linked roles](https://docs.discord.com/developers/tutorials/configuring-app-metadata-for-linked-roles) extension for [DefeatScript](/defeatscript/guide). A server admin makes a role that requires something from your bot, such as "level 10 or more" or "is VIP". A user who wants the role links their account through your bot, and Discord gives them the role as long as the values your bot sets for them meet the requirement.
+
+```text
+$setRoleConnection[$authorID;{"level":$getUserVar[level;$authorID;0],"vip":$getUserVar[vip;$authorID;false]}]
+```
+
+Run in the `userLinked` event, this one line tells Discord the level and VIP status of the user who just linked. From then on, every server with a linked role on `level` or `vip` checks the user against these values.
+
+Not to be confused with ForgeScript's ForgeLinked, which plays music: this package is about Discord's linked roles. For music, see [DefeatMusic](/defeat-music/guide).
+
+## What DefeatLinked does
+
+- **The whole OAuth2 flow**: it serves the Linked Roles Verification URL (`{url}/linked-role`) and the OAuth2 callback (`{url}/callback`), with a one-use `state` and a signed cookie against CSRF, then runs the [`userLinked`](/defeat-linked/events/userlinked) event where your script decides what the user gets.
+- **The metadata schema**: up to 5 records, declared in the options and registered when the bot logs in, or registered from a script with [`$registerLinkedMetadata`](/defeat-linked/functions/registerlinkedmetadata).
+- **Checked values**: [`$setRoleConnection`](/defeat-linked/functions/setroleconnection) and [`$setLinkedValue`](/defeat-linked/functions/setlinkedvalue) refuse keys that are not in the schema and convert each value for its type: booleans to `1`/`0`, dates to ISO 8601, integers checked as whole numbers.
+- **Updates any time later**: user tokens are kept in the client's store, encrypted with AES-256-GCM, and refreshed when they expire, so a level-up command can update the user's role connection weeks after they linked.
+- **Unlinking**: a user who removes the app in **Authorized Apps** is unlinked the next time the bot uses their token, and [`userUnlinked`](/defeat-linked/events/userunlinked) runs.
+- **Hosting your way**: it serves itself on a port with `node:http`, or mounts in Express, `node:http`, Bun, Deno or Hono.
+- **No dependencies**: it talks to Discord with the runtime's own `fetch` and `crypto.subtle`.
+
+## Where to start
+
+<Cards>
+  <Card title="Installation" href="/defeat-linked/guide/installation" description="Install the package and add it to the client." />
+  <Card
+    title="Quick start"
+    href="/defeat-linked/guide/quick-start"
+    description="Set up the Developer Portal and build a bot with level and VIP roles."
+  />
+  <Card title="Metadata" href="/defeat-linked/guide/metadata" description="The schema, the 8 record types and how values are converted." />
+  <Card title="Hosting" href="/defeat-linked/guide/hosting" description="Serve the routes on a port or mount them, behind HTTPS." />
+  <Card title="Tokens and security" href="/defeat-linked/guide/tokens-and-security" description="Encryption, refresh and unlinking." />
+  <Card title="Function reference" href="/defeat-linked/functions" description="Every function DefeatLinked adds to DefeatScript." />
+</Cards>
+
+## Requirements
+
+| Component                | Version                                     |
+| ------------------------ | ------------------------------------------- |
+| `@bydefeat/defeatscript` | 1.2.1 or later (peer dependency)            |
+| Runtime                  | Bun, Node.js 22.13 or later, or Deno 2      |
+| A public HTTPS address   | Through a reverse proxy, a tunnel or a host |
+
+DefeatLinked is released under the LGPL-3.0-or-later license. The source code is at [github.com/bydefeat/DefeatLinked](https://github.com/bydefeat/DefeatLinked).

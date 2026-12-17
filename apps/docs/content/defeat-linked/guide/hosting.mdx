@@ -1,0 +1,169 @@
+---
+title: Hosting
+description: "Serve DefeatLinked's two routes on a port, or mount them in Bun.serve, Deno.serve, Hono, Express or node:http, and put HTTPS in front with a reverse proxy or a tunnel."
+---
+
+Linking happens in the user's browser: Discord opens `{url}/linked-role`, then sends the user back to `{url}/callback`. Both must be reachable from the internet at the address in the `url` option. DefeatLinked answers them in one of two ways: on its own port, or inside a server you already run.
+
+## The routes
+
+| Route               | Answer                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET …/linked-role` | `302` to Discord's consent screen, with a one-use `state` and a signed cookie.                                                                   |
+| `GET …/callback`    | Links the user and answers `200` with `Your account is linked. You can close this tab.`, or `302` to the `done` option. Errors are listed below. |
+| anything else       | `404 Not found`. Other methods than `GET` on any path answer `405 Method not allowed`.                                                           |
+
+A path matches when it **ends** with `/linked-role` or `/callback`, so the routes work under any prefix, including one a proxy or Express strips. The redirect URL sent to Discord always comes from the `url` option, never from the request.
+
+The callback answers with a short plain-text page:
+
+| Status | Text                                                                   | When                                                                                     |
+| ------ | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `400`  | `Linking was cancelled.`                                               | The user pressed **Cancel** on Discord's screen.                                         |
+| `400`  | `This link has expired or was already used. Start again from Discord.` | The `state` is missing, does not match the cookie, is older than 10 minutes or was used. |
+| `400`  | `This link has expired. Start again from Discord.`                     | Discord refused the code (`invalid_grant`).                                              |
+| `502`  | `Discord did not accept the link, try again.`                          | Discord could not be reached or refused the request. The error goes to `onError`.        |
+| `503`  | `Not ready, try again in a moment`                                     | The bot has not logged in yet.                                                           |
+
+## On its own port
+
+Give `port` and DefeatLinked opens a `node:http` server when the bot logs in, on Node, Bun and Deno alike:
+
+```ts
+defeatLinked({ clientId, clientSecret, url: "https://bot.example.com/discord", port: 3000 });
+```
+
+The server listens on every interface. If the port is taken, `login()` fails with the error. `client.destroy()` closes it. `port: 0` picks a free port; read it from `ext.linked.server.address()`, where `ext` is what `defeatLinked()` returned.
+
+## Mounting the routes yourself
+
+Leave `port` out and pass `handle` (Fetch) or `listener` (`node:http`) to the server you run, for example next to a website or an API. They answer `503` until the bot has logged in.
+
+<Tabs items={["bun", "deno", "node", "Express", "Hono"]}>
+<Tab value="bun">
+
+```ts
+const linked = defeatLinked({ clientId, clientSecret, url: "https://bot.example.com/discord" });
+
+Bun.serve({ port: 3000, fetch: linked.handle });
+```
+
+</Tab>
+<Tab value="deno">
+
+```ts
+const linked = defeatLinked({ clientId, clientSecret, url: "https://bot.example.com/discord" });
+
+Deno.serve({ port: 3000 }, linked.handle);
+```
+
+</Tab>
+<Tab value="node">
+
+```ts
+import { createServer } from "node:http";
+
+const linked = defeatLinked({ clientId, clientSecret, url: "https://bot.example.com/discord" });
+
+createServer((req, res) => {
+  if (req.url?.startsWith("/discord/")) return linked.listener(req, res);
+  res.writeHead(404).end();
+}).listen(3000);
+```
+
+</Tab>
+<Tab value="Express">
+
+```ts
+import express from "express";
+
+const linked = defeatLinked({ clientId, clientSecret, url: "https://bot.example.com/discord" });
+const app = express();
+
+app.use("/discord", linked.listener);
+app.listen(3000);
+```
+
+</Tab>
+<Tab value="Hono">
+
+```ts
+import { Hono } from "hono";
+
+const linked = defeatLinked({ clientId, clientSecret, url: "https://bot.example.com/discord" });
+const app = new Hono();
+
+app.get("/discord/*", (c) => linked.handle(c.req.raw));
+export default app;
+```
+
+</Tab>
+</Tabs>
+
+Then add `linked` to the client's `extensions` as usual. Only `GET` requests are used and no body is read, so no body parser is needed.
+
+## HTTPS
+
+DefeatLinked speaks plain HTTP, but a bot on the internet needs an `https://` address: the callback carries the user's one-time OAuth2 code in its URL, and the cookie that carries the `state` between the two routes is `Secure`. Put one of these in front of the port:
+
+<Tabs items={["Caddy", "nginx", "Cloudflare Tunnel", "ngrok"]}>
+<Tab value="Caddy">
+
+Caddy gets and renews the certificate by itself. In the `Caddyfile`:
+
+```text
+bot.example.com {
+  reverse_proxy localhost:3000
+}
+```
+
+</Tab>
+<Tab value="nginx">
+
+`certbot --nginx` adds the certificate lines from Let's Encrypt:
+
+```text
+server {
+  listen 443 ssl;
+  server_name bot.example.com;
+
+  location /discord/ {
+    proxy_pass http://127.0.0.1:3000;
+  }
+}
+```
+
+</Tab>
+<Tab value="Cloudflare Tunnel">
+
+No open port and no certificate on your machine. A quick tunnel for testing:
+
+```sh
+cloudflared tunnel --url http://localhost:3000
+```
+
+It prints a `https://….trycloudflare.com` address that changes on every run; for a fixed address, create a named tunnel on your own domain in the Cloudflare dashboard.
+
+</Tab>
+<Tab value="ngrok">
+
+```sh
+ngrok http 3000
+```
+
+Use the `https://` forwarding address it prints, or a static domain from your ngrok account so it does not change.
+
+</Tab>
+</Tabs>
+
+Whatever you use, `url` and the two Developer Portal settings must name the same public address: with `url: "https://bot.example.com/discord"`, the verification URL is `https://bot.example.com/discord/linked-role` and the redirect `https://bot.example.com/discord/callback`. When the address changes (a quick tunnel, a new domain), update all three.
+
+An `http://` `url` works for testing on your own machine (`http://localhost:3000`); the cookie then has no `Secure` flag.
+
+## Several processes
+
+Only one process needs to serve the routes. Other processes that share the same store (DefeatDB on PostgreSQL, MySQL, MongoDB or Redis, for example) can leave `port` out and still call every function, because the tokens live in the store. Run all of them with the same `clientSecret`, which encrypts the tokens.
+
+`userLinked` runs only in the process that answered the callback. Shards of one `DefeatClient` run in one process, so they need nothing special.
+
+The one-use `state` is kept in the store for 10 minutes. With a load balancer in front of several processes, they must share the store, or the callback can land on a process that never saw the `state`.

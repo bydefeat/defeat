@@ -1,0 +1,96 @@
+{
+  "$linkedUrl": {
+    "description": "Returns the Linked Roles Verification URL, `{url}/linked-role`, where a user starts linking their account.",
+    "returns": "The URL, such as `https://bot.example.com/discord/linked-role`."
+  },
+  "$isLinked": {
+    "description": "Checks whether a user has linked their account and DefeatLinked still has a token for them. A token that expires within a minute is refreshed first.",
+    "args": [
+      {
+        "name": "user",
+        "description": "User ID. Leave empty for the user of the command or event."
+      }
+    ],
+    "returns": "`true` or `false`."
+  },
+  "$linkedMetadata": {
+    "description": "Returns the metadata schema in use: the `metadata` option, Discord's current schema, or the last one registered with `$registerLinkedMetadata`.",
+    "returns": "A JSON array of records (`type`, `key`, `name`, `description`, and `name_localizations` and `description_localizations` when set). An empty array before the bot logs in or when no schema is registered.",
+    "output": "array"
+  },
+  "$setRoleConnection": {
+    "description": "Sets a user's role connection: the metadata values Discord compares with linked role requirements, and the platform name and username shown on their profile. It replaces everything set before. The user must have linked their account.",
+    "args": [
+      {
+        "name": "user",
+        "description": "User ID. Leave empty for the user of the command or event."
+      },
+      {
+        "name": "metadata",
+        "description": "A JSON object of schema keys, such as `{\"level\":12,\"vip\":true}`. Each value is checked and converted for its record's type. Empty sends no values."
+      },
+      {
+        "name": "platformName",
+        "description": "Shown on the user's profile with the connection, up to 50 characters. Defaults to the `platformName` option."
+      },
+      {
+        "name": "platformUsername",
+        "description": "The user's name on your platform, up to 100 characters. Optional."
+      }
+    ]
+  },
+  "$setLinkedValue": {
+    "description": "Changes one metadata value of a user's role connection and keeps the rest of what `$setRoleConnection` set last. The user must have linked their account.",
+    "args": [
+      {
+        "name": "user",
+        "description": "User ID. Leave empty for the user of the command or event."
+      },
+      {
+        "name": "key",
+        "description": "A key of the metadata schema."
+      },
+      {
+        "name": "value",
+        "description": "The new value, checked and converted for the record's type. Empty removes the key."
+      }
+    ]
+  },
+  "$getRoleConnection": {
+    "description": "Reads a user's role connection from Discord: what the bot set last, as Discord stores it. The user must have linked their account.",
+    "args": [
+      {
+        "name": "user",
+        "description": "User ID. Leave empty for the user of the command or event."
+      },
+      {
+        "name": "property",
+        "description": "`platform_name`, `platform_username` or `metadata`. Leave empty for the whole object."
+      }
+    ],
+    "returns": "The role connection as a JSON object (`platform_name`, `platform_username`, `metadata`), or the value of `property`. Metadata values are strings: integers as `\"12\"`, booleans as `\"1\"` or `\"0\"`, dates in ISO 8601."
+  },
+  "$unlinkUser": {
+    "description": "Unlinks a user: clears their role connection on Discord, revokes their token, deletes it and runs `userUnlinked`.",
+    "args": [
+      {
+        "name": "user",
+        "description": "User ID. Leave empty for the user of the command or event."
+      }
+    ],
+    "returns": "`true` if the user was linked, `false` if there was nothing to unlink."
+  },
+  "$linkedUsers": {
+    "description": "Lists the IDs of every user with a stored token, for jobs that update everyone's role connection.",
+    "returns": "A JSON array of user IDs. An empty array when nobody linked."
+  },
+  "$registerLinkedMetadata": {
+    "description": "Registers the application's metadata schema with Discord from a script, replacing the current one.",
+    "args": [
+      {
+        "name": "json",
+        "description": "A JSON array of up to 5 records: `{\"type\":2,\"key\":\"level\",\"name\":\"Level\",\"description\":\"Level at least\"}`, with `type` from `1` to `8`."
+      }
+    ]
+  }
+}
