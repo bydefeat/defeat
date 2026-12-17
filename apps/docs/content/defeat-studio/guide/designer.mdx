@@ -1,0 +1,99 @@
+---
+title: Designer
+description: "Design Discord messages, Components V2 layouts and modals in DefeatStudio: every field, a live preview, Discord's limits checked as you type, templates and the DefeatScript code to copy."
+---
+
+The Designer tab builds a message the way you would see it in Discord, then gives you the DefeatScript that sends it. Each design is a file in your project's `messages/` folder, `messages/<name>.message.json`, so it can be reopened, changed and committed.
+
+## Three kinds of message
+
+| Kind              | What it holds                                                                                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Classic**       | Text content, up to 10 embeds and up to 5 action rows of buttons or a select menu.                                                                        |
+| **Components V2** | Containers, sections with a thumbnail or button beside them, text displays, thumbnails, media galleries, files, separators and action rows.               |
+| **Modal**         | A form with a title and up to 5 parts: labelled text inputs, select menus, file uploads, radio groups, checkbox groups and checkboxes, and text displays. |
+
+Start with **New message** or **New modal**. A message switches between **Classic** and **Components V2** at the top of the editor; Discord does not allow content or embeds in a Components V2 message, so the switch converts the message: the content becomes a text display and each embed a container, and the other way round.
+
+The editor has a section for every part and a field for everything Discord supports:
+
+- **Embeds**: title and URL, author name, icon and URL, description, color, thumbnail, image, fields (inline or not), footer text and icon, timestamp.
+- **Buttons**: the Primary, Secondary, Success and Danger styles with a custom ID, Link buttons with a URL, Premium buttons with a SKU; label, emoji, disabled.
+- **Select menus**: string menus with their options, and user, role, mentionable and channel menus (with channel types); placeholder, minimum and maximum values, default values, disabled.
+- **Flags**: **Ephemeral** (only the user sees the reply) and **Silent** (no notification).
+
+Add parts from the **Add** menus, drag them to reorder, and duplicate or remove them from their header. `Ctrl+Z` and `Ctrl+Shift+Z` (or `Ctrl+Y`) undo and redo.
+
+## Functions in text
+
+Any text field can hold DefeatScript calls such as `$username`, `$guildName` or `$getUserVar[coins]`. Press `Ctrl+Space`, or click the variable button of a field, to search the functions and insert one. Everything else is literal text: when the code is generated, brackets, `;` and `$` that are not part of a call are escaped for you.
+
+The preview cannot run your bot, so it shows **sample values** instead: `$username` appears as `wumpus`, `$guildName` as `Defeat Lounge`. Under the preview, change the sample of each function used in the message, or fill them all with **Fill with samples**. Samples are saved with the message (`vars` in the file) and never reach the generated code.
+
+## Preview
+
+The preview renders the message as Discord does, with markdown, mentions, embeds, buttons, menus, Components V2 and modals. Switch it between the dark and light themes and between desktop and mobile width. Two more tabs show the generated **Code** and the **JSON** payload, each with a copy button.
+
+## Limits
+
+Discord refuses a message that breaks one of its limits. The Designer checks them while you type and marks the field at fault, so you see the problem before the bot does:
+
+- content 2,000 characters; 10 embeds; title 256, description 4,096, 25 fields (name 256, value 1,024, both required), footer 2,048, author 256, and 6,000 characters across all embeds;
+- 5 action rows, 1 to 5 buttons in a row, a select menu alone in its row; button labels 80 characters, a label or an emoji on every button;
+- custom IDs required, at most 100 characters, and unique in the message or modal;
+- select menus: 1 to 25 options, labels, values and descriptions 100 characters, unique values, placeholder 150;
+- Components V2: 40 components in all (nested ones and accessories count), 4,000 characters of text displays, 1 to 3 texts in a section, 1 to 10 gallery items;
+- modals: title 45 characters, 1 to 5 components, labels 45 and descriptions 100 characters, text inputs up to 4,000 characters.
+
+For example, a 300-character title and two buttons with the same custom ID give:
+
+```text
+embeds[0].title: Title is 300 characters, the limit is 256
+components[0].components[1].custom_id: Custom ID "a" is already used by components[0].components[0]
+```
+
+## Copy the code
+
+**Copy code** copies the DefeatScript that builds the message. A message with a classic embed and a button:
+
+```text
+$title[Server rules]
+$description[Be kind.]
+$color[#5865f2]
+$addField[1;No spam;true]
+$addActionRow
+$addButton[rules-ok;I agree;Success]
+```
+
+A Components V2 container:
+
+```text
+$addContainer[
+  $addTextDisplay[## Welcome, $username!]
+  $addSeparator[Small]
+  $addTextDisplay[Read the rules in <#123> first.]
+;#5865f2]
+```
+
+A modal:
+
+```text
+$modal[ticket-form;Open a ticket]
+$addTextInput[topic;Topic;Short;;;;;80]
+$addTextInput[details;What happened?;Paragraph]
+$showModal
+```
+
+Paste it into a command, after your own checks. The Code tab also checks it with the DefeatScript installed in your project, so it shows an error if a function is unknown to your version.
+
+In [Flows](/defeat-studio/guide/flows), the **Send message** node opens the same editor and keeps the message inside the flow.
+
+## Templates
+
+**Templates** start a design from a ready-made one: Welcome, Server rules, Ticket panel, Ticket form, Leaderboard, Shop, Poll, Verification and Feedback form. Some come in an embed and a Components V2 version. The template is copied into a new file you can change freely.
+
+## Files
+
+The list on the left shows every `.message.json` file in `messages/`. Rename and delete them from the list. `Ctrl+S` saves. A dot beside the name marks unsaved changes.
+
+When a file changes on disk while you are editing it (another editor, `git pull`), the Designer offers **Load from disk** or **Keep mine**. The format of the file is described in [File formats](/defeat-studio/guide/file-formats#messages).

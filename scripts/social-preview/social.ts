@@ -522,6 +522,58 @@ const pages: Record<string, Node> = {
       ),
     ),
   ),
+  DefeatStudio: page(
+    "DefeatStudio",
+    "DefeatStudio",
+    "A local web studio for DefeatScript bots: design messages, wire flows, test in a simulated Discord.",
+    h(
+      "div",
+      { display: "flex", flexDirection: "column", gap: 16 },
+      panel("terminal", code("npx defeat studio")),
+      h(
+        "div",
+        {
+          display: "flex",
+          flexDirection: "column",
+          background: "#111113",
+          border: "1px solid #27272a",
+          borderRadius: 14,
+          padding: "20px 22px",
+          gap: 14,
+        },
+        h(
+          "div",
+          { display: "flex", alignItems: "center", gap: 14 },
+          img(icon("DefeatStudio"), { width: 56, height: 56, borderRadius: 10 }),
+          h(
+            "div",
+            { display: "flex", flexDirection: "column", gap: 4 },
+            h("div", { display: "flex", color: "#fbbf24", fontSize: 13, fontWeight: 600, letterSpacing: 1 }, "FLOW · /welcome"),
+            h("div", { display: "flex", fontSize: 20, fontWeight: 600, color: "#fafafa" }, "localhost:4747"),
+          ),
+        ),
+        h(
+          "div",
+          { display: "flex", alignItems: "center", gap: 10, borderTop: "1px solid #27272a", paddingTop: 14, fontSize: 14 },
+          ...["/welcome", "$if", "$sendMessage", "$addRole"].flatMap((n, i) => [
+            ...(i ? [h("div", { display: "flex", width: 18, height: 2, background: "#f59e0b" })] : []),
+            h(
+              "span",
+              {
+                display: "flex",
+                padding: "6px 12px",
+                background: i ? "#18181b" : "#451a03",
+                border: `1px solid ${i ? "#3f3f46" : "#f59e0b"}`,
+                borderRadius: 8,
+                color: i ? "#e4e4e7" : "#fde68a",
+              },
+              n,
+            ),
+          ]),
+        ),
+      ),
+    ),
+  ),
 };
 
 for (const [repo, node] of Object.entries(pages)) {

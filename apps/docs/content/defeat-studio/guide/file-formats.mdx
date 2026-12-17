@@ -1,0 +1,150 @@
+---
+title: File formats
+description: "The files DefeatStudio reads and writes: messages/*.message.json, flows/*.flow.json and the generated command files, with their fields and examples."
+---
+
+Studio keeps everything in plain files in your project. Both formats are JSON with `version: 1`, readable in a diff and safe to commit. You can write them by hand or with a script: Studio reloads a file when it changes on disk.
+
+| Path                           | Written by             | Read by                 |
+| ------------------------------ | ---------------------- | ----------------------- |
+| `messages/<name>.message.json` | Designer               | Designer                |
+| `flows/<name>.flow.json`       | Flows                  | Flows, Playground       |
+| `commands/flows/<name>.js`     | Flows, on save         | your bot                |
+| `slash/flows/<name>.js`        | Flows, on save         | your bot                |
+| `.defeat/trace.jsonl`          | your bot, when tracing | Bot tab, `defeat trace` |
+
+Studio only reads and writes inside `flows/`, `messages/`, `commands/` and `slash/`. See [Security](/defeat-studio/guide/security).
+
+## Messages
+
+`messages/<name>.message.json` holds one Designer document: a message or a modal.
+
+```json
+{
+  "version": 1,
+  "kind": "message",
+  "name": "rules",
+  "vars": { "$guildName": "Defeat Lounge" },
+  "message": {
+    "embeds": [{ "title": "Rules of $guildName", "description": "1. Be kind.\n2. No spam.", "color": 5793266 }],
+    "components": [{ "type": 1, "components": [{ "type": 2, "style": 3, "label": "I agree", "custom_id": "rules-ok" }] }]
+  }
+}
+```
+
+| Field     | Meaning                                                                                                                       |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `version` | Always `1`.                                                                                                                   |
+| `kind`    | `"message"` or `"modal"`.                                                                                                     |
+| `name`    | The document's name.                                                                                                          |
+| `vars`    | Optional. Sample values shown in the preview in place of functions, such as `{ "$username": "alice" }`. Not part of the code. |
+| `message` | For a message: `{ content?, embeds?, components?, flags? }`.                                                                  |
+| `modal`   | For a modal: `{ custom_id, title, components }`.                                                                              |
+
+The payload is Discord's own JSON, with Discord's field names (`type`, `style`, `custom_id`, `accent_color`, `items`, `accessory`, `component`…), so it matches the [Discord API documentation](https://discord.com/developers/docs/components/reference).
+
+- **Classic**: `content`, up to 10 embeds (title, url, author, description, color, thumbnail, image, fields, footer, timestamp) and action rows.
+- **Buttons** (type 2): styles 1 to 4 with `custom_id`, 5 (link) with `url`, 6 (premium) with `sku_id`; `label`, `emoji`, `disabled`.
+- **Select menus**: 3 (string, with `options`), 5 (user), 6 (role), 7 (mentionable), 8 (channel, with `channel_types`); `placeholder`, `min_values`, `max_values`, `disabled`, `default_values`.
+- **Components V2**: 17 container (`accent_color`, `spoiler`), 9 section (text displays and an `accessory` thumbnail or button), 10 text display, 11 thumbnail, 12 media gallery, 13 file, 14 separator (`spacing` 1 or 2, `divider`), 1 action row. A message is Components V2 when `flags` includes `32768`, or when a top-level component is not an action row.
+- **Flags**: `64` ephemeral (`$ephemeral`), `4096` silent (`$silent`), `32768` Components V2.
+- **Modals**: 18 label (`label`, `description`, `component`) around a 4 text input, a 3, 5, 6, 7 or 8 select, a 19 file upload, a 21 radio group, a 22 checkbox group or a 23 checkbox; and 10 text displays.
+
+Text fields may contain DefeatScript calls such as `$username` or `$getUserVar[coins]`. The rest is literal: brackets, `;` and `$` that are not part of a call are escaped in the generated code.
+
+## Flows
+
+`flows/<name>.flow.json` holds one flow. A slash command `/hello` that reads the user's coins and answers privately:
+
+```json
+{
+  "version": 1,
+  "name": "hello",
+  "trigger": { "kind": "slash", "name": "hello", "description": "Say hi" },
+  "nodes": [
+    { "id": "trigger", "position": { "x": 0, "y": 0 }, "type": "trigger" },
+    { "id": "n1", "position": { "x": 0, "y": 140 }, "type": "call", "data": { "fn": "$getUserVar", "args": ["coins"] } },
+    {
+      "id": "n2",
+      "position": { "x": 0, "y": 280 },
+      "type": "message",
+      "data": {
+        "doc": {
+          "version": 1,
+          "kind": "message",
+          "name": "n2",
+          "message": { "content": "Hello $username! You have $get[n1] coins.", "flags": 64 }
+        }
+      }
+    }
+  ],
+  "edges": [
+    { "from": "trigger", "port": "next", "to": "n1" },
+    { "from": "n1", "port": "next", "to": "n2" }
+  ]
+}
+```
+
+| Field     | Meaning                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `version` | Always `1`.                                                                                   |
+| `name`    | 1 to 64 letters, digits, `_` or `-`. Also the name of the generated file.                     |
+| `trigger` | What runs the flow, see below.                                                                |
+| `nodes`   | The nodes, each `{ id, position: { x, y }, type, data }`. Exactly one has the type `trigger`. |
+| `edges`   | The wires, each `{ from, port, to }`: from a port of one node to another node.                |
+
+### Triggers
+
+| `kind`        | Fields                                                                         |
+| ------------- | ------------------------------------------------------------------------------ |
+| `"prefix"`    | `name`, `aliases?`                                                             |
+| `"slash"`     | `name`, `description`, `options?`, `scope?` (`"global"`, `"guild"` or `"all"`) |
+| `"context"`   | `target` (`"user"` or `"message"`), `name`, `scope?`                           |
+| `"component"` | `customId`: the custom ID of a button, select menu or modal                    |
+| `"event"`     | `event`: a DefeatScript event, such as `guildMemberAdd`                        |
+| `"extension"` | `event`: a custom event of an installed extension                              |
+
+### Nodes
+
+| `type`      | `data`                                                                                       | Ports                                         |
+| ----------- | -------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `"trigger"` | none                                                                                         | `next`                                        |
+| `"if"`      | `conditions: string[]`, `else?: boolean`                                                     | `branch:0`… one per condition, `else`, `next` |
+| `"switch"`  | `value: string`, `cases: string[]`, `default?: boolean`                                      | `case:0`… one per case, `default`, `next`     |
+| `"loop"`    | `times: string`, `variable?: string`, `ascending?: boolean`                                  | `body`, `next`                                |
+| `"message"` | `doc`: a message or modal document as above, `send?: "channel" \| "interaction"`, `channel?` | `next`                                        |
+| `"code"`    | `code: string`                                                                               | `next`                                        |
+| `"call"`    | `fn`: a function name such as `"$getUserVar"`, `args: string[]` by position                  | `next`                                        |
+
+Node IDs are letters, digits, `_` and `-`. A `call` node whose result is used, or whose function returns a value, is generated as `$let[<id>;...]`, read with `$get[<id>]`. The graph rules are listed in [Flows](/defeat-studio/guide/flows#graph-rules).
+
+## Generated files
+
+On save, a flow without errors writes one `.js` file that exports a DefeatScript command:
+
+| Trigger          | File                       | Export                                                                      |
+| ---------------- | -------------------------- | --------------------------------------------------------------------------- |
+| prefix           | `commands/flows/<name>.js` | `{ name, aliases?, type: "messageCreate", code }`                           |
+| component        | `commands/flows/<name>.js` | `{ name: customId, type: "interactionCreate", code }`                       |
+| event, extension | `commands/flows/<name>.js` | `{ type: event, code }`                                                     |
+| slash            | `slash/flows/<name>.js`    | `{ data: { name, description, options? }, type?, independent: true, code }` |
+| context menu     | `slash/flows/<name>.js`    | `{ data: { name, type: 2 or 3 }, type?, independent: true, code }`          |
+
+The flow above writes `slash/flows/hello.js`:
+
+```js
+export default {
+  data: {
+    name: "hello",
+    description: "Say hi",
+  },
+  independent: true,
+  code: "$let[n1;$getUserVar[coins]]\n$ephemeral\n$interactionReply[Hello $username! You have $get[n1] coins.]",
+};
+```
+
+They are `.js` and not `.ds` because a `.ds` file is always a prefix command and cannot set `type`. `type` on a slash command is where it is registered, as in [Per-server commands](/defeatscript/guide/slash-commands#per-server-commands).
+
+## The trace file
+
+`.defeat/trace.jsonl` is written by the bot, not by Studio: one `TraceEvent` per line. See [Debugging and tracing](/defeatscript/guide/tracing#the-trace-file).

@@ -1,0 +1,75 @@
+---
+title: Playground
+description: "Try DefeatScript code, commands and flows on a simulated Discord in DefeatStudio: send messages and slash commands, click buttons, submit modals, fire events, and read the trace of every call."
+---
+
+The Playground runs your commands on a simulated Discord, without a token and without a test server. On the left you write code; on the right is a Discord channel where you talk to the bot. Replies, embeds, buttons, menus and modals look and work as in Discord.
+
+## The code editor
+
+The editor holds a command of its own, checked as you type with the DefeatScript installed in your project. The line under it shows the number of problems; click the first one to jump to it.
+
+```text
+Hello $username! You have $getUserVar[coins] coins.
+```
+
+Above the editor, choose how that code runs:
+
+| Trigger                            | How you run it                                                                                             |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Prefix command**                 | Send `!test`, or the name you type in the field beside it.                                                 |
+| **Interaction or slash command**   | Click a button or pick from a menu in a reply. With a custom ID in the field, only that component runs it. |
+| An event, such as `guildMemberAdd` | Fire the event from the event menu of the channel.                                                         |
+
+The status beside it says **Live** when the session runs your latest code. After an edit it says the session reloads on the next message, so you never need to restart by hand.
+
+## Your project's commands
+
+The session also loads your project, as your bot would:
+
+- every `.ds` file under `commands/`;
+- every `.js`, `.mjs` and `.ts` file under `commands/` and `slash/`, except the generated files in `flows/` folders;
+- every flow in `flows/`, compiled fresh from its `.flow.json`, so unsaved changes to the generated files do not matter;
+- your installed extensions: DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked and DefeatMinecraft.
+
+The line above the editor lists what was loaded, and any file that could not be loaded with the reason. When files change on disk, **Reload project** turns into **Files changed, reload project**. **Run in Playground** in [Flows](/defeat-studio/guide/flows) saves the flow and opens it here.
+
+<Callout type="warn" title="Your command files run">
+  `.js` and `.ts` command files are imported to read their commands, so their top-level code runs in the simulator's process. Only open
+  projects you trust.
+</Callout>
+
+## The channel
+
+Type in the message box as you would in Discord:
+
+- `!rank` or any prefix command (prefix `!`);
+- `/hello` or `/rank user:@bob` for a slash command;
+- `(clicks the Yes button)` to click a button by its label, custom ID or emoji, and `(submits)` to submit the last modal.
+
+`Enter` sends, `Shift+Enter` adds a line, and the up arrow brings back earlier messages. In the bot's replies, click buttons, pick from select menus, and fill in and submit modals directly.
+
+The header of the channel has:
+
+- **Acting as**: the user who sends the messages and clicks. Alice is the default; Bob, Charlie, Dana and Erin have other roles, so you can try permission checks.
+- **Fire event**: run any DefeatScript or extension event, with optional JSON data such as `{"user": "bob"}`.
+- **Reset**: clear the channel and start a fresh session with the same commands. Variables and cooldowns start over.
+
+## The simulated Discord
+
+The Playground runs on [`@bydefeat/defeat.sim`](/defeat-studio/guide/packages), the same simulator that checks every example of these docs. Its world is fixed: the server "Defeat's Cool Server" with its members, roles (Admin, Moderator, Member, Server Booster), channels (`#general`, `#rules`, `#announcements`, a voice channel, a forum…), threads and emojis. Every reference page's example output comes from this world, so a function behaves in the Playground as its page shows.
+
+- Runs are deterministic: the clock, random numbers and IDs are the same each time, so the same input gives the same reply.
+- Timers up to 10 simulated seconds run before the reply is shown. Longer waits, such as a collector that waits a minute, stay pending.
+- Discord's REST API and gateway, voice, Lavalink, Minecraft servers, Mojang profiles and OAuth are simulated; DefeatDB keeps its data in memory for the session.
+- No bot token is used and nothing is sent to Discord. Requests your code makes to other addresses, such as `$httpRequest` to a public API, are not simulated.
+
+The simulator runs in its own process, started by the Studio server, because it replaces the clock, timers and random numbers of the whole process.
+
+## Trace
+
+The **Trace** tab shows each run as a tree of the calls it made: each function, its arguments, what it returned or the error it threw, and how long it took. Click a call to highlight it in the editor. Filter the runs by command, or clear them.
+
+It uses the same format as tracing in a real bot, `TraceEvent` from DefeatScript 1.5. See [Debugging and tracing](/defeatscript/guide/tracing).
+
+The **Logs** tab shows the console output of your scripts (`$log` and the like) and of the simulator.

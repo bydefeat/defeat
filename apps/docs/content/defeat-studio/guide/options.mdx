@@ -1,0 +1,60 @@
+---
+title: Command line
+description: "The defeat studio command and its options, --port and --no-open, its messages and exit codes, and startStudio() to start DefeatStudio from a script."
+---
+
+DefeatStudio starts through the `defeat` command of DefeatScript 1.5.2 or later:
+
+```sh
+defeat studio [--port <n>] [--no-open]
+```
+
+Run it with `npx defeat studio`, or from a `package.json` script. See [Installation](/defeat-studio/guide/installation).
+
+## Options
+
+| Option       | Default | Meaning                                                                                                 |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------------- |
+| `--port <n>` | `4747`  | The first port to try. When it is busy, the next one is tried, up to 50 ports. `0` picks any free port. |
+| `--no-open`  | off     | Print the links without opening the browser, for example over SSH with a forwarded port.                |
+
+```sh
+npx defeat studio --port 5000 --no-open
+```
+
+```text
+DefeatStudio: http://defeat-studio.localhost:5000/?t=5f0c…
+  or http://127.0.0.1:5000/?t=5f0c…
+```
+
+There are no environment variables and no configuration file. The project is the folder found from the working directory, see [Start](/defeat-studio/guide/installation#start).
+
+## Messages and exit codes
+
+| Situation                     | Output                                                                 | Exit code |
+| ----------------------------- | ---------------------------------------------------------------------- | --------- |
+| Studio is not installed       | `DefeatStudio is not installed. Run: npm i -D @bydefeat/defeat.studio` | `1`       |
+| `--port` is not a port number | `defeat: --port needs a port number`                                   | `1`       |
+| Stopped with `Ctrl+C`         | none                                                                   | `0`       |
+
+`defeat --help` lists every command of the `defeat` CLI, `studio` included. See [CLI](/defeatscript/guide/cli).
+
+## From a script
+
+`@bydefeat/defeat.studio` exports the function `defeat studio` calls:
+
+```ts
+import { startStudio } from "@bydefeat/defeat.studio";
+
+const studio = await startStudio({ root: process.cwd(), port: 4747, open: false });
+console.log(studio.url);
+await studio.close();
+```
+
+| Option | Default  | Meaning                                       |
+| ------ | -------- | --------------------------------------------- |
+| `root` | required | The project folder.                           |
+| `port` | `4747`   | The first port to try, `0` for any free port. |
+| `open` | `true`   | Open the browser.                             |
+
+It resolves to `{ url, port, token, close() }`: the link with its token, the port in use, the token, and a function that stops the bot, the simulator and the server.

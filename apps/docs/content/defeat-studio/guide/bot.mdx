@@ -1,0 +1,45 @@
+---
+title: Bot
+description: "Start and stop your real bot from DefeatStudio with tracing on, and follow its output and the trace of every command live. Studio never reads the token."
+---
+
+The Bot tab runs your real bot on your machine, connected to Discord, and shows what it does: its console output on one side, the trace of every command it runs on the other.
+
+## Start and stop
+
+**Start bot** runs `npm start` in the project folder, with the environment variable `DEFEAT_TRACE=*` added to yours. **Stop bot** stops it, together with every process it started (on Windows the whole process tree, elsewhere the process group). Stopping Studio stops the bot too.
+
+The status shows how long the bot has been running, or when it stopped and with which exit code. The dot in Studio's header turns green while the bot runs, from any tab.
+
+The bot needs a `start` script in `package.json`:
+
+```json
+{
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env index.js"
+  }
+}
+```
+
+## The token
+
+The bot reads its token itself, from `.env` or wherever your start script takes it. Studio never reads `.env`, and never stores or sends the token: it only starts `npm start` and reads the bot's output and trace file.
+
+## Logs
+
+The **Output** panel shows what the bot writes to the console, errors included, as it happens: the last 1,000 lines of the current run. Filter the lines, follow new output, or clear the panel. Each start begins a new log.
+
+## Trace
+
+With `DEFEAT_TRACE=*`, DefeatScript 1.5 records every function call of every command into `.defeat/trace.jsonl`, in the project folder. Studio reads new lines of that file as they are written and shows each run as a tree: the command, the file it comes from, each call with its arguments, its result or error, and its time. Filter by command, or clear the panel.
+
+- Only runs recorded after Studio started are shown. When the file is rotated (at 10 MB) or emptied, Studio carries on from the start of the new file.
+- The trace holds what users sent the bot. Keep `.defeat/` out of Git.
+- A `trace` option in your `DefeatClient` takes precedence over `DEFEAT_TRACE`. With `trace: false`, or a `file` other than `.defeat/trace.jsonl`, nothing reaches this panel. The same holds if `DEFEAT_TRACE_FILE` is set in your environment.
+
+The format, the limits and the redaction of secrets are described in [Debugging and tracing](/defeatscript/guide/tracing). Outside Studio, read the same file with [`defeat trace`](/defeatscript/guide/tracing#defeat-trace).
+
+## Flows and the running bot
+
+Saving a flow writes its command file only when the flow has no errors, so the bot never loads a broken flow. The bot loads command files when it starts: after saving flows, stop and start the bot to load them, or reload its commands as described in [Project structure](/defeatscript/guide/project-structure#reloading-commands-while-the-bot-runs).

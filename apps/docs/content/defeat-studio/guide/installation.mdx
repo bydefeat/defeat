@@ -1,0 +1,106 @@
+---
+title: Installation
+description: "Install DefeatStudio in your bot's project, start it with npx defeat studio, and set up the bot to load the commands Studio generates."
+---
+
+## Requirements
+
+| Component                | Version                                    |
+| ------------------------ | ------------------------------------------ |
+| Node.js                  | 22.13 or later                             |
+| `@bydefeat/defeatscript` | 1.5.2 or later                             |
+
+You do not need a bot token to design messages, build flows or use the Playground. Only the [Bot](/defeat-studio/guide/bot) tab starts your real bot, which reads its token itself.
+
+## Install
+
+In your bot's folder, add Studio as a development dependency:
+
+```sh
+npm i -D @bydefeat/defeat.studio
+```
+
+It is a separate package so the bot itself does not carry it: DefeatScript's `defeat` command loads it from your project when you run `defeat studio`.
+
+## Start
+
+```sh
+npx defeat studio
+```
+
+```text
+DefeatStudio: http://defeat-studio.localhost:4747/?t=5f0c…
+  or http://127.0.0.1:4747/?t=5f0c…
+```
+
+`defeat studio`:
+
+1. finds the project: the nearest folder, from the working directory up, whose `package.json` lists `@bydefeat/defeatscript` in `dependencies` or `devDependencies`. Without one, the working directory is used;
+2. loads `@bydefeat/defeat.studio` from that project. When it is not installed, it prints `DefeatStudio is not installed. Run: npm i -D @bydefeat/defeat.studio` and exits with code `1`;
+3. starts the server on `127.0.0.1`, port 4747. When the port is busy it tries the next one, up to 50 ports;
+4. prints the two links and opens the first in your browser.
+
+The `t` in the link is a random token, new each time Studio starts. Opening the link trades it for a cookie, so the address bar shows the page without it. If your browser does not open `defeat-studio.localhost`, use the `127.0.0.1` link. See [Security](/defeat-studio/guide/security).
+
+Press `Ctrl+C` to stop Studio. It also stops the simulator and the bot it started.
+
+To start it with `npm run studio`, add a script:
+
+```json
+{
+  "scripts": {
+    "start": "node --env-file-if-exists=.env index.js",
+    "studio": "defeat studio"
+  }
+}
+```
+
+[Command line](/defeat-studio/guide/options) lists the options: another port, or no browser.
+
+## Find your way
+
+The header holds the four tabs: [Designer](/defeat-studio/guide/designer), [Flows](/defeat-studio/guide/flows), [Playground](/defeat-studio/guide/playground) and [Bot](/defeat-studio/guide/bot). Switching tabs keeps unsaved work, and a dot beside a tab marks unsaved changes. Each file has its own link, such as `#/flows/flows/rank.flow.json`, so the browser's back button and bookmarks work.
+
+| Action                           | Keys              |
+| -------------------------------- | ----------------- |
+| Command palette                  | `Ctrl+K`          |
+| All keyboard shortcuts           | `?`               |
+| Designer, Flows, Playground, Bot | `Alt+1` … `Alt+4` |
+| Save                             | `Ctrl+S`          |
+| Close a menu or dialog           | `Esc`             |
+
+The command palette opens any message or flow, creates a new one, toggles the theme and starts or stops the bot. On macOS, use `Cmd` for `Ctrl`. Right-click files, nodes and blocks for their menus.
+
+If the connection to Studio drops, a banner offers to reconnect. After Studio restarts, open the new link it prints: the old token no longer works.
+
+## Set up the bot
+
+Flows are saved as `.js` files under `commands/flows/` and `slash/flows/`. A bot that loads its command folders picks them up with no other change:
+
+```js
+import { DefeatClient } from "@bydefeat/defeatscript";
+
+const client = new DefeatClient({
+  token: process.env.DISCORD_TOKEN,
+  prefixes: ["!"],
+  commands: "./commands",
+  applicationCommands: "./slash",
+});
+
+await client.login();
+```
+
+- `commands` loads prefix commands, component handlers and events, `applicationCommands` loads slash commands and context menus. See [Project structure](/defeatscript/guide/project-structure#commands-in-a-folder) and [Slash commands](/defeatscript/guide/slash-commands).
+- The generated files use `export default`. Add `"type": "module"` to `package.json`, otherwise Node loads them with a `MODULE_TYPELESS_PACKAGE_JSON` warning.
+- The [Bot](/defeat-studio/guide/bot) tab runs `npm start`, so give the project a `start` script that starts the bot.
+
+## Ignore local files
+
+Add these lines to `.gitignore`:
+
+```text
+.env
+.defeat/
+```
+
+`.env` holds the token. `.defeat/` holds the trace of the real bot, which contains what users sent it. Commit `flows/`, `messages/` and the generated files: they are what the bot runs.

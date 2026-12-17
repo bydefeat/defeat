@@ -1,18 +1,34 @@
 ---
 title: CLI
-description: "The defeat command: check scripts in CI with defeat check, convert legacy syntax with defeat migrate, export function docs with defeat docs."
+description: "The defeat command: check scripts in CI with defeat check, convert legacy syntax with defeat migrate, export function docs with defeat docs, read traces with defeat trace and open DefeatStudio with defeat studio."
 ---
 
 The `@bydefeat/defeatscript` package ships with the `defeat` command. Run it through `bunx`, `npx` or a `package.json` script.
 
-```sh
-defeat check [dir|files...] [--unsafe] [--json] [--extension <package>...]   # compile every command, report errors with line:column
-defeat migrate <dir|files...> [--write]           # fix function name casing and legacy condition syntax
-defeat docs [--out file]                          # every function, event and enum as JSON
-defeat --version                                  # installed version
+```text
+$ defeat --help
+Usage:
+  defeat check [dir|files...] [--unsafe] [--json] [--extension <package>...]
+    (imports and so runs .js and .ts command files to read their commands)
+  defeat migrate <dir|files...> [--write]
+  defeat docs [--out file]
+  defeat trace [file] [--last] [--command <name>]
+    (prints traced runs as trees, file defaults to .defeat/trace.jsonl)
+  defeat studio [--port <n>] [--no-open]
+  defeat --version
+  defeat --help
 ```
 
-Run `defeat` with no arguments (or `defeat help`) to see usage.
+| Command            | What it does                                                  |
+| ------------------ | ------------------------------------------------------------- |
+| `defeat check`     | Compile every command and report errors with line and column. |
+| `defeat migrate`   | Fix function name casing and legacy condition syntax.         |
+| `defeat docs`      | Print every function, event and enum as JSON.                 |
+| `defeat trace`     | Print a trace file as trees.                                  |
+| `defeat studio`    | Open DefeatStudio for the project.                            |
+| `defeat --version` | Print the installed version.                                  |
+
+`defeat`, `defeat help`, `defeat -h` and `defeat --help` print the usage and exit with `0`. An unknown command prints the usage and exits with `1`.
 
 ## defeat check
 
@@ -150,11 +166,55 @@ Each function has `name`, `module`, `source` (`core` or `discord`), `description
 
 The [Reference](/defeatscript/functions#control) section of this site is generated from that same data.
 
+## defeat trace
+
+Prints the runs recorded in a trace file as trees: each call with its arguments, result or error, and time, and where each error happened.
+
+```sh
+bunx defeat trace --command rank
+```
+
+```text
+run 604f255c · rank · commands/rank.ds · 2.47 ms
+  $let[xp;155] → "" (0.77 ms)
+    $sum[120;35] → "155" (0.06 ms)
+  $let[level;1] → "" (1.21 ms)
+    $floor[1.55] → "1" (0.84 ms)
+      $divide[155;100] → "1.55" (0.44 ms)
+        $get[xp] → "155" (0.04 ms)
+  $get[level] → "1" (0.03 ms)
+  $get[xp] → "155" (0.03 ms)
+  $jsonParse[{bad] ✗ $jsonParse: Invalid JSON (at 4:1) at commands/rank.ds 4:1 (0.43 ms)
+```
+
+- `file` defaults to `.defeat/trace.jsonl`, where the bot writes when tracing is on.
+- `--last` shows only the last run, `--command <name>` only the runs of one command or event type.
+- Without the file it exits with code `1`: `defeat: no trace file at .defeat/trace.jsonl; turn tracing on with DEFEAT_TRACE=* or the trace client option`.
+
+Turning tracing on and the file format are described in [Debugging and tracing](/defeatscript/guide/tracing).
+
+## defeat studio
+
+Starts [DefeatStudio](/defeat-studio/guide), the visual studio for DefeatScript, for the project in the working directory: the nearest folder above it whose `package.json` lists `@bydefeat/defeatscript`.
+
+```sh
+npm i -D @bydefeat/defeat.studio
+npx defeat studio [--port <n>] [--no-open]
+```
+
+- `--port <n>` is the first port to try (default `4747`); `--no-open` prints the link without opening the browser.
+- DefeatStudio is a separate package. When it is not installed in the project, the command prints `DefeatStudio is not installed. Run: npm i -D @bydefeat/defeat.studio` and exits with code `1`.
+
+See [DefeatStudio's command line](/defeat-studio/guide/options).
+
 ## defeat --version
 
 ```sh
 bunx defeat --version
-# 1.4.0
+```
+
+```text
+1.5.1
 ```
 
 `-v` and `version` work too. In a script, read the version from the exported `VERSION`, or with the [`$version`](/defeatscript/functions/version) function.

@@ -1,0 +1,62 @@
+---
+title: FAQ
+description: "Short answers to common questions about DefeatStudio: setup, the files it writes, flows and the bot, the Playground and privacy."
+---
+
+## Setup
+
+<Faq>
+  <FaqItem q="Do I need a bot token?">
+    No, not for the Designer, Flows or the Playground: the Playground uses a simulated Discord. Only the [Bot](/defeat-studio/guide/bot) tab starts
+    your real bot, and the bot reads its token itself. Studio never reads it.
+  </FaqItem>
+  <FaqItem q="npx defeat studio prints the usage, or says the command is unknown?">
+    `defeat studio` needs DefeatScript 1.5.2 or later. Update it with `npm install @bydefeat/defeatscript@latest`, and check with `npx defeat --version`.
+  </FaqItem>
+  <FaqItem q="It says DefeatStudio is not installed, but I installed it.">
+    Studio is loaded from the project that uses DefeatScript, the nearest `package.json` listing `@bydefeat/defeatscript` above the working directory.
+    Install `@bydefeat/defeat.studio` in that same project.
+  </FaqItem>
+  <FaqItem q="The browser cannot open defeat-studio.localhost.">
+    Use the second link, `http://127.0.0.1:<port>/?t=…`. Both reach the same server.
+  </FaqItem>
+  <FaqItem q="Can I run it on a remote machine?">
+    It listens on `127.0.0.1` only. Forward the port over SSH (`ssh -L 4747:127.0.0.1:4747 host`), start it with `--no-open`, and open the
+    `127.0.0.1` link on your computer.
+  </FaqItem>
+</Faq>
+
+## Files and flows
+
+<Faq>
+  <FaqItem q="Does my bot need DefeatStudio to run flows?">
+    No. A flow is saved as a plain `.js` command file in `commands/flows/` or `slash/flows/`. The bot loads it with `commands` and
+    `applicationCommands` like any other file. You can uninstall Studio and keep the files.
+  </FaqItem>
+  <FaqItem q="Can I edit the generated files?">
+    Studio rewrites them each time the flow is saved. To keep editing by hand, copy the file out of the `flows` folder and delete the flow.
+  </FaqItem>
+  <FaqItem q="Can Studio open my existing .ds commands as flows?">
+    No. Flows and designed messages only go one way, to code. Your own commands still run in the Playground next to your flows.
+  </FaqItem>
+  <FaqItem q="I saved a flow but the bot does not run it.">
+    The command file is only written when the flow has no errors: look at **Problems** in the flow. Then restart the bot, which loads
+    command files at startup.
+  </FaqItem>
+  <FaqItem q="Should I commit flows/ and messages/?">
+    Yes, together with the generated files. Leave `.defeat/` (the trace) and `.env` (the token) out of Git.
+  </FaqItem>
+</Faq>
+
+## Playground
+
+<Faq>
+  <FaqItem q="Why does the Playground give the same reply every time?">
+    The simulator fixes the clock, random numbers and IDs, so the same input gives the same output. It is the same world as the examples in
+    these docs.
+  </FaqItem>
+  <FaqItem q="Does the Playground talk to Discord?">
+    No. Discord, voice, Lavalink, Minecraft servers and OAuth are simulated in the simulator's process. Requests your code makes to other
+    addresses, such as `$httpRequest` to a public API, are not simulated.
+  </FaqItem>
+</Faq>

@@ -81,7 +81,18 @@ export const catalog: Package[] = [
     repo: "https://github.com/bydefeat/DefeatMCP",
     icon: "/products/defeat-mcp/icon.svg",
     tagline: "AI tools",
-    description: "A Model Context Protocol server: AI assistants search the functions and docs, check DefeatScript and run it in a sandbox.",
+    description:
+      "A Model Context Protocol server: AI assistants search the functions and docs, check DefeatScript and run it in a sandbox.",
+  },
+  {
+    slug: "defeat-studio",
+    title: "DefeatStudio",
+    npm: "@bydefeat/defeat.studio",
+    repo: "https://github.com/bydefeat/DefeatStudio",
+    icon: "/products/defeat-studio/icon.svg",
+    tagline: "Visual studio",
+    description:
+      "A local visual studio: design messages, build commands from flows and try them on a simulated Discord with a trace of every call.",
   },
 ];
 

@@ -1,0 +1,159 @@
+---
+title: Flows
+description: "Build DefeatScript commands from a graph in DefeatStudio: triggers, If, Switch, Loop, message, code and function nodes, ports and graph rules, and the command files a flow writes into commands/flows and slash/flows."
+---
+
+A flow is one command drawn as a graph: a **trigger** that says when it runs, wired to the nodes that say what it does. Studio turns the graph into DefeatScript, checks it with your project's DefeatScript, and on save writes a plain command file that your bot loads like any other. The bot does not know Studio exists.
+
+Create a flow with **New** above the Flows list: pick a trigger, give the flow a name, and Studio adds the trigger node. Add the next node with `/`, by double-clicking the canvas or by dropping a wire on empty space.
+
+## Triggers
+
+Each flow has exactly one trigger. It decides the kind of command the flow becomes and where its file is written.
+
+| Trigger                   | Runs when                                                              | Generated file             |
+| ------------------------- | ---------------------------------------------------------------------- | -------------------------- |
+| **Prefix command**        | someone types `!name` (with any of your prefixes); optional aliases    | `commands/flows/<flow>.js` |
+| **Slash command**         | someone uses `/name`, with typed options                               | `slash/flows/<flow>.js`    |
+| **Context menu**          | someone picks the command in the Apps menu of a user or a message      | `slash/flows/<flow>.js`    |
+| **Button, menu or modal** | a component or modal with this custom ID is used                       | `commands/flows/<flow>.js` |
+| **Discord event**         | an event fires: `guildMemberAdd`, `messageReactionAdd`, `clientReady`… | `commands/flows/<flow>.js` |
+| **Extension event**       | a custom event of an installed extension fires                         | `commands/flows/<flow>.js` |
+
+Slash commands and context menus also choose where they are registered: globally (the default), in each server, or both. See [Per-server commands](/defeatscript/guide/slash-commands#per-server-commands).
+
+There is no timer trigger. To run something later, use a Function node with [`$setTimeout`](/defeatscript/functions/settimeout) or [`$schedule`](/defeatscript/functions/schedule) inside a flow.
+
+## Nodes
+
+| Node             | What it does                                                                                                                           |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Trigger**      | What starts the flow.                                                                                                                  |
+| **If**           | Runs the first branch whose condition is true, or the `else` branch. Becomes `$ifx[$if[...] $elseIf[...] $else[...]]`.                 |
+| **Switch**       | Compares one value with a list of cases and runs the matching branch, or `default`. Becomes `$switch[value;$case[...]...]`.            |
+| **Loop**         | Runs its body a number of times, with an optional counter variable. Becomes `$loop[times;...;variable;true]`.                          |
+| **Send message** | Sends a message designed with the [Designer](/defeat-studio/guide/designer) editor, kept inside the node. **Show modal** opens a form. |
+| **Code**         | DefeatScript written by hand.                                                                                                          |
+| **Function**     | Any function of DefeatScript or of an installed extension (DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft).        |
+
+The node list searches the 1,400+ functions by name and description, grouped by module. A Function node shows a form built from the function's arguments: a number field, a checkbox for booleans, a list for enums, a code field for arguments that take code, and a text field otherwise.
+
+**Send message** replies to the interaction (`$interactionReply`) for slash, context menu and component triggers, and sends to the channel (`$sendMessage`) for the others. Switch it to **Send to a channel** to pick another channel. A modal needs a slash command, context menu or component trigger.
+
+### Passing values between nodes
+
+A Function node that returns a value stores it in a variable named after the node: `$let[n3;$getUserVar[xp]]`. Later nodes read it with `$get[n3]`. The variable button of a field lists what is available there:
+
+- the results of earlier Function nodes and the counters of enclosing loops;
+- values of the trigger, such as `$message` for a prefix command, `$option[name]` for each slash option, `$customID` and `$selectMenuValues` for a component;
+- common values such as `$authorID`, `$username`, `$channelID`, `$guildName`.
+
+Text fields (Switch values and cases, loop counts, channels, function arguments) are text: DefeatScript calls in them run, other brackets, `;` and `$` are escaped. Conditions, Code nodes and code arguments are raw DefeatScript.
+
+## Ports and wires
+
+Each node has output ports. A wire goes from an output port to the next node.
+
+| Node                                  | Output ports                                                               |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| Trigger, Send message, Code, Function | `next`                                                                     |
+| If                                    | `branch:0`, `branch:1`… (one per condition), `else` (when enabled), `next` |
+| Switch                                | `case:0`, `case:1`… (one per case), `default` (when enabled), `next`       |
+| Loop                                  | `body`, `next`                                                             |
+
+A branch port starts the nodes of that branch; `next` of an If, Switch or Loop runs **after the whole block**, whichever branch ran.
+
+## Graph rules
+
+The rules keep every flow a plain tree of blocks, so it always turns into readable code:
+
+- exactly one trigger, with valid settings (names, description, a known event);
+- at most one wire out of each port: to run several nodes, chain them one after another;
+- at most one wire into each node: branches cannot merge or leave their block;
+- no cycles: repeat with a Loop node;
+- every node is reachable from the trigger;
+- an If needs its conditions, a Switch a value and cases (`default` is reserved), a Loop a count, a Function node a known function, a message must pass the [Designer's limits](/defeat-studio/guide/designer#limits).
+
+A broken rule marks the node at once and is listed under **Problems**, with the reason:
+
+```text
+Output "branch:0" has more than one wire, chain the nodes one after another instead
+```
+
+DefeatScript's own errors in the generated code (an unknown function, a wrong argument) are mapped back to the node that produced them, so the right node turns red too.
+
+## Generated code
+
+The **Generated code** panel shows the DefeatScript of the flow as you edit it, one statement per line, blocks indented. This flow is a prefix command `!rank` (alias `!level`): a Function node `n1` reads `$getUserVar[xp]`, an If node `n2` checks it, and two Send message nodes answer:
+
+```text
+$let[n1;$getUserVar[xp]]
+$ifx[
+  $if[$get[n1] >= 100;
+    $title[Level $floor[$divide[$get[n1];100]]]
+    $description[$username has $get[n1] XP]
+    $color[#5865f2]
+    $sendMessage[$channelID]
+  ]
+  $else[
+    $sendMessage[$channelID;No XP yet, $username. Keep chatting!]
+  ]
+]
+```
+
+## Saving
+
+`Ctrl+S` saves `flows/<name>.flow.json`, the flow itself. When the flow has no errors at all, it also writes the generated command file, here `commands/flows/rank.js`:
+
+```js
+export default {
+  name: "rank",
+  aliases: ["level"],
+  type: "messageCreate",
+  code: "$let[n1;$getUserVar[xp]]\n$ifx[\n  $if[$get[n1] >= 100;\n    $title[Level $floor[$divide[$get[n1];100]]]\n    $description[$username has $get[n1] XP]\n    $color[#5865f2]\n    $sendMessage[$channelID]\n  ]\n  $else[\n    $sendMessage[$channelID;No XP yet, $username. Keep chatting!]\n  ]\n]",
+};
+```
+
+A slash command flow `hello` writes `slash/flows/hello.js`:
+
+```js
+export default {
+  data: {
+    name: "hello",
+    description: "Say hi",
+  },
+  independent: true,
+  code: "$ephemeral\n$interactionReply[Hello $username!]",
+};
+```
+
+- `commands/flows/<name>.js` exports `{ name, aliases?, type: "messageCreate", code }` for a prefix command, `{ name: customId, type: "interactionCreate", code }` for a component, and `{ type: event, code }` for an event.
+- `slash/flows/<name>.js` exports `{ data, type?, independent: true, code }`. `independent: true` keeps the command at the top level, although it sits in the `flows` folder, which DefeatScript would otherwise read as a subcommand group. See [Subcommands and groups](/defeatscript/guide/slash-commands#subcommands-and-groups).
+- With errors, only the `.flow.json` is saved and the last generated file is left as it was, so a running bot keeps the last working version.
+- Changing the trigger from a slash command to another kind (or back) removes the old generated file. Deleting a flow removes its `.flow.json` and its generated file.
+
+The bot loads these files through its usual options, `commands: "./commands"` and `applicationCommands: "./slash"`. See [Set up the bot](/defeat-studio/guide/installation#set-up-the-bot).
+
+<Callout type="warn" title="Generated files are overwritten">
+  Studio rewrites the files in `commands/flows/` and `slash/flows/` each time the flow is saved. To continue a flow by hand, copy its
+  generated file outside the `flows` folders, give it a name of your own, and delete the flow.
+</Callout>
+
+## Templates
+
+The flow gallery adds ready-to-run bots to your project, each made of one or more flows: Welcome, Support ticket, Leveling, Shop, Poll, Verification, Moderation, Reaction roles, Giveaway and Suggestions. Open one, change it, and press **Run in Playground** to try it.
+
+## Editing
+
+| Action           | Keys or mouse                                               |
+| ---------------- | ----------------------------------------------------------- |
+| Add a node       | `/`, double-click the canvas, or drop a wire on empty space |
+| Save             | `Ctrl+S`                                                    |
+| Undo, redo       | `Ctrl+Z`, `Ctrl+Shift+Z`                                    |
+| Copy, paste      | `Ctrl+C`, `Ctrl+V`                                          |
+| Delete selection | `Delete`                                                    |
+| Select several   | `Shift` and drag                                            |
+
+The toolbar also tidies up the layout, fits the view to the graph, and shows or hides the generated code. **Run in Playground** saves the flow and opens the [Playground](/defeat-studio/guide/playground) to try it.
+
+A flow changed on disk (another editor, `git pull`) reloads in Studio; when you have unsaved changes, Studio asks which version to keep. The format of the file is described in [File formats](/defeat-studio/guide/file-formats#flows).

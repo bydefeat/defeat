@@ -1,0 +1,43 @@
+---
+title: Security
+description: "How DefeatStudio keeps its local server to you: it listens on 127.0.0.1 only, trades the link's token for a cookie, checks Host and Origin, stays inside the project folder and never reads the bot token."
+---
+
+DefeatStudio is a server on your machine that can write files in your project and start your bot. These checks make sure only you, through the link it printed, can use it, and that a website open in another tab cannot.
+
+## Local only
+
+The server listens on `127.0.0.1`, so other machines on your network cannot reach it. There is no hosted version: the interface is served by the same local server, from the installed package, so it always matches the server's version and needs no network.
+
+## The token and the cookie
+
+Each start creates a new random token, part of the printed link (`?t=…`). Opening the link sets a cookie, `defeat_studio_<port>`, marked `HttpOnly` and `SameSite=Strict`, and redirects to the same page without the token. Every request after that needs the cookie: the interface, the API and the live connection (WebSocket). A wrong token gets `401`, and so does a request without the cookie.
+
+Keep the link to yourself: anyone on your machine who opens it while Studio runs can use Studio.
+
+## Host and Origin
+
+| Check  | Rule                                                                                                                           | On failure |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| Host   | The `Host` header is `defeat-studio.localhost:<port>`, `127.0.0.1:<port>` or `localhost:<port>`.                               | `403`      |
+| Cookie | Every request carries the session cookie.                                                                                      | `401`      |
+| Origin | Every request that changes something (not `GET` or `HEAD`), and the WebSocket, come from `http://` and one of the hosts above. | `403`      |
+
+The Host check stops DNS rebinding, where a website points its own domain at `127.0.0.1` to reach local servers. The Origin check stops other pages from writing files or starting the bot through your browser.
+
+## Files
+
+- Studio reads and writes files only inside `flows/`, `messages/`, `commands/` and `slash/` of the project.
+- Paths with `..` and absolute paths are refused (`400`). A path outside those folders, or a symlink that leads out of the project, is refused (`403`).
+- Listings skip `node_modules`, `.git` and symlinks that leave the project.
+- Request bodies are limited to 5 MB.
+
+## Your bot and its token
+
+- Studio never reads `.env` and never reads, stores or sends the bot token. The [Bot](/defeat-studio/guide/bot) tab runs `npm start`, and your bot reads the token itself.
+- The [Playground](/defeat-studio/guide/playground) uses a simulated Discord and needs no token. It runs in a separate process and imports your `.js` and `.ts` command files, so their top-level code runs there.
+- The trace in `.defeat/trace.jsonl` holds what users sent the bot. DefeatScript hides the token, `$env` values and `Authorization` headers in it; keep the folder out of Git anyway. See [Privacy](/defeatscript/guide/tracing#privacy).
+
+## Stopping
+
+Closing Studio with `Ctrl+C` (or a `SIGTERM`) stops the bot and the simulator it started, then the server.

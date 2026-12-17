@@ -1,0 +1,58 @@
+---
+title: Sim and preview
+description: "The two packages DefeatStudio is built on: @bydefeat/defeat.sim, a simulated Discord that runs DefeatScript, and @bydefeat/defeat.preview, a Discord-style message renderer for React."
+---
+
+Two parts of DefeatStudio are published as packages of their own, because these docs use them too. Both live in the [DefeatStudio repository](https://github.com/bydefeat/DefeatStudio) and are released under the LGPL-3.0-or-later license.
+
+| Package                    | What it is                                                                            | Used by                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `@bydefeat/defeat.sim`     | A simulated Discord with a fixed world, which runs DefeatScript commands.             | The [Playground](/defeat-studio/guide/playground), the examples of these docs |
+| `@bydefeat/defeat.preview` | React components that render messages, embeds, Components V2 and modals like Discord. | The Designer and Playground, the example replies of these docs                |
+
+You do not need either to use Studio: it installs `@bydefeat/defeat.sim` itself, and ships the preview built into its interface.
+
+## @bydefeat/defeat.sim
+
+A fake Discord for DefeatScript, running on Node.js: gateway, REST, voice, Lavalink, Minecraft servers, Mojang, OAuth and the CDN, with one fixed world of a server, users, roles, channels and messages. Every example on the function pages of these docs is run on it, and its replies are what the pages show.
+
+```sh
+npm install @bydefeat/defeat.sim @bydefeat/defeatscript
+```
+
+```ts
+import { createRequire } from "node:module";
+import { createSim } from "@bydefeat/defeat.sim";
+
+const require = createRequire(import.meta.url);
+const DefeatScript = require("@bydefeat/defeatscript");
+
+const sim = await createSim();
+const session = await sim.session({
+  DefeatScript,
+  commands: [{ name: "hello", code: "Hello $username!" }],
+  trace: (event) => console.log(event.fn, event.result),
+});
+const { replies } = await session.say("!hello");
+console.log(replies);
+await sim.close();
+```
+
+```text
+$username alice
+[ { content: 'Hello alice!' } ]
+```
+
+- A session loads commands, slash commands and extensions, then takes actions as a user: `say`, `click`, `pick`, `submit`, `slash`, `event` and `reset`. Each resolves `{ replies }` once the bot is idle.
+- Runs are deterministic. To get there, importing the package replaces `Date`, `Math.random`, the timers, `fetch` and more for the **whole process**. Never import it into a bot or a server: run it in a child process, as Studio does through its worker, `@bydefeat/defeat.sim/worker`.
+- Load DefeatScript with `require`, as above: `await import()` does not work, because DefeatScript exports a function named `then`.
+
+## @bydefeat/defeat.preview
+
+React components that draw Discord's chat: messages with markdown and mentions, embeds, buttons and select menus, Components V2, modals, attachments and polls, in Discord's dark and light themes.
+
+```sh
+npm install @bydefeat/defeat.preview
+```
+
+It exports `ChatPreview`, `MessagePreview`, `Messages` and `ModalPreview`, a `Markdown` renderer, and `PreviewProvider` to give it the world (users, roles, channels) that mentions are drawn from. It draws the reply objects of `@bydefeat/defeat.sim` (`Messages`) or a single Discord message payload (`MessagePreview`).

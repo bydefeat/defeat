@@ -362,7 +362,7 @@ function Guide({ blocks }: { blocks: GuideBlock[] }) {
         <Text>{block}</Text>
       </p>
     ) : (
-      <PreviewProvider key={i} world={world} labels={T} asset={asset}>
+      <PreviewProvider key={i} world={world} labels={T} asset={asset} timeZone="UTC">
         <ChatPreview example={block} code={<Code lines>{block.code}</Code>} />
       </PreviewProvider>
     ),

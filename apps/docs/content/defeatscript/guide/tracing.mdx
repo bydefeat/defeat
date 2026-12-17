@@ -1,0 +1,244 @@
+---
+title: Debugging and tracing
+description: "Record every function call of a command with its arguments, result, error and time: the trace client option, DEFEAT_TRACE and DEFEAT_TRACE_FILE, the JSON Lines file, the console tree, a sink, privacy, limits and defeat trace."
+---
+
+Tracing records every function call a command makes: its arguments, what it returned or threw, and how long it took. Turn it on when a command does not do what you expect, then read the run as a tree:
+
+```text
+run 604f255c · rank · commands/rank.ds · 2.47 ms
+  $let[xp;155] → "" (0.77 ms)
+    $sum[120;35] → "155" (0.06 ms)
+  $let[level;1] → "" (1.21 ms)
+    $floor[1.55] → "1" (0.84 ms)
+      $divide[155;100] → "1.55" (0.44 ms)
+        $get[xp] → "155" (0.04 ms)
+  $get[level] → "1" (0.03 ms)
+  $get[xp] → "155" (0.03 ms)
+  $jsonParse[{bad] ✗ $jsonParse: Invalid JSON (at 4:1) at commands/rank.ds 4:1 (0.43 ms)
+```
+
+That is this command, `commands/rank.ds`, read back with [`defeat trace`](#defeat-trace):
+
+```text
+$let[xp;$sum[120;35]]
+$let[level;$floor[$divide[$get[xp];100]]]
+Level $get[level] ($get[xp] XP)
+$jsonParse[{bad]
+```
+
+Tracing needs DefeatScript 1.5.0 or later. It is off by default; with tracing off, a call costs one property check more.
+
+## Turning it on
+
+### With the client option
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+
+new DefeatClient({
+  token: process.env.DISCORD_TOKEN!,
+  commands: "./commands",
+  trace: true,
+});
+```
+
+`trace: true` traces every command into `.defeat/trace.jsonl`, relative to the working directory. Pass an object to choose:
+
+| Field      | Meaning                                                                                                                       |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `commands` | Only trace these command names or event types, such as `["rank", "shop"]` or `["guildMemberAdd"]`. Without it, every command. |
+| `file`     | Write JSON Lines to this path.                                                                                                |
+| `console`  | `true` prints each run as a tree when it ends.                                                                                |
+| `sink`     | A function `(event) => void` that gets every event.                                                                           |
+
+With only `console` or `sink`, no file is written unless `file` is set too. With only `commands`, the file is `.defeat/trace.jsonl`.
+
+```ts
+new DefeatClient({
+  token,
+  commands: "./commands",
+  trace: { commands: ["rank", "shop"], console: true },
+});
+```
+
+### With environment variables
+
+Without the `trace` option, two environment variables turn tracing on, so you can trace a bot without changing its code:
+
+| Variable            | Meaning                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `DEFEAT_TRACE`      | `*` (or `1`, `true`) traces every command; `rank,shop` traces those commands or event types; `0`, `false` or empty leaves it off. |
+| `DEFEAT_TRACE_FILE` | The file to write, instead of `.defeat/trace.jsonl`.                                                                              |
+
+```sh
+DEFEAT_TRACE=rank,shop node index.js
+```
+
+- The variables are read when the `DefeatClient` is created, so they must be set before, in the shell or in a `.env` file that Node loads with `--env-file`.
+- An explicit `trace` option, `false` included, wins over both variables. Write `trace: false` to make sure a bot is never traced.
+- On Deno without permission to read the environment, the variables are ignored.
+
+[DefeatStudio](/defeat-studio/guide/bot)'s **Start bot** button runs your bot with `DEFEAT_TRACE=*` and shows the trace live.
+
+## The trace file
+
+The file is [JSON Lines](https://jsonlines.org): one event per line, one line per function call, written when the call ends (so a call's inner calls come before it). When the file passes 10 MB, it is renamed to `<file>.1` and a new file starts, so there are at most two files, about 20 MB in all.
+
+```json
+{
+  "run": "ee9bc8ec",
+  "command": "hello",
+  "file": "/home/me/bot/commands/hello.ds",
+  "id": 2,
+  "parent": 1,
+  "fn": "$get",
+  "span": { "start": 19, "end": 29 },
+  "depth": 1,
+  "args": ["name"],
+  "ms": 0.36,
+  "result": "alice"
+}
+```
+
+Each line is a `TraceEvent`, exported from `@bydefeat/defeatscript` and `@bydefeat/defeatscript/core`:
+
+| Field     | Type                                          | Meaning                                                                           |
+| --------- | --------------------------------------------- | --------------------------------------------------------------------------------- |
+| `run`     | `string`                                      | One ID per command run. `$async` code and timers started by the run keep its ID.  |
+| `command` | `string`                                      | The command's name, or its event type when it has none.                           |
+| `file`    | `string?`                                     | The command's file, absolute, when it was loaded from a folder.                   |
+| `id`      | `number`                                      | 1, 2, 3… in the order the calls started.                                          |
+| `parent`  | `number`                                      | The `id` of the calling function, `0` at the top level.                           |
+| `fn`      | `string`                                      | The function, such as `"$sum"`, or `"truncated"` once the run passes 5,000 calls. |
+| `span`    | `{ start: number; end: number }`              | Where the call is, as offsets in the command's code.                              |
+| `depth`   | `number`                                      | How deep the call is nested.                                                      |
+| `args`    | `string[]`                                    | The arguments, as the function received them.                                     |
+| `result`  | `string?`                                     | What it returned.                                                                 |
+| `error`   | `string?`                                     | The error it threw.                                                               |
+| `signal`  | `"break" \| "continue" \| "return" \| "stop"` | When the call ended with `$break`, `$continue`, `$return` or `$stop`.             |
+| `ms`      | `number`                                      | Milliseconds the call took, inner calls included.                                 |
+
+## Reading a tree
+
+`console: true`, [`defeat trace`](#defeat-trace) and [`formatTrace`](#without-discord) print a run the same way:
+
+- the first line is the run ID, the command, its file and the total time;
+- each call is indented under the one that called it, with its arguments as received;
+- `→ "…"` is the result, `⇢ stop` a signal;
+- `✗` is an error. The call where the error started also says where it is, as `line:column` in a `.ds` file, or as an offset in the code otherwise;
+- `… trace stopped after 5000 calls` marks a run that passed the limit.
+
+With `console: true`, the tree is printed when the run ends. Calls that come later, from `$async` code or timers the run started, are printed one by one as they finish.
+
+## A sink
+
+`sink` receives every event as it happens, for your own logging or metrics:
+
+```ts
+new DefeatClient({
+  token,
+  commands: "./commands",
+  trace: {
+    commands: ["shop"],
+    sink: (event) => {
+      if (event.error) console.error(`${event.command}: ${event.fn} failed: ${event.error}`);
+    },
+  },
+});
+```
+
+Keep the sink fast: it runs during the command.
+
+## Privacy and limits
+
+- Values (`args`, `result`, `error`) are cut to 200 characters.
+- The bot token, the values returned by `$env`, and `Authorization` and `Proxy-Authorization` headers passed to the `$http…` functions appear as `***`.
+- A run stops recording after 5,000 calls, with one `truncated` event, and carries on running normally.
+- Traces hold what users sent the bot: messages, names, IDs. Turn tracing on while you debug, keep it off otherwise, and add `.defeat/` to `.gitignore`.
+- Only the bot's owner turns tracing on, through the option or the environment. Scripts cannot turn it on, under `sandbox` too.
+
+## defeat trace
+
+`defeat trace` prints a trace file as trees, one per run, with the time of each call and where each error happened.
+
+```sh
+defeat trace [file] [--last] [--command <name>]
+```
+
+| Argument           | Meaning                                         |
+| ------------------ | ----------------------------------------------- |
+| `file`             | The trace file. Default: `.defeat/trace.jsonl`. |
+| `--last`           | Only the last run in the file.                  |
+| `--command <name>` | Only the runs of this command (or event type).  |
+
+Run it in the bot's folder: file paths are shown relative to the working directory, and `.ds` files are read from there to turn offsets into lines and columns.
+
+```sh
+npx defeat trace
+```
+
+```text
+run ee9bc8ec · hello · commands/hello.ds · 1.20 ms
+  $toUpperCase[alice] → "ALICE" (1.20 ms)
+    $get[name] → "alice" (0.36 ms)
+
+run 604f255c · rank · commands/rank.ds · 2.47 ms
+  $let[xp;155] → "" (0.77 ms)
+    $sum[120;35] → "155" (0.06 ms)
+  $let[level;1] → "" (1.21 ms)
+    $floor[1.55] → "1" (0.84 ms)
+      $divide[155;100] → "1.55" (0.44 ms)
+        $get[xp] → "155" (0.04 ms)
+  $get[level] → "1" (0.03 ms)
+  $get[xp] → "155" (0.03 ms)
+  $jsonParse[{bad] ✗ $jsonParse: Invalid JSON (at 4:1) at commands/rank.ds 4:1 (0.43 ms)
+```
+
+```sh
+npx defeat trace --command hello
+```
+
+```text
+run ee9bc8ec · hello · commands/hello.ds · 1.20 ms
+  $toUpperCase[alice] → "ALICE" (1.20 ms)
+    $get[name] → "alice" (0.36 ms)
+```
+
+When nothing matches, it says so and exits with `0`:
+
+```text
+No traced runs of shop in .defeat/trace.jsonl
+```
+
+Without a trace file, it exits with `1`:
+
+```text
+defeat: no trace file at .defeat/trace.jsonl; turn tracing on with DEFEAT_TRACE=* or the trace client option
+```
+
+Lines that are not trace events are skipped, so a file cut off in the middle of a line still reads.
+
+## Without Discord
+
+[`run()`](/defeatscript/guide/without-discord#run-options) takes `trace: { emit, command?, file?, secrets? }`: `emit` gets each `TraceEvent`, `command` and `file` fill in those fields, and the strings in `secrets` appear as `***`. `formatTrace(events)` prints events as a tree.
+
+```ts
+import { compile, formatTrace, Registry, run, stdlib, type TraceEvent } from "@bydefeat/defeatscript/core";
+
+const registry = new Registry(...stdlib);
+const events: TraceEvent[] = [];
+
+await run(compile("Hello $toUpperCase[world]! $sum[1;$sum[2;3]]", registry), {
+  trace: { command: "greet", emit: (event) => events.push(event) },
+});
+
+console.log(formatTrace(events));
+```
+
+```text
+run 15e29cb6 · greet · 0.70 ms
+  $toUpperCase[world] → "WORLD" (0.59 ms)
+  $sum[1;5] → "6" (0.11 ms)
+    $sum[2;3] → "5" (0.06 ms)
+```
