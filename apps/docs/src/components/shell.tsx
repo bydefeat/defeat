@@ -179,9 +179,9 @@ export function DocShell({
         tree={{
           name: pkg?.title ?? "",
           children: tabsOfPackage(slug).map((t): Folder => {
-            if (t === tab && folder) return folder;
-            if (isGenerated(t)) return generatedFolder(slug, t);
-            return { type: "folder", name: TAB_TITLES[t], root: true, icon: tabIcon(t), index: { type: "page", name: TAB_TITLES[t], url: `/${slug}/${t}` }, children: [] };
+            if (t === tab && folder) return folder.$id ? folder : { ...folder, $id: `${slug}/${t}` };
+            if (isGenerated(t)) return { ...generatedFolder(slug, t), $id: `${slug}/${t}` };
+            return { $id: `${slug}/${t}`, type: "folder", name: TAB_TITLES[t], root: true, icon: tabIcon(t), index: { type: "page", name: TAB_TITLES[t], url: `/${slug}/${t}` }, children: [] };
           }),
         }}
       >
