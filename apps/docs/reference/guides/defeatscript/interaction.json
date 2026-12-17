@@ -365,8 +365,12 @@
     "Answers the interaction with Discord's legacy \"premium required\" prompt for the app's subscription. Discord has deprecated this response; prefer a button with the `Premium` style.",
     {
       "input": "/pro",
-      "output": "(Discord shows the upgrade prompt)",
-      "code": "$interactionRequirePremium"
+      "code": "$interactionRequirePremium",
+      "reply": [
+        {
+          "premiumRequired": true
+        }
+      ]
     },
     "This uses up the interaction's first answer, but the function does not mark it as answered, so keep the rest of the command silent: any text output would be sent as a second answer and rejected."
   ],
@@ -389,8 +393,12 @@
     "Pair it with `$launchActivity` in an `interactionCreate` command.",
     {
       "input": "/launch",
-      "output": "(the Activity opens)",
-      "code": "$onlyIf[$isActivityCommand;]$launchActivity"
+      "code": "$onlyIf[$isActivityCommand;]$launchActivity",
+      "reply": [
+        {
+          "activity": true
+        }
+      ]
     }
   ],
   "$isAnySelectMenu": [
@@ -594,8 +602,12 @@
     "Answers a slash command or component with Discord's \"launch Activity\" response, which opens the app's Activity (embedded app) for the user. The app must have Activities enabled in the Developer Portal.",
     {
       "input": "/launch",
-      "output": "(the Activity opens)",
-      "code": "$onlyIf[$isActivityCommand;]$launchActivity"
+      "code": "$onlyIf[$isActivityCommand;]$launchActivity",
+      "reply": [
+        {
+          "activity": true
+        }
+      ]
     },
     "It must be the first answer to the interaction: when the interaction was already answered or deferred, and for modals, autocomplete or outside an interaction, it does nothing. It counts as the answer, so text output after it would be sent as an edit of the original response, and an Activity launch leaves no message to edit: keep the rest of the code silent."
   ],
@@ -724,11 +736,11 @@
       "code": "Name: $targetMember[displayName]\nJoined: $targetMember[timestamp]\nRoles: $targetMember[roles;, ]",
       "reply": [
         {
-          "content": "Name: Bob\nJoined: 1709337600000\nRoles: 1180000000000000203, 1180000000000000000"
+          "content": "Name: Bob\nJoined: 1709337600000\nRoles: 1180000000000000203, 1180000000000000204, 1180000000000000000"
         }
       ]
     },
-    "List properties such as `roles` include the server's @everyone role (the server ID). Empty for message context menus, slash commands and in DMs, where there is no member."
+    "List properties such as `roles` include the server's @everyone role (the server ID): Bob has Member and Server Booster, then @everyone. Empty for message context menus, slash commands and in DMs, where there is no member."
   ],
   "$targetMessage": [
     "In a message context menu command (right-click a message, Apps), reads a property of the message that was clicked. The message comes with the interaction, so no extra request or permission is needed.",
@@ -759,18 +771,58 @@
   "$awaitComponent": [
     "Pauses the code until someone clicks a button or uses a menu on the given message and the filter is `true`, then runs the code argument as that new interaction: `$customID`, `$selectMenuValues` and `$interactionUpdate` refer to the click. Every interaction, matched or not, still also runs any `interactionCreate` command with the same custom ID.",
     {
-      "input": "!confirm",
-      "output": "Click OK within 30 seconds\n(after clicking OK, the message becomes) Clicked!",
-      "code": "$addActionRow$addButton[ok;OK;Success]\n$let[id;$sendMessage[;Click OK within 30 seconds;true]]\n$let[ok;$awaitComponent[;$get[id];$customID == ok;$interactionUpdate[Clicked!];30s]]"
+      "input": "!confirm (then you click OK)",
+      "code": "$addActionRow$addButton[ok;OK;Success]\n$let[id;$sendMessage[;Click OK within 30 seconds;true]]\n$let[ok;$awaitComponent[;$get[id];$customID == ok;$interactionUpdate[Clicked!];30s]]",
+      "after": [
+        {
+          "input": "(clicks the OK button)"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Click OK within 30 seconds",
+          "components": [
+            {
+              "type": 1,
+              "components": [
+                {
+                  "type": 2,
+                  "style": 3,
+                  "disabled": false,
+                  "custom_id": "ok",
+                  "label": "OK"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "edited": true,
+          "content": "Clicked!"
+        }
+      ]
     },
     "The code's text output is not sent; reply inside it with `$interactionUpdate` or `$interactionReply`, or the user sees \"This interaction failed\". It returns `true` when an interaction was handled and `false` on timeout; wrap the call in `$let` as above so that value is not posted as a message. Only the first matching interaction is handled. Clicks from users or servers outside the client's `restrictions` are skipped, as in a component collector. Otherwise the filter does not check who clicked: add `$authorID == ...` to it if only one user should be able to answer."
   ],
   "$awaitMessage": [
     "Pauses the code until a new message in the channel passes the filter. For every new message, its ID is stored in the variable you name, so the filter reads it with `$get` and passes it to functions such as `$messageContent`. The first message whose filter is `true` wins and its ID is returned.",
     {
-      "input": "!confirm",
-      "output": "Type ok within 30 seconds to confirm.\n(after someone types ok) Confirmed.",
-      "code": "$sendMessage[;Type ok within 30 seconds to confirm.]\n$let[m;$awaitMessage[$channelID;msg;$messageContent[;$get[msg]] == ok;30s]]\n$if[$get[m];Confirmed.;Time is up.]"
+      "input": "!confirm (then bob types ok)",
+      "code": "$sendMessage[;Type ok within 30 seconds to confirm.]\n$let[m;$awaitMessage[$channelID;msg;$messageContent[;$get[msg]] == ok;30s]]\n$if[$get[m];Confirmed.;Time is up.]",
+      "after": [
+        {
+          "input": "ok",
+          "user": "bob"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Type ok within 30 seconds to confirm."
+        },
+        {
+          "content": "Confirmed."
+        }
+      ]
     },
     "On timeout it returns empty, which `$if` treats as false. The filter runs in the original command's context, so `$authorID` is still the user who started the command, not the author of the new message; reading the new message's content or author needs a lookup by ID as above, which needs permission to read the channel's message history (and the Message Content intent to see the text). Messages from other bots are checked too, but the bot's own messages and messages from users or servers outside the client's `restrictions` are skipped, as in a message collector."
   ],
@@ -778,8 +830,38 @@
     "Lets one command show a modal and handle its answer, without a separate `interactionCreate` command. It waits until the same user submits a modal with this custom ID, then runs the code as that submission, where `$input` reads the fields.",
     {
       "input": "/hello",
-      "output": "Hi Alice!",
-      "code": "$modal[name;Your name]$addTextInput[n;Name;Short;true]$showModal\n$let[ok;$awaitModalSubmit[name;$interactionReply[Hi $input[n]!];2m]]"
+      "code": "$modal[name;Your name]$addTextInput[n;Name;Short;true]$showModal\n$let[ok;$awaitModalSubmit[name;$interactionReply[Hi $input[n]!];2m]]",
+      "after": [
+        {
+          "input": "(submits the form)",
+          "values": {
+            "n": "Alice"
+          }
+        }
+      ],
+      "reply": [
+        {
+          "modal": {
+            "custom_id": "name",
+            "title": "Your name",
+            "components": [
+              {
+                "type": 18,
+                "label": "Name",
+                "component": {
+                  "type": 4,
+                  "custom_id": "n",
+                  "style": 1,
+                  "required": true
+                }
+              }
+            ]
+          }
+        },
+        {
+          "content": "Hi Alice!"
+        }
+      ]
     },
     "Call `$showModal` first; otherwise the modal is only shown when the code ends, after the wait has already timed out. The code's output is not sent, so reply inside it. It returns `true` after handling the submission, `false` on timeout or when the current interaction cannot open modals (modals, autocomplete, prefix commands); wrap it in `$let` so that value is not sent as a message. Discord does not tell the bot when a user closes the modal, so the wait always runs until the time limit in that case."
   ]

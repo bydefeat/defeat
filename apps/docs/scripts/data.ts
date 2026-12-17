@@ -1,5 +1,3 @@
-// Regenerates reference/data/*.json from the package sources (the same shape `defeat docs` prints).
-// Usage: bun scripts/data.ts B:/Development/Defeat
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";

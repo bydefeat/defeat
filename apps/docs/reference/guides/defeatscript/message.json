@@ -24,7 +24,7 @@
   "$noMentionMessage": [
     "Mentions are removed before the words are split, so positions are counted without them. In `!warn @user spamming links`, position `0` is `spamming`, not the mention. Read the mentioned user with `$mentioned` and the rest with `$noMentionMessage`.",
     {
-      "input": "!warn <@123456789012345678> spamming links",
+      "input": "!warn <@1180000000000000502> spamming links",
       "code": "Reason: $noMentionMessage[1]",
       "reply": [
         {
@@ -239,9 +239,19 @@
   "$hasSnapshots": [
     "Forwarded messages carry the original message as a snapshot. Use this to detect them, then read the original with `$getSnapshots`.",
     {
-      "input": "!fwd 1180000000000000001",
-      "output": "Forwarded: Server maintenance tonight at 22:00",
-      "code": "$if[$hasSnapshots[;$message];Forwarded: $getSnapshots[;$message;0;content];Not a forward]"
+      "input": "!fwd 1582597497094668289",
+      "code": "$if[$hasSnapshots[;$message];Forwarded: $getSnapshots[;$message;0;content];Not a forward]",
+      "setup": [
+        {
+          "input": "!share 1180000000000000001",
+          "code": "$forwardMessage[;$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Forwarded: Welcome to the server!"
+        }
+      ]
     }
   ],
   "$isPinned": [
@@ -271,9 +281,54 @@
   "$messageAttachmentFlags": [
     "Flag names are `IsClip`, `IsThumbnail`, `IsRemix`, `IsSpoiler` and `IsAnimated`. A file without flags gives an empty list. With brackets the attachment position is required.",
     {
-      "input": "!flags 1180000000000000001",
-      "output": "IsSpoiler",
-      "code": "$messageAttachmentFlags[;$message;0;, ]"
+      "input": "!flags 1180000000000000613",
+      "code": "$messageAttachmentFlags[;$message;0;, ]",
+      "setup": [
+        {
+          "event": "MESSAGE_CREATE",
+          "data": {
+            "id": "1180000000000000613",
+            "channel_id": "1180000000000000101",
+            "guild_id": "1180000000000000000",
+            "author": {
+              "id": "1180000000000000502",
+              "username": "bob",
+              "global_name": "Bob",
+              "discriminator": "0"
+            },
+            "timestamp": "2026-12-16T03:10:00.000Z",
+            "edited_timestamp": null,
+            "tts": false,
+            "pinned": false,
+            "type": 0,
+            "flags": 0,
+            "embeds": [],
+            "components": [],
+            "mentions": [],
+            "mention_roles": [],
+            "mention_everyone": false,
+            "content": "guess the movie",
+            "attachments": [
+              {
+                "id": "1180000000000000612",
+                "filename": "SPOILER_ending.png",
+                "size": 20481,
+                "url": "https://cdn.discordapp.com/attachments/1180000000000000101/1180000000000000612/SPOILER_ending.png",
+                "proxy_url": "https://media.discordapp.net/attachments/1180000000000000101/1180000000000000612/SPOILER_ending.png",
+                "content_type": "image/png",
+                "width": 512,
+                "height": 512,
+                "flags": 8
+              }
+            ]
+          }
+        }
+      ],
+      "reply": [
+        {
+          "content": "IsSpoiler"
+        }
+      ]
     }
   ],
   "$messageAttachments": [
@@ -390,9 +445,19 @@
   "$getSnapshots": [
     "A forwarded message has an empty `content` of its own. The original text, embeds and files live in the snapshot. Without an index you get every snapshot as a JSON array. With an index and a property you read one field, using the same property names as `$getMessage`.",
     {
-      "input": "!fwd 1180000000000000001",
-      "output": "Original: Server maintenance tonight at 22:00",
-      "code": "Original: $getSnapshots[;$message;0;content]"
+      "input": "!fwd 1582597497094668289",
+      "code": "Original: $getSnapshots[;$message;0;content]",
+      "setup": [
+        {
+          "input": "!share 1180000000000000001",
+          "code": "$forwardMessage[;$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Original: Welcome to the server!"
+        }
+      ]
     }
   ],
   "$getEmbeds": [
@@ -423,9 +488,51 @@
   "$getMessageClientTheme": [
     "Some messages carry a client theme someone shared. Properties are `baseMix`, `baseTheme` (`Dark`, `Light`, `Darker`, `Midnight`), `gradientAngle` and `colors` (hex strings). All are empty when the message has no theme.",
     {
-      "input": "!theme 1180000000000000001",
-      "output": "5865F2, EB459E at 45°",
-      "code": "$getMessageClientTheme[;$message;colors;, ] at $getMessageClientTheme[;$message;gradientAngle]°"
+      "input": "!theme 1180000000000000614",
+      "code": "$getMessageClientTheme[;$message;colors;, ] at $getMessageClientTheme[;$message;gradientAngle]°, $getMessageClientTheme[;$message;baseTheme] base",
+      "setup": [
+        {
+          "event": "MESSAGE_CREATE",
+          "data": {
+            "id": "1180000000000000614",
+            "channel_id": "1180000000000000101",
+            "guild_id": "1180000000000000000",
+            "author": {
+              "id": "1180000000000000502",
+              "username": "bob",
+              "global_name": "Bob",
+              "discriminator": "0"
+            },
+            "timestamp": "2026-12-16T03:10:00.000Z",
+            "edited_timestamp": null,
+            "tts": false,
+            "pinned": false,
+            "type": 0,
+            "flags": 0,
+            "embeds": [],
+            "components": [],
+            "mentions": [],
+            "mention_roles": [],
+            "mention_everyone": false,
+            "content": "try my theme",
+            "attachments": [],
+            "shared_client_theme": {
+              "colors": [
+                "5865F2",
+                "EB459E"
+              ],
+              "gradient_angle": 45,
+              "base_mix": 60,
+              "base_theme": 1
+            }
+          }
+        }
+      ],
+      "reply": [
+        {
+          "content": "5865F2, EB459E at 45°, Dark base"
+        }
+      ]
     }
   ],
   "$getPoll": [
@@ -519,10 +626,13 @@
     "The sticker must be a default sticker or one from the current server. The response can be only a sticker, with no text.",
     {
       "input": "!wave",
-      "code": "Hi!$sticker[749054660769218631]",
+      "code": "Hi!$sticker[1180000000000000410]",
       "reply": [
         {
-          "content": "Hi!"
+          "content": "Hi!",
+          "sticker_ids": [
+            "1180000000000000410"
+          ]
         }
       ]
     }
@@ -721,6 +831,9 @@
               ]
             }
           ],
+          "sticker_ids": [
+            "1180000000000000401"
+          ],
           "files": [
             {
               "name": "rules.png",
@@ -736,18 +849,79 @@
   "$fetchSnapshot": [
     "Copies embeds, components, files and stickers of a forwarded message's snapshot into the response. The snapshot's text is replaced by your command's own output, so read it with `$getSnapshots` if you want to repeat it.",
     {
-      "input": "!unwrap 1180000000000000001",
-      "output": "Forwarded: Server maintenance tonight at 22:00\nRules\n1: No spam",
-      "code": "$fetchSnapshot[;$message]Forwarded: $getSnapshots[;$message;0;content]"
+      "input": "!unwrap 1582597497094668289",
+      "code": "$fetchSnapshot[;$message]Forwarded: $getSnapshots[;$message;0;content]",
+      "setup": [
+        {
+          "input": "!share 1180000000000000001",
+          "code": "$forwardMessage[;$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Forwarded: Welcome to the server!",
+          "embeds": [
+            {
+              "type": "rich",
+              "title": "Rules",
+              "color": 5793266,
+              "fields": [
+                {
+                  "name": "1",
+                  "value": "No spam"
+                },
+                {
+                  "name": "2",
+                  "value": "Be kind"
+                }
+              ]
+            }
+          ],
+          "components": [
+            {
+              "type": 1,
+              "components": [
+                {
+                  "type": 2,
+                  "style": 3,
+                  "label": "Accept",
+                  "custom_id": "rules_accept"
+                },
+                {
+                  "type": 2,
+                  "style": 4,
+                  "label": "Decline",
+                  "custom_id": "rules_decline"
+                }
+              ]
+            }
+          ],
+          "sticker_ids": [
+            "1180000000000000401"
+          ],
+          "files": [
+            {
+              "name": "rules.png",
+              "url": "/examples/defeatscript/fetchsnapshot-1-1.png",
+              "width": 128,
+              "height": 128
+            }
+          ]
+        }
+      ]
     },
     "When the message has no snapshot at that position, nothing is copied."
   ],
   "$fetchMessage": [
-    "Message readers such as `$messageContent` use the event's copy of the current message without calling the API. Call `$fetchMessage` to refresh that copy, for example after editing it or after reactions changed. For any other message ID it fetches but changes nothing.",
+    "Message readers such as `$messageContent` use the event's copy of the current message without calling the API. Call `$fetchMessage` to refresh that copy, for example after starting a thread on it or after reactions changed. For any other message ID it fetches but changes nothing.",
     {
-      "input": "!t",
-      "output": "!t  edited text",
-      "code": "$messageContent $fetchMessage $messageContent"
+      "input": "!discuss",
+      "code": "$let[thread;$createThread[;Discussion;$messageID]]\nHas thread: $getMessage[;$messageID;hasThread]$fetchMessage, after refresh: $getMessage[;$messageID;hasThread]",
+      "reply": [
+        {
+          "content": "Has thread: false, after refresh: true"
+        }
+      ]
     }
   ],
   "$editMessage": [
@@ -765,11 +939,46 @@
   "$deleteMessage": [
     "One ID is deleted with a normal request. Several IDs use bulk delete in batches of 100, and a batch either succeeds fully or counts as 0 (for example when a message is older than 14 days); `$lastError` then holds Discord's reason. Duplicates are ignored. The bot needs Manage Messages to delete other users' messages.",
     {
-      "input": "!purge",
-      "code": "Deleted $deleteMessage[;1180000000000000001;1180000000000000002;1180000000000000001] message(s)",
+      "input": "!purge 1582597497094669289 1582597497094669290 1582597497094669289",
+      "code": "Deleted $deleteMessage[;$message[0];$message[1];$message[2]] message(s)",
+      "setup": [
+        {
+          "input": "buy cheap nitro here",
+          "user": "bob"
+        },
+        {
+          "input": "limited offer, click now",
+          "user": "bob"
+        }
+      ],
       "reply": [
         {
           "content": "Deleted 2 message(s)"
+        }
+      ]
+    },
+    "The welcome message `1180000000000000001` is much older than 14 days, so a batch that includes it deletes nothing, not even the recent message next to it:",
+    {
+      "input": "!purge 1180000000000000001 1582597497094669289",
+      "code": "Deleted $deleteMessage[;$message[0];$message[1]] message(s). $lastError",
+      "setup": [
+        {
+          "input": "buy cheap nitro here",
+          "user": "bob"
+        }
+      ],
+      "fail": [
+        {
+          "method": "POST",
+          "path": "/channels/*/messages/bulk-delete",
+          "status": 400,
+          "code": 50034,
+          "message": "You can only bulk delete messages that are under 14 days old."
+        }
+      ],
+      "reply": [
+        {
+          "content": "Deleted 0 message(s). Discord API 400: You can only bulk delete messages that are under 14 days old."
         }
       ]
     }
@@ -778,10 +987,49 @@
     "Forwards keep the original message as a snapshot and show where it came from. Without a target channel the forward goes to the channel chosen with `$useChannel`, else to the channel of the current message. The bot needs to read the source channel and send messages in the target channel. In sandbox mode both channels must belong to the server the script runs for, otherwise it returns `false` and `$lastError` says why.",
     {
       "input": "!share 1180000000000000001",
-      "code": "Forwarded: $forwardMessage[;$message;250]",
+      "code": "Forwarded: $forwardMessage[;$message;1180000000000000103]",
       "reply": [
         {
-          "channel": "250"
+          "channel": "announcements",
+          "forwarded": {
+            "content": "Welcome to the server!",
+            "embeds": [
+              {
+                "type": "rich",
+                "title": "Rules",
+                "color": 5793266,
+                "fields": [
+                  {
+                    "name": "1",
+                    "value": "No spam"
+                  },
+                  {
+                    "name": "2",
+                    "value": "Be kind"
+                  }
+                ]
+              }
+            ],
+            "components": [
+              {
+                "type": 1,
+                "components": [
+                  {
+                    "type": 2,
+                    "style": 3,
+                    "label": "Accept",
+                    "custom_id": "rules_accept"
+                  },
+                  {
+                    "type": 2,
+                    "style": 4,
+                    "label": "Decline",
+                    "custom_id": "rules_decline"
+                  }
+                ]
+              }
+            ]
+          }
         },
         {
           "content": "Forwarded: true"
@@ -805,7 +1053,7 @@
     "Removing someone else's reaction needs Manage Messages. Passing the bot's own ID removes the bot's reaction, which needs no permission.",
     {
       "input": "!unreact 1180000000000000001",
-      "code": "$deleteUserMessageReaction[;$message;👍;300]",
+      "code": "$deleteUserMessageReaction[;$message;👍;1180000000000000502]",
       "reply": [
         {
           "content": "true"
@@ -849,19 +1097,45 @@
       ]
     },
     {
-      "input": "!unpin 1180000000000000001",
-      "output": "Unpinned: false (Discord API 404: Unknown Message)",
-      "code": "Unpinned: $unpinMessage[;$message] ($lastError)"
+      "input": "!unpin 1180000000000000999",
+      "code": "Unpinned: $unpinMessage[;$message] ($lastError)",
+      "fail": [
+        {
+          "method": "DELETE",
+          "path": "/channels/*/messages/pins/1180000000000000999",
+          "status": 404,
+          "code": 10008
+        }
+      ],
+      "reply": [
+        {
+          "content": "Unpinned: false (Discord API 404: Unknown Message)"
+        }
+      ]
     }
   ],
   "$publishMessage": [
     "Only works in announcement channels. The bot can publish its own messages with Send Messages, and other users' messages with Manage Messages. Each message can be published once.",
     {
-      "input": "!publish 1180000000000000001",
-      "code": "Published: $publishMessage[;$message]",
+      "input": "!announce Version 2.0 is out!",
+      "code": "$let[id;$sendMessage[1180000000000000103;$message;true]]\nPublished: $publishMessage[1180000000000000103;$get[id]]",
       "reply": [
         {
+          "content": "Version 2.0 is out!",
+          "channel": "announcements"
+        },
+        {
           "content": "Published: true"
+        }
+      ]
+    },
+    "In any other channel Discord refuses, and `$lastError` says why. The welcome message is in #general, a normal text channel:",
+    {
+      "input": "!publish 1180000000000000001",
+      "code": "Published: $publishMessage[;$message] ($lastError)",
+      "reply": [
+        {
+          "content": "Published: false (Discord API 400: Cannot execute action on this channel type)"
         }
       ]
     }

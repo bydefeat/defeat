@@ -1,6 +1,3 @@
-// Reads each function's real return type from the package sources with the TypeScript checker
-// and writes it to reference/outputs.json ({ package: { $name: kind } }; no entry = returns nothing).
-// Needs the JavaScript TypeScript API (typescript 5 or 6; 7 has none): TS=<path to that typescript package> node scripts/outputs.mjs B:/Development/Defeat
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -97,7 +94,6 @@ function outputs(dir) {
     }
     return inner;
   };
-  // Name templates as strings with \0 where a value is unknown; a parameter bound to a literal argument is filled in.
   const templateText = (t, bind = new Map()) => {
     if (ts.isStringLiteral(t) || ts.isNoSubstitutionTemplateLiteral(t)) return t.text;
     if (!ts.isTemplateExpression(t)) return undefined;

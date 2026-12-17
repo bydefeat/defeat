@@ -75,6 +75,19 @@ export type Reply = {
   edited?: boolean;
   deferred?: boolean;
   modal?: { title: string; custom_id?: string; components: DiscordComponent[] };
+  webhook?: { name: string; avatar: string | null };
+  sticker_ids?: string[];
+  forwarded?: Reply;
+  premiumRequired?: boolean;
+  activity?: boolean;
+  poll?: Poll;
+  choices?: { name: string; value: string | number }[];
+};
+export type Poll = {
+  question: { text?: string };
+  answers: { poll_media: { text?: string; emoji?: Emoji } }[];
+  duration?: number;
+  allow_multiselect?: boolean;
 };
 export type ChatExample = { input: string; code: string; output?: string; reply?: Reply[] };
 export type GuideBlock = string | ChatExample;
@@ -117,6 +130,15 @@ export const T = {
   edited: "(edited)",
   thinking: (name: string) => `${name} is thinking`,
   app: "APP",
+  forwarded: "Forwarded",
+  premium: "This feature requires a premium subscription",
+  upgrade: "Upgrade",
+  launched: (name: string) => `${name} launched an Activity`,
+  pollFooter: (hours: number) => `0 votes • ${hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`} left`,
+  selectOne: "Select one answer",
+  selectMany: "Select one or more answers",
+  showResults: "Show results",
+  vote: "Vote",
   today: "Today at 2:15 PM",
   name: "Name",
   description: "Description",

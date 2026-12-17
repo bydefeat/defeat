@@ -30,12 +30,21 @@
     {
       "input": "!cleanup",
       "code": "Deleted $deleteRoles[;1180000000000000204;1180000000000000203] of 2 roles.",
+      "fail": [
+        {
+          "method": "DELETE",
+          "path": "/guilds/*/roles/1180000000000000204",
+          "status": 403,
+          "code": 50013
+        }
+      ],
       "reply": [
         {
-          "content": "Deleted 2 of 2 roles."
+          "content": "Deleted 1 of 2 roles."
         }
       ]
-    }
+    },
+    "Here Member is deleted, but Server Booster is the role Discord manages for boosters, so the request is refused and the count is `1`."
   ],
   "$editRole": [
     "Sends only the fields you fill in, so `$editRole[;id;;#e91e63]` changes the color and nothing else. Hoist and mentionable are left alone when empty. Permissions, when given, replace the whole permission set, like `$editRolePerms`.",
@@ -53,14 +62,15 @@
   "$editRoleColors": [
     "Sets all three role colors in one request. Only the primary color is required; an empty primary color resets the role to no color, and leaving the secondary or tertiary color empty removes it. Gradient and holographic colors need the server to have the Enhanced Role Colors feature, otherwise Discord rejects the change and the result is `false`.",
     {
-      "input": "!gradient",
-      "code": "Gradient set: $editRoleColors[;1180000000000000203;#ff0000;#0000ff]",
+      "input": "!colors",
+      "code": "Solid: $editRoleColors[;1180000000000000203;#57f287]\nGradient: $editRoleColors[;1180000000000000203;#ff0000;#0000ff]",
       "reply": [
         {
-          "content": "Gradient set: true"
+          "content": "Solid: true\nGradient: false"
         }
       ]
-    }
+    },
+    "Defeat's Cool Server does not have Enhanced Role Colors, so the solid green is saved and the red-to-blue gradient is refused."
   ],
   "$editRoleIcon": [
     "Downloads the image and uploads it as the role icon, or removes the icon when the URL is empty. Role icons need the server to be at boost level 2; below that, Discord rejects it and the result is `false`.",
@@ -94,23 +104,24 @@
       "code": "Saved: $editRolePerms[;1180000000000000202;KickMembers;ManageMessages]\nCached: $rolePerms[;1180000000000000202]",
       "reply": [
         {
-          "content": "Saved: true\nCached: [\"KickMembers\",\"BanMembers\",\"ViewChannel\",\"SendMessages\",\"ManageMessages\",\"ManageRoles\",\"ModerateMembers\"]"
+          "content": "Saved: true\nCached: [\"KickMembers\",\"ManageMessages\"]"
         }
       ]
     },
-    "Above, `$rolePerms` still shows the old list: the cached role only changes when Discord sends the `roleUpdate` event back. Permission names are checked when the code is compiled, so a misspelled one is an error before the command ever runs."
+    "`$rolePerms` reads the cached role, which changes when Discord sends the `roleUpdate` event back. That event normally arrives with the reply, as above, but on a slow connection the cache can show the old list for a moment. Permission names are checked when the code is compiled, so a misspelled one is an error before the command ever runs."
   ],
   "$editRoleUnicodeEmoji": [
     "Uses a standard emoji as the role icon instead of an image. Leave the emoji empty to remove it. Like image icons, it needs boost level 2.",
     {
       "input": "!star",
-      "code": "Emoji set: $editRoleUnicodeEmoji[;1180000000000000203;⭐]",
+      "code": "Emoji set: $editRoleUnicodeEmoji[;1180000000000000203;⭐]\n$lastError",
       "reply": [
         {
-          "content": "Emoji set: true"
+          "content": "Emoji set: false\nDiscord API 403: This server needs more boosts to perform this action"
         }
       ]
-    }
+    },
+    "Defeat's Cool Server is at boost level 1, so Discord refuses the emoji and the result is `false`; `$lastError` gives the reason. On a level 2 server the same call returns `true`."
   ],
   "$editRolePosition": [
     "Moves the role in the role list. Positions count from the bottom: `0` is @everyone, `1` is right above it. Discord shifts the other roles to make room, and refuses to move a role to or above the bot's own highest role.",
@@ -247,9 +258,14 @@
     "Only covers image icons; a role that uses a Unicode emoji has no image, so read that with `$roleUnicodeEmoji`. Animated icons default to `gif`, others to `png`, and the size defaults to `2048`.",
     {
       "input": "!icon",
-      "output": "https://cdn.discordapp.com/role-icons/1180000000000000202/9f8e7d6c5b4a.png?size=2048\nhttps://cdn.discordapp.com/role-icons/1180000000000000202/9f8e7d6c5b4a.webp?size=64\nhttps://cdn.discordapp.com/role-icons/1180000000000000201/a_3c4d5e6f.gif?size=2048",
-      "code": "$roleIcon[;1180000000000000202]\n$roleIcon[;1180000000000000202;64;webp]\n$roleIcon[;1180000000000000201]"
-    }
+      "code": "$roleIcon[;1180000000000000201]\n$roleIcon[;1180000000000000201;64;webp]\nModerator: [$roleIcon[;1180000000000000202]]",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/role-icons/1180000000000000201/b0d27425e4f51d4e6b4239e0ab7143a7.png?size=2048\nhttps://cdn.discordapp.com/role-icons/1180000000000000201/b0d27425e4f51d4e6b4239e0ab7143a7.webp?size=64\nModerator: []"
+        }
+      ]
+    },
+    "Admin has an image icon; Moderator has none, so its result is empty."
   ],
   "$roleMembers": [
     "Reads the server's whole member list from Discord, 1000 members per request (at most 100,000 members), and keeps the IDs of those who have the role. Listing more than one page needs the Server Members privileged intent. Each call makes new requests, so on a big server store the result instead of calling it in a loop.",
@@ -438,8 +454,13 @@
     "The standard emoji set as the role's icon, if any. Roles with an image icon or no icon return empty; image icons are read with `$roleIcon`.",
     {
       "input": "!emoji",
-      "output": "Moderator: 🛡️, Member: []",
-      "code": "Moderator: $roleUnicodeEmoji[;1180000000000000202], Member: [$roleUnicodeEmoji[;1180000000000000203]]"
-    }
+      "code": "Server Booster: $roleUnicodeEmoji[;1180000000000000204], Admin: [$roleUnicodeEmoji[;1180000000000000201]]",
+      "reply": [
+        {
+          "content": "Server Booster: 💎, Admin: []"
+        }
+      ]
+    },
+    "Admin uses an image icon, so it has no emoji."
   ]
 }

@@ -6,11 +6,11 @@
       "code": "Commands: $applicationCommandCount\nWith subcommands: $applicationCommandCount[;true]",
       "reply": [
         {
-          "content": "Commands: 2\nWith subcommands: 2"
+          "content": "Commands: 3\nWith subcommands: 3"
         }
       ]
     },
-    "With `countSubcommands` set to `true`, a command that has subcommands counts as one per subcommand instead of one in total: a `/config` command with `view`, `set` and a `roles` group holding `add` and `remove` adds 4 instead of 1. Above, neither `/ping` nor `/help` has subcommands, so both counts are 2. Pass a server ID as the first argument to count the commands registered only in that server. If the request fails, the result is `0` and `$lastError` holds the reason. In sandbox mode the global list cannot be read, so without a server ID the result is always `0`; pass `$guildID` to count the server's own commands."
+    "With `countSubcommands` set to `true`, a command that has subcommands counts as one per subcommand instead of one in total: a `/config` command with `view`, `set` and a `roles` group holding `add` and `remove` adds 4 instead of 1. Above, none of `/ping`, `/help` and the activity's `/launch` entry point has subcommands, so both counts are 3. Pass a server ID as the first argument to count the commands registered only in that server. If the request fails, the result is `0` and `$lastError` holds the reason. In sandbox mode the global list cannot be read, so without a server ID the result is always `0`; pass `$guildID` to count the server's own commands."
   ],
   "$applicationCommands": [
     "Returns the raw command objects Discord sends back (IDs, names, descriptions, options), so it is mostly useful together with the JSON functions. Leave the argument empty for global commands, or pass a server ID for that server's own commands.",
@@ -139,10 +139,11 @@
       "code": "Developers: $botOwnerID[true;, ]",
       "reply": [
         {
-          "content": "Developers: 1180000000000000501"
+          "content": "Developers: 1180000000000000501, 1180000000000000502, 1180000000000000503"
         }
       ]
-    }
+    },
+    "This bot belongs to the Defeat Devs team, so the list holds all three members, including the one whose invite is still pending (see `$botTeamMembers`)."
   ],
   "$botTags": [
     "Returns the tags shown on the bot's App Directory page. The application info is fetched from Discord on first use and then kept for the rest of the bot's life, so a change made in the Developer Portal shows up only after `$fetchApplication`.",
@@ -161,8 +162,12 @@
     "Read from the team's ID, so it costs nothing beyond the application info. Empty when the bot is not owned by a team.",
     {
       "input": "!team",
-      "output": "Team created <t:1694251766:D>",
-      "code": "Team created <t:$round[$math[$botTeamCreatedAt/1000]]:D>"
+      "code": "Team created <t:$round[$math[$botTeamCreatedAt/1000]]:D>",
+      "reply": [
+        {
+          "content": "Team created <t:1701404323:D>"
+        }
+      ]
     }
   ],
   "$botTeamID": [
@@ -172,7 +177,7 @@
       "code": "$if[$charCount[$botTeamID]==0;Owned by a single developer.;Owned by team $botTeamName ($botTeamID).]",
       "reply": [
         {
-          "content": "Owned by a single developer."
+          "content": "Owned by team Defeat Devs (1180000000000000891)."
         }
       ]
     }
@@ -181,8 +186,12 @@
     "Builds the CDN link of the team's icon. Size defaults to `2048` and format to `png`.",
     {
       "input": "!team",
-      "output": "https://cdn.discordapp.com/team-icons/1150000000000000000/4f1c2d3e5a6b.webp?size=256",
-      "code": "$botTeamIcon[256;webp]"
+      "code": "$botTeamIcon[256;webp]",
+      "reply": [
+        {
+          "content": "https://cdn.discordapp.com/team-icons/1180000000000000891/f894427cc1c571f79da49605ef8b112f.webp?size=256"
+        }
+      ]
     },
     "Empty when there is no team or the team has no icon."
   ],
@@ -190,8 +199,12 @@
     "Lists one value per team member, in the order Discord sends them: `id` gives user IDs, `role` the team role (`admin`, `developer`, `read_only`), and `membership` whether they `Accepted` the invite or are still `Invited`.",
     {
       "input": "!team",
-      "output": "Members: 1180000000000000501, 1180000000000000502, 1180000000000000503\nRoles: admin, developer, read_only\nStatus: Accepted, Accepted, Invited",
-      "code": "Members: $botTeamMembers[id;, ]\nRoles: $botTeamMembers[role;, ]\nStatus: $botTeamMembers[membership;, ]"
+      "code": "Members: $botTeamMembers[id;, ]\nRoles: $botTeamMembers[role;, ]\nStatus: $botTeamMembers[membership;, ]",
+      "reply": [
+        {
+          "content": "Members: 1180000000000000501, 1180000000000000502, 1180000000000000503\nRoles: admin, developer, read_only\nStatus: Accepted, Accepted, Invited"
+        }
+      ]
     },
     "Leave the separator empty for a JSON array. Empty when the bot is not owned by a team."
   ],
@@ -199,8 +212,12 @@
     "Empty when the bot is not owned by a team.",
     {
       "input": "!credits",
-      "output": "Made by Defeat Devs",
-      "code": "Made by $botTeamName"
+      "code": "Made by $botTeamName",
+      "reply": [
+        {
+          "content": "Made by Defeat Devs"
+        }
+      ]
     }
   ],
   "$botToken": [

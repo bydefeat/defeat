@@ -21,7 +21,6 @@ type Hit = { fn: Fn; pkg: string; slug: string; sig: string; rect: DOMRect; arg?
 
 const CALL = /\$[!#]{0,2}([A-Za-z_]\w*)\[/y;
 
-// Which call and argument the text offset sits in, read the way the parser nests brackets.
 export function enclosing(text: string, offset: number) {
   const stack: ({ slug: string; idx: number; at: number } | null)[] = [];
   for (let i = 0; i < offset; i++) {
@@ -62,7 +61,7 @@ function argAt(x: number, y: number) {
   const walk = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n && n !== node; n = walk.nextNode()) abs += n.textContent?.length ?? 0;
   const text = code.textContent ?? "";
-  if (/[\s;\[\]]/.test(text[abs])) return;
+  if (/[\s;[\]]/.test(text[abs])) return;
   const call = enclosing(text, abs);
   return call && { ...call, rect, key: `${call.at}:${call.idx}`, code };
 }

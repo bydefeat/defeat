@@ -14,14 +14,45 @@
     {
       "input": "!setcoins lots",
       "code": "$c[coins is declared as a number]$try[$setUserVar[coins;$message[0]]Coins set.;$get[error];error]",
-      "output": "Variable \"coins\" expects number, got lots"
+      "options": {
+        "defeat-db": {
+          "variables": {
+            "coins": {
+              "type": "number"
+            }
+          }
+        }
+      },
+      "reply": [
+        {
+          "content": "$setUserVar: Variable \"coins\" expects number, got lots (at 1:39)"
+        }
+      ]
     },
     "To add to a number, `$incrementVar[user;coins;10]` is shorter and stays correct when two commands run at once. Each write emits `variableCreate` the first time and `variableUpdate` after that.",
     "In sandbox mode each server keeps its own copy of user variables, so a value set in one server is not seen in another. The variables a server stores also count against its `tenantLimits` (`storeKeys` and `storeBytes`, by default 10,000 keys and 10 MiB). Overwriting a variable adds no key; a write that would go over the limit fails:",
     {
       "input": "!setbio I like cats",
       "code": "$c[sandbox on, tenantLimits.storeKeys = 2, two variables already stored]$try[$setUserVar[bio;$message]Bio saved.;Could not save: $get[e];e]",
-      "output": "Could not save: This server's scripts would store more than 2 keys or 10485760 bytes: the sandbox quota is reached"
+      "options": {
+        "client": {
+          "sandbox": true,
+          "tenantLimits": {
+            "storeKeys": 2
+          }
+        }
+      },
+      "setup": [
+        {
+          "input": "!seed",
+          "code": "$setUserVar[name;Alice]$setUserVar[coins;100]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Could not save: $setUserVar: This server's scripts would store more than 2 keys or 10485760 bytes: the sandbox quota is reached (at 1:78)"
+        }
+      ]
     },
     "`$sandboxLimit[storeKeys]` gives the same limit, but `$sandboxUsage[storeKeys]` counts only the client's own store, not DefeatDB's variables."
   ],
@@ -79,7 +110,16 @@
     {
       "input": "!setprefix 1180000000000000099",
       "code": "$c[sandbox on]$try[$setGuildVar[prefix;?;$message[0]]Saved.;$get[e];e]",
-      "output": "Data of guild 1180000000000000099 is outside this script's sandbox"
+      "options": {
+        "client": {
+          "sandbox": true
+        }
+      },
+      "reply": [
+        {
+          "content": "$setGuildVar: Guild 1180000000000000099 is outside this script's sandbox (guild 1180000000000000000 only) (at 1:20)"
+        }
+      ]
     }
   ],
   "$getGuildVar": [
@@ -1009,7 +1049,12 @@
     {
       "input": "!work",
       "code": "$c[A variableCreate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[1180000000000000104;New $data[type] variable $data[name] for $data[id]: $data[value]]",
-      "output": "New user variable coins for 1180000000000000501: 50"
+      "reply": [
+        {
+          "content": "New user variable coins for 1180000000000000501: 50",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "`guildId` is set only for `member`, `role` and `channel` variables; it is empty for `user`, `guild`, `message`, `global` and `custom` ones (a `guild` variable has the server ID in `id`). Outside these events the function reads the current event instead, so in a message command it returns the message data: keep it to variable events. `$dbImport` emits no events, and neither does `$wipeDB` outside sandbox mode."
   ],
@@ -1018,7 +1063,17 @@
     {
       "input": "!work",
       "code": "$c[A variableUpdate command. !work runs $incrementVar[user;coins;50]]\n$sendMessage[1180000000000000104;$newData[name]: $oldData[value] -> $newData[value]]",
-      "output": "coins: 50 -> 100"
+      "setup": [
+        {
+          "input": "!work"
+        }
+      ],
+      "reply": [
+        {
+          "content": "coins: 50 -> 100",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Writing the same value again still counts as an update, so compare the two values if you only care about real changes."
   ],
@@ -1027,7 +1082,17 @@
     {
       "input": "!rename Ali",
       "code": "$c[A variableUpdate command. !rename runs $setUserVar[name;$message]]\n$sendMessage[1180000000000000104;Name changed from $oldData[value] to $newData[value]]",
-      "output": "Name changed from Alice to Ali"
+      "setup": [
+        {
+          "input": "!rename Alice"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Name changed from Alice to Ali",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$dbPing": [

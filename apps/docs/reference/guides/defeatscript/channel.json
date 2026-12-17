@@ -14,8 +14,20 @@
     "Like every function on this page that answers `true` or `false`, it returns `false` when Discord refuses the change instead of stopping the command, and `$lastError` then holds Discord's reason:",
     {
       "input": "!letin @bob",
-      "output": "Done: false (Discord API 403: Missing Permissions)",
-      "code": "Done: $addChannelPerms[;$mentioned[0];ViewChannel;SendMessages] ($lastError)"
+      "code": "Done: $addChannelPerms[;$mentioned[0];ViewChannel;SendMessages] ($lastError)",
+      "fail": [
+        {
+          "method": "PUT",
+          "path": "/channels/*/permissions/*",
+          "status": 403,
+          "code": 50013
+        }
+      ],
+      "reply": [
+        {
+          "content": "Done: false (Discord API 403: Missing Permissions)"
+        }
+      ]
     },
     "To allow and deny in one call, use `$modifyChannelPerms`."
   ],
@@ -96,8 +108,8 @@
   "$addPostTags": [
     "Reads the post's current tags and sends the union with the IDs you pass, so tags that are already applied are not duplicated. The post must be a thread in a forum or media channel, and Discord limits a post to 5 tags. The `reason` comes before the tags; leave it empty if you do not need one.",
     {
-      "input": "!solved",
-      "code": "$onlyIf[$addPostTags[;;1180000000000000701];Could not tag this post.]\nMarked as solved.",
+      "input": "!solved 1180000000000000607",
+      "code": "$onlyIf[$addPostTags[$message;;1180000000000000701];Could not tag this post.]\nMarked as solved.",
       "reply": [
         {
           "content": "Marked as solved."
@@ -108,8 +120,8 @@
   "$modifyPostTags": [
     "Each tag ID you pass is flipped: removed if the post has it, added if it does not. Tags you do not mention are kept. Useful for a single button that toggles a status tag.",
     {
-      "input": "!toggle-urgent",
-      "code": "$modifyPostTags[;Toggled by $username;1180000000000000702]",
+      "input": "!toggle-bug 1180000000000000607",
+      "code": "$modifyPostTags[$message;Toggled by $username;1180000000000000702]",
       "reply": [
         {
           "content": "true"
@@ -120,8 +132,8 @@
   "$setPostTags": [
     "Sends exactly the tag list you give, replacing whatever was applied. Pass only the post ID (and optionally a reason) to remove every tag.",
     {
-      "input": "!retag",
-      "code": "$setPostTags[;;1180000000000000701;1180000000000000703]",
+      "input": "!retag 1180000000000000607",
+      "code": "$setPostTags[$message;;1180000000000000701;1180000000000000703]",
       "reply": [
         {
           "content": "true"
@@ -173,7 +185,12 @@
     {
       "input": "(a thread in #general is archived)",
       "code": "$c[threadUpdate event command]\n$onlyIf[$threadIsArchived;]\n$sendMessage[1180000000000000104;Reopened $channelName: $unarchiveThread[$channelID]]",
-      "output": "Reopened Bug: login fails: true"
+      "reply": [
+        {
+          "content": "Reopened Bug: login fails: true",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$lockThread": [
@@ -181,7 +198,12 @@
     {
       "input": "(alice creates a thread in #general)",
       "code": "$c[threadCreate event command]\n$sendMessage[1180000000000000104;Locked $channelName: $lockThread[;Only moderators may post here]]",
-      "output": "Locked Bug: login fails: true"
+      "reply": [
+        {
+          "content": "Locked Bug: login fails: true",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$unlockThread": [
@@ -189,7 +211,12 @@
     {
       "input": "(a thread in #general is archived)",
       "code": "$c[threadUpdate event command]\n$onlyIf[$threadIsArchived;]\n$sendMessage[1180000000000000104;$channelName: reopened $unarchiveThread, unlocked $unlockThread]",
-      "output": "Bug: login fails: reopened true, unlocked true"
+      "reply": [
+        {
+          "content": "Bug: login fails: reopened true, unlocked true",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$clearMessages": [
@@ -273,33 +300,58 @@
     "The first message of the post is built like a normal reply: `content` becomes its text, and any embeds, components and files you added earlier in the command go with it. Those parts are then cleared, so they are not also sent as the command's reply.",
     {
       "input": "!bug Login button does nothing",
-      "output": "Report posted: <#1180000000000000904>",
-      "code": "$title[Bug report]\n$description[$message]\n$let[id;$createForumPost[1180000000000000600;Bug from $username;;1180000000000000701]]\nReport posted: <#$get[id]>"
+      "code": "$title[Bug report]\n$description[$message]\n$let[id;$createForumPost[1180000000000000600;Bug from $username;;1180000000000000702]]\nReport posted: <#$get[id]>",
+      "reply": [
+        {
+          "embeds": [
+            {
+              "title": "Bug report",
+              "description": "Login button does nothing"
+            }
+          ],
+          "channel": "Bug from alice"
+        },
+        {
+          "content": "Report posted: <#1582597497094668289>"
+        }
+      ]
     },
     "Tags go after the content; Discord rejects the post if the forum requires a tag and none is given."
   ],
   "$createForumTag": [
     "The new tag is appended to the forum's existing tags and the ID Discord assigns to it is returned. The emoji can be a Unicode emoji, a custom emoji like `<:name:id>`, or a bare custom emoji ID. A forum can have at most 20 tags.",
     {
-      "input": "!addtag Solved",
-      "output": "Tag ID: 1180000000000000705",
-      "code": "Tag ID: $createForumTag[1180000000000000600;$message;✅]"
+      "input": "!addtag Feature request",
+      "code": "Tag ID: $createForumTag[1180000000000000600;$message;💡]",
+      "reply": [
+        {
+          "content": "Tag ID: 1582597497094668289"
+        }
+      ]
     }
   ],
   "$editForumTag": [
     "Only the fields you fill in change; empty `name` and `emoji` and an omitted `moderated` keep the old values. If the tag ID is not one of the forum's tags, the command stops with `Invalid forum tag \"<id>\"`.",
     {
       "input": "!lock-tag",
-      "output": "true",
-      "code": "$editForumTag[1180000000000000600;1180000000000000701;;;true]"
+      "code": "$editForumTag[1180000000000000600;1180000000000000701;;;true]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$deleteForumTags": [
     "Rewrites the forum's tag list without the given IDs. IDs that are not tags of the forum are ignored, so the call still returns `true`.",
     {
       "input": "!droptags",
-      "output": "true",
-      "code": "$deleteForumTags[1180000000000000600;1180000000000000702;1180000000000000703]"
+      "code": "$deleteForumTags[1180000000000000600;1180000000000000702;1180000000000000703]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$createInvite": [
@@ -318,16 +370,40 @@
     "The channel must be a stage channel with no live instance. `privacyLevel` is `Public` or `GuildOnly`; Discord no longer allows new public stages, so in practice leave it empty or use `GuildOnly`. `notify` needs Mention Everyone.",
     {
       "input": "!stage Weekly Q&A",
-      "output": "Stage started: 1180000000000000950",
-      "code": "Stage started: $createStageInstance[1180000000000000550;$message]"
+      "code": "Stage started: $createStageInstance[1180000000000000550;$message]",
+      "setup": [
+        {
+          "input": "!endstage",
+          "code": "$deleteStageInstance[1180000000000000550]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Stage started: 1582597497094668290"
+        }
+      ]
+    },
+    "Town Hall already has a live stage in this server, so the example above ends it first. Without that, Discord refuses, the result is empty and `$lastError` holds the reason:",
+    {
+      "input": "!stage Weekly Q&A",
+      "code": "$let[id;$createStageInstance[1180000000000000550;$message]]\n$onlyIf[$get[id];Could not start the stage: $lastError]\nStage started: $get[id]",
+      "reply": [
+        {
+          "content": "Could not start the stage: Discord API 400: A stage instance already exists for this channel"
+        }
+      ]
     }
   ],
   "$editStageInstance": [
     "Pass the stage channel ID. A stage instance ID also works when the instance is in the server cache, because it is translated to its channel. Empty `topic` and `privacyLevel` are left unchanged.",
     {
       "input": "!stagetopic Round 2",
-      "output": "true",
-      "code": "$editStageInstance[1180000000000000550;$message]"
+      "code": "$editStageInstance[1180000000000000550;$message]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$deleteStageInstance": [
@@ -346,8 +422,12 @@
     "Properties are `id`, `channelID`, `guildID`, `topic`, `timestamp` (creation time in ms), `privacyLevel` (`Public` or `GuildOnly`) and `eventId`. Without a property you get Discord's raw stage object as JSON, with its original snake_case keys.",
     {
       "input": "!stageinfo",
-      "output": "Topic: Weekly Q&A",
-      "code": "Topic: $getStageInstance[1180000000000000550;topic]"
+      "code": "Topic: $getStageInstance[1180000000000000550;topic]",
+      "reply": [
+        {
+          "content": "Topic: Weekly Q&A"
+        }
+      ]
     },
     "Unlike the edit functions, this one does not return an empty value on failure: if the channel has no live stage, the command stops with an error."
   ],
@@ -358,7 +438,7 @@
       "code": "$let[id;$createThread[;$message;$messageID]]\nThread $message started, ID $get[id]",
       "reply": [
         {
-          "content": "Thread Feature ideas started, ID 1582597497094668289"
+          "content": "Thread Feature ideas started, ID 1582597497094668288"
         }
       ]
     },
@@ -396,7 +476,7 @@
       "code": "$fetchChannels\nChannels: $channelCount",
       "reply": [
         {
-          "content": "Channels: 5"
+          "content": "Channels: 13"
         }
       ]
     },
@@ -406,8 +486,12 @@
     "Without `archived`, it loads every active thread of the channel's server in one request. With `archived` set to `true`, it pages through the channel's archived public threads (or private ones with `private`) until Discord reports no more. A failed request does not stop the command; `$lastError` holds the reason.",
     {
       "input": "!threads",
-      "output": "1180000000000000801, 1180000000000000802",
-      "code": "$fetchThreads[;true]\n$channelThreadIDs[;, ]"
+      "code": "$fetchThreads[;true]\n$channelThreadIDs[;, ]",
+      "reply": [
+        {
+          "content": "1180000000000000110, 1180000000000000111"
+        }
+      ]
     }
   ],
   "$followChannel": [
@@ -415,7 +499,11 @@
     {
       "input": "!follow",
       "code": "Following, webhook $followChannel[1180000000000000103;$channelID]",
-      "output": "Following, webhook 1180000000000000881"
+      "reply": [
+        {
+          "content": "Following, webhook 1582597497094668289"
+        }
+      ]
     }
   ],
   "$sendMessage": [
@@ -474,11 +562,11 @@
   "$setThreadArchiveDuration": [
     "Changes one thread's own auto-archive timer. Same values as the channel default: `OneHour`, `OneDay`, `ThreeDays`, `OneWeek`.",
     {
-      "input": "!keep",
-      "code": "$onlyIf[$setThreadArchiveDuration[;OneWeek];Not a thread or missing permission.]\nThis thread now stays open for a week.",
+      "input": "!keep 1180000000000000110",
+      "code": "$onlyIf[$setThreadArchiveDuration[$message;OneWeek];Could not change that thread.]\n$channelName[$message] now stays open for a week.",
       "reply": [
         {
-          "content": "This thread now stays open for a week."
+          "content": "Bug: login fails now stays open for a week."
         }
       ]
     }
@@ -547,24 +635,36 @@
     "Only affects forum channels. Layouts are `NotSet`, `ListView` and `GalleryView`.",
     {
       "input": "!gallery",
-      "output": "true",
-      "code": "$setDefaultForumLayout[1180000000000000600;GalleryView]"
+      "code": "$setDefaultForumLayout[1180000000000000600;GalleryView]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$setDefaultReactionEmoji": [
     "Sets the reaction button shown on every post of a forum. Pass a Unicode emoji, `<:name:id>` or a custom emoji ID; an empty emoji removes the default.",
     {
       "input": "!react",
-      "output": "true",
-      "code": "$setDefaultReactionEmoji[1180000000000000600;👍]"
+      "code": "$setDefaultReactionEmoji[1180000000000000600;👍]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$setDefaultSortOrder": [
     "Orders are `LatestActivity` and `CreationDate`. Leaving the order empty clears the setting so each member's own choice applies.",
     {
       "input": "!sort-new",
-      "output": "true",
-      "code": "$setDefaultSortOrder[1180000000000000600;CreationDate]"
+      "code": "$setDefaultSortOrder[1180000000000000600;CreationDate]",
+      "reply": [
+        {
+          "content": "true"
+        }
+      ]
     }
   ],
   "$setDefaultThreadSlowmode": [
@@ -632,6 +732,11 @@
     {
       "input": "!deafen @bob",
       "code": "Deafened: $setVoiceDeaf[;$mentioned[0];Requested by $username]",
+      "setup": [
+        {
+          "event": "voiceStateUpdate"
+        }
+      ],
       "reply": [
         {
           "content": "Deafened: true"
@@ -644,6 +749,11 @@
     {
       "input": "!undeafen @bob",
       "code": "$setVoiceUndeaf[;$mentioned[0]]",
+      "setup": [
+        {
+          "event": "voiceStateUpdate"
+        }
+      ],
       "reply": [
         {
           "content": "true"
@@ -656,6 +766,11 @@
     {
       "input": "!vmute @bob",
       "code": "Muted: $setVoiceMute[;$mentioned[0];Too loud]",
+      "setup": [
+        {
+          "event": "voiceStateUpdate"
+        }
+      ],
       "reply": [
         {
           "content": "Muted: true"
@@ -668,6 +783,11 @@
     {
       "input": "!vunmute @bob",
       "code": "$setVoiceUnmute[;$mentioned[0]]",
+      "setup": [
+        {
+          "event": "voiceStateUpdate"
+        }
+      ],
       "reply": [
         {
           "content": "true"
@@ -703,7 +823,7 @@
       ],
       "reply": [
         {
-          "content": "defeat: Welcome to the server!\nalice: Hi, I need help\nalice: !staff\ndefeat: A staff member will be with you soon.\nalice: !log"
+          "content": "defeat: Welcome to the server!\nalice: Login fails with error 500 since this morning\nalice: Hi, I need help\nalice: !staff\ndefeat: A staff member will be with you soon.\nalice: !log"
         }
       ]
     },
@@ -738,17 +858,25 @@
   "$channelChildrenCount": [
     "Counts the cached channels whose parent is this category. It only works on categories: any other channel type gives an empty result, not `0`. Threads are not counted because their parent is a channel, not the category. Use `$channelChildrenIDs` to get the IDs themselves.",
     {
-      "input": "!category 1300000000000000020",
-      "output": "Community holds 3 channels",
-      "code": "$channelName[$message] holds $channelChildrenCount[$message] channels"
+      "input": "!category 1180000000000000100",
+      "code": "$channelName[$message] holds $channelChildrenCount[$message] channels",
+      "reply": [
+        {
+          "content": "Community holds 3 channels"
+        }
+      ]
     }
   ],
   "$channelChildrenIDs": [
     "Lists the IDs of the cached channels inside a category. Without a separator you get a JSON array that the array functions can load; with one you get plain text. Non-category channels give an empty result.",
     {
-      "input": "!category 1300000000000000020",
-      "output": "Channels in Community: <#1300000000000000010> <#1300000000000000030> <#1300000000000000040>",
-      "code": "Channels in $channelName[$message]: <#$channelChildrenIDs[$message;> <#]>"
+      "input": "!category 1180000000000000100",
+      "code": "Channels in $channelName[$message]: <#$channelChildrenIDs[$message;> <#]>",
+      "reply": [
+        {
+          "content": "Channels in Community: <#1180000000000000101> <#1180000000000000102> <#1180000000000000103>"
+        }
+      ]
     },
     "The separator trick above wraps every ID in a channel mention: each separator closes one mention and opens the next."
   ],
@@ -759,7 +887,7 @@
       "code": "Total: $channelCount | Text: $channelCount[GuildText] | Voice or forum: $channelCount[GuildVoice;GuildForum]",
       "reply": [
         {
-          "content": "Total: 5 | Text: 3 | Voice or forum: 1"
+          "content": "Total: 13 | Text: 3 | Voice or forum: 3"
         }
       ]
     }
@@ -804,9 +932,13 @@
   "$channelFlags": [
     "Lists the `ChannelFlags` names set on the channel. The common ones are `Pinned` on a forum post and `RequireTag` on a forum that forces a tag on new posts. A channel with no flags gives an empty array (or empty text with a separator).",
     {
-      "input": "!flags 1300000000000000040",
-      "output": "RequireTag",
-      "code": "$channelFlags[$message;, ]"
+      "input": "!flags 1180000000000000600",
+      "code": "$channelFlags[$message;, ]",
+      "reply": [
+        {
+          "content": "RequireTag"
+        }
+      ]
     }
   ],
   "$channelFull": [
@@ -879,7 +1011,7 @@
       "code": "$channelIDs[, ]",
       "reply": [
         {
-          "content": "1180000000000000101, 1180000000000000102, 1180000000000000103, 1180000000000000104, 1180000000000000105"
+          "content": "1180000000000000101, 1180000000000000102, 1180000000000000103, 1180000000000000104, 1180000000000000105, 1180000000000000100, 1180000000000000400, 1180000000000000108, 1180000000000000550, 1180000000000000600, 1180000000000000110, 1180000000000000111, 1180000000000000607"
         }
       ]
     }
@@ -964,7 +1096,7 @@
       "code": "$channelNames[;, ]",
       "reply": [
         {
-          "content": "general, rules, announcements, mod-logs, Lounge"
+          "content": "general, rules, announcements, mod-logs, Lounge, Community, Staff, AFK, Town Hall, help, Bug: login fails, Feature ideas, How do I set a prefix?"
         }
       ]
     }
@@ -973,14 +1105,22 @@
     "Reads the raw permission overwrites set on the channel, in the order Discord returns them, one value per overwrite. `id` gives the role or member ID, `type` gives `Role` or `Member`, and `allow` / `deny` give the permission names of that overwrite. Use the same position across calls to line them up.",
     {
       "input": "!overwrites",
-      "output": "IDs: 1180000000000000000, 1180000000000000202 / types: Role, Role",
-      "code": "IDs: $channelPermissions[;id;, ] / types: $channelPermissions[;type;, ]"
+      "code": "IDs: $channelPermissions[1180000000000000104;id;, ] / types: $channelPermissions[1180000000000000104;type;, ]",
+      "reply": [
+        {
+          "content": "IDs: 1180000000000000000, 1180000000000000202 / types: Role, Role"
+        }
+      ]
     },
     "With `allow` or `deny`, each overwrite is itself a list, so without a separator you get an array of arrays. A separator joins both levels with the same text, which makes the result hard to split; leave it empty and use the array functions, or use `$channelPermissionsOf` for one target.",
     {
       "input": "!overwrites",
-      "output": "[[\"AttachFiles\"],[]]",
-      "code": "$channelPermissions[;deny]"
+      "code": "$channelPermissions[1180000000000000104;deny]",
+      "reply": [
+        {
+          "content": "[[\"ViewChannel\"],[]]"
+        }
+      ]
     }
   ],
   "$channelPermissionsFor": [
@@ -1000,16 +1140,24 @@
     "Reads one overwrite as it is set on the channel, not the effective result. `allow` lists the permissions the overwrite grants, `deny` those it removes. If the channel has no overwrite for that role or member the result is empty. For the @everyone overwrite, pass the server ID.",
     {
       "input": "!denied",
-      "output": "@everyone is denied: AttachFiles",
-      "code": "@everyone is denied: $channelPermissionsOf[;$guildID;deny;, ]"
+      "code": "@everyone is denied in mod-logs: $channelPermissionsOf[1180000000000000104;$guildID;deny;, ]",
+      "reply": [
+        {
+          "content": "@everyone is denied in mod-logs: ViewChannel"
+        }
+      ]
     }
   ],
   "$channelPinnedMessages": [
     "Fetches the pins of the channel, newest first, up to 50. If Discord refuses (for example the bot cannot read message history there), the result is empty instead of an error, and `$lastError` holds the reason.",
     {
       "input": "!pins",
-      "output": "Latest pin: https://discord.com/channels/1180000000000000000/1180000000000000101/1180000000000000001",
-      "code": "$let[pins;$channelPinnedMessages]Latest pin: https://discord.com/channels/$guildID/$channelID/$arrayAt[pins;0]"
+      "code": "$let[pins;$channelPinnedMessages]Latest pin: https://discord.com/channels/$guildID/$channelID/$arrayAt[pins;0]",
+      "reply": [
+        {
+          "content": "Latest pin: https://discord.com/channels/1180000000000000000/1180000000000000101/1180000000000000001"
+        }
+      ]
     }
   ],
   "$channelPosition": [
@@ -1031,7 +1179,7 @@
       "code": "$channelRawData[$message]",
       "reply": [
         {
-          "content": "{\"id\":\"1180000000000000102\",\"type\":0,\"name\":\"rules\",\"position\":1,\"parent_id\":null,\"topic\":\"Read before posting\",\"nsfw\":false,\"rate_limit_per_user\":0,\"permission_overwrites\":[],\"last_message_id\":null,\"guild_id\":\"1180000000000000000\"}"
+          "content": "{\"id\":\"1180000000000000102\",\"type\":0,\"name\":\"rules\",\"position\":1,\"parent_id\":\"1180000000000000100\",\"topic\":\"Read before posting\",\"nsfw\":false,\"rate_limit_per_user\":0,\"permission_overwrites\":[],\"flags\":0,\"last_message_id\":null,\"guild_id\":\"1180000000000000000\"}"
         }
       ]
     }
@@ -1051,9 +1199,13 @@
   "$channelTags": [
     "Lists the tag IDs applied to a forum or media post. Pair it with `$getForumTag` on the parent channel to get the names. Channels that are not posts give an empty result.",
     {
-      "input": "!tags 1300000000000000050",
-      "output": "Bug",
-      "code": "$let[tags;$channelTags[$message]]$getForumTag[$channelCategoryID[$message];$arrayAt[tags;0];name]"
+      "input": "!tags 1180000000000000607",
+      "code": "$let[tags;$channelTags[$message]]$getForumTag[$channelCategoryID[$message];$arrayAt[tags;0];name]",
+      "reply": [
+        {
+          "content": "Question"
+        }
+      ]
     },
     "The post lives in the forum returned by `$channelCategoryID`, which is where its tags are defined."
   ],
@@ -1158,10 +1310,10 @@
     "Fetches the channel's webhooks from the API. Without a property you get the full JSON array; with one (for example `name`, `id` or `url`) you get one value per webhook. If Discord refuses, usually because the bot lacks Manage Webhooks, the result is empty instead of an error, and `$lastError` holds the reason.",
     {
       "input": "!hooks",
-      "code": "Webhooks here: $channelWebhooks[;name;, ]",
+      "code": "Webhooks in announcements: $channelWebhooks[1180000000000000103;name;, ]",
       "reply": [
         {
-          "content": "Webhooks here: News Bot"
+          "content": "Webhooks in announcements: News Bot"
         }
       ]
     },
@@ -1187,73 +1339,110 @@
     "Asks the API for the oldest message in the channel. The result is empty if the channel has no messages or the bot cannot read its history (then `$lastError` holds the reason).",
     {
       "input": "!first",
-      "output": "First message: https://discord.com/channels/1180000000000000000/1180000000000000101/1180000000000000001",
-      "code": "First message: https://discord.com/channels/$guildID/$channelID/$firstMessageID"
+      "code": "First message: https://discord.com/channels/$guildID/$channelID/$firstMessageID",
+      "reply": [
+        {
+          "content": "First message: https://discord.com/channels/1180000000000000000/1180000000000000101/1180000000000000001"
+        }
+      ]
     }
   ],
   "$forumDefaultLayout": [
     "Returns how a forum shows its posts by default: `ListView`, `GalleryView`, or `NotSet`. Channels that are not forums give an empty result. Change it with `$setDefaultForumLayout`.",
     {
-      "input": "!layout 1300000000000000040",
-      "output": "ListView",
-      "code": "$forumDefaultLayout[$message]"
+      "input": "!layout 1180000000000000600",
+      "code": "$forumDefaultLayout[$message]",
+      "reply": [
+        {
+          "content": "ListView"
+        }
+      ]
     }
   ],
   "$forumDefaultReactionEmoji": [
     "Returns the emoji shown as the default reaction button on forum posts. Unicode emojis come back as the character; custom emojis come back as `<:name:id>`, but only while the emoji is still in the server's cache. If it was deleted, or no default is set, the result is empty.",
     {
-      "input": "!reaction 1300000000000000040",
-      "output": "Posts in help get 👍",
-      "code": "Posts in $channelName[$message] get $forumDefaultReactionEmoji[$message]"
+      "input": "!reaction 1180000000000000600",
+      "code": "Posts in $channelName[$message] get $forumDefaultReactionEmoji[$message]",
+      "reply": [
+        {
+          "content": "Posts in help get 👍"
+        }
+      ]
     }
   ],
   "$forumDefaultSortOrder": [
     "Returns how posts are sorted by default: `LatestActivity` or `CreationDate`. Forums that never set an order, and non-forum channels, give an empty result.",
     {
-      "input": "!sort 1300000000000000040",
-      "output": "LatestActivity",
-      "code": "$forumDefaultSortOrder[$message]"
+      "input": "!sort 1180000000000000600",
+      "code": "$forumDefaultSortOrder[$message]",
+      "reply": [
+        {
+          "content": "LatestActivity"
+        }
+      ]
     }
   ],
   "$forumDefaultThreadArchiveDuration": [
     "Returns the inactivity time after which new threads or posts in the channel are archived, as a `ThreadAutoArchiveDuration` name. If the channel never set one, the result is empty. Set it with `$setDefaultThreadArchiveDuration`.",
     {
-      "input": "!archive 1300000000000000040",
-      "output": "New posts archive after OneDay of inactivity",
-      "code": "New posts archive after $forumDefaultThreadArchiveDuration[$message] of inactivity"
+      "input": "!archive 1180000000000000600",
+      "code": "New posts archive after $forumDefaultThreadArchiveDuration[$message] of inactivity",
+      "reply": [
+        {
+          "content": "New posts archive after OneDay of inactivity"
+        }
+      ]
     }
   ],
   "$forumDefaultThreadSlowmode": [
     "Returns the slowmode, in seconds, copied to new threads or posts when they are created. It does not affect threads that already exist. Empty when the channel never set one.",
     {
-      "input": "!postslow 1300000000000000040",
-      "output": "New posts start with a 10s slowmode",
-      "code": "New posts start with a $forumDefaultThreadSlowmode[$message]s slowmode"
+      "input": "!postslow 1180000000000000600",
+      "code": "New posts start with a $forumDefaultThreadSlowmode[$message]s slowmode",
+      "reply": [
+        {
+          "content": "New posts start with a 10s slowmode"
+        }
+      ]
     }
   ],
   "$forumTags": [
     "Lists the tags a forum or media channel offers. Pick a property (`id`, `name`, `emoji`, `moderated`) to get one value per tag, or leave it empty for the full JSON array. `emoji` gives a Unicode emoji or `<:name:id>`. Channels without tags give an empty result.",
     {
-      "input": "!tags 1300000000000000040",
-      "output": "Available tags: Solved, Bug",
-      "code": "Available tags: $forumTags[$message;name;, ]"
+      "input": "!tags 1180000000000000600",
+      "code": "Available tags: $forumTags[$message;name;, ]",
+      "reply": [
+        {
+          "content": "Available tags: Solved, Bug, Question"
+        }
+      ]
     },
     "Moderated tags can only be applied by members with Manage Threads. Use the `id` values with `$addPostTags` or `$setPostTags`."
   ],
   "$getForumTag": [
     "Looks up one tag of a forum by ID. With a property you get that field; without, the tag as JSON. An unknown tag ID stops the code with an `Invalid forum tag` error, so validate user input with `$forumTags` first.",
     {
-      "input": "!tag 1300000000000000072",
-      "output": "Bug (moderated: true)",
-      "code": "$getForumTag[1300000000000000040;$message;name] (moderated: $getForumTag[1300000000000000040;$message;moderated])"
+      "input": "!tag 1180000000000000702",
+      "code": "$getForumTag[1180000000000000600;$message;name] (moderated: $getForumTag[1180000000000000600;$message;moderated])",
+      "reply": [
+        {
+          "content": "Bug (moderated: true)"
+        }
+      ]
     }
   ],
   "$getThreadMembers": [
     "Calls the API every time, so it sees members that are not cached. It works on threads and forum posts; on other channels, or if Discord refuses, the result is empty. Fetching thread members requires the Server Members intent.",
     {
       "input": "(alice creates a thread in #general)",
-      "output": "In Bug: login fails: <@1180000000000000501>",
-      "code": "$c[threadCreate event command]\n$sendMessage[1180000000000000104;In $channelName: <@$getThreadMembers[;> <@]>]"
+      "code": "$c[threadCreate event command]\n$sendMessage[1180000000000000104;In $channelName: <@$getThreadMembers[;> <@]>]",
+      "reply": [
+        {
+          "content": "In Bug: login fails: <@1180000000000000501> <@1180000000000000502>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$guildChannelID": [
@@ -1316,8 +1505,12 @@
     "Fetches the channel from the API and returns when the most recent pin happened, in milliseconds. Note that this is the pin time, not when the pinned message was sent. A channel that never had a pin gives an empty result.",
     {
       "input": "!lastpin",
-      "output": "Last pin: <t:1796119200:R>",
-      "code": "Last pin: <t:$math[$lastPinTimestamp/1000]:R>"
+      "code": "Last pin: <t:$math[$lastPinTimestamp/1000]:R>",
+      "reply": [
+        {
+          "content": "Last pin: <t:1705320300:R>"
+        }
+      ]
     }
   ],
   "$randomChannelID": [
@@ -1387,16 +1580,26 @@
     "A thread started from a message, and every forum post, shares its ID with its starter message in the parent channel. This function fetches that message to confirm it still exists. It is empty for non-thread channels, threads created without a message, or when the starter was deleted.",
     {
       "input": "(alice creates a thread in #general)",
-      "output": "Started from message 1180000000000000110",
-      "code": "$c[threadCreate event command]\n$sendMessage[1180000000000000104;Started from message $default[$threadStarterMessageID;(none)]]"
+      "code": "$c[threadCreate event command]\n$sendMessage[1180000000000000104;Started from message $default[$threadStarterMessageID;(none)]]",
+      "reply": [
+        {
+          "content": "Started from message 1180000000000000110",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$threadTotalMessagesSent": [
     "Returns Discord's running count of messages ever sent in the thread. Deleting messages does not lower it. Non-thread channels give `0`.",
     {
       "input": "(a thread in #general is archived)",
-      "output": "Bug: login fails was archived after 3 messages",
-      "code": "$c[threadUpdate event command]\n$sendMessage[1180000000000000104;$channelName was archived after $threadTotalMessagesSent messages]"
+      "code": "$c[threadUpdate event command]\n$sendMessage[1180000000000000104;$channelName was archived after $threadTotalMessagesSent messages]",
+      "reply": [
+        {
+          "content": "Bug: login fails was archived after 3 messages",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ]
 }

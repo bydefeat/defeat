@@ -3,8 +3,12 @@
     "For one-time consumable purchases: call it when the user spends the item, and Discord marks the entitlement as consumed. The ID is looked up in the entitlements Discord sends with the interaction, so it only works in interaction commands (slash commands, buttons...); in a prefix command it is always `false`.",
     {
       "input": "(clicks the Use gem button)",
-      "code": "$if[$entitlementConsume[1180000000000000821];You used a gem!;You have no gems left]",
-      "output": "You used a gem!"
+      "code": "$if[$entitlementConsume[1180000000000000824];You used a gem!;You have no gems left]",
+      "reply": [
+        {
+          "content": "You used a gem!"
+        }
+      ]
     },
     "It also returns `false` when Discord refuses the request, for example for a subscription, which cannot be consumed. `$lastError` then holds Discord's reason. An ID that is not among this interaction's entitlements also gives `false`, but without a reason, since no request is sent. In sandbox mode the consume request is refused, so it always returns `false`."
   ],
@@ -169,24 +173,46 @@
     {
       "input": "(clicks the Perks button)",
       "code": "Any: $hasAnyEntitlement[1180000000000000822;1180000000000000823], all: $hasAllEntitlements[1180000000000000822;1180000000000000823]",
+      "setup": [
+        {
+          "input": "(clicks the Use gem button)",
+          "type": "interactionCreate",
+          "code": "$onlyIf[$customID == use_gem;]$if[$entitlementConsume[1180000000000000824];You used a gem!;You have no gems left]"
+        },
+        {
+          "input": "(clicks the Use gem button)"
+        }
+      ],
       "reply": [
         {
           "content": "Any: true, all: false"
         }
       ]
-    }
+    },
+    "alice has a Defeat Premium subscription (SKU `1180000000000000822`) and had one Gem (SKU `1180000000000000823`), but she used the gem with `$entitlementConsume` just before. A consumed entitlement is not sent with later interactions, so only Premium matches: any is `true` and all is `false`."
   ],
   "$hasAnyEntitlement": [
     "Useful when several SKUs unlock the same feature, such as a monthly and a yearly plan. Each ID can be an entitlement ID or a SKU ID. Always `false` outside interaction commands.",
     {
       "input": "(clicks the Perks button)",
       "code": "Any: $hasAnyEntitlement[1180000000000000822;1180000000000000823], all: $hasAllEntitlements[1180000000000000822;1180000000000000823]",
+      "setup": [
+        {
+          "input": "(clicks the Use gem button)",
+          "type": "interactionCreate",
+          "code": "$onlyIf[$customID == use_gem;]$if[$entitlementConsume[1180000000000000824];You used a gem!;You have no gems left]"
+        },
+        {
+          "input": "(clicks the Use gem button)"
+        }
+      ],
       "reply": [
         {
           "content": "Any: true, all: false"
         }
       ]
-    }
+    },
+    "alice has a Defeat Premium subscription (SKU `1180000000000000822`) and had one Gem (SKU `1180000000000000823`), but she used the gem with `$entitlementConsume` just before. A consumed entitlement is not sent with later interactions, so only Premium matches: any is `true` and all is `false`."
   ],
   "$hasEntitlement": [
     "Checks the entitlements Discord sends with the interaction, so use it in a slash command or component command. In a prefix command that list is missing and the result is always `false`.",

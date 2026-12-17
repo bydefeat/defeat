@@ -5,7 +5,21 @@
     {
       "input": "(the next track in the queue starts)",
       "code": "Now playing **$event.track.title** by $event.track.author ($parseDigital[$event.track.length]), requested by <@$event.track.requester>",
-      "output": "Now playing **Yellow** by Coldplay (00:04:26), requested by <@1180000000000000501>"
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        },
+        {
+          "input": "!play yellow",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Now playing **Yellow** by Coldplay (00:04:26), requested by <@1180000000000000501>"
+        }
+      ]
     },
     "It runs for every start, not only for new tracks: loop mode `track` starts the same track again, and `$playPrevious`, `$skipTrack` and `$skipTo` start a track too. `$authorID` is empty in this event; use `$event.track.requester` for the user."
   ],
@@ -14,8 +28,18 @@
     "`$event.track` is the track Lavalink reports as ended. After `$skipTrack`, `$skipTo` or `$playPrevious` it is the replaced track (reason `replaced`), and skipping the last track or `$stopTrack` runs `trackEnd` with `stopped`. Its `requester` comes from the playing track, the queue or the history; `$stopTrack` keeps no history, so after it `requester` is `null`.",
     {
       "input": "(a track plays to the end)",
-      "output": "Finished **Clocks**.",
-      "code": "$onlyIf[$event.reason == finished]\nFinished **$event.track.title**."
+      "code": "$onlyIf[$event.reason == finished]\nFinished **$event.track.title**.",
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Finished **Clocks**."
+        }
+      ]
     },
     "With loop mode `track`, `trackEnd` with `finished` runs each time the track ends, followed by `trackStart` for the same track."
   ],
@@ -23,9 +47,19 @@
     "Two kinds of Lavalink problems run this event. When the track throws an exception (a video is blocked in the server's region, a source is down, ...), `$event.error` is Lavalink's message, or `The track failed` when there is none; Lavalink then ends the track with `loadFailed` and the queue moves on. When the track gets stuck (no audio for a while), `$event.error` is `The track got stuck` and DefeatMusic skips it right away.",
     "`$event.track` is the failing track, and `guild_id`, `channel_id` and `voice_channel_id` are there as in every DefeatMusic event.",
     {
-      "input": "(a queued track is not available)",
-      "output": "Could not play **Some Song**: This video is not available. Skipping.",
-      "code": "Could not play **$event.track.title**: $event.error. Skipping."
+      "input": "(the playing track turns out to be unavailable)",
+      "code": "Could not play **$event.track.title**: $event.error. Skipping.",
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Could not play **Clocks**: This video is unavailable. Skipping."
+        }
+      ]
     },
     "A track that ends with `loadFailed` counts as skipped: even with loop mode `track` it is not started again, so a broken track cannot loop forever. With loop mode `queue` it is not put back in the queue either. A stuck event for a track that was already skipped runs `trackError` but does not skip the track playing now."
   ],
@@ -34,8 +68,18 @@
     "The bot stays in the voice channel, so a new `$playTrack` starts at once. To leave when the music is over, call `$leaveMusic` here, or wait first with `$wait` and leave only if nothing was added in the meantime.",
     {
       "input": "(the last track in the queue ends)",
-      "output": "The queue is over, see you next time!",
-      "code": "$wait[2m]\n$onlyIf[$isTrackPlaying == false]\n$leaveMusic\nThe queue is over, see you next time!"
+      "code": "$wait[2m]\n$onlyIf[$isTrackPlaying == false]\n$leaveMusic\nThe queue is over, see you next time!",
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "The queue is over, see you next time!"
+        }
+      ]
     }
   ],
   "playerDisconnect": [
@@ -44,7 +88,17 @@
     {
       "input": "(a moderator disconnects the bot from the Lounge voice channel)",
       "code": "I was disconnected from <#$event.voice_channel_id>, the queue was cleared.",
-      "output": "I was disconnected from <#1180000000000000105>, the queue was cleared."
+      "setup": [
+        {
+          "input": "!play clocks",
+          "code": "$playTrack[$voiceID[$guildID;$authorID];$message]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "I was disconnected from <#1180000000000000105>, the queue was cleared."
+        }
+      ]
     }
   ]
 }

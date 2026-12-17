@@ -4,23 +4,38 @@
     "`server` is a name from the `servers` option or an address. Without a port, the `_minecraft._tcp` SRV record of the host is looked up first, then port 25565 is used. Empty means the first Java server in the options; with none, it fails with `$mcStatus needs a server address`.",
     {
       "input": "!players",
-      "output": "3/20 players online",
-      "code": "$mcStatus[survival;players.online]/$mcStatus[survival;players.max] players online"
+      "code": "$mcStatus[survival;players.online]/$mcStatus[survival;players.max] players online",
+      "reply": [
+        {
+          "content": "3/20 players online"
+        }
+      ]
     },
     "The second call above makes no new connection: a status is reused for `statusTTL` (10 seconds by default), so reading several values costs one request. Without `property` it returns the whole status:",
     {
       "input": "!status",
-      "output": "{\"online\":true,\"host\":\"play.example.com\",\"port\":25565,\"latency\":42,\"version\":{\"name\":\"Paper 1.21.4\",\"protocol\":769},\"players\":{\"online\":3,\"max\":20,\"sample\":[{\"name\":\"Alice\",\"id\":\"4566e69f-c907-48ee-8d71-d7ba5aa00d20\"},{\"name\":\"Bob\",\"id\":\"e7c3d7b2-2b5f-4f6c-9d1a-0e5d8f7c6b42\"},{\"name\":\"Carol\",\"id\":\"1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9\"}]},\"motd\":{\"text\":\"Survival 1.21\",\"raw\":\"§6Survival §a§l1.21\"},\"favicon\":null,\"mods\":[]}",
-      "code": "$mcStatus[play.example.com]"
+      "code": "$mcStatus[play.example.com]",
+      "reply": [
+        {
+          "content": "{\"online\":true,\"host\":\"play.example.com\",\"port\":25565,\"latency\":42,\"version\":{\"name\":\"Paper 1.21.4\",\"protocol\":769},\"players\":{\"online\":3,\"max\":20,\"sample\":[{\"name\":\"Alice\",\"id\":\"4566e69f-c907-48ee-8d71-d7ba5aa00d20\"},{\"name\":\"Bob\",\"id\":\"e7c3d7b2-2b5f-4f6c-9d1a-0e5d8f7c6b42\"},{\"name\":\"Carol\",\"id\":\"1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9\"}]},\"motd\":{\"text\":\"Survival 1.21\",\"raw\":\"§6Survival §a§l1.21\"},\"favicon\":null,\"mods\":[]}"
+        }
+      ]
     },
     "`version.name` and the player names come without `§` codes. `motd.text` is the MOTD as plain text and `motd.raw` keeps the colours as `§` codes, converted from the JSON chat component that newer servers send. `favicon` is the server icon as a `data:image/png;base64,...` URL, or `null`. `mods` lists the Forge mods (`id`, `version`) when the server sends them, and is empty otherwise. `players.sample` is the short list the server chooses to show, often up to 12 players and sometimes empty or made up; use `$mcQuery` for every online player.",
-    "An unreachable server is not an error: the status is `{\"online\":false,\"host\",\"port\",\"error\"}`, with an `error` such as `timed out` or `connect ECONNREFUSED ...`. Store the status with `$let` to read several values from it:",
+    "An unreachable server is not an error: the status is `{\"online\":false,\"host\",\"port\",\"error\"}`, with an `error` such as `timed out` or `connect ECONNREFUSED ...`. Store the status with `$let` to read several values from it. Here the server is stopped:",
     {
       "input": "!mc play.example.com",
       "code": "$let[s;$mcStatus[$message]]\n$if[$get[s].online;**$get[s].motd.text**\n$get[s].players.online/$get[s].players.max players · $get[s].version.name · $get[s].latency ms;$message is offline: $get[s].error]",
+      "setup": [
+        {
+          "minecraft": {
+            "online": false
+          }
+        }
+      ],
       "reply": [
         {
-          "content": "play.example.com is offline: could not resolve play.example.com"
+          "content": "play.example.com is offline: connect ECONNREFUSED 203.0.113.7:25565"
         }
       ]
     },
@@ -30,8 +45,12 @@
     "Returns `true` when the server answers the Server List Ping within `timeout`, otherwise `false`. It uses the same request and cache as `$mcStatus`, so `$mcOnline` followed by `$mcStatus` on the same server makes one connection.",
     {
       "input": "!up",
-      "output": "The server is up.",
-      "code": "$if[$mcOnline[survival];The server is up.;The server is down.]"
+      "code": "$if[$mcOnline[survival];The server is up.;The server is down.]",
+      "reply": [
+        {
+          "content": "The server is up."
+        }
+      ]
     },
     "`server` works like in `$mcStatus`: a name from the options, an address, or empty for the first Java server. An unreachable server is `false`, but an address that is malformed or private is still an error, such as `$mcOnline: localhost is a private or local address, scripts may only reach public hosts`. For Bedrock servers, use `$mcBedrockStatus[server;online]`."
   ],
@@ -39,14 +58,22 @@
     "Returns the names from the status's player sample (`players.sample`), without `§` codes. Without `separator` it is a JSON array, to loop over or count; with one, the names joined into text.",
     {
       "input": "!online",
-      "output": "Alice, Bob, Carol",
-      "code": "$mcPlayers[survival;, ]"
+      "code": "$mcPlayers[survival;, ]",
+      "reply": [
+        {
+          "content": "Alice, Bob, Carol"
+        }
+      ]
     },
     "The sample is what the server shows when you hover the player count in the multiplayer screen. Vanilla servers send up to 12 random online players, some servers hide it or put text in it, and an offline server has none, so the result can be shorter than `players.online`:",
     {
       "input": "!who",
-      "output": "3 of 3 players: Alice, Bob, Carol",
-      "code": "$let[p;$mcPlayers[survival]]\n$arrayLength[p] of $mcStatus[survival;players.online] players: $arrayJoin[p;, ]"
+      "code": "$let[p;$mcPlayers[survival]]\n$arrayLength[p] of $mcStatus[survival;players.online] players: $arrayJoin[p;, ]",
+      "reply": [
+        {
+          "content": "3 of 3 players: Alice, Bob, Carol"
+        }
+      ]
     },
     "For the complete list, enable Query on the server and use `$mcQuery[server;players.list]`."
   ],
@@ -56,13 +83,21 @@
     {
       "input": "!pe pe.example.com",
       "code": "$let[s;$mcBedrockStatus[$message]]\n$onlyIf[$get[s].online;$message is offline.]\n**$get[s].motd.text** ($get[s].edition $get[s].version.name)\n$get[s].players.online/$get[s].players.max players, $get[s].gamemode on $get[s].map",
-      "output": "**Bedrock Survival** (MCPE 1.21.50)\n7/30 players, Survival on Survival world"
+      "reply": [
+        {
+          "content": "**Bedrock Survival** (MCPE 1.21.50)\n7/30 players, Survival on Survival world"
+        }
+      ]
     },
     "The status has `edition` (`MCPE`, or `MCEE` for Education Edition), `motd` (`text` and `raw`, like `$mcStatus`), `version` (`name` and `protocol`), `players` (`online` and `max`, no names), `serverId`, `map` (the world name) and `gamemode`. Fields a server leaves out are empty.",
     {
       "input": "!pe status",
-      "output": "{\"online\":true,\"host\":\"pe.example.com\",\"port\":19132,\"latency\":38,\"edition\":\"MCPE\",\"motd\":{\"text\":\"Bedrock Survival\",\"raw\":\"§bBedrock §fSurvival\"},\"version\":{\"name\":\"1.21.50\",\"protocol\":766},\"players\":{\"online\":7,\"max\":30},\"serverId\":\"11528016453412366284\",\"map\":\"Survival world\",\"gamemode\":\"Survival\"}",
-      "code": "$mcBedrockStatus[pe.example.com]"
+      "code": "$mcBedrockStatus[pe.example.com]",
+      "reply": [
+        {
+          "content": "{\"online\":true,\"host\":\"pe.example.com\",\"port\":19132,\"latency\":38,\"edition\":\"MCPE\",\"motd\":{\"text\":\"Bedrock Survival\",\"raw\":\"§bBedrock §fSurvival\"},\"version\":{\"name\":\"1.21.50\",\"protocol\":766},\"players\":{\"online\":7,\"max\":30},\"serverId\":\"11528016453412366284\",\"map\":\"Survival world\",\"gamemode\":\"Survival\"}"
+        }
+      ]
     },
     "Like `$mcStatus`, the status is cached for `statusTTL`, an unreachable server is `{\"online\":false,...}` with `error: \"timed out\"`, and private addresses from scripts are refused. Many Java servers with Geyser also answer it on their Bedrock port."
   ],
@@ -71,14 +106,22 @@
     "`server` is a name from the `servers` option, whose `queryPort` is used (or else its `port`), or an address. Empty means the first Java server in the options.",
     {
       "input": "!list",
-      "output": "3 online: Alice, Bob, Carol",
-      "code": "$let[p;$mcQuery[play.example.com;players.list]]\n$arrayLength[p] online: $arrayJoin[p;, ]"
+      "code": "$let[p;$mcQuery[play.example.com;players.list]]\n$arrayLength[p] online: $arrayJoin[p;, ]",
+      "reply": [
+        {
+          "content": "3 online: Alice, Bob, Carol"
+        }
+      ]
     },
     "The stat has `motd` (`text` and `raw`), `gametype` (`SMP`), `version`, `software`, `plugins`, `map` and `players` (`online`, `max` and `list`). `software` and `plugins` come from the server's plugin string: Paper and Spigot send `Paper on 1.21.4-232: LuckPerms 5.4.145; ...`, a vanilla server sends nothing, so `software` is `Vanilla` and `plugins` an empty array.",
     {
       "input": "!plugins",
-      "output": "Paper on 1.21.4-232: LuckPerms 5.4.145, EssentialsX 2.20.1, WorldEdit 7.3.9",
-      "code": "$let[pl;$mcQuery[survival;plugins]]\n$mcQuery[survival;software]: $arrayJoin[pl;, ]"
+      "code": "$let[pl;$mcQuery[survival;plugins]]\n$mcQuery[survival;software]: $arrayJoin[pl;, ]",
+      "reply": [
+        {
+          "content": "Paper on 1.21.4-232: LuckPerms 5.4.145, EssentialsX 2.20.1, WorldEdit 7.3.9"
+        }
+      ]
     },
     "Query has no error answer: a server without it enabled (or a firewall that drops UDP) does not reply, and the stat is `{\"online\":false,\"host\",\"port\",\"error\":\"timed out\"}` after `timeout`. Check `online` before reading the other values. Results are cached for `statusTTL` and private addresses from scripts are refused, like `$mcStatus`."
   ],
@@ -224,14 +267,22 @@
     "Only servers from the `servers` option with an `rcon` entry can be used: the password never appears in a script. RCON needs `enable-rcon=true`, `rcon.port` and `rcon.password` in `server.properties`.",
     {
       "input": "!whitelist Notch",
-      "output": "Added Notch to the whitelist",
-      "code": "$mcRcon[survival;whitelist add $message]"
+      "code": "$mcRcon[survival;whitelist add $message]",
+      "reply": [
+        {
+          "content": "Added Notch to the whitelist"
+        }
+      ]
     },
     "An empty `server` means the first server with `rcon`. The command is written without `/`, exactly as in the server console; commands that print nothing, such as `say`, return empty. The server answers like the console, including its own errors, such as `Unknown or incomplete command`.",
     {
       "input": "!online",
-      "output": "There are 3 of a max of 20 players online: Alice, Bob, Carol",
-      "code": "$mcRcon[;list]"
+      "code": "$mcRcon[;list]",
+      "reply": [
+        {
+          "content": "There are 3 of a max of 20 players online: Alice, Bob, Carol"
+        }
+      ]
     },
     "Errors stop the command: `$mcRcon: server lobby has no rcon in the options` (also for an address, which is never accepted), `$mcRcon: no server has rcon`, `$mcRcon: the command is empty`, `$mcRcon: the command is over 1446 bytes`, and for connection problems the server name and the reason, such as `$mcRcon: survival: the RCON password was refused` or `$mcRcon: survival: timed out`. Wrap it in `$try` to answer something else when the server is down.",
     "Anyone who can run the command runs console commands on your server, so guard it with `$onlyIf` and a permission check. It is `admin`: refused at compile time in sandbox mode."

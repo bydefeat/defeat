@@ -1,13 +1,46 @@
 import { BrandMark } from "@defeat/ui/components/brand";
-import { Check, ChevronDown, Download, ExternalLink, Eye, FileText, ShoppingBag, Upload, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Download,
+  ExternalLink,
+  Eye,
+  FileText,
+  Forward,
+  Rocket,
+  ShoppingBag,
+  Sticker as StickerIcon,
+  Upload,
+  X,
+} from "lucide-react";
 import { createContext, use, useState, type ReactNode } from "react";
 import { Emoji, formatTime, inline, LINK, Markdown } from "~/components/discord-markdown";
-import { asset, channelName, hex, looseFiles, role, userName, world } from "~/lib/discord";
-import type { Attachment, ChatExample, DiscordComponent, DiscordEmbed, Media, Reply, T } from "~/lib/reference";
+import { asset, channelName, fake, hex, looseFiles, role, stickerName, userName, world } from "~/lib/discord";
+import type { Attachment, ChatExample, DiscordComponent, DiscordEmbed, Media, Poll as PollData, Reply, T } from "~/lib/reference";
 
 type Labels = Pick<
   typeof T,
-  "app" | "today" | "viewCode" | "onlyYou" | "dismiss" | "inDm" | "inChannel" | "used" | "cancel" | "submit" | "edited" | "thinking"
+  | "app"
+  | "today"
+  | "viewCode"
+  | "onlyYou"
+  | "dismiss"
+  | "inDm"
+  | "inChannel"
+  | "used"
+  | "cancel"
+  | "submit"
+  | "edited"
+  | "thinking"
+  | "forwarded"
+  | "premium"
+  | "upgrade"
+  | "launched"
+  | "pollFooter"
+  | "selectOne"
+  | "selectMany"
+  | "showResults"
+  | "vote"
 >;
 
 const PALETTE = [
@@ -28,6 +61,7 @@ const PALETTE = [
   "[--dc-quote:#c4c9ce] dark:[--dc-quote:#4e5058]",
   "[--dc-spoiler:#c4c9ce] dark:[--dc-spoiler:#1e1f22]",
   "[--dc-chip:rgba(6,6,7,.08)] dark:[--dc-chip:rgba(255,255,255,.06)]",
+  "[--dc-input:#ebebed] dark:[--dc-input:#383a40]",
 ].join(" ");
 const PANEL = "border border-(--dc-border) bg-(--dc-embed)";
 const MAX = "max-w-[min(100%,516px)]";
@@ -326,6 +360,74 @@ function Component({ c }: { c: DiscordComponent }): ReactNode {
   }
 }
 
+function Sticker({ id }: { id: string }) {
+  const [broken, setBroken] = useState(fake(id));
+  const name = stickerName(id);
+  if (broken)
+    return (
+      <div className="grid size-40 place-content-center justify-items-center gap-2 rounded-lg bg-(--dc-embed) p-2 text-center text-sm text-(--dc-muted)">
+        <StickerIcon strokeWidth={1.5} className="size-10" />
+        {name}
+      </div>
+    );
+  return (
+    <img
+      src={`https://media.discordapp.net/stickers/${id}.png?size=160`}
+      alt={name}
+      width={160}
+      height={160}
+      loading="lazy"
+      onError={() => setBroken(true)}
+      className="size-40 object-contain"
+    />
+  );
+}
+
+function Poll({ poll, labels }: { poll: PollData; labels: Labels }) {
+  return (
+    <div className={`grid w-full max-w-[min(100%,440px)] gap-3 rounded-lg p-4 ${PANEL}`}>
+      <div>
+        <div className="text-[1.0625rem] leading-[1.375rem] font-semibold text-(--dc-header)">{poll.question.text}</div>
+        <div className="text-sm text-(--dc-muted)">{poll.allow_multiselect ? labels.selectMany : labels.selectOne}</div>
+      </div>
+      <div className="grid gap-2">
+        {poll.answers.map((a, i) => (
+          <div key={i} className="flex min-h-12 items-center gap-2 rounded-lg border border-(--dc-border) bg-(--dc-bg) px-3 py-2">
+            {a.poll_media.emoji && (
+              <span className="text-xl leading-none [&_img]:size-6">
+                <Emoji emoji={a.poll_media.emoji} />
+              </span>
+            )}
+            <span className="min-w-0 flex-1 font-medium text-(--dc-header)">{a.poll_media.text}</span>
+            <Tick radio={!poll.allow_multiselect} on={false} />
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center gap-4 text-sm">
+        <span className="flex-1 text-(--dc-muted)">{labels.pollFooter(poll.duration ?? 24)}</span>
+        <span className="font-medium text-(--dc-header)">{labels.showResults}</span>
+        <span className="grid h-8 place-items-center rounded-lg bg-[#5865f2] px-4 font-medium text-white opacity-50">{labels.vote}</span>
+      </div>
+    </div>
+  );
+}
+
+function Forwarded({ reply, labels }: { reply: Reply; labels: Labels }) {
+  const origin = reply.channel ?? world.channels[0]?.name ?? "general";
+  return (
+    <div className="grid gap-1 border-l-4 border-(--dc-quote) pl-3">
+      <div className="flex items-center gap-1 text-sm text-(--dc-muted) italic">
+        <Forward className="size-4" />
+        {labels.forwarded}
+      </div>
+      <Body reply={{ ...reply, channel: undefined }} labels={labels} />
+      <div className="text-xs text-(--dc-muted)">
+        {/^dm$/i.test(origin) ? labels.inDm : `#${channelName(origin)}`} • {labels.today}
+      </div>
+    </div>
+  );
+}
+
 function Body({ reply: r, labels }: { reply: Reply; labels: Labels }) {
   const loose = looseFiles(r);
   const images = loose.filter((f) => IMAGE.test(f.name) || IMAGE.test(f.url));
@@ -353,15 +455,26 @@ function Body({ reply: r, labels }: { reply: Reply; labels: Labels }) {
             after={r.edited ? <span className="text-[0.625rem] leading-none text-(--dc-muted)">{labels.edited}</span> : undefined}
           />
         )}
+        {r.forwarded && <Forwarded reply={r.forwarded} labels={labels} />}
+        {r.premiumRequired && (
+          <>
+            <Markdown text={labels.premium} />
+            <Button c={{ type: 2, style: 6, label: labels.upgrade }} />
+          </>
+        )}
         {images.length > 0 && <Gallery items={images.map((media) => ({ media }))} />}
         {loose
           .filter((f) => !images.includes(f))
           .map((f) => (
             <FileCard key={f.name} name={f.name} url={f.url} />
           ))}
+        {r.sticker_ids?.map((id) => (
+          <Sticker key={id} id={id} />
+        ))}
         {r.embeds?.map((e, i) => (
           <Embed key={i} embed={e} />
         ))}
+        {r.poll && <Poll poll={r.poll} labels={labels} />}
         {r.components?.length ? (
           <div className="grid w-full gap-2">
             {r.components.map((c, i) => (
@@ -382,7 +495,7 @@ function Body({ reply: r, labels }: { reply: Reply; labels: Labels }) {
             ))}
           </div>
         ) : null}
-        {(r.flags ?? 0) & 64 ? (
+        {(r.flags ?? 0) & 64 || r.premiumRequired ? (
           <div className="flex items-center gap-1 text-xs text-(--dc-muted)">
             <Eye className="size-4" />
             <span>
@@ -415,6 +528,44 @@ function BotAvatar({ className }: { className: string }) {
   return (
     <div className={`grid shrink-0 place-items-center overflow-hidden rounded-full bg-black text-white ${className}`}>
       <BrandMark className="h-[40%] w-auto" />
+    </div>
+  );
+}
+
+function WebhookAvatar({ url }: { url: string | null }) {
+  const [broken, setBroken] = useState(!url || fake(url));
+  return (
+    <img
+      src={broken || !url ? USER_AVATAR : asset(url)}
+      alt=""
+      onError={() => setBroken(true)}
+      className="absolute top-0.5 left-4 size-10 rounded-full object-cover"
+    />
+  );
+}
+
+function Autocomplete({ choices, input }: { choices: NonNullable<Reply["choices"]>; input: string }) {
+  const [command, ...rest] = input.split(" ");
+  const options = [...rest.join(" ").matchAll(/(\w+):\s*((?:(?!\s\w+:).)*)/g)];
+  return (
+    <div className="grid gap-2 px-4">
+      <div className="grid gap-0.5 rounded-lg border border-(--dc-border) bg-(--dc-embed) p-2 shadow-lg">
+        {options.at(-1) && <div className="px-2 pb-1 text-xs font-bold text-(--dc-muted) uppercase">{options.at(-1)?.[1]}</div>}
+        {choices.map((c, i) => (
+          <div key={i} className={`truncate rounded-[4px] px-2 py-1.5 text-(--dc-header) ${i === 0 ? "bg-(--dc-chip)" : ""}`}>
+            {c.name}
+          </div>
+        ))}
+      </div>
+      <div className="flex min-h-11 flex-wrap items-center gap-2 rounded-lg bg-(--dc-input) px-4 py-2">
+        <span className="font-medium text-(--dc-header)">{command}</span>
+        {options.map(([, name, value], i) => (
+          <span key={i} className="flex overflow-hidden rounded-[4px] text-sm">
+            <span className="bg-(--dc-chip) px-1.5 py-0.5 text-(--dc-muted)">{name}</span>
+            <span className="bg-(--dc-bg) px-1.5 py-0.5 text-(--dc-header)">{value}</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -456,12 +607,23 @@ export function ChatPreview({ example, labels, code }: { example: ChatExample; l
   const [open, setOpen] = useState(false);
   const author = world.author.displayName ?? world.author.name;
   const replies = example.reply ?? [{ content: example.output }];
+  const kind = (r: Reply) =>
+    r.modal
+      ? "modal"
+      : r.choices
+        ? "choices"
+        : r.activity
+          ? "activity"
+          : r.webhook
+            ? `webhook ${r.webhook.name} ${r.webhook.avatar}`
+            : "bot";
   const segments: Reply[][] = [];
   for (const r of replies) {
     const last = segments.at(-1);
-    if (!r.modal && last && !last[0].modal) last.push(r);
+    if (last && kind(last[0]) === kind(r) && !["modal", "choices", "activity"].includes(kind(r))) last.push(r);
     else segments.push([r]);
   }
+  const first = segments[0]?.[0] ?? {};
   const action = /^\((.*)\)$/.exec(example.input)?.[1];
   const command = !action && example.input.startsWith("/") ? example.input.split(" ")[0] : undefined;
   const used = command && (
@@ -476,8 +638,8 @@ export function ChatPreview({ example, labels, code }: { example: ChatExample; l
         {action ? (
           <Action author={author}>{action}</Action>
         ) : command ? (
-          segments[0]?.[0].modal && <Action author={author}>{used}</Action>
-        ) : (
+          (first.modal || first.activity) && <Action author={author}>{used}</Action>
+        ) : first.choices ? null : (
           <div className="relative min-h-11 pr-4 pl-[72px]">
             <img src={USER_AVATAR} alt="" className="absolute top-0.5 left-4 size-10 rounded-full" />
             <Header name={author} time={labels.today} />
@@ -485,9 +647,17 @@ export function ChatPreview({ example, labels, code }: { example: ChatExample; l
           </div>
         )}
         {segments.map((group, i) => {
-          const modal = group[0].modal;
+          const { modal, choices, activity, webhook } = group[0];
           if (modal) return <Modal key={i} modal={modal} labels={labels} />;
-          const spine = i === 0 && command;
+          if (choices) return <Autocomplete key={i} choices={choices} input={example.input} />;
+          if (activity)
+            return (
+              <div key={i} className="flex items-center gap-1 pr-4 pl-[72px] text-sm text-(--dc-muted)">
+                <Rocket className="mr-0.5 size-4" />
+                {labels.launched(world.bot.name)}
+              </div>
+            );
+          const spine = i === 0 && command && !webhook;
           return (
             <div key={i} className="relative min-h-11 pr-4 pl-[72px]">
               {spine && (
@@ -497,8 +667,12 @@ export function ChatPreview({ example, labels, code }: { example: ChatExample; l
                   {used}
                 </div>
               )}
-              <BotAvatar className={`absolute left-4 size-10 ${spine ? "top-7" : "top-0.5"}`} />
-              <Header name={world.bot.name} app={labels.app} time={labels.today} />
+              {webhook ? (
+                <WebhookAvatar url={webhook.avatar} />
+              ) : (
+                <BotAvatar className={`absolute left-4 size-10 ${spine ? "top-7" : "top-0.5"}`} />
+              )}
+              <Header name={webhook?.name ?? world.bot.name} app={labels.app} time={labels.today} />
               {group.map((r, j) => (
                 <Body key={j} reply={r} labels={labels} />
               ))}

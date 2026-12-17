@@ -4,8 +4,19 @@
     "Until a role connection is set, Discord has no values to compare and gives no linked role, so set the user's values here. The event has no channel and no server: plain output is not sent anywhere, so reply with `$sendDM` or `$sendMessage`.",
     {
       "input": "(a user finishes linking in the browser)",
-      "output": "Thanks for linking, alice! Your roles update in a moment.",
-      "code": "$setRoleConnection[$authorID;{\"level\":$getUserVar[level;$authorID],\"vip\":$getUserVar[vip;$authorID]};;$event.user.username]\n$try[$sendDM[$authorID;Thanks for linking, $event.user.username! Your roles update in a moment.];]"
+      "code": "$setRoleConnection[$authorID;{\"level\":$getUserVar[level;$authorID],\"vip\":$getUserVar[vip;$authorID]};;$event.user.username]\n$try[$sendDM[$authorID;Thanks for linking, $event.user.username! Your roles update in a moment.];]",
+      "setup": [
+        {
+          "input": "!setstats",
+          "code": "$setUserVar[level;12]\n$setUserVar[vip;true]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Thanks for linking, alice! Your roles update in a moment.",
+          "channel": "DM"
+        }
+      ]
     },
     "The user's browser already shows that the link worked when the event runs, so an error here (such as a value that does not fit the schema) only reaches `onError` and the `error` commands. A user who links again, for example after unlinking, runs the event again."
   ],
@@ -15,7 +26,12 @@
     {
       "input": "(a user removed the app, then a $setLinkedValue runs for them)",
       "code": "$deleteUserVar[ingame_name;$authorID]\n$sendMessage[1180000000000000104;<@$authorID> unlinked their account.]",
-      "output": "<@1180000000000000501> unlinked their account."
+      "reply": [
+        {
+          "content": "<@1180000000000000501> unlinked their account.",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ]
 }

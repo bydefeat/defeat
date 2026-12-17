@@ -4,13 +4,29 @@
     {
       "input": "!addsound Applause https://cdn.discordapp.com/soundboard-sounds/1180000000000000841",
       "code": "Added sound $createSoundboardSound[;$message[0];$message[1];👏;0.8;Added by $username]",
-      "output": "Added sound 1180000000000000842"
+      "reply": [
+        {
+          "content": "Added sound 1582597497094668289"
+        }
+      ]
     },
     "If Discord rejects the sound (too long, too large, no free slots, missing Create Expressions permission) the result is empty and `$lastError` holds the reason:",
     {
       "input": "!addsound Applause https://cdn.discordapp.com/soundboard-sounds/1180000000000000841",
       "code": "$let[id;$createSoundboardSound[;$message[0];$message[1]]]\n$onlyIf[$get[id];Could not add the sound: $lastError]\nAdded sound $get[id]",
-      "output": "Could not add the sound: Discord API 403: Missing Permissions"
+      "fail": [
+        {
+          "method": "POST",
+          "path": "/guilds/*/soundboard-sounds",
+          "status": 403,
+          "code": 50013
+        }
+      ],
+      "reply": [
+        {
+          "content": "Could not add the sound: Discord API 403: Missing Permissions"
+        }
+      ]
     },
     "The file can be a `data:` URI or an http(s) URL. The download goes through the network policy, so only public hosts are reached unless the bot is started with `allowPrivateNetwork`, and a local file path needs `allowUnsafe`. A file that cannot be downloaded stops the command with an error, before anything is sent to Discord."
   ],

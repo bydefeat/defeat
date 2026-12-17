@@ -15,17 +15,11 @@
   "$unban": [
     "Lifts a ban by user ID. Returns `false` when the user is not banned or the bot lacks `BanMembers`.",
     {
-      "input": "!unban 1180000000000000503",
+      "input": "!unban 1180000000000000506",
       "code": "$if[$unban[$guildID;$message[0];Appeal accepted];Unbanned <@$message[0]>;Could not unban: not banned]",
-      "setup": [
-        {
-          "input": "!ban 1180000000000000503 Spam links",
-          "code": "$ban[$guildID;$message[0];$message[1;-1]]"
-        }
-      ],
       "reply": [
         {
-          "content": "Unbanned <@1180000000000000503>"
+          "content": "Unbanned <@1180000000000000506>"
         }
       ]
     }
@@ -33,11 +27,11 @@
   "$isBanned": [
     "Looks the user up in the server's ban list. Any failed request counts as not banned, so a missing `BanMembers` permission also gives `false`.",
     {
-      "input": "!checkban 1180000000000000502",
+      "input": "!checkban 1180000000000000506",
       "code": "Banned: $isBanned[$guildID;$message[0]]",
       "reply": [
         {
-          "content": "Banned: false"
+          "content": "Banned: true"
         }
       ]
     }
@@ -90,11 +84,11 @@
   "$voiceMove": [
     "Moves a member who is already in voice to another voice channel. Leaving the channel empty disconnects them, the same as `$voiceKick`. Discord rejects the move if the member is not in a voice channel.",
     {
-      "input": "!lounge",
-      "code": "$if[$voiceMove[$guildID;$authorID;1180000000000000105];Moved you to <#1180000000000000105>;You are not in a voice channel]",
+      "input": "!afk",
+      "code": "$if[$voiceMove[$guildID;$authorID;1180000000000000108];Moved you to <#1180000000000000108>;You are not in a voice channel]",
       "reply": [
         {
-          "content": "Moved you to <#1180000000000000105>"
+          "content": "Moved you to <#1180000000000000108>"
         }
       ]
     }
@@ -208,11 +202,15 @@
     }
   ],
   "$pruneMembers": [
-    "Removes members who have not been seen for the given number of days (default `7`). By default only members with no roles are pruned; list role IDs to include members who have those roles too. With `true` as the third argument nothing is kicked and you get the count, which is a safe first step.",
+    "Removes members who have not been seen for the given number of days (default `7`). By default only members with no roles are pruned; list role IDs to include members who have those roles too. With `true` as the third argument nothing is kicked and you get the count, which is a safe first step. Everyone on the example server has at least one role, so nobody would be pruned:",
     {
       "input": "!prune-preview 30",
-      "output": "12 members would be pruned",
-      "code": "$pruneMembers[$guildID;$message[0];true] members would be pruned"
+      "code": "$pruneMembers[$guildID;$message[0];true] members would be pruned",
+      "reply": [
+        {
+          "content": "0 members would be pruned"
+        }
+      ]
     },
     "The bot needs `KickMembers` and `ManageGuild`. When Discord refuses, the result is empty and `$lastError` holds the reason."
   ],

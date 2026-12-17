@@ -16,16 +16,26 @@
     "Only set for a `SendAlertMessage` action: it is the ID of the alert AutoMod posted in the alert channel (`$automodChannelID`). Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
     {
       "input": "(AutoMod sends an alert to #mod-logs)",
-      "output": "Alert 800000000000000002 posted in <#1180000000000000104>",
-      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==SendAlertMessage;]\n$sendMessage[1180000000000000104;Alert $automodAlertSystemMessageID posted in <#$automodChannelID>]"
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==SendAlertMessage;]\n$sendMessage[1180000000000000104;Alert $automodAlertSystemMessageID posted in <#$automodChannelID>]",
+      "reply": [
+        {
+          "content": "Alert 1582597497094668288 posted in <#1180000000000000104>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$automodChannelID": [
     "This is the alert channel of the rule's `SendAlertMessage` action, not the channel the member wrote in. For other action types it is empty. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
     {
       "input": "(AutoMod sends an alert to #mod-logs)",
-      "output": "SendAlertMessage in <#1180000000000000104>",
-      "code": "$c[autoModerationActionExecution event command]\n$sendMessage[1180000000000000104;$automodActionType in <#$automodChannelID>]"
+      "code": "$c[autoModerationActionExecution event command]\n$sendMessage[1180000000000000104;$automodActionType in <#$automodChannelID>]",
+      "reply": [
+        {
+          "content": "SendAlertMessage in <#1180000000000000104>",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$automodContent": [
@@ -58,8 +68,13 @@
     "Discord gives the timeout length in seconds; this returns it in milliseconds, so divide by `60000` for minutes. Empty for actions other than `Timeout`. Only filled in an `autoModerationActionExecution` event command; in any other command it is empty.",
     {
       "input": "(AutoMod times out a member for 10 minutes)",
-      "output": "<@1180000000000000503> was timed out for 10 minutes",
-      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==Timeout;]\n$sendMessage[1180000000000000104;<@$authorID> was timed out for $divide[$automodDuration;60000] minutes]"
+      "code": "$c[autoModerationActionExecution event command]\n$onlyIf[$automodActionType==Timeout;]\n$sendMessage[1180000000000000104;<@$authorID> was timed out for $divide[$automodDuration;60000] minutes]",
+      "reply": [
+        {
+          "content": "<@1180000000000000503> was timed out for 10 minutes",
+          "channel": "mod-logs"
+        }
+      ]
     }
   ],
   "$automodMatchedContent": [
@@ -128,8 +143,12 @@
     "Leave `guildID` empty to use the current server. The rule is enabled unless the fifth argument is `false`. When Discord rejects the rule (no action, invalid regex, missing `ManageGuild` permission...), the result is empty instead of an error, and `$lastError` gives the reason:",
     {
       "input": "!antiscam",
-      "output": "Could not create the rule",
-      "code": "$let[id;$createAutomodRule[$guildID;Block scams;Keyword;MessageSend]]$if[$get[id];Created rule $get[id];Could not create the rule]"
+      "code": "$let[id;$createAutomodRule[$guildID;Block scams;Keyword;MessageSend]]$if[$get[id];Created rule $get[id];Could not create the rule: $lastError]",
+      "reply": [
+        {
+          "content": "Could not create the rule: Discord API 400: Invalid Form Body"
+        }
+      ]
     }
   ],
   "$editAutomodRule": [
@@ -167,8 +186,12 @@
     },
     {
       "input": "!delrule 1",
-      "output": "Could not delete the rule",
-      "code": "$if[$deleteAutomodRule[$guildID;$message];Rule deleted;Could not delete the rule]"
+      "code": "$if[$deleteAutomodRule[$guildID;$message];Rule deleted;Could not delete the rule]",
+      "reply": [
+        {
+          "content": "Could not delete the rule"
+        }
+      ]
     }
   ],
   "$getAutomodRule": [

@@ -1,5 +1,5 @@
 import data from "../../reference/world.json";
-import type { DiscordComponent, Emoji, Reply } from "~/lib/reference";
+import { T, type DiscordComponent, type Emoji, type Reply } from "~/lib/reference";
 
 type User = { id: string; name: string; displayName?: string | null };
 type World = {
@@ -10,6 +10,7 @@ type World = {
   roles: { id: string; name: string; color: number | string }[];
   channels: { id: string; name: string; type: number }[];
   emojis: { id: string; name: string; animated: boolean }[];
+  stickers?: { id: string; name: string }[];
 };
 
 export const world: World = data;
@@ -21,6 +22,8 @@ export const userName = (id: string) => {
 };
 export const role = (id: string) => world.roles.find((r) => r.id === id);
 export const channelName = (id: string) => world.channels.find((c) => c.id === id)?.name ?? (/^\d+$/.test(id) ? "unknown" : id);
+export const stickerName = (id: string) => world.stickers?.find((s) => s.id === id)?.name ?? "Sticker";
+export const fake = (s: string) => /0{6}/.test(s);
 export const hex = (n?: number | string | null) => (typeof n === "string" ? n : n ? `#${n.toString(16).padStart(6, "0")}` : undefined);
 
 export const looseFiles = (r: Reply) => {
@@ -82,11 +85,20 @@ function componentText(c: DiscordComponent): string[] {
   }
 }
 
-export const replyText = (r: Reply) =>
+export const replyText = (r: Reply): string =>
   [
+    r.webhook && `[Webhook: ${r.webhook.name}]`,
     r.channel && `(in ${/^dm$/i.test(r.channel) ? "DM" : `#${channelName(r.channel)}`})`,
     r.deferred && `${world.bot.name} is thinking...`,
     r.content && `${plain(r.content)}${r.edited ? " (edited)" : ""}`,
+    r.activity && T.launched(world.bot.name),
+    r.premiumRequired && `${T.premium}\n[${T.upgrade}]`,
+    r.choices && `Autocomplete: ${r.choices.map((c) => c.name).join(", ")}`,
+    r.forwarded &&
+      `[Forwarded from #${r.forwarded.channel ?? world.channels[0]?.name}]\n${replyText({ ...r.forwarded, channel: undefined })
+        .split("\n")
+        .map((l) => `> ${l}`)
+        .join("\n")}`,
     r.modal && `[Modal: ${r.modal.title}]`,
     ...(r.modal?.components ?? []).flatMap(componentText),
     ...looseFiles(r).map((f) => `[file: ${f.name}]`),
@@ -97,9 +109,13 @@ export const replyText = (r: Reply) =>
       ...(e.fields ?? []).map((f) => `${plain(f.name)}: ${plain(f.value)}`),
       e.footer?.text,
     ]),
+    ...(r.sticker_ids ?? []).map((id) => `[sticker: ${stickerName(id)}]`),
+    r.poll && `Poll: ${r.poll.question.text ?? ""}`,
+    ...(r.poll?.answers ?? []).map((a) => `- ${[emojiText(a.poll_media.emoji), a.poll_media.text].filter(Boolean).join(" ")}`),
+    r.poll && T.pollFooter(r.poll.duration ?? 24),
     ...(r.components ?? []).flatMap(componentText),
     r.reactions?.length && `Reactions: ${r.reactions.map(plain).join(" ")}`,
-    (r.flags ?? 0) & 64 && "(only visible to you)",
+    ((r.flags ?? 0) & 64 || r.premiumRequired) && "(only visible to you)",
   ]
     .filter(Boolean)
     .join("\n");

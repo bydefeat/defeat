@@ -3,14 +3,40 @@
     "The command waits until the voice connection is ready, so `$playAudio` or `$queueAudio` right after it can play at once. If the connection is not ready within 15 seconds, the command stops with the error `timed out connecting to voice`. Calling it again in the same server moves the bot to the new channel.",
     {
       "input": "!play https://example.com/song.ogg",
-      "output": "Added to the queue",
-      "code": "$onlyIf[$voiceID;Join a voice channel first]$joinVC[$voiceID]$queueAudio[$message]Added to the queue"
-    },
-    "`$voiceID` is the voice channel of the user who ran the command, so `$onlyIf` stops early when they are not in one:",
-    {
-      "input": "(alice has left the voice channel) !play https://example.com/song.ogg",
       "code": "$onlyIf[$voiceID;Join a voice channel first]$joinVC[$voiceID]$queueAudio[$message]Added to the queue",
-      "output": "Join a voice channel first"
+      "reply": [
+        {
+          "content": "Added to the queue"
+        }
+      ]
+    },
+    "`$voiceID` is the voice channel of the user who ran the command, so `$onlyIf` stops early when they are not in one. Here Alice has just left Lounge:",
+    {
+      "input": "!play https://example.com/song.ogg",
+      "code": "$onlyIf[$voiceID;Join a voice channel first]$joinVC[$voiceID]$queueAudio[$message]Added to the queue",
+      "setup": [
+        {
+          "event": "VOICE_STATE_UPDATE",
+          "data": {
+            "guild_id": "1180000000000000000",
+            "channel_id": null,
+            "user_id": "1180000000000000501",
+            "session_id": "vs-1180000000000000501",
+            "deaf": false,
+            "mute": false,
+            "self_deaf": false,
+            "self_mute": false,
+            "self_video": false,
+            "suppress": false,
+            "request_to_speak_timestamp": null
+          }
+        }
+      ],
+      "reply": [
+        {
+          "content": "Join a voice channel first"
+        }
+      ]
     },
     "The bot has one voice connection per server. With sandbox mode on, a script can only join voice channels of the server it runs for."
   ],
@@ -37,7 +63,11 @@
           "code": "$joinVC[$voiceID]"
         }
       ],
-      "output": "Playing the intro"
+      "reply": [
+        {
+          "content": "Playing the intro"
+        }
+      ]
     },
     "Ogg Opus files are streamed directly. Other formats (MP3, WAV...) go through `ffmpeg`, which must be on the host's PATH (or set with the `FFMPEG_PATH` environment variable).",
     "An http(s) URL must point at a public host: private and local addresses are refused unless the bot is started with `allowPrivateNetwork`. A local file path needs `allowUnsafe`, otherwise the command stops with `$playAudio reads local files only with allowUnsafe, use an http(s) URL`."
@@ -53,7 +83,11 @@
           "code": "$joinVC[$voiceID]$queueAudio[$message]"
         }
       ],
-      "output": "Queued. Up next: [\"https://example.com/next.ogg\"]"
+      "reply": [
+        {
+          "content": "Queued. Up next: [\"https://example.com/next.ogg\"]"
+        }
+      ]
     },
     "A file that starts at once is loaded before the command goes on, so an unreadable file stops the command with an error. A queued file is only loaded when its turn comes; if it fails then, the error is reported to the bot and the next track starts. The same URL and file rules as `$playAudio` apply."
   ],
@@ -72,7 +106,11 @@
           "code": "$queueAudio[$message]"
         }
       ],
-      "output": "Skipped, queue left: []"
+      "reply": [
+        {
+          "content": "Skipped, queue left: []"
+        }
+      ]
     }
   ],
   "$stopAudio": [
@@ -86,7 +124,11 @@
           "code": "$joinVC[$voiceID]$queueAudio[$message]"
         }
       ],
-      "output": "Stopped and cleared the queue"
+      "reply": [
+        {
+          "content": "Stopped and cleared the queue"
+        }
+      ]
     }
   ],
   "$pauseAudio": [
@@ -100,7 +142,11 @@
           "code": "$joinVC[$voiceID]$queueAudio[$message]"
         }
       ],
-      "output": "Paused"
+      "reply": [
+        {
+          "content": "Paused"
+        }
+      ]
     }
   ],
   "$resumeAudio": [
@@ -118,7 +164,11 @@
           "code": "$pauseAudio"
         }
       ],
-      "output": "Resumed, playing: true"
+      "reply": [
+        {
+          "content": "Resumed, playing: true"
+        }
+      ]
     }
   ],
   "$isPlaying": [
@@ -136,7 +186,11 @@
           "code": "$pauseAudio"
         }
       ],
-      "output": "Playing: false, connected: true"
+      "reply": [
+        {
+          "content": "Playing: false, connected: true"
+        }
+      ]
     }
   ],
   "$voiceConnected": [
@@ -170,15 +224,41 @@
           "code": "$queueAudio[$message]"
         }
       ],
-      "output": "Up next: [\"https://example.com/b.ogg\",\"https://example.com/c.ogg\"]"
+      "reply": [
+        {
+          "content": "Up next: [\"https://example.com/b.ogg\",\"https://example.com/c.ogg\"]"
+        }
+      ]
     }
   ],
   "$stageSpeak": [
-    "In a stage channel the bot joins as a listener. Call `$stageSpeak[true]` after `$joinVC` to become a speaker before playing audio, and `$stageSpeak[false]` to go back to the audience. Throws an error if Discord refuses, for example without the `MuteMembers` permission.",
+    "In a stage channel the bot joins as a listener. Call `$stageSpeak[true]` after `$joinVC` to become a speaker before playing audio, and `$stageSpeak[false]` to go back to the audience. Throws an error if Discord refuses, for example without the `MuteMembers` permission. Here Alice runs the command from the Town Hall stage:",
     {
       "input": "!stage",
-      "output": "Live on stage!",
-      "code": "$joinVC[$voiceID]$stageSpeak[true]$playAudio[https://example.com/talk.ogg]Live on stage!"
+      "code": "$joinVC[$voiceID]$stageSpeak[true]$playAudio[https://example.com/talk.ogg]Live on stage!",
+      "setup": [
+        {
+          "event": "VOICE_STATE_UPDATE",
+          "data": {
+            "guild_id": "1180000000000000000",
+            "channel_id": "1180000000000000550",
+            "user_id": "1180000000000000501",
+            "session_id": "vs-1180000000000000501",
+            "deaf": false,
+            "mute": false,
+            "self_deaf": false,
+            "self_mute": false,
+            "self_video": false,
+            "suppress": false,
+            "request_to_speak_timestamp": null
+          }
+        }
+      ],
+      "reply": [
+        {
+          "content": "Live on stage!"
+        }
+      ]
     }
   ]
 }

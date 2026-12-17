@@ -200,8 +200,18 @@
     "With the client's `trackInvites` option, DefeatScript records every server's invite uses when it receives the server, compares them again on each join, and only then runs the event, so `$inviterID` and `$inviterCode` tell which invite was used. Reading invites needs the Manage Server permission.",
     {
       "input": "(Erin joins with Alice's invite abc123)",
-      "output": "Welcome <@1180000000000000505>, invited by <@1180000000000000501> (abc123)",
-      "code": "$c[client option: trackInvites: true]\n$useChannel[1180000000000000104]\nWelcome <@$authorID>, invited by <@$inviterID> ($inviterCode)"
+      "code": "$c[client option: trackInvites: true]\n$useChannel[1180000000000000104]\nWelcome <@$authorID>, invited by <@$inviterID> ($inviterCode)",
+      "options": {
+        "client": {
+          "trackInvites": true
+        }
+      },
+      "reply": [
+        {
+          "content": "Welcome <@1180000000000000505>, invited by <@1180000000000000501> (abc123)",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "DefeatScript requests the privileged Server Members intent for this command type; turn it on in the Developer Portal, or Discord refuses the connection (close code 4014) and `login()` fails."
   ],
@@ -523,7 +533,7 @@
       "code": "$useChannel[1180000000000000104]\n<@$newInvite[authorID]> created discord.gg/$newInvite[code] (max $newInvite[maxUses] uses)",
       "reply": [
         {
-          "content": "<@1180000000000000501> created discord.gg/abc123 (max 5 uses)",
+          "content": "<@1180000000000000501> created discord.gg/dcs2026 (max 5 uses)",
           "channel": "mod-logs"
         }
       ]
@@ -778,7 +788,7 @@
       "code": "$useChannel[1180000000000000104]\nLive now: $newStage[topic] in <#$newStage[channelID]>",
       "reply": [
         {
-          "content": "Live now: Weekly Q&A in <#1180000000000000105>",
+          "content": "Live now: Weekly Q&A in <#1180000000000000550>",
           "channel": "mod-logs"
         }
       ]
@@ -1013,9 +1023,14 @@
   "error": [
     "Runs when a command or event fails at runtime, after the error has gone to `onError` (or the console). It also receives DefeatScript's warnings when Discord refuses too many requests in ten minutes. `$error` returns the message. An error inside the `error` command itself only goes to the console, so it cannot loop.",
     {
-      "input": "(another command fails)",
-      "output": "Error: $username: Discord API 404: Unknown route (at 1:1)",
-      "code": "$useChannel[1180000000000000104]\nError: $error"
+      "input": "!whois 123",
+      "code": "$c[An error command. !whois runs $username[$message]]$useChannel[1180000000000000104]\nError: $error",
+      "reply": [
+        {
+          "content": "Error: $username: Discord API 404: Unknown User (at 1:1)",
+          "channel": "mod-logs"
+        }
+      ]
     },
     "Errors stopped by `$disableConsoleErrors` in the failing command do not reach this event, and neither do functions that fail softly with `false` or an empty result: read those with `$lastError` in the command itself. The `error` event belongs to no server, so under `sandbox` it may only send to DM channels."
   ],
