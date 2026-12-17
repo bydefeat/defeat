@@ -1,0 +1,153 @@
+---
+title: Protocol
+description: "The MCP revisions DefeatMCP speaks, the stateless 2026-07-28 revision and the initialize-based ones, its methods, errors, and what goes to stdout and stderr."
+---
+
+DefeatMCP speaks the [Model Context Protocol](https://modelcontextprotocol.io) over stdio: JSON-RPC 2.0, one message per line. You only need this page to write your own client or to debug one; Claude Code, Claude Desktop, Cursor and VS Code handle it for you.
+
+## Revisions
+
+| Revision     | How a session starts                                            |
+| ------------ | --------------------------------------------------------------- |
+| `2026-07-28` | Stateless: no handshake. Each request may name its revision in `_meta`. |
+| `2025-11-25` | `initialize`, then `notifications/initialized`                  |
+| `2025-06-18` | `initialize`, then `notifications/initialized`                  |
+| `2025-03-26` | `initialize`, then `notifications/initialized`                  |
+| `2024-11-05` | `initialize`, then `notifications/initialized`                  |
+
+The server keeps no session state, so both styles work on the same connection and requests can come in any order.
+
+### The stateless revision
+
+With `2026-07-28`, a client sends requests right away. Each request can carry the revision it was written for in `params._meta["io.modelcontextprotocol/protocolVersion"]`. `server/discover` tells the client what the server supports:
+
+```json
+{ "jsonrpc": "2.0", "id": 3, "method": "server/discover", "params": { "_meta": { "io.modelcontextprotocol/protocolVersion": "2026-07-28" } } }
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "result": {
+    "supportedVersions": ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"],
+    "capabilities": { "tools": { "listChanged": false }, "prompts": { "listChanged": false } },
+    "instructions": "DefeatScript is a $function language for Discord bots. Before writing DefeatScript, find functions with search_functions and get_function, and guides with search_docs and read_docs. Check every piece of code you write with check_code and fix it until ok is true. Use run_code to try core logic (no Discord).",
+    "ttlMs": 300000,
+    "cacheScope": "public",
+    "resultType": "complete",
+    "_meta": { "io.modelcontextprotocol/serverInfo": { "name": "@bydefeat/defeat.mcp", "title": "DefeatMCP", "version": "1.0.0" } }
+  }
+}
+```
+
+A request that names a revision the server does not support gets the error `-32022` with the supported list:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "error": {
+    "code": -32022,
+    "message": "Unsupported protocol version",
+    "data": { "supported": ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"], "requested": "2024-01-01" }
+  }
+}
+```
+
+Requests without `_meta` are accepted as they are.
+
+### The initialize-based revisions
+
+Older clients start with `initialize`. The server answers with the revision the client asked for when it is one of the four above, and otherwise with `2025-11-25`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": { "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "demo", "version": "1" } }
+}
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": { "tools": { "listChanged": false }, "prompts": { "listChanged": false } },
+    "serverInfo": { "name": "@bydefeat/defeat.mcp", "title": "DefeatMCP", "version": "1.0.0" },
+    "instructions": "DefeatScript is a $function language for Discord bots. ...",
+    "resultType": "complete",
+    "_meta": { "io.modelcontextprotocol/serverInfo": { "name": "@bydefeat/defeat.mcp", "title": "DefeatMCP", "version": "1.0.0" } }
+  }
+}
+```
+
+`notifications/initialized`, like every notification, gets no answer.
+
+## Methods
+
+| Method            | Result                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `server/discover` | Supported revisions, capabilities and instructions.                                    |
+| `initialize`      | The chosen revision, capabilities, `serverInfo` and instructions.                      |
+| `ping`            | An empty result.                                                                       |
+| `tools/list`      | The eleven tools with their `inputSchema` and annotations. See [Tools](/defeat-mcp/guide/tools). |
+| `tools/call`      | A tool's result.                                                                       |
+| `prompts/list`    | The `write_defeatscript` prompt.                                                       |
+| `prompts/get`     | The prompt's message, for a `task` argument.                                           |
+
+The server offers tools and prompts only: no resources, no logging, and it never sends requests to the client. The tool and prompt lists do not change while the server runs (`listChanged: false`). `server/discover`, `tools/list` and `prompts/list` carry `ttlMs: 300000` and `cacheScope: "public"`: a client may reuse them for five minutes, and share them between users.
+
+Every result has `resultType: "complete"` and the server's name, title and version in `_meta["io.modelcontextprotocol/serverInfo"]`.
+
+Each tool in `tools/list` has a `title`, a `description` written for the assistant, an `inputSchema` and `annotations`:
+
+```json
+{
+  "name": "get_enum",
+  "title": "Get a DefeatScript enum",
+  "description": "All values of one enum by name (case-insensitive), the functions whose arguments take it, and its docs URL. Enum arguments are matched case-insensitively at compile time.",
+  "inputSchema": {
+    "type": "object",
+    "properties": { "name": { "type": "string", "description": "The enum name, e.g. ButtonStyle.", "maxLength": 100 } },
+    "required": ["name"],
+    "additionalProperties": false
+  },
+  "annotations": { "readOnlyHint": true, "idempotentHint": true, "openWorldHint": false }
+}
+```
+
+Every tool is `readOnlyHint: true`. `search_docs` and `read_docs` are `openWorldHint: true` since they reach docs.defeat.vn, and so is `run_code` when the server runs with `--allow-network`. `run_code` is not idempotent: the same code can give another output, such as a random number.
+
+## Errors
+
+| Code     | When                                                                                          |
+| -------- | --------------------------------------------------------------------------------------------- |
+| `-32700` | A line that is not JSON, or longer than 4 MB. The `id` is `null`.                             |
+| `-32600` | Not a JSON-RPC 2.0 request: no `jsonrpc: "2.0"`, no `method`, or an `id` that is not a string or a number. |
+| `-32601` | An unknown method: `Method not found: nope`.                                                   |
+| `-32602` | Bad parameters: `params` not an object, `Unknown tool: nope`, `Unknown prompt: ...`, `The "task" argument is required`. |
+| `-32603` | An unexpected failure inside the server.                                                      |
+| `-32022` | A revision in `_meta` that is not supported.                                                  |
+
+A tool that runs but cannot answer (an unknown function, a bad argument, the docs unreachable) does not produce a JSON-RPC error: it returns a normal result with `isError: true` and the reason as text, so the assistant reads it. See [How results look](/defeat-mcp/guide/tools#how-results-look).
+
+## stdout and stderr
+
+- **stdout** carries only JSON-RPC messages, one per line, as the protocol requires.
+- **stderr** gets everything else. At startup the server sends `console.log`, `console.info`, `console.debug` and `console.warn` to stderr, so an extension that logs while it loads cannot break the stream. Usage errors (an unknown flag) also go there. Clients usually show stderr in their MCP log.
+
+Requests are handled as they arrive and run in parallel, so answers can come back in a different order: match them by `id`. When stdin closes, the server finishes the requests in progress, writes their answers and exits with code 0.
+
+## Trying it by hand
+
+Pipe requests in, one per line:
+
+```sh
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"run_code","arguments":{"code":"$toUpperCase[ok] $sum[2;2]"}}}' | npx -y @bydefeat/defeat.mcp
+```
+
+The answer's `structuredContent.output` is `OK 4`. The [MCP Inspector](https://modelcontextprotocol.io/docs/tools/inspector) gives the same with a UI: `npx @modelcontextprotocol/inspector npx -y @bydefeat/defeat.mcp`.

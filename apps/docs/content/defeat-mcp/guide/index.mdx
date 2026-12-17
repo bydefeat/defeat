@@ -1,0 +1,70 @@
+---
+title: Overview
+description: "A Model Context Protocol server for DefeatScript: AI assistants search the functions and docs, check code with the real checker and run it in a sandbox."
+kind: product
+---
+
+DefeatMCP (`@bydefeat/defeat.mcp`) is a [Model Context Protocol](https://modelcontextprotocol.io) server for [DefeatScript](/defeatscript/guide). Add it to Claude Code, Claude Desktop, Cursor, VS Code or any other MCP client, and the assistant stops guessing function names: it looks them up, reads the guides, checks the code it wrote with DefeatScript's own checker and fixes what the checker reports.
+
+```sh
+claude mcp add defeat -- npx -y @bydefeat/defeat.mcp
+```
+
+Ask for a command in plain words. A typo such as `$sendMesage` is caught before you see the code:
+
+```json
+{
+  "code": "unknown-function",
+  "message": "Unknown function $sendMesage, did you mean $sendMessage?",
+  "line": 1,
+  "column": 1,
+  "endLine": 1,
+  "endColumn": 19,
+  "suggestions": ["$sendMessage"]
+}
+```
+
+## What DefeatMCP does
+
+- **Finds functions**: a fuzzy search over the 1,200+ functions of DefeatScript, plus those of the official extensions installed in your project (DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft), with their exact arguments, tier and docs page.
+- **Reads the docs**: searches and reads the guides of docs.defeat.vn as Markdown. See [Docs access](/defeat-mcp/guide/docs-access).
+- **Checks code** with the real DefeatScript checker: unknown functions with did-you-mean, argument counts and types, enum values, unsafe and admin tiers, unclosed brackets. See [Checking code](/defeat-mcp/guide/checking-code).
+- **Runs core code** (no Discord) in a strict sandbox to try logic and formatting, with `$log` output captured. See [Running code](/defeat-mcp/guide/running-code).
+- **Knows your project**: it reads the extensions in your bot's `node_modules`, and more with `--extension`. See [Extensions](/defeat-mcp/guide/extensions).
+- **No dependencies** besides DefeatScript. Works on Node.js 22.13+, Bun and Deno 2.
+
+## Tools
+
+| Tool                          | What it does                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| `search_functions`            | Searches functions by name or by what they do, optionally in one package.          |
+| `get_function`                | Everything about one function: arguments, tier, brackets and its docs page.       |
+| `list_events` / `get_event`   | The events a command can listen to, with their gateway dispatch and intents.       |
+| `list_enums` / `get_enum`     | The named enums, their values and the functions that take them.                   |
+| `list_packages`               | The DefeatScript version and the extensions found in the project.                  |
+| `check_code`                  | Compiles code without running it and returns every diagnostic.                     |
+| `run_code`                    | Runs core DefeatScript and returns the output, the `$log` lines and any error.     |
+| `search_docs` / `read_docs`   | Searches the guides of docs.defeat.vn and reads a page as Markdown.                |
+
+There is also a `write_defeatscript` prompt that walks the assistant through search, docs, check and run. [Tools](/defeat-mcp/guide/tools) shows the arguments and a real response for each.
+
+## Where to start
+
+<Cards>
+  <Card title="Installation" href="/defeat-mcp/guide/installation" description="Add the server to Claude Code, Claude Desktop, Cursor or VS Code." />
+  <Card title="Tools" href="/defeat-mcp/guide/tools" description="Every tool, its arguments and what it returns." />
+  <Card title="Checking code" href="/defeat-mcp/guide/checking-code" description="Diagnostics, error codes, extensions and the sandbox check." />
+  <Card title="Running code" href="/defeat-mcp/guide/running-code" description="What run_code runs, its limits and what it refuses." />
+</Cards>
+
+## Requirements
+
+| Component                | Version                                                  |
+| ------------------------ | -------------------------------------------------------- |
+| Runtime                  | Node.js 22.13 or later, Bun, or Deno 2                   |
+| `@bydefeat/defeatscript` | 1.2.1 or later, installed with DefeatMCP                 |
+| MCP client               | Any client that runs stdio servers                       |
+
+DefeatMCP complements [DefeatLSP](/defeat-lsp/guide): DefeatLSP shows the checker's errors in your editor, DefeatMCP gives the same checker to the assistant.
+
+DefeatMCP is released under the LGPL-3.0-or-later license. The source code is at [github.com/bydefeat/DefeatMCP](https://github.com/bydefeat/DefeatMCP).

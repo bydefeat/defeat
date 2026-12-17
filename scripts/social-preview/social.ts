@@ -352,6 +352,44 @@ const pages: Record<string, Node> = {
       ),
     ),
   ),
+  DefeatMCP: page(
+    "DefeatMCP",
+    "DefeatMCP",
+    "A Model Context Protocol server: AI assistants read the docs, then write and check DefeatScript.",
+    h(
+      "div",
+      { display: "flex", flexDirection: "column", gap: 16 },
+      panel("terminal", code("claude mcp add defeat -- npx -y @bydefeat/defeat.mcp")),
+      h(
+        "div",
+        { display: "flex", flexDirection: "column", background: "#111113", border: "1px solid #27272a", borderRadius: 14, padding: "20px 22px", gap: 12 },
+        h(
+          "div",
+          { display: "flex", alignItems: "center", gap: 14 },
+          img(icon("DefeatMCP"), { width: 56, height: 56, borderRadius: 10 }),
+          h(
+            "div",
+            { display: "flex", flexDirection: "column", gap: 4 },
+            h("div", { display: "flex", color: "#a1a1aa", fontSize: 13, fontWeight: 600, letterSpacing: 1 }, "TOOL CALL"),
+            h("div", { display: "flex", fontSize: 20, fontWeight: 600, color: "#fafafa" }, "check_code"),
+          ),
+        ),
+        h(
+          "div",
+          { display: "flex", flexDirection: "column", gap: 8, borderTop: "1px solid #27272a", paddingTop: 12, fontSize: 15 },
+          h("div", { display: "flex", color: "#e4e4e7" }, "Unknown function $titel, did you mean $title?"),
+          h("div", { display: "flex", color: "#71717a", fontSize: 13 }, "unknown-function · line 1, column 1"),
+        ),
+        h(
+          "div",
+          { display: "flex", gap: 8, flexWrap: "wrap", fontSize: 13, color: "#d4d4d8" },
+          ...["search_functions", "get_function", "run_code", "read_docs"].map((t) =>
+            h("span", { display: "flex", padding: "4px 10px", border: "1px solid #27272a", borderRadius: 999 }, t),
+          ),
+        ),
+      ),
+    ),
+  ),
 }
 
 for (const [repo, node] of Object.entries(pages)) {

@@ -130,6 +130,7 @@ const PACKAGES = [
     source: () => "src/index.ts",
   },
   { slug: "defeat-lsp", title: "DefeatLSP", npm: "@bydefeat/defeat.lsp", repo: "DefeatLSP" },
+  { slug: "defeat-mcp", title: "DefeatMCP", npm: "@bydefeat/defeat.mcp", repo: "DefeatMCP" },
 ];
 
 const github = (pkg, path) => `https://github.com/bydefeat/${pkg.repo}/${path.endsWith(".ts") ? "blob" : "tree"}/main/${path}`;

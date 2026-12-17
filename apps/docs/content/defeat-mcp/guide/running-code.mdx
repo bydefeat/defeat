@@ -1,0 +1,168 @@
+---
+title: Running code
+description: "What run_code runs and refuses: core functions only, no unsafe or admin functions, no network by default, 50,000 steps and a time limit."
+---
+
+`run_code` lets the assistant try the parts of a command that are plain logic: string formatting, math, conditions, loops, arrays, JSON and time. It runs in DefeatMCP's own process, so it is locked down more tightly than a bot.
+
+```json
+{ "code": "$let[n;7]$log[checking $get[n]]$if[$modulo[$get[n];2]==0;$get[n] is even;$get[n] is odd]" }
+```
+
+```json
+{ "ok": true, "output": "7 is odd", "logs": ["checking 7"], "durationMs": 48 }
+```
+
+## What runs
+
+Only the core language, `@bydefeat/defeatscript/core`, the same functions as DefeatScript's `run` without Discord ([Without Discord](/defeatscript/guide/without-discord)). There is no bot, no message and no server, so Discord functions cannot run, and neither can extension functions: they need the client their extension sets up. Each run starts empty: local variables and anything else the code creates are gone when it ends.
+
+A Discord or extension function compiles to a diagnostic that says where it belongs:
+
+```json
+{ "code": "$sendMessage[hi]" }
+```
+
+```json
+{
+  "ok": false,
+  "output": null,
+  "logs": [],
+  "diagnostics": [
+    {
+      "code": "unknown-function",
+      "message": "$sendMessage is a Discord function and cannot run here (run_code only runs core functions; use check_code)",
+      "line": 1,
+      "column": 1,
+      "endLine": 1,
+      "endColumn": 17,
+      "suggestions": []
+    }
+  ]
+}
+```
+
+For `$getVar[coins;1]` the message reads `$getVar is a @bydefeat/defeat.db function and cannot run here`. Check such code with [`check_code`](/defeat-mcp/guide/checking-code) instead.
+
+## What is refused
+
+The code is compiled with `sandbox: true` and without `allowUnsafe`, so before anything runs:
+
+- `unsafe` functions (files, `$eval`, `$djsEval`) are refused with the code `unsafe`: `$readFile is unsafe and disabled (enable allowUnsafe to use it)`.
+- `admin` functions (system information such as `$cpuCores` and `$ram`) are refused with the code `admin`: `$cpuCores acts on the whole bot and is disabled in sandbox mode`.
+- Network functions, the `$http*` and `$ws*` modules, are refused with the code `network`, unless the server was started with `--allow-network`.
+
+These come back as `diagnostics`, like any compile error, and `output` is `null`.
+
+## The network
+
+By default, a request is refused before the code runs:
+
+```json
+{
+  "code": "network",
+  "message": "$httpRequest needs the network, which run_code refuses (start the server with --allow-network to allow it)",
+  "line": 1,
+  "column": 1,
+  "endLine": 1,
+  "endColumn": 34
+}
+```
+
+Start the server with `--allow-network` to let the code make requests. They then go through DefeatScript's usual network rules: only public addresses are reached, so the code cannot read your router, `localhost` or a cloud metadata service. See [Security](/defeatscript/guide/security#network).
+
+```json
+{ "code": "$httpRequest[http://127.0.0.1:8080;GET]" }
+```
+
+```json
+{
+  "ok": false,
+  "output": null,
+  "logs": [],
+  "error": {
+    "code": "error",
+    "message": "$httpRequest: 127.0.0.1 is a private or local address, scripts may only reach public hosts",
+    "line": 1,
+    "column": 1,
+    "endLine": 1,
+    "endColumn": 40
+  },
+  "durationMs": 27
+}
+```
+
+## Limits
+
+| Limit          | Value                                             |
+| -------------- | ------------------------------------------------- |
+| Steps          | 50,000                                            |
+| Depth          | 50 levels of local functions                      |
+| Time           | `timeoutMs`, default 1000 ms, at least 10, at most 5000 |
+| Output         | 20,000 characters, then cut with `…`              |
+| Log lines      | 200 lines of at most 4,000 characters each        |
+| Code           | 100,000 characters                                |
+
+A run that hits the step or time limit stops with the code `limit`:
+
+```json
+{ "code": "$loop[1000000;x]" }
+```
+
+```json
+{
+  "ok": false,
+  "output": null,
+  "logs": [],
+  "error": { "code": "limit", "message": "$loop: Step limit of 50000 exceeded", "line": 1, "column": 1, "endLine": 1, "endColumn": 17 },
+  "durationMs": 46
+}
+```
+
+```json
+{ "code": "$wait[3000]done", "timeoutMs": 200 }
+```
+
+```json
+{
+  "ok": false,
+  "output": null,
+  "logs": [],
+  "error": { "code": "limit", "message": "$wait: Run aborted", "line": 1, "column": 1, "endLine": 1, "endColumn": 12 },
+  "durationMs": 247
+}
+```
+
+If a function does not answer the time limit, DefeatMCP gives up 250 ms later with `Run aborted: over its time limit of ... ms`. When the run ends, for any reason, the timers and sockets the code started are cleared, so nothing keeps running in the background.
+
+## The result
+
+| Field        | Meaning                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| `ok`         | `true` when the code compiled and ran to the end.                                             |
+| `output`     | The text the code produced, or `null` when it did not compile, failed or stopped.            |
+| `stopped`    | `true` when the code ended with `$stop`: `ok` is `true` and `output` is `null`.               |
+| `logs`       | The lines written with `$log`, `$chalkLog` and `$logger`.                                     |
+| `diagnostics`| The compile errors, when the code did not compile. Same shape as in `check_code`.            |
+| `error`      | The error that stopped the run: `code`, `message` and its range in the code.                  |
+| `durationMs` | How long the run took, when it started.                                                       |
+
+An error raised by a function while running, such as bad JSON, has the code `error`:
+
+```json
+{ "ok": false, "output": null, "logs": [], "error": { "code": "error", "message": "$jsonParse: Invalid JSON", "line": 1, "column": 1, "endLine": 1, "endColumn": 18 }, "durationMs": 27 }
+```
+
+## Logs
+
+`$log`, `$chalkLog` and `$logger` never print anything: their lines are returned in `logs`. `$chalkLog` keeps only the text, and `$logger` adds the level in brackets:
+
+```json
+{ "code": "$logger[warn;low stock]$chalkLog[done;green]ok" }
+```
+
+```json
+{ "ok": true, "output": "ok", "logs": ["[WARN] low stock", "done"], "durationMs": 27 }
+```
+
+After 200 lines, one last line says `[more log lines were dropped]`. An error in a timer or other background work started by the code is added as `[background error] ...`.

@@ -1,0 +1,66 @@
+---
+title: Options
+description: "Every defeat-mcp command-line flag: --root, --extension, --allow-network, --docs-url, --version and --help."
+---
+
+DefeatMCP is configured with command-line flags, written after the package name in your client's configuration:
+
+```sh
+npx -y @bydefeat/defeat.mcp --root /path/to/bot --extension ./functions
+```
+
+```json
+{
+  "mcpServers": {
+    "defeat": {
+      "command": "npx",
+      "args": ["-y", "@bydefeat/defeat.mcp", "--root", "/path/to/bot", "--extension", "./functions"]
+    }
+  }
+}
+```
+
+There are no environment variables and no configuration file.
+
+## Flags
+
+| Flag                 | Default                  | Meaning                                                                                                                                                      |
+| -------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--root <dir>`       | the current directory    | The project whose `node_modules` holds the extensions. Relative paths are resolved from the current directory. See [Extensions](/defeat-mcp/guide/extensions). |
+| `--extension <spec>` | none                     | Also load this extension, by package name or path (relative to `--root`). Repeatable. It needs a `definitions()` export. See [Your own functions](/defeat-mcp/guide/extensions#your-own-functions). |
+| `--allow-network`    | off                      | Let `run_code` use `$http*` and `$ws*` functions. Only public addresses are reached. See [Running code](/defeat-mcp/guide/running-code#the-network).          |
+| `--docs-url <url>`   | `https://docs.defeat.vn` | Read the docs from another address. See [Docs access](/defeat-mcp/guide/docs-access#--docs-url).                                                             |
+| `--version`, `-v`    |                          | Print the version and exit.                                                                                                                                  |
+| `--help`, `-h`       |                          | Print the usage and exit.                                                                                                                                    |
+
+`--allow-network` also changes what `run_code` tells the assistant about itself: its description says network functions are allowed, and the tool is marked as reaching the outside world (`openWorldHint`).
+
+## Usage
+
+```text
+$ npx -y @bydefeat/defeat.mcp --help
+Usage: defeat-mcp [options]
+  An MCP server (stdio) for DefeatScript.
+
+  --root <dir>         Project whose node_modules holds the extensions (default: the current directory)
+  --extension <spec>   Also load this extension (package name or path), repeatable
+  --allow-network      Let run_code use $http* and $ws* functions (public addresses only)
+  --docs-url <url>     Where to read the docs from (default: https://docs.defeat.vn)
+  --version            Print the version
+```
+
+An unknown flag, or a flag without its value, prints `defeat-mcp: unknown option --bogus` (or `defeat-mcp: --root needs a value`) and the usage to stderr, and exits with code 2. Your client then shows the server as failed to start; check the arguments in its configuration.
+
+## Examples
+
+A bot in another folder, for Claude Desktop:
+
+```json
+{ "args": ["-y", "@bydefeat/defeat.mcp", "--root", "/home/me/bot"] }
+```
+
+Your own functions, and network access for `run_code`, in Claude Code:
+
+```sh
+claude mcp add defeat -- npx -y @bydefeat/defeat.mcp --extension ./src/functions --allow-network
+```

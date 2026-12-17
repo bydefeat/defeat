@@ -1,17 +1,17 @@
 export const STRINGS = {
   title: "DefeatScript documentation",
   description:
-    "Documentation for DefeatScript, the low-code language for Discord bots, and DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft and DefeatLSP: guides and a page for every function, event and enum.",
-  heroBadge: (pages: number) => `7 packages · ${pages} pages`,
+    "Documentation for DefeatScript, the low-code language for Discord bots, and DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft, DefeatLSP and DefeatMCP: guides and a page for every function, event and enum.",
+  heroBadge: (pages: number) => `8 packages · ${pages} pages`,
   heroTitle: ["Write Discord bots", "with DefeatScript"],
   heroText:
-    "A low-code language checked before your bot starts, over 1100 functions, a database, image generation, music playback, linked roles, Minecraft servers and editor support. Every function, event and enum has its own page.",
+    "A low-code language checked before your bot starts, over 1100 functions, a database, image generation, music playback, linked roles, Minecraft servers, editor support and tools for AI assistants. Every function, event and enum has its own page.",
   searchHint: "Search a function or a guide, e.g. $sendMessage, sandbox, slash…",
   goTo: "Go to:",
   catalogEyebrow: "Ecosystem",
   catalogTitle: "Pick the package you use",
   catalogText:
-    "DefeatScript is the core; DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft and DefeatLSP extend it. Each has its own guide and reference.",
+    "DefeatScript is the core; DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft, DefeatLSP and DefeatMCP extend it. Each has its own guide and reference.",
   pages: (n: number) => `${n} pages`,
   functions: (n: number) => `${n} functions`,
   choosePackage: "Choose a package",
@@ -30,7 +30,7 @@ export const STRINGS = {
   nav: "Page navigation",
   breadcrumb: "Breadcrumb",
   footer:
-    "The official documentation of DefeatScript and its packages: DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft, DefeatLSP. Guides from installation to security, with a reference page for every function, event and enum.",
+    "The official documentation of DefeatScript and its packages: DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft, DefeatLSP, DefeatMCP. Guides from installation to security, with a reference page for every function, event and enum.",
   resources: [
     ["DEFEAT home", "main"],
     ["Help center", "help"],

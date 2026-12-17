@@ -1,0 +1,81 @@
+---
+title: FAQ
+description: "Short answers to common questions about DefeatMCP: setup, extensions, run_code, privacy and how it differs from DefeatLSP."
+---
+
+## Setup
+
+<Faq>
+  <FaqItem q="Does DefeatMCP need my bot token or connect to Discord?">
+    No. It never connects to Discord and never reads your token. It only reads the packages in your project and, for the docs, docs.defeat.vn.
+  </FaqItem>
+  <FaqItem q="Which assistants does it work with?">
+    Any MCP client that starts stdio servers: Claude Code, Claude Desktop, Cursor, VS Code (Copilot agent mode) and others. See
+    [Installation](/defeat-mcp/guide/installation).
+  </FaqItem>
+  <FaqItem q="On Windows, Claude Desktop says npx was not found?">
+    Use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "@bydefeat/defeat.mcp", ...]`. See [Claude Desktop](/defeat-mcp/guide/installation#claude-desktop).
+  </FaqItem>
+  <FaqItem q="Does it work with Bun or Deno?">
+    Yes: `bunx @bydefeat/defeat.mcp` or `deno run -A npm:@bydefeat/defeat.mcp`. Node.js needs version 22.13 or later.
+  </FaqItem>
+  <FaqItem q="How do I update it?">
+    `npx -y` may keep using a cached copy. Use `@bydefeat/defeat.mcp@latest` in the arguments, or install the package in your project and update it
+    there. Then restart the server.
+  </FaqItem>
+</Faq>
+
+## Extensions
+
+<Faq>
+  <FaqItem q="$getVar or $mcStatus is reported as an unknown function?">
+    The extension is not found in the project folder. Ask the assistant to call `list_packages`: if the package is in `notInstalled`, set `--root` to
+    your bot's folder, or install the package there. See [Extensions](/defeat-mcp/guide/extensions).
+  </FaqItem>
+  <FaqItem q="I installed an extension, but DefeatMCP still does not know it?">
+    The extensions are read once, when the first tool needs them. Restart the server.
+  </FaqItem>
+  <FaqItem q="Can it check my own custom functions?">
+    Yes, with `--extension` and a module that exports `definitions()`. Give each function a `description`: `search_functions` shows its first
+    sentence. See [Your own functions](/defeat-mcp/guide/extensions#your-own-functions).
+  </FaqItem>
+</Faq>
+
+## Checking and running
+
+<Faq>
+  <FaqItem q="The assistant still gives me code with errors?">
+    Ask it to check the code with `check_code` until `ok` is `true`, or start from the `write_defeatscript` prompt, which tells it to. The server's
+    instructions say the same, but some clients do not pass them to the model.
+  </FaqItem>
+  <FaqItem q="Can run_code send a message or change my server?">
+    No. It runs only core functions, with no Discord connection. Discord and extension functions are refused before anything runs. See
+    [Running code](/defeat-mcp/guide/running-code).
+  </FaqItem>
+  <FaqItem q="Is run_code safe?">
+    It refuses `unsafe` and `admin` functions and, unless you pass `--allow-network`, the network. It stops after 50,000 steps or its time limit (5
+    seconds at most) and clears every timer and socket the code started. `$log` output is returned, never printed.
+  </FaqItem>
+  <FaqItem q="check_code says ok, but my bot reports an error?">
+    Check with the same options as the bot: `sandbox: true` if the bot runs in sandbox mode, `allowUnsafe: true` if it allows unsafe functions, and
+    only the `extensions` it loads. Errors that depend on values computed at run time, such as a number built from a variable, are only found when
+    the code runs.
+  </FaqItem>
+</Faq>
+
+## Privacy and docs
+
+<Faq>
+  <FaqItem q="Is my code sent anywhere by DefeatMCP?">
+    No. `check_code` and `run_code` work locally. The only requests DefeatMCP makes are to docs.defeat.vn, for pages and function descriptions (and
+    the requests your code makes in `run_code` with `--allow-network`). Your assistant's model sees the code the same as it sees your other files.
+  </FaqItem>
+  <FaqItem q="Does it work offline?">
+    Yes, except `search_docs` and `read_docs`. The other tools work without the descriptions and docs pages. See
+    [Docs access](/defeat-mcp/guide/docs-access#offline).
+  </FaqItem>
+  <FaqItem q="How is DefeatMCP different from DefeatLSP?">
+    Both use DefeatScript's checker. [DefeatLSP](/defeat-lsp/guide) shows the errors to you in the editor as you type. DefeatMCP gives the checker,
+    the function list, the docs and a sandbox to the assistant, so it fixes its own code before you see it. Use both.
+  </FaqItem>
+</Faq>

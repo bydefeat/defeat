@@ -1,0 +1,189 @@
+---
+title: Installation
+description: "Add DefeatMCP to Claude Code, Claude Desktop, Cursor, VS Code or another MCP client, with npx, bunx or Deno."
+---
+
+## Requirements
+
+| Runtime                               | Version        |
+| ------------------------------------- | -------------- |
+| <Tech icon="nodedotjs">Node.js</Tech> | 22.13 or later |
+| <Tech icon="bun">Bun</Tech>           | latest stable  |
+| <Tech icon="deno">Deno</Tech>         | 2 or later     |
+
+`@bydefeat/defeatscript` 1.2.1 or later is a dependency of DefeatMCP and is installed with it. You do not need a bot token: DefeatMCP never connects to Discord.
+
+The client starts the server itself, so there is nothing to keep running. Start it from your bot's folder, or pass `--root`, so it finds the extensions in your `node_modules`. See [Extensions](/defeat-mcp/guide/extensions).
+
+## Clients
+
+| Client                                                 | Where the server is configured                         |
+| ------------------------------------------------------ | ------------------------------------------------------ |
+| <Tech icon="claude">Claude Code</Tech>                 | `claude mcp add`, or `.mcp.json` in the project        |
+| <Tech icon="claude">Claude Desktop</Tech>              | `claude_desktop_config.json`                           |
+| <Tech icon="ai-cursor">Cursor</Tech>                   | `.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` |
+| <Tech icon="ai-github-copilot">VS Code</Tech>          | `.vscode/mcp.json` in the project                      |
+| <Tech icon="model-context-protocol">Other clients</Tech> | Any client that starts stdio servers: command `npx`, arguments `-y @bydefeat/defeat.mcp` |
+
+## Claude Code
+
+Run this in your bot's folder:
+
+```sh
+claude mcp add defeat -- npx -y @bydefeat/defeat.mcp
+```
+
+Add `--scope project` to share the server with your team: Claude Code writes it to `.mcp.json`, which you commit.
+
+```json
+{
+  "mcpServers": {
+    "defeat": {
+      "command": "npx",
+      "args": ["-y", "@bydefeat/defeat.mcp"]
+    }
+  }
+}
+```
+
+## Claude Desktop
+
+In `claude_desktop_config.json` (Settings, Developer, Edit Config):
+
+```json
+{
+  "mcpServers": {
+    "defeat": {
+      "command": "npx",
+      "args": ["-y", "@bydefeat/defeat.mcp", "--root", "/path/to/your/bot"]
+    }
+  }
+}
+```
+
+Claude Desktop does not start servers in your project folder, so `--root` tells DefeatMCP where the bot is. Without it, only DefeatScript's own functions are known. Restart Claude Desktop after editing the file.
+
+On Windows, if `npx` is not found, run it through `cmd`:
+
+```json
+{
+  "mcpServers": {
+    "defeat": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@bydefeat/defeat.mcp", "--root", "C:\\path\\to\\your\\bot"]
+    }
+  }
+}
+```
+
+## Cursor
+
+In `.cursor/mcp.json` of your project, or `~/.cursor/mcp.json` for every project:
+
+```json
+{
+  "mcpServers": {
+    "defeat": {
+      "command": "npx",
+      "args": ["-y", "@bydefeat/defeat.mcp"]
+    }
+  }
+}
+```
+
+## VS Code
+
+In `.vscode/mcp.json`. The tools are available in Copilot Chat's agent mode:
+
+```json
+{
+  "servers": {
+    "defeat": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@bydefeat/defeat.mcp", "--root", "${workspaceFolder}"]
+    }
+  }
+}
+```
+
+## With Bun or Deno
+
+Replace `npx -y @bydefeat/defeat.mcp` with the runner you use. The arguments after it are the same.
+
+<Tabs items={["node", "bun", "deno"]}>
+<Tab value="node">
+
+```sh
+npx -y @bydefeat/defeat.mcp
+```
+
+</Tab>
+<Tab value="bun">
+
+```sh
+bunx @bydefeat/defeat.mcp
+```
+
+</Tab>
+<Tab value="deno">
+
+```sh
+deno run -A npm:@bydefeat/defeat.mcp
+```
+
+</Tab>
+</Tabs>
+
+For example, in Claude Code:
+
+```sh
+claude mcp add defeat -- bunx @bydefeat/defeat.mcp
+```
+
+In a JSON config, the command is `bunx` with `["@bydefeat/defeat.mcp"]`, or `deno` with `["run", "-A", "npm:@bydefeat/defeat.mcp"]`.
+
+## Install it in the project
+
+`npx -y` downloads the latest version when it is not cached. To pin a version, add the package to your bot and run its `defeat-mcp` command:
+
+```sh
+npm install -D @bydefeat/defeat.mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "defeat": {
+      "command": "npx",
+      "args": ["defeat-mcp"]
+    }
+  }
+}
+```
+
+## Verify
+
+Ask the assistant "Which DefeatScript extensions are installed?". It calls `list_packages` and answers with the DefeatScript version and the extensions found, for example:
+
+```json
+{
+  "defeatscript": "1.2.1",
+  "root": "/home/me/bot",
+  "extensions": [
+    { "package": "@bydefeat/defeat.db", "version": "1.4.0", "functions": 77, "events": ["variableCreate", "variableUpdate", "variableDelete"] },
+    { "package": "@bydefeat/defeat.minecraft", "version": "1.0.0", "functions": 12, "events": ["serverOnline", "serverOffline", "playerCountChange"] }
+  ],
+  "notInstalled": ["@bydefeat/defeat.canvas", "@bydefeat/defeat.music", "@bydefeat/defeat.linked"],
+  "failed": []
+}
+```
+
+From a terminal, `npx -y @bydefeat/defeat.mcp --version` prints the version and exits. Without `--version`, the server waits for JSON-RPC on stdin; that is normal, your client talks to it.
+
+## Next steps
+
+<Cards>
+  <Card title="Tools" href="/defeat-mcp/guide/tools" />
+  <Card title="Options" href="/defeat-mcp/guide/options" />
+</Cards>

@@ -1,0 +1,394 @@
+---
+title: Tools
+description: "Every DefeatMCP tool: what it is for, its arguments, the shape of its result and a real request and response."
+---
+
+DefeatMCP has eleven tools and one prompt. All tools are read-only: none of them changes a file, your bot or Discord. The examples on this page are real responses of DefeatMCP 1.0.0, started in a bot folder with DefeatDB 1.4.0 and DefeatMinecraft 1.0.0 installed.
+
+## How results look
+
+A client calls a tool with `tools/call`. Every tool except `read_docs` returns its result twice: as JSON text in `content`, for clients that only show text, and as an object in `structuredContent`. The examples below show the arguments and the `structuredContent`.
+
+```json
+{ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "get_enum", "arguments": { "name": "buttonstyle" } } }
+```
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [{ "type": "text", "text": "{\n  \"name\": \"ButtonStyle\",\n  ..." }],
+    "structuredContent": {
+      "name": "ButtonStyle",
+      "values": ["Primary", "Secondary", "Success", "Danger", "Link", "Premium"],
+      "usedBy": ["$addButton", "$addButtonTo", "$editButton", "$editButtonOf"],
+      "docsUrl": "https://docs.defeat.vn/defeatscript/enums/buttonstyle"
+    },
+    "resultType": "complete",
+    "_meta": { "io.modelcontextprotocol/serverInfo": { "name": "@bydefeat/defeat.mcp", "title": "DefeatMCP", "version": "1.0.0" } }
+  }
+}
+```
+
+When a tool cannot answer (an unknown name, a missing or wrong argument, the docs site down), the result has `isError: true` and the reason as text, so the assistant can read it and try again:
+
+```json
+{
+  "content": [{ "type": "text", "text": "Unknown function $sendMesage. Did you mean $sendMessage? Use search_functions to find functions by what they do." }],
+  "isError": true
+}
+```
+
+Arguments are checked against each tool's input schema: a missing required argument (`"name" is required`), an unknown one (`unknown argument "x"`), a wrong type or a number out of range is refused the same way.
+
+## search_functions
+
+Searches every function by name or by what it does: DefeatScript's core and Discord functions, and the functions of the extensions found in the project. Use it first, then `get_function` for the one you pick.
+
+| Argument  | Type    | Required | Description                                                                                                                    |
+| --------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `query`   | string  | Yes      | Words describing what the function does, or part of its name, with or without `$`. At most 200 characters.                     |
+| `package` | string  | No       | Only one package. `defeatscript` (or `core`) for core and Discord, `defeat.db`, `db`, `DefeatDB` and `@bydefeat/defeat.db` all mean DefeatDB. |
+| `limit`   | integer | No       | 1 to 100, default 20.                                                                                                          |
+
+Each result has `name`, `signature` (`kind?` is optional, `...kind` is a rest argument, enum values are listed with `|`), `description` (the first sentence of its docs, for the first 20 results, when the docs can be reached), `package`, and `tier` when the function is not `safe`. With no match, `hint` suggests other words.
+
+```json
+{ "query": "random number", "limit": 3 }
+```
+
+```json
+{
+  "count": 3,
+  "results": [
+    {
+      "name": "$randomNumber",
+      "signature": "$randomNumber[number; number?; bool?]",
+      "description": "Generates a random number from `min` (inclusive) to `max` (exclusive).",
+      "package": "@bydefeat/defeatscript"
+    },
+    {
+      "name": "$abbreviateNumber",
+      "signature": "$abbreviateNumber[number]",
+      "description": "Shortens a large number in English style with up to 2 decimal places: K (thousand), M (million), B (billion), T (trillion).",
+      "package": "@bydefeat/defeatscript"
+    },
+    {
+      "name": "$isNumber",
+      "signature": "$isNumber[string]",
+      "description": "Checks whether text is a valid number (integer, decimal, negative, `1e3` form, ...).",
+      "package": "@bydefeat/defeatscript"
+    }
+  ]
+}
+```
+
+A function that is not `safe` says so:
+
+```json
+{
+  "name": "$eval",
+  "signature": "$eval[string; bool?]",
+  "description": "Compiles and runs text as DefeatScript.",
+  "package": "@bydefeat/defeatscript",
+  "tier": "unsafe"
+}
+```
+
+## get_function
+
+Everything about one function, by exact name. The `$` is optional and case does not matter.
+
+| Argument | Type   | Required | Description                                      |
+| -------- | ------ | -------- | ------------------------------------------------ |
+| `name`   | string | Yes      | The function name, such as `$sendMessage`.       |
+
+The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin` or `unsafe`), `brackets` (`none`, `optional` or `required`), `ignoreArgs: true` when the checker does not check its arguments, and `args`: for each argument its `position`, `kind`, `optional`, `rest` and, for enums, `values`. `docsUrl` and `docsPath` point to its page on docs.defeat.vn, and `documentation` is that page as Markdown (the description, argument names and descriptions, output and examples, up to 12,000 characters). When the docs cannot be reached, `documentation` says so and the rest of the result is unchanged.
+
+```json
+{ "name": "randomNumber" }
+```
+
+```json
+{
+  "name": "$randomNumber",
+  "signature": "$randomNumber[number; number?; bool?]",
+  "package": "@bydefeat/defeatscript",
+  "module": "number",
+  "tier": "safe",
+  "brackets": "required",
+  "args": [
+    { "position": 1, "kind": "number", "optional": false, "rest": false },
+    { "position": 2, "kind": "number", "optional": true, "rest": false },
+    { "position": 3, "kind": "bool", "optional": true, "rest": false }
+  ],
+  "docsUrl": "https://docs.defeat.vn/defeatscript/functions/randomnumber",
+  "docsPath": "defeatscript/functions/randomnumber",
+  "documentation": "# $randomNumber (/defeatscript/functions/randomnumber)\n\nGenerates a random number from `min` (inclusive) to `max` (exclusive). With a single number, the range is from 0 to that number.\n\n## Usage\n\n```defeatscript\n$randomNumber[min;max?;decimals?]\n```\n\n## Arguments\n\n..."
+}
+```
+
+`documentation` is shortened here. An unknown name is an error with suggestions: `Unknown function $sendMesage. Did you mean $sendMessage?`.
+
+## list_events
+
+Lists the events a command can listen to (the command's `type`), including the events of installed extensions. Each entry has `name`, `package`, `dispatch` (the Discord gateway dispatch, for Discord events) and `intents` (the gateway intents it needs).
+
+| Argument  | Type   | Required | Description                                              |
+| --------- | ------ | -------- | -------------------------------------------------------- |
+| `package` | string | No       | Only the events of one package, such as `defeat.minecraft`. |
+
+```json
+{ "package": "defeat.minecraft" }
+```
+
+```json
+{
+  "count": 3,
+  "events": [
+    { "name": "serverOnline", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "serverOffline", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "playerCountChange", "package": "@bydefeat/defeat.minecraft", "intents": [] }
+  ]
+}
+```
+
+## get_event
+
+One event by name, case-insensitive: the fields of `list_events` plus `docsUrl` and `docsPath`. Read the page with `read_docs` for the event's data and examples.
+
+| Argument | Type   | Required | Description                               |
+| -------- | ------ | -------- | ----------------------------------------- |
+| `name`   | string | Yes      | The event name, such as `guildMemberAdd`. |
+
+```json
+{ "name": "guildmemberadd" }
+```
+
+```json
+{
+  "name": "guildMemberAdd",
+  "package": "@bydefeat/defeatscript",
+  "dispatch": "GUILD_MEMBER_ADD",
+  "intents": ["GuildMembers"],
+  "docsUrl": "https://docs.defeat.vn/defeatscript/events/guildmemberadd",
+  "docsPath": "defeatscript/events/guildmemberadd"
+}
+```
+
+A misspelled name is an error: `Unknown event "messageCreat". Did you mean messageCreate?`.
+
+## list_enums
+
+Lists DefeatScript's named enums, the fixed sets of values some arguments accept, with the number of values and the first eight. It takes no arguments.
+
+```json
+{
+  "count": 96,
+  "enums": [
+    { "name": "SortType", "count": 2, "preview": ["asc", "desc"] },
+    {
+      "name": "AuditLogEvent",
+      "count": 69,
+      "preview": ["GuildUpdate", "ChannelCreate", "ChannelUpdate", "ChannelDelete", "ChannelOverwriteCreate", "ChannelOverwriteUpdate", "ChannelOverwriteDelete", "MemberKick", "…"]
+    }
+  ]
+}
+```
+
+The list is shortened here; the real result has all 96 enums.
+
+## get_enum
+
+All values of one enum by name, case-insensitive, the functions whose arguments take it (`usedBy`) and its `docsUrl`. Enum arguments are matched case-insensitively when code is compiled.
+
+| Argument | Type   | Required | Description                          |
+| -------- | ------ | -------- | ------------------------------------ |
+| `name`   | string | Yes      | The enum name, such as `ButtonStyle`. |
+
+The example is at the top of this page.
+
+## list_packages
+
+Shows what the user's bot can use: the DefeatScript version DefeatMCP knows, the project folder (`root`), the extensions found with their version, function count and events, the official extensions that are not installed (`notInstalled`) and those that failed to load (`failed`, with the reason). It takes no arguments.
+
+```json
+{
+  "defeatscript": "1.2.1",
+  "root": "/home/me/bot",
+  "extensions": [
+    { "package": "@bydefeat/defeat.db", "version": "1.4.0", "functions": 77, "events": ["variableCreate", "variableUpdate", "variableDelete"] },
+    { "package": "@bydefeat/defeat.minecraft", "version": "1.0.0", "functions": 12, "events": ["serverOnline", "serverOffline", "playerCountChange"] }
+  ],
+  "notInstalled": ["@bydefeat/defeat.canvas", "@bydefeat/defeat.music", "@bydefeat/defeat.linked"],
+  "failed": []
+}
+```
+
+See [Extensions](/defeat-mcp/guide/extensions) for how they are found.
+
+## check_code
+
+Compiles DefeatScript code with the real checker, without running it, and returns every diagnostic. Pass only the DefeatScript code of one command (the `code` string), not the JavaScript around it.
+
+| Argument      | Type     | Required | Description                                                                                         |
+| ------------- | -------- | -------- | --------------------------------------------------------------------------------------------------- |
+| `code`        | string   | Yes      | The source to check. At most 200,000 characters.                                                    |
+| `extensions`  | string[] | No       | Only allow the functions of these extensions, such as `["defeat.db"]`. Default: every one installed. |
+| `sandbox`     | boolean  | No       | Check as in sandbox mode, where `admin` functions are refused. Default `false`.                     |
+| `allowUnsafe` | boolean  | No       | Allow `unsafe` functions such as file access. Default `false`, as in `DefeatClient`.                |
+
+```json
+{ "code": "$sendMesage[Hello]\n$randomNumber[1;6;yes]\n$addButton[a;Go;Blue]" }
+```
+
+```json
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "code": "unknown-function",
+      "message": "Unknown function $sendMesage, did you mean $sendMessage?",
+      "line": 1,
+      "column": 1,
+      "endLine": 1,
+      "endColumn": 19,
+      "suggestions": ["$sendMessage"]
+    },
+    {
+      "code": "arg-type",
+      "message": "$randomNumber expects a bool for argument 3, got \"yes\"",
+      "line": 2,
+      "column": 1,
+      "endLine": 2,
+      "endColumn": 23
+    },
+    {
+      "code": "unknown-enum",
+      "message": "$addButton expects one of Primary, Secondary, Success, Danger, Link, Premium for argument 3, got \"Blue\"",
+      "line": 3,
+      "column": 1,
+      "endLine": 3,
+      "endColumn": 22
+    }
+  ],
+  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft"]
+}
+```
+
+`ok` is `true` when there is no diagnostic. [Checking code](/defeat-mcp/guide/checking-code) lists the codes and the options.
+
+## run_code
+
+Runs core DefeatScript (strings, math, arrays, JSON, time, conditions, loops, local variables) in a strict sandbox. There is no Discord here; check Discord and extension code with `check_code`.
+
+| Argument    | Type    | Required | Description                                             |
+| ----------- | ------- | -------- | ------------------------------------------------------- |
+| `code`      | string  | Yes      | The source to run. At most 100,000 characters.          |
+| `timeoutMs` | integer | No       | Time limit in milliseconds, 10 to 5000. Default `1000`. |
+
+```json
+{ "code": "$let[n;7]$log[checking $get[n]]$if[$modulo[$get[n];2]==0;$get[n] is even;$get[n] is odd]" }
+```
+
+```json
+{
+  "ok": true,
+  "output": "7 is odd",
+  "logs": ["checking 7"],
+  "durationMs": 48
+}
+```
+
+The result has `ok`, `output` (the text the code produced, cut at 20,000 characters, or `null`), `logs` (the `$log` lines), and either `diagnostics` (the code did not compile) or `error` (it failed while running). `stopped: true` means the code ended with `$stop`. See [Running code](/defeat-mcp/guide/running-code).
+
+## search_docs
+
+Searches the guide pages of docs.defeat.vn by words in their title, description, package and path, and also returns the five best matching functions.
+
+| Argument | Type    | Required | Description                                        |
+| -------- | ------- | -------- | -------------------------------------------------- |
+| `query`  | string  | Yes      | What you want to learn about. At most 200 characters. |
+| `limit`  | integer | No       | Maximum pages, 1 to 30. Default `8`.               |
+
+```json
+{ "query": "slash commands", "limit": 3 }
+```
+
+```json
+{
+  "pages": [
+    {
+      "title": "Slash commands",
+      "path": "defeatscript/guide/slash-commands",
+      "package": "DefeatScript",
+      "description": "Declare slash commands with a folder, read options, subcommands and groups, per-server commands, autocomplete and context menus."
+    },
+    {
+      "title": "Commands and events",
+      "path": "defeatscript/guide/commands-and-events",
+      "package": "DefeatScript",
+      "description": "Prefix commands, every-message commands and event commands: how DefeatScript routes messages, event data, where replies are sent and automatic intents."
+    },
+    {
+      "title": "Quick start",
+      "path": "defeat-music/guide/quick-start",
+      "package": "DefeatMusic",
+      "description": "Build a music bot with DefeatMusic: play, skip, stop, pause, queue, now playing and volume commands, as prefix and slash commands."
+    }
+  ],
+  "functions": [
+    { "name": "$applicationCommands", "signature": "$applicationCommands[string]", "package": "@bydefeat/defeatscript" },
+    { "name": "$deleteGlobalApplicationCommands", "signature": "$deleteGlobalApplicationCommands", "package": "@bydefeat/defeatscript" },
+    { "name": "$deleteGuildApplicationCommands", "signature": "$deleteGuildApplicationCommands[string?]", "package": "@bydefeat/defeatscript" },
+    { "name": "$isSlashCommand", "signature": "$isSlashCommand", "package": "@bydefeat/defeatscript" },
+    { "name": "$registerGuildApplicationCommands", "signature": "$registerGuildApplicationCommands[string?]", "package": "@bydefeat/defeatscript" }
+  ]
+}
+```
+
+With no page matched, `hint` tells the assistant to read the index with `read_docs` and an empty path.
+
+## read_docs
+
+Reads one page of docs.defeat.vn as Markdown. This is the only tool that returns plain text, with no `structuredContent`: the first line is the page's URL.
+
+| Argument | Type    | Required | Description                                                                                       |
+| -------- | ------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `path`   | string  | Yes      | A docs path such as `defeatscript/guide/syntax`, a full URL, or a `docsPath` from another tool. Empty for the index of every page. |
+| `offset` | integer | No       | Character to start from, for long pages. Default `0`.                                             |
+
+```json
+{ "path": "https://docs.defeat.vn/defeatscript/guide/sandbox#tiers" }
+```
+
+```json
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "Source: https://docs.defeat.vn/defeatscript/guide/sandbox\n\n# Sandbox (/defeatscript/guide/sandbox)\n\nSome bots let each server write its own commands (\"build your own\" bots, platform bots). Then code written by strangers runs in one process, with one token. Set `sandbox: true` so each server works **as if the bot were only in that server**.\n\n..."
+    }
+  ]
+}
+```
+
+Pages longer than 40,000 characters are cut, with a last line that gives the `offset` to read on. See [Docs access](/defeat-mcp/guide/docs-access).
+
+## The write_defeatscript prompt
+
+Clients that show MCP prompts (as slash commands in Claude Code, for example) list `write_defeatscript`. It takes one argument, `task`, and gives the assistant this plan:
+
+```text
+Write DefeatScript code for this task: a !coinflip command
+
+Work like this:
+1. Find the functions you need with search_functions, then read their exact arguments with get_function. Do not guess function names.
+2. If the task touches a concept you are unsure of (commands, events, slash commands, components, variables, sandbox…), search_docs and read_docs the matching guide.
+3. Check the code with check_code and fix every diagnostic until ok is true.
+4. If part of it is plain logic (strings, math, conditions, loops), try it with run_code.
+5. Give the final code with a short explanation of how to use it.
+```
+
+Even without the prompt, the server sends short instructions to the client at startup: find functions and guides before writing, check every piece of code with `check_code` until `ok` is `true`, and try core logic with `run_code`.

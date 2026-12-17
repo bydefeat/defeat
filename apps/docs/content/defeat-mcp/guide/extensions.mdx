@@ -1,0 +1,107 @@
+---
+title: Extensions
+description: "How DefeatMCP finds the extensions installed in your bot with --root, loads more with --extension, and reports them with list_packages."
+---
+
+DefeatMCP knows DefeatScript's own functions out of the box. The functions of DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked and DefeatMinecraft come from your bot: DefeatMCP loads the versions installed there, so the assistant sees exactly the functions your bot has.
+
+## How they are found
+
+On the first tool call that needs functions, DefeatMCP looks for each official extension from the project folder, the way Node.js resolves `import "@bydefeat/defeat.db"` from a file in that folder:
+
+- `@bydefeat/defeat.db`
+- `@bydefeat/defeat.canvas`
+- `@bydefeat/defeat.music`
+- `@bydefeat/defeat.linked`
+- `@bydefeat/defeat.minecraft`
+
+The project folder is the folder the client started the server in, or the one given with `--root`. Packages installed in a parent folder (a workspace root) are found too.
+
+For each package found, DefeatMCP imports it and calls its `definitions()` export. `definitions()` returns the extension's functions and events without opening a database, connecting to Lavalink, Discord or a Minecraft server, or loading anything else. Every official extension has it.
+
+The list is read once and kept while the server runs. After you install or update an extension, restart the server: reconnect it from your client, or restart the client.
+
+## Which ones were found
+
+`list_packages` reports the result:
+
+```json
+{
+  "defeatscript": "1.2.1",
+  "root": "/home/me/bot",
+  "extensions": [
+    { "package": "@bydefeat/defeat.db", "version": "1.4.0", "functions": 77, "events": ["variableCreate", "variableUpdate", "variableDelete"] },
+    { "package": "@bydefeat/defeat.minecraft", "version": "1.0.0", "functions": 12, "events": ["serverOnline", "serverOffline", "playerCountChange"] }
+  ],
+  "notInstalled": ["@bydefeat/defeat.canvas", "@bydefeat/defeat.music", "@bydefeat/defeat.linked"],
+  "failed": []
+}
+```
+
+- `extensions`: loaded, with the version from their `package.json`, the number of functions and the events they add.
+- `notInstalled`: official extensions that are not in the project. Their functions are unknown to `search_functions` and `check_code`.
+- `failed`: packages that were found but could not be loaded, with the reason.
+
+If an extension you use is in `notInstalled`, the server is looking in the wrong folder: set `--root` to your bot's folder. `defeatscript` is the version of DefeatScript that DefeatMCP itself depends on and uses to check and run code.
+
+## Your own functions
+
+`--extension` loads more functions, by package name or by path. It can be repeated. A path is relative to the project folder; a folder is read through its `package.json` (`exports`, `module` or `main`, else `index.js`).
+
+The module must export a `definitions()` function that returns `{ functions, events? }`, the same shape as an extension made with `defineExtension`. `functions` may hold functions or modules (`{ name, functions }`). Each function needs a `$name` and, if it has arguments, a `kind` for each.
+
+```js
+export function definitions() {
+  return {
+    functions: [
+      {
+        name: "$greet",
+        args: [{ kind: "string", isOptional: false, isRest: false }],
+        run: (_ctx, name) => `Hello ${name}`,
+      },
+    ],
+  };
+}
+```
+
+With this file as `functions/index.js` next to a `package.json` named `my-functions`, start the server with:
+
+```sh
+claude mcp add defeat -- npx -y @bydefeat/defeat.mcp --extension ./functions
+```
+
+The functions are then searched and checked like the others:
+
+```json
+{ "code": "$greet[Ana]\n$greet" }
+```
+
+```json
+{
+  "ok": false,
+  "diagnostics": [{ "code": "arity", "message": "$greet expects at least 1 argument(s), got 0", "line": 2, "column": 1, "endLine": 2, "endColumn": 7 }],
+  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft", "my-functions"]
+}
+```
+
+The package name shown is the `name` of the nearest `package.json` above the file, so give your functions folder its own `package.json`. `get_function` works too; its `documentation` says `This function is not documented on docs.defeat.vn.` since the page does not exist there.
+
+A specifier that cannot be loaded is listed in `failed`, and the server goes on without it:
+
+```json
+{
+  "failed": [{ "specifier": "left-pad", "error": "Cannot find module 'left-pad'\nRequire stack:\n- /home/me/bot/package.json" }]
+}
+```
+
+A module without `definitions()` fails with `it has no definitions() export`, and one whose `definitions()` returns no valid function fails with `definitions() returned no DefeatScript functions`.
+
+[DefeatLSP](/defeat-lsp/guide/extensions) also reads a module that exports a function array, without `definitions()`. DefeatMCP needs `definitions()`; add it next to your array to use the same file in both. See [Publishing an extension](/defeatscript/guide/extensions#publishing-an-extension).
+
+## Only some extensions
+
+Every extension found is used by default. To check code for a bot that only loads some of them, pass `extensions` to `check_code`, or `package` to `search_functions` and `list_events`. See [Checking code](/defeat-mcp/guide/checking-code#extensions).
+
+## Trust
+
+Loading an extension runs its code: the module is imported and `definitions()` is called. The official extensions do nothing else, but `--extension` runs whatever module you point it at, with the server's permissions. Only load code you would run in your bot.

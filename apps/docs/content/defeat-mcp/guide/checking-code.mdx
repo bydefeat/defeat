@@ -1,0 +1,178 @@
+---
+title: Checking code
+description: "How check_code compiles DefeatScript without running it: diagnostics, error codes, extensions, sandbox and unsafe functions."
+---
+
+`check_code` runs the same parser and checker as `DefeatClient` when it loads your commands, and `defeat check` in a terminal. If `check_code` says `ok: true`, a bot with the same extensions and options accepts the code at startup. Nothing is run: no function is called, no message is sent.
+
+## What is checked
+
+- Every function exists, in DefeatScript or in an allowed extension. A near miss gets a did-you-mean.
+- The number of arguments is within the function's minimum and maximum.
+- Literal arguments have the right type: a `number` argument gets a number, a `bool` argument gets `true` or `false`. A value computed by another function (`$randomNumber[1;$get[max]]`) is only known at run time and is not checked.
+- Literal enum arguments are one of the allowed values, case-insensitively.
+- `unsafe` functions are refused unless `allowUnsafe` is set, and `admin` functions are refused when `sandbox` is set.
+- Brackets are closed, calls are not nested more than 200 levels, `$else` and `$elseIf` are only inside `$ifx`, and conditions parse.
+
+## The result
+
+```json
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "code": "unknown-function",
+      "message": "Unknown function $sendMesage, did you mean $sendMessage?",
+      "line": 1,
+      "column": 1,
+      "endLine": 1,
+      "endColumn": 19,
+      "suggestions": ["$sendMessage"]
+    }
+  ],
+  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft"]
+}
+```
+
+| Field         | Meaning                                                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ok`          | `true` when there is no diagnostic.                                                                         |
+| `diagnostics` | Every problem found, in source order.                                                                       |
+| `extensions`  | The extensions whose functions were allowed for this check.                                                 |
+| `warnings`    | Present when `extensions` names a package that is not installed.                                            |
+
+Each diagnostic has a `code`, a `message`, and the range of the call it is about: `line` and `column` where it starts, `endLine` and `endColumn` where it ends, all counted from 1. Unknown functions also have `suggestions`, up to three names close to the one written; the list is empty when nothing is close.
+
+A syntax error stops the parser, so code with an unclosed bracket returns that one diagnostic. Fix it and check again to see the rest:
+
+```json
+{ "code": "$if[$random[2]==1;Heads;Tails" }
+```
+
+```json
+{
+  "ok": false,
+  "diagnostics": [{ "code": "unclosed-bracket", "message": "Unclosed [", "line": 1, "column": 1, "endLine": 1, "endColumn": 5 }],
+  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft"]
+}
+```
+
+## Error codes
+
+| `code`             | Meaning                                                               |
+| ------------------ | --------------------------------------------------------------------- |
+| `unknown-function` | The function does not exist, or its extension is not allowed.         |
+| `arity`            | Too few or too many arguments.                                        |
+| `arg-type`         | A literal of the wrong type.                                          |
+| `unknown-enum`     | A value that is not one of the allowed choices.                       |
+| `unsafe`           | An `unsafe` function without `allowUnsafe`.                           |
+| `admin`            | An `admin` function with `sandbox`.                                   |
+| `syntax`           | A parse problem, such as `$else` outside `$ifx` or a broken condition. |
+| `unclosed-bracket` | A `[` without its `]`.                                                |
+| `nesting`          | Calls nested more than 200 levels deep.                               |
+
+A problem without a code of its own has the code `error`. These are DefeatScript's codes, described with examples in [Errors](/defeatscript/guide/errors#error-codes). [DefeatLSP](/defeat-lsp/guide/quick-fixes-and-codes) shows the same ones in the editor.
+
+## Pass only DefeatScript
+
+`code` is the DefeatScript of one command: the value of its `code` field, or the content of a `.ds` file. Not the JavaScript around it, and not several commands at once.
+
+```ts
+{ name: "hello", code: "Hello $username!\n$sendMessage[Welcome]" }
+```
+
+For this command, pass `Hello $username!` and `$sendMessage[Welcome]` on two lines:
+
+```json
+{ "code": "Hello $username!\n$sendMessage[Welcome]" }
+```
+
+```json
+{ "ok": true, "diagnostics": [], "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft"] }
+```
+
+## Extensions
+
+By default, the functions of every extension found in the project are allowed. `extensions` limits the check to some of them, to match a bot that only loads those. An empty list allows only DefeatScript's own functions:
+
+```json
+{ "code": "$getVar[coins]", "extensions": [] }
+```
+
+```json
+{
+  "ok": false,
+  "diagnostics": [
+    { "code": "unknown-function", "message": "Unknown function $getVar", "line": 1, "column": 1, "endLine": 1, "endColumn": 15, "suggestions": [] }
+  ],
+  "extensions": []
+}
+```
+
+Names are matched loosely: `defeat.db`, `db`, `DefeatDB` and `@bydefeat/defeat.db` are the same package. A package that is not installed adds a warning, and its functions count as unknown:
+
+```json
+{ "code": "$getVar[coins] $canvasCreate[a;100;100]", "extensions": ["defeat.db", "defeat.canvas"] }
+```
+
+```json
+{
+  "ok": false,
+  "diagnostics": [
+    { "code": "arity", "message": "$getVar expects at least 2 argument(s), got 1", "line": 1, "column": 1, "endLine": 1, "endColumn": 15 },
+    {
+      "code": "unknown-function",
+      "message": "Unknown function $canvasCreate",
+      "line": 1,
+      "column": 16,
+      "endLine": 1,
+      "endColumn": 40,
+      "suggestions": []
+    }
+  ],
+  "extensions": ["@bydefeat/defeat.db"],
+  "warnings": ["Not installed in /home/me/bot: defeat.canvas. Their functions count as unknown."]
+}
+```
+
+Install the package in the bot, or point `--root` at the folder where it is installed. See [Extensions](/defeat-mcp/guide/extensions).
+
+## Sandbox and unsafe functions
+
+`check_code` checks like a `DefeatClient` with its default options: `unsafe` functions (files, `$eval`, `$djsEval`) are refused and `admin` functions are allowed.
+
+For a bot that sets `allowUnsafe: true`, pass `allowUnsafe`:
+
+```json
+{ "code": "$readFile[config.json]" }
+```
+
+```json
+{
+  "ok": false,
+  "diagnostics": [
+    { "code": "unsafe", "message": "$readFile is unsafe and disabled (enable allowUnsafe to use it)", "line": 1, "column": 1, "endLine": 1, "endColumn": 23 }
+  ],
+  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft"]
+}
+```
+
+With `"allowUnsafe": true`, the same code returns `ok: true`.
+
+For a bot with `sandbox: true`, where each server writes its own commands, pass `sandbox` so `admin` functions are refused as the bot would refuse them:
+
+```json
+{ "code": "$cpuCores", "sandbox": true }
+```
+
+```json
+{
+  "ok": false,
+  "diagnostics": [
+    { "code": "admin", "message": "$cpuCores acts on the whole bot and is disabled in sandbox mode", "line": 1, "column": 1, "endLine": 1, "endColumn": 10 }
+  ],
+  "extensions": ["@bydefeat/defeat.db", "@bydefeat/defeat.minecraft"]
+}
+```
+
+See [Sandbox](/defeatscript/guide/sandbox) for what sandbox mode changes in the bot.

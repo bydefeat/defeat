@@ -1,0 +1,74 @@
+---
+title: Docs access
+description: "How search_docs and read_docs read docs.defeat.vn through llms.txt and Markdown pages, the paths they accept, the cache, and --docs-url."
+---
+
+DefeatMCP does not ship a copy of the docs. It reads this site, docs.defeat.vn, the same way any AI tool can: through `llms.txt` and the Markdown version of each page. That keeps the guides as current as the site, and makes the package small.
+
+## What is read
+
+| Address                                | Used for                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| `/llms.txt`                            | The index: every guide page with its title and description, and every reference index. `search_docs` searches it. |
+| `/llms.mdx/<path>.md`                  | One page as Markdown: a guide, a function, an event, an enum or a reference index. `read_docs` returns it. |
+| `/llms.mdx/<package>/functions/<name>.md` | A function's page. `get_function` adds it as `documentation`, and `search_functions` takes its first sentence as `description` when the function has none of its own. |
+
+`/llms-full.txt` holds every guide page in one file, for tools that want it all at once. DefeatMCP does not use it: reading the page the assistant needs is faster and smaller.
+
+## search_docs
+
+`search_docs` splits the query into words and scores each entry of `llms.txt`: a word in the title counts the most, then a word in the description, the package name or the path. It returns the best `limit` pages (8 by default) and the five best matching functions from `search_functions`.
+
+The index also lists each package's reference, so a query such as `functions reference` finds `defeatscript/functions`, the list of every function:
+
+```json
+{
+  "pages": [
+    { "title": "DefeatScript functions reference", "path": "defeatscript/functions", "package": "DefeatScript", "description": "Index of every DefeatScript functions" },
+    { "title": "DefeatDB functions reference", "path": "defeat-db/functions", "package": "DefeatDB", "description": "Index of every DefeatDB functions" }
+  ]
+}
+```
+
+## read_docs paths
+
+`path` accepts any of these forms for the same page:
+
+- `defeatscript/guide/syntax`
+- `/defeatscript/guide/syntax/`
+- `https://docs.defeat.vn/defeatscript/guide/syntax#escaping`
+- `llms.mdx/defeatscript/guide/syntax.md`
+
+Query strings and `#` anchors are dropped, and the path is lowercased. An empty path or `llms.txt` returns the index. The `docsPath` of `get_function` and `get_event` results can be passed as is.
+
+`read_docs` only reads this site. A URL on another host is refused with `read_docs only reads pages of https://docs.defeat.vn`, and a path with anything but letters, digits, `-` and `/` with `"../etc/passwd" is not a docs path. Use a path like defeatscript/guide/syntax.`. A path the site does not have is an error that points to `search_docs` and the index: `No docs page at "...". Use search_docs to find the right path, or read_docs("") for the index.`
+
+## Long pages
+
+`read_docs` returns at most 40,000 characters at a time. A longer page ends with a line that says where to go on:
+
+```text
+[Cut at character 40000 of 84271. Call read_docs with offset 40000 to read on.]
+```
+
+The assistant then calls `read_docs` again with `"offset": 40000`. Pages are downloaded up to 512 KB; anything past that is cut with a note.
+
+## Cache
+
+Every page is kept in memory for an hour, up to 16 MB in all; the oldest pages are dropped first. A page that does not exist is remembered as missing for the same hour. Restart the server to clear the cache.
+
+A request to the docs times out after 15 seconds. The descriptions and `documentation` that `search_functions` and `get_function` add wait 5 seconds at most, and after a failure they stop asking for a minute, so a slow site does not slow every call.
+
+## Offline
+
+Without a connection, `search_docs` and `read_docs` return an error such as `Could not reach https://docs.defeat.vn: ...`. Everything else still works: `search_functions` returns results without `description`, `get_function` says `The docs could not be reached; argument names and examples are on the docs page.` in place of `documentation`, and `check_code` and `run_code` never use the network for the docs.
+
+## --docs-url
+
+`--docs-url` reads the docs from another address, such as a mirror of this site:
+
+```sh
+npx -y @bydefeat/defeat.mcp --docs-url https://docs-mirror.example.com
+```
+
+The address must serve the same `llms.txt` and `/llms.mdx/` pages. Links in the results (`docsUrl`, and the `Source:` line of `read_docs`) still point to https://docs.defeat.vn, so the assistant gives the user links that work. `read_docs` accepts URLs of both hosts.

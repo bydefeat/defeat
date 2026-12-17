@@ -74,18 +74,19 @@ export const catalog: Package[] = [
     tagline: "Editor support",
     description: "The language server and VS Code extension: diagnostics, completion, quick fixes and function lookup in your editor.",
   },
+  {
+    slug: "defeat-mcp",
+    title: "DefeatMCP",
+    npm: "@bydefeat/defeat.mcp",
+    repo: "https://github.com/bydefeat/DefeatMCP",
+    icon: "/products/defeat-mcp/icon.svg",
+    tagline: "AI tools",
+    description: "A Model Context Protocol server: AI assistants search the functions and docs, check DefeatScript and run it in a sandbox.",
+  },
 ];
 
 export type Upcoming = Pick<Package, "slug" | "title" | "icon" | "tagline" | "description">;
 
-export const upcoming: Upcoming[] = [
-  {
-    slug: "defeat-mcp",
-    title: "DefeatMCP",
-    icon: "/products/defeat-mcp/icon.svg",
-    tagline: "AI tools",
-    description: "A Model Context Protocol server: AI assistants read the docs, then write and check DefeatScript.",
-  },
-];
+export const upcoming: Upcoming[] = [];
 
 export const packageOf = (slug?: string) => catalog.find((p) => p.slug === slug);
