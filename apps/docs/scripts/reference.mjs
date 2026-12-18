@@ -77,6 +77,7 @@ const MODULES = {
   reaction: "Reactions",
   audit: "Audit log",
   quota: "Quota",
+  i18n: "Translations",
 };
 const moduleTitle = (m) => MODULES[m] ?? m;
 

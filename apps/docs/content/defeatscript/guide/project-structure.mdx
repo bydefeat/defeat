@@ -144,7 +144,22 @@ $updateCommands
 Commands reloaded.
 ```
 
-[`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands) does the same for slash commands. Both functions are in the `admin` tier, so they are refused in the [sandbox](/defeatscript/guide/sandbox).
+### Reloading on save
+
+The `watch` option reloads a command file as soon as it changes, without reconnecting. Only that file's commands are replaced; new files add commands and deleted files remove them. A file that fails to load or compile prints `file:line:col message` and keeps its previous commands.
+
+```ts
+const client = new DefeatClient({
+  token: process.env.DISCORD_TOKEN!,
+  prefixes: ["!"],
+  commands: `${import.meta.dirname}/commands`,
+  watch: process.env.NODE_ENV !== "production",
+});
+```
+
+`DEFEAT_WATCH=1` turns it on when the option is not given. [`defeat dev`](/defeatscript/guide/cli#defeat-dev) sets it and also restarts the bot when other files change. `node_modules`, `dist` and hidden folders are not watched.
+
+[`$updateApplicationCommands`](/defeatscript/functions/updateapplicationcommands) does the same as `$updateCommands` for slash commands. Both functions are in the `admin` tier, so they are refused in the [sandbox](/defeatscript/guide/sandbox).
 
 ## Inspecting commands
 

@@ -1,0 +1,88 @@
+---
+title: Lyrics, autoplay and 24/7
+description: "Show lyrics and synced lines with the LavaLyrics plugin, keep the music going with autoplay, and choose when the bot leaves: 24/7 mode and the idle timeout."
+---
+
+These features need DefeatMusic 1.4 or later. Lyrics also need plugins on the Lavalink server; autoplay and 24/7 work with a plain Lavalink.
+
+## Lyrics
+
+Lavalink has no lyrics of its own. They come from the [LavaLyrics](https://github.com/topi314/LavaLyrics) plugin, which asks lyrics sources that other plugins provide: [LavaSrc](https://github.com/topi314/LavaSrc) (Spotify, Deezer, YouTube Music, Yandex Music) or [java-lyrics-plugin](https://github.com/DuncteBot/java-timed-lyrics) (YouTube and Genius). Add both to `application.yml`, next to the youtube-source plugin from [Lavalink setup](/defeat-music/guide/lavalink), and replace each `VERSION` with the latest release:
+
+```yaml
+lavalink:
+  plugins:
+    - dependency: "dev.lavalink.youtube:youtube-plugin:VERSION"
+      snapshot: false
+    - dependency: "com.github.topi314.lavalyrics:lavalyrics-plugin:VERSION"
+      repository: "https://maven.lavalink.dev/releases"
+      snapshot: false
+    - dependency: "com.github.topi314.lavasrc:lavasrc-plugin:VERSION"
+      repository: "https://maven.lavalink.dev/releases"
+      snapshot: false
+plugins:
+  lavalyrics:
+    sources:
+      - youtube
+      - deezer
+      - spotify
+  lavasrc:
+    lyrics-sources:
+      youtube: true
+      deezer: false
+      spotify: false
+```
+
+Spotify and Deezer lyrics need their own keys in the `lavasrc` section, as LavaSrc's README explains. Restart Lavalink and check that `lavalyrics-plugin` is listed in `GET /v4/info`.
+
+| Function                                                         | Returns                                                                                                                     |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [`$lyrics`](/defeat-music/functions/lyrics)`[query?]`            | The lyrics as plain text, one line per line.                                                                                |
+| [`$trackLyrics`](/defeat-music/functions/tracklyrics)`[query?]`  | An object: `sourceName`, `provider`, `text`, `synced`, and `lines` (each `timestamp`, `duration`, `line`, in milliseconds). |
+| [`$lyricsLine`](/defeat-music/functions/lyricsline)`[position?]` | The synced line sung at `position` (the player's position by default).                                                      |
+
+Without `query`, they read the playing track; with one, the first search result or the URL. Lyrics of the playing track are fetched once per track, so `$lyricsLine` can be called as often as you like. Each fetch counts toward `requestsPerMinute`. When nothing was found the result is empty; when Lavalink has no lyrics plugin, they error with `Lyrics need the LavaLyrics plugin`.
+
+```text
+$onlyIf[$hasPlayer;Nothing is playing.]
+$let[text;$lyrics]
+$onlyIf[$get[text]!=;No lyrics found for **$trackInfo[title]**.]
+$title[$trackInfo[title]]
+$description[$cropText[$get[text];4000]]
+$footer[Now: $lyricsLine]
+```
+
+## Autoplay
+
+[`$setAutoplay`](/defeat-music/functions/setautoplay)`[on]` keeps the music going: when the queue runs out, the player picks a track related to the last one instead of ending the queue, and [`queueEnd`](/defeat-music/events/queueend) does not run. [`$autoplay`](/defeat-music/functions/autoplay) tells whether it is on.
+
+| Last track from        | Related tracks from                                   | Needs                       |
+| ---------------------- | ----------------------------------------------------- | --------------------------- |
+| YouTube, YouTube Music | the YouTube mix of the track (`watch?v=ID&list=RDID`) | the youtube-source plugin   |
+| Spotify                | Spotify recommendations (`sprec:seed_tracks=ID`)      | LavaSrc with Spotify set up |
+| anything else          | a search for the artist with the `search` option      |                             |
+
+A track that was played recently (it is in the history) or is still queued is skipped, so autoplay does not repeat itself. An autoplayed track has no `requester`. When nothing related is found, or loading fails (reported to `onError`), the queue ends as usual.
+
+## 24/7 and idle leave
+
+By default the bot stays in the voice channel after the queue ends. Set the `idleTimeout` option to leave on its own:
+
+```ts
+defeatMusic({ url: "http://localhost:2333", password: "youshallnotpass", idleTimeout: 300_000 });
+```
+
+The bot then leaves, and removes the player, when for that long the queue has been over or the voice channel has had no listeners (bots do not count). Right before it leaves, [`idleLeave`](/defeat-music/events/idleleave) runs with `$event.reason` set to `queueEnd` or `empty`:
+
+```ts
+{ type: "idleLeave", code: "Left the voice channel: $if[$event.reason==empty;everyone left;the queue is over]." }
+```
+
+A listener joining again, or a new track, cancels the countdown.
+
+| Function                                                                                                                      |                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [`$set247`](/defeat-music/functions/set247)`[on\|off]` [`$is247`](/defeat-music/functions/is247)                              | 24/7 mode: the bot never leaves for being idle in this server.                               |
+| [`$setIdleTimeout`](/defeat-music/functions/setidletimeout)`[duration]` [`$idleTimeout`](/defeat-music/functions/idletimeout) | This server's idle timeout, such as `5m` or `30000`; `0` never leaves. Overrides the option. |
+
+Autoplay, 24/7 and the idle timeout are kept per server for as long as the bot runs, also after the bot left the channel. They are not saved across restarts: keep them in a database and set them again, for example in your play command before `$playTrack`.

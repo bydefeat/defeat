@@ -1,6 +1,6 @@
 ---
 title: CLI
-description: "The defeat command: check scripts in CI with defeat check, convert legacy syntax with defeat migrate, export function docs with defeat docs, read traces with defeat trace and open DefeatStudio with defeat studio."
+description: "The defeat command: check scripts in CI with defeat check, convert legacy syntax with defeat migrate, export function docs with defeat docs, read traces with defeat trace, open DefeatStudio with defeat studio and run the bot with hot reload with defeat dev."
 ---
 
 The `@bydefeat/defeatscript` package ships with the `defeat` command. Run it through `bunx`, `npx` or a `package.json` script.
@@ -15,6 +15,8 @@ Usage:
   defeat trace [file] [--last] [--command <name>]
     (prints traced runs as trees, file defaults to .defeat/trace.jsonl)
   defeat studio [--port <n>] [--no-open]
+  defeat dev [entry]
+    (runs the bot, reloads command files in place and restarts on other changes)
   defeat --version
   defeat --help
 ```
@@ -26,6 +28,7 @@ Usage:
 | `defeat docs`      | Print every function, event and enum as JSON.                 |
 | `defeat trace`     | Print a trace file as trees.                                  |
 | `defeat studio`    | Open DefeatStudio for the project.                            |
+| `defeat dev`       | Run the bot and reload commands when files change.            |
 | `defeat --version` | Print the installed version.                                  |
 
 `defeat`, `defeat help`, `defeat -h` and `defeat --help` print the usage and exit with `0`. An unknown command prints the usage and exits with `1`.
@@ -206,6 +209,31 @@ npx defeat studio [--port <n>] [--no-open]
 - DefeatStudio is a separate package. When it is not installed in the project, the command prints `DefeatStudio is not installed. Run: npm i -D @bydefeat/defeat.studio` and exits with code `1`.
 
 See [DefeatStudio's command line](/defeat-studio/guide/options).
+
+## defeat dev
+
+Runs your bot for development. Command files reload in place when you save them, so the bot stays connected; other changes restart it.
+
+```sh
+bunx defeat dev            # the entry from package.json "main", else index.ts, index.js, src/index.ts or src/index.js
+bunx defeat dev bot.ts     # a given entry file
+```
+
+```text
+defeat: running bot.ts, reloading command files in place and restarting on other changes
+defeat: reloaded commands/rank.ds (1 command)
+commands/say.ds:2:1 Unclosed [ (kept the previous version)
+defeat: removed commands/old.ds
+defeat: config.json changed, restarting
+```
+
+- It starts the entry with the runtime that runs `defeat` (Bun, Node or Deno) and sets `DEFEAT_WATCH=1`, which turns on the [`watch`](/defeatscript/guide/project-structure#reloading-commands-while-the-bot-runs) client option.
+- A changed, added or removed `.ds`, `.js`, `.mjs` or `.ts` file in the `commands` folder reloads only that file's commands, without reconnecting to Discord. Each reload prints one line.
+- A file that fails to load or compile prints `file:line:col message` and keeps its previous commands, so a typo never takes a command down.
+- Any other `.js`, `.ts`, `.json` or `.env` change restarts the process, after 200 ms without further changes. Other files, such as a SQLite store or a log, do not.
+- `node_modules`, `dist` and hidden folders such as `.git` and `.defeat` are not watched.
+- Under Node, a `.ts` entry runs with type stripping (`--experimental-strip-types` before Node 22.18).
+- When the bot exits on its own, `defeat dev` prints `defeat: bot.ts exited (1), waiting for changes` and starts it again on the next change. Stop it with Ctrl+C.
 
 ## defeat --version
 

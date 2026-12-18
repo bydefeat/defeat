@@ -100,5 +100,92 @@
     ],
     "returns": "`true` or `false`.",
     "example": "$onlyIf[$hasEntitlement[123456789012345678];This feature is for the Premium plan]"
+  },
+  "$getSKUs": {
+    "description": "Lists the app's SKUs (premium offers) from the Discord API.",
+    "args": [
+      {
+        "name": "property",
+        "description": "Property to get from each SKU: `id`, `name`, `slug`, `type` or `flags`. Leave empty to return the whole list as JSON."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between elements. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of property values, or the full JSON array. A rejected request is an error.",
+    "example": "SKUs: $getSKUs[name;, ]"
+  },
+  "$getSKUSubscription": {
+    "description": "Gets one subscription to a SKU from the Discord API.",
+    "args": [
+      {
+        "name": "skuID",
+        "description": "SKU ID."
+      },
+      {
+        "name": "subscriptionID",
+        "description": "Subscription ID."
+      },
+      {
+        "name": "property",
+        "description": "Property to get: `id`, `userID`, `status`, `country`, `skuIDs`, `renewalSkuIDs`, `entitlementIDs`, `canceledTimestamp`, `periodEndTimestamp` or `periodStartTimestamp`. Leave empty to return the whole subscription as JSON."
+      }
+    ],
+    "returns": "The property value, the subscription as JSON, or empty if it does not exist or Discord rejects the request (see `$lastError`).",
+    "example": "Renews <t:$round[$divide[$getSKUSubscription[123456789012345678;$get[sub];periodEndTimestamp];1000]]:R>"
+  },
+  "$getSKUSubscriptions": {
+    "description": "Lists a user's subscriptions to a SKU from the Discord API (up to 100).",
+    "args": [
+      {
+        "name": "skuID",
+        "description": "SKU ID."
+      },
+      {
+        "name": "userID",
+        "description": "User ID. Leave empty to use the event's user."
+      },
+      {
+        "name": "property",
+        "description": "Property to get: `id`, `userID`, `status`, `country`, `skuIDs`, `renewalSkuIDs`, `entitlementIDs`, `canceledTimestamp`, `periodEndTimestamp` or `periodStartTimestamp`. Leave empty to return the whole list as JSON."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between elements. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "A list of property values, or the full JSON array. A rejected request is an error.",
+    "example": "Status: $getSKUSubscriptions[123456789012345678;$authorID;status;, ]"
+  },
+  "$createTestEntitlement": {
+    "description": "Creates a test entitlement to a SKU for a user or server, so premium features can be tried without paying. Test entitlements never expire until deleted.",
+    "args": [
+      {
+        "name": "skuID",
+        "description": "SKU ID."
+      },
+      {
+        "name": "ownerID",
+        "description": "ID of the user or server that gets the entitlement."
+      },
+      {
+        "name": "ownerType",
+        "description": "`User` or `Guild`. Defaults to `User`."
+      }
+    ],
+    "returns": "The new entitlement's ID, or empty if Discord rejects the request (see `$lastError`).",
+    "example": "$createTestEntitlement[123456789012345678;$guildID;Guild]"
+  },
+  "$deleteTestEntitlement": {
+    "description": "Deletes a test entitlement made with `$createTestEntitlement`.",
+    "args": [
+      {
+        "name": "entitlementID",
+        "description": "ID of the test entitlement."
+      }
+    ],
+    "returns": "`true` on success, `false` if Discord rejects the request (see `$lastError`).",
+    "example": "$if[$deleteTestEntitlement[$get[ent]];Test entitlement removed;Could not remove it]"
   }
 }

@@ -1,0 +1,98 @@
+---
+title: Translations
+description: "Reply in each server's language: load JSON locale files with the locales option, translate with $t (placeholders, plurals), and set a server's language with $setGuildLanguage."
+---
+
+Keep every reply text in one JSON file per language, then write `$t[key]` where the text goes. The bot picks the language for each server and user.
+
+## Locale files
+
+Put one file per language in a folder, named after the language:
+
+```
+locales/
+  en.json
+  vi.json
+```
+
+```json title="locales/en.json"
+{
+  "welcome": "Welcome, {name}!",
+  "shop": {
+    "title": "Shop",
+    "items": { "one": "{count} item in your cart", "other": "{count} items in your cart" }
+  }
+}
+```
+
+```json title="locales/vi.json"
+{
+  "welcome": "Chào mừng {name}!",
+  "shop": {
+    "title": "Cửa hàng",
+    "items": { "other": "Giỏ hàng có {count} món" }
+  }
+}
+```
+
+Point the client at the folder:
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+
+new DefeatClient({ token, commands: "commands", locales: "locales", defaultLocale: "en" });
+```
+
+| Option          | Default | Meaning                                                                                       |
+| --------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `locales`       | none    | A folder of `<language>.json` files, or the messages themselves: `{ en: {...}, vi: {...} }`. |
+| `defaultLocale` | `"en"`  | The language used when nothing else matches, and for keys another language lacks.             |
+
+Files are read once when the client is created. A file that is not valid JSON fails at once and names the file.
+
+## $t
+
+```
+$t[key;name=value;...]
+```
+
+- **Keys** are dot paths into the file: `$t[shop.title]`. A flat key that contains dots (`"shop.title": "..."`) works too.
+- **Placeholders** are `{name}`, filled from `name=value` arguments: `$t[welcome;name=$username]`. Only the first `=` splits, so a value may contain `=`. A placeholder with no value stays as written.
+- **Plurals**: when the key holds an object of forms, `count=` picks one with `Intl.PluralRules` for that language (`one`, `few`, `many`, `other`…). A `zero` form is used for `count=0` when present. Without `count`, `other` is used.
+
+```
+$t[shop.items;count=$getUserVar[cart;;0]]
+```
+
+gives `1 item in your cart`, `3 items in your cart`, or in Vietnamese `Giỏ hàng có 3 món`.
+
+A key that no language has comes back as the key itself (`$t[shop.typo]` gives `shop.typo`), so a missing text shows up in the reply instead of an empty message.
+
+## Which language is used
+
+`$t` tries these in order and uses the first language that is loaded:
+
+1. The language set for the server with `$setGuildLanguage`.
+2. In slash commands and other interactions: the user's Discord language, then the server's.
+3. The server's preferred locale (Community servers set it in Server Settings).
+4. `defaultLocale`.
+
+Regional codes match the base language: Discord's `vi-VN` or `en-US` use `vi.json` or `en.json`. If the chosen language lacks a key, the next language in the list is tried, so a half-translated file falls back to `defaultLocale` key by key.
+
+## Server language
+
+| Function                            | Does                                                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `$setGuildLanguage[lang?;guildID?]` | Sets the server's language. A language that is not loaded is an error. Empty resets it.             |
+| `$guildLanguage[guildID?]`          | The language `$t` uses here, or for that server.                                                     |
+| `$languages[separator?]`            | The loaded languages.                                                                                |
+
+A settings command:
+
+```
+$onlyIf[$hasPerms[$guildID;$authorID;ManageGuild];You need the Manage Server permission.]
+$setGuildLanguage[$message[1]]
+$t[language.changed;lang=$guildLanguage]
+```
+
+The server language lives in the [store](/defeatscript/guide/storage) like a server variable, so use a store that survives restarts. Under [`sandbox`](/defeatscript/guide/sandbox) a script sets only the language of its own server.

@@ -1,0 +1,53 @@
+{
+  "$t": {
+    "description": "Translates a key from the locale files set with the `locales` client option, in the language picked for this server and user. Fills `{name}` placeholders and picks a plural form from `count=`. See [Translations](/defeatscript/guide/i18n).",
+    "args": [
+      {
+        "name": "key",
+        "description": "Dot path of the text in the locale file, such as `shop.title`."
+      },
+      {
+        "name": "vars",
+        "description": "Placeholder values as `name=value`, one per argument. `count=` also picks the plural form (`one`, `other`... and `zero` for `0`)."
+      }
+    ],
+    "returns": "The translated text. A key found in no loaded language gives back the key itself.",
+    "example": "$t[welcome;name=$username]\n$t[shop.items;count=3]"
+  },
+  "$setGuildLanguage": {
+    "description": "Sets the language `$t` uses in a server, kept in the store like a server variable. Under `sandbox` a script sets only its own server's language.",
+    "args": [
+      {
+        "name": "lang",
+        "description": "A loaded language, such as `vi`. Regional codes match the base language (`vi-VN` uses `vi`). A language that is not loaded is an error. Leave empty to reset it."
+      },
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      }
+    ],
+    "example": "$setGuildLanguage[$message[1]]\n$t[language.changed;lang=$guildLanguage]"
+  },
+  "$guildLanguage": {
+    "description": "Returns the language `$t` uses: the one set with `$setGuildLanguage`, then in interactions the user's and the server's Discord language, then the server's preferred locale, then `defaultLocale`.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event (including the interaction user's language)."
+      }
+    ],
+    "returns": "A loaded language code such as `en`, or empty if no locales are loaded.",
+    "example": "Language: $guildLanguage"
+  },
+  "$languages": {
+    "description": "Lists the languages loaded from the `locales` client option.",
+    "args": [
+      {
+        "name": "separator",
+        "description": "Separator between elements. Leave empty to return a JSON array."
+      }
+    ],
+    "returns": "The language codes, joined with the separator or as a JSON array.",
+    "example": "Available: $languages[, ]"
+  }
+}

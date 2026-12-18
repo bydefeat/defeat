@@ -3,7 +3,7 @@ title: Tools
 description: "Every DefeatMCP tool: what it is for, its arguments, the shape of its result and a real request and response."
 ---
 
-DefeatMCP has eleven tools and one prompt. All tools are read-only: none of them changes a file, your bot or Discord. The examples on this page are real responses of DefeatMCP 1.2.0, started in a bot folder with DefeatDB 1.4.2 and DefeatMinecraft 1.1.0 installed.
+DefeatMCP has twelve tools and one prompt. All tools are read-only: none of them changes a file, your bot or Discord. The examples on this page are real responses of DefeatMCP 1.2.0, started in a bot folder with DefeatDB 1.4.2 and DefeatMinecraft 1.1.0 installed.
 
 ## How results look
 
@@ -494,6 +494,101 @@ Runs core DefeatScript (strings, math, arrays, JSON, time, conditions, loops, lo
 ```
 
 The result has `ok`, `output` (the text the code produced, cut at 20,000 characters, or `null`), `logs` (the `$log` lines), and either `diagnostics` (the code did not compile, at most 50, with `omitted` counting the rest) or `error` (it failed while running). `stopped: true` means the code ended with `$stop`. See [Running code](/defeat-mcp/guide/running-code).
+
+## simulate
+
+Runs Discord code on a simulated Discord, [`@bydefeat/defeat.sim`](https://www.npmjs.com/package/@bydefeat/defeat.sim): a fixed guild with the users alice (the author), bob, charlie and dana, channels, roles, and fake REST, gateway, voice, Lavalink and Minecraft. Nothing reaches the real Discord. Each call starts a fresh session and runs the steps in order.
+
+The simulator is an optional dependency, installed with DefeatMCP. When it cannot be found, `simulate` returns an error that says to run `npm i -D @bydefeat/defeat.sim`; the other tools work as before.
+
+| Argument     | Type             | Required | Description                                                                                                                                       |
+| ------------ | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `code`       | string           | Yes      | The command's code. At most 50,000 characters.                                                                                                    |
+| `type`       | string           | No       | The command's event type, such as `interactionCreate` or `guildMemberAdd`, or `slash` for a slash command. Default: a prefix command.             |
+| `name`       | string           | No       | The command's name: the word after `!` for a prefix command, the slash command's name, a button's customId for `interactionCreate`. Default `test`. |
+| `commands`   | array of objects | No       | Other commands loaded next to it, each `{ "code", "type"?, "name"? }`, such as the `interactionCreate` command that answers a button.             |
+| `steps`      | array of objects | No       | The actions, in order. Default: `{ "say": "!test" }` for a prefix command, `{ "slash": "/test" }` for `slash`, `{ "event": "<type>" }` otherwise. |
+| `extensions` | array of strings | No       | Extensions to load, e.g. `["defeat.db"]`. Default: every official extension installed in the project.                                            |
+
+Each step has one action and may name a `user` (by name or id; the author, alice, by default):
+
+| Step                                                   | What it does                                    |
+| ------------------------------------------------------ | ----------------------------------------------- |
+| `{ "say": "!test hi" }`                                | Sends a message in #general.                    |
+| `{ "click": "play" }`                                  | Clicks the button with this customId.           |
+| `{ "pick": "menu", "values": ["a", "b"] }`             | Picks options in a select menu.                 |
+| `{ "submit": "form", "values": { "field": "text" } }`  | Submits a modal.                                |
+| `{ "slash": "/ping amount:3" }`                        | Runs a slash command with its options.          |
+| `{ "event": "guildMemberAdd", "data": {} }`            | Fires an event, with optional data merged in.   |
+
+```json
+{
+  "code": "$log[asked by $authorID]\nPlay a round, $username? $addActionRow $addButton[play;Play;success]",
+  "commands": [
+    { "type": "interactionCreate", "name": "play", "code": "$interactionReply[$username joined the round]\n$sendMessage[42;done]" }
+  ],
+  "steps": [{ "say": "!test" }, { "click": "play", "user": "bob" }]
+}
+```
+
+```json
+{
+  "ok": false,
+  "steps": [
+    {
+      "action": "say !test",
+      "replies": [
+        {
+          "content": "Play a round, alice?",
+          "components": [
+            {
+              "type": 1,
+              "components": [{ "type": 2, "style": 3, "disabled": false, "custom_id": "play", "label": "Play" }]
+            }
+          ]
+        }
+      ],
+      "logs": ["asked by 1180000000000000501"],
+      "errors": []
+    },
+    {
+      "action": "bob: click play",
+      "replies": [{ "content": "bob joined the round" }],
+      "logs": [],
+      "errors": [
+        {
+          "command": "play",
+          "function": "$sendMessage",
+          "message": "$sendMessage: Discord API 404: Unknown Channel (at 2:1)",
+          "line": 2,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "world": {
+    "guild": { "id": "1180000000000000000", "name": "Defeat's Cool Server" },
+    "bot": { "id": "1180000000000000010", "name": "Defeat" },
+    "author": { "id": "1180000000000000501", "name": "alice", "displayName": "Alice" },
+    "users": [
+      { "id": "1180000000000000501", "name": "alice", "displayName": "Alice" },
+      { "id": "1180000000000000502", "name": "bob", "displayName": "Bob" },
+      { "id": "1180000000000000505", "name": "erin", "displayName": "Erin", "member": false }
+    ],
+    "roles": [{ "id": "1180000000000000201", "name": "Admin" }],
+    "channels": [
+      { "id": "1180000000000000101", "name": "general", "type": 0 },
+      { "id": "1180000000000000104", "name": "mod-logs", "type": 0 }
+    ],
+    "note": "Messages are sent by author in #general with the prefix ! unless a step names another user (by name or id)."
+  },
+  "durationMs": 714
+}
+```
+
+The `users`, `roles` and `channels` lists are shortened here: the world has 6 users, 5 roles and 10 channels. Each step has `action`, the bot's new `replies` in that step (as Discord would get them: `content`, `embeds`, `components`, `files`, `flags`, and `channel` when sent elsewhere), its `logs` and its `errors`, with the command, function, message, line and column. `ok` is `false` when a step had an error. When the code does not compile, the result is `{ "ok": false, "diagnostics": [...] }` as in `check_code`, each diagnostic naming its `command`, and nothing runs. When the call runs out of time, `error` is `{ "code": "limit" }` and `steps` has the steps that finished.
+
+The same rules as `run_code` apply: `unsafe` and `admin` functions do not compile unless the server is started with `--allow-unsafe`, and `$http*` and `$ws*` unless it is started with `--allow-network`. Requests to discord.com never leave the simulator, and without `--allow-network` nothing but localhost does. The simulator runs in one child process, kept warm between calls, one call at a time, with 256 MB of memory and 10 seconds per call. It uses the project's DefeatScript and official extensions when the project has DefeatScript 1.5.2 or later, otherwise DefeatMCP's own DefeatScript without extensions, with a warning.
 
 ## search_docs
 

@@ -3,7 +3,7 @@ title: Events
 description: "React to DefeatMusic's player events: now-playing messages, end reasons, track errors, leaving when the queue is over and disconnects."
 ---
 
-DefeatMusic adds five events. Like any DefeatScript event, you handle them with a command whose `type` is the event name:
+DefeatMusic adds six events. Like any DefeatScript event, you handle them with a command whose `type` is the event name:
 
 ```ts
 commands: [
@@ -12,13 +12,14 @@ commands: [
 ];
 ```
 
-| Event                                                       | Runs when                                                                                 |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [`trackStart`](/defeat-music/events/trackstart)             | A track starts playing, including a track repeated by loop mode `track`.                  |
-| [`trackEnd`](/defeat-music/events/trackend)                 | A track ends: finished, failed to load, replaced by a skip, or stopped.                   |
-| [`trackError`](/defeat-music/events/trackerror)             | Lavalink reports an exception while playing, or the track gets stuck.                     |
-| [`queueEnd`](/defeat-music/events/queueend)                 | The player moved on from a track and the queue was empty.                                 |
-| [`playerDisconnect`](/defeat-music/events/playerdisconnect) | The bot was disconnected from the voice channel by someone else; the player is destroyed. |
+| Event                                                       | Runs when                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [`trackStart`](/defeat-music/events/trackstart)             | A track starts playing, including a track repeated by loop mode `track`.                                                  |
+| [`trackEnd`](/defeat-music/events/trackend)                 | A track ends: finished, failed to load, replaced by a skip, or stopped.                                                   |
+| [`trackError`](/defeat-music/events/trackerror)             | Lavalink reports an exception while playing, or the track gets stuck.                                                     |
+| [`queueEnd`](/defeat-music/events/queueend)                 | The player moved on from a track and the queue was empty.                                                                 |
+| [`playerDisconnect`](/defeat-music/events/playerdisconnect) | The bot was disconnected from the voice channel by someone else; the player is destroyed.                                 |
+| [`idleLeave`](/defeat-music/events/idleleave)               | The bot is about to leave because it was [idle](/defeat-music/guide/lyrics-autoplay-247#idle-leave) for the idle timeout. |
 
 They need no extra gateway intent: the client always asks for `GuildVoiceStates`, which DefeatMusic uses.
 
@@ -33,6 +34,7 @@ They need no extra gateway intent: the client always asks for `GuildVoiceStates`
 | `voice_channel_id` | all                                    | The voice channel the bot plays in.                                                                                                     |
 | `track`            | `trackStart`, `trackEnd`, `trackError` | The track: `title`, `author`, `uri`, `identifier`, `length`, `isStream`, `isSeekable`, `artworkUrl`, `isrc`, `sourceName`, `requester`. |
 | `reason`           | `trackEnd`                             | `finished`, `loadFailed`, `replaced`, `stopped` or `cleanup`.                                                                           |
+| `reason`           | `idleLeave`                            | `queueEnd` (the queue ended) or `empty` (no listeners left in the channel).                                                             |
 | `error`            | `trackError`                           | Lavalink's error message, `The track failed` when it gave none, or `The track got stuck`.                                               |
 
 The track object is the same one [`$trackInfo`](/defeat-music/functions/trackinfo) returns, so everything on the [track data](/defeat-music/guide/playback-and-queue#track-data) table applies.

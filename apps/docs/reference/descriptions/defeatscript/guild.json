@@ -1631,5 +1631,65 @@
     ],
     "returns": "`true` or `false`.",
     "example": "$setGuildInvitesDisabled[;2h]"
+  },
+  "$guildOnboarding": {
+    "description": "Returns the server's onboarding (prompts, default channels, mode) as JSON, as sent by Discord.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the server of the current event."
+      }
+    ],
+    "returns": "A JSON object with `prompts`, `default_channel_ids`, `enabled` and `mode`, or empty if Discord rejects the request (see `$lastError`).",
+    "example": "Onboarding enabled: $jsonGet[$guildOnboarding;enabled]"
+  },
+  "$guildWelcomeScreen": {
+    "description": "Returns the server's welcome screen (description and suggested channels) as JSON, as sent by Discord. Only Community servers have one.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the server of the current event."
+      }
+    ],
+    "returns": "A JSON object with `description` and `welcome_channels`, or empty if the server has none or Discord rejects the request (see `$lastError`).",
+    "example": "$jsonGet[$guildWelcomeScreen;description]"
+  },
+  "$editGuildOnboarding": {
+    "description": "Replaces the server's onboarding with Discord's own fields (`prompts`, `default_channel_ids`, `enabled`, `mode`). The bot needs the Manage Server and Manage Roles permissions.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "json",
+        "description": "A JSON object with the fields to send, for example from `$guildOnboarding`. Anything other than an object is an error."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` if the change succeeded, `false` if Discord rejects the request (see the reason with `$lastError`).",
+    "example": "$editGuildOnboarding[;{\"enabled\":true,\"default_channel_ids\":[\"$channelID\"]};Setup]"
+  },
+  "$editGuildWelcomeScreen": {
+    "description": "Changes the server's welcome screen with Discord's own fields (`enabled`, `description`, `welcome_channels`). Fields left out stay as they are. The bot needs the Manage Server permission.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "json",
+        "description": "A JSON object with the fields to change. Anything other than an object is an error."
+      },
+      {
+        "name": "reason",
+        "description": "Audit log reason (optional)."
+      }
+    ],
+    "returns": "`true` if the change succeeded, `false` if Discord rejects the request (see the reason with `$lastError`).",
+    "example": "$editGuildWelcomeScreen[;{\"enabled\":true,\"description\":\"Read the rules first!\"}]"
   }
 }
