@@ -18,15 +18,15 @@ export function index() {
     "",
     "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft, DefeatLSP, DefeatMCP and DefeatStudio.",
     "",
-    `Every link below is Markdown. ${site.url}/llms-full.txt has all of it in one file: every guide page, then every function, event and enum.`,
+    `Every link below is a Markdown page of ${site.url}. ${site.url}/llms-full.txt has all of it in one file: every guide page, then every function, event and enum.`,
     "",
   ];
   for (const pkg of catalog) {
     lines.push(`## ${pkg.title}`, "");
     for (const p of source.getPages().filter((p) => p.slugs[0] === pkg.slug))
-      lines.push(`- [${p.data.title}](${site.url}${md(p)}): ${p.data.description ?? ""}`);
+      lines.push(`- [${p.data.title}](${md(p)}): ${p.data.description ?? ""}`);
     for (const tab of Object.keys(nav.nav[pkg.slug as keyof typeof nav.nav] ?? {}) as Generated[])
-      lines.push(`- [${pkg.title} ${TAB_TITLES[tab]}](${site.url}/llms.mdx/${pkg.slug}/${tab}.md): the list, each with a link to its page`);
+      lines.push(`- [${pkg.title} ${TAB_TITLES[tab]}](/llms.mdx/${pkg.slug}/${tab}.md): the list, each with a link to its page`);
     lines.push("");
   }
   return lines.join("\n");
@@ -100,10 +100,23 @@ export async function referenceMarkdown([pkg, tab, slug, ...rest]: string[]) {
   const url = `/${pkg}/${tab}${slug ? `/${slug}` : ""}`;
   const title = `${packageOf(pkg)?.title ?? pkg} ${TAB_TITLES[tab]}`;
   if (!slug) {
-    const item = (n: string, summary?: string) => `- [${n}](${site.url}/llms.mdx${url}/${pageSlug(n)}.md)${summary ? `: ${summary}` : ""}`;
+    const item = (n: string, summary?: string) => `- [${n}](/llms.mdx${url}/${pageSlug(n)}.md)${summary ? `: ${summary}` : ""}`;
     if (tab === "functions") {
       const groups = (await chunk<FnGroup[]>(`${pkg}/functions/index`)) ?? [];
-      return [`# ${title} (${url})`, ...groups.flatMap((g) => ["", ...(g.title ? [`## ${g.title}`, ""] : []), ...g.fns.map(([n, s]) => item(n, s))])].join("\n");
+      const names = groups.flatMap((g) => g.fns.map(([n]) => pageSlug(n)));
+      const files = [...new Set(names.map((s) => functionChunk(pkg, s)).filter((g) => g !== undefined))];
+      const fns = Object.assign({}, ...(await Promise.all(files.map((g) => chunk<Record<string, Fn>>(`${pkg}/functions/${g}`))))) as Record<string, Fn>;
+      const usage = (n: string) => fns[pageSlug(n)]?.usage.split("\n").at(-1);
+      return [
+        `# ${title} (${url})`,
+        "",
+        "Each line: the function, its usage (argument names, ? = optional, ... = repeated) and what it does.",
+        ...groups.flatMap((g) => [
+          "",
+          ...(g.title ? [`## ${g.title}`, ""] : []),
+          ...g.fns.map(([n, s]) => item(n, usage(n) ? `\`${usage(n)}\` ${s}` : s)),
+        ]),
+      ].join("\n");
     }
     const list = (await chunk<(Event | Enum)[]>(`${pkg}/${tab}`)) ?? [];
     return [`# ${title} (${url})`, "", ...list.map((x) => item(x.name, "summary" in x ? x.summary : x.values.join(", ")))].join("\n");

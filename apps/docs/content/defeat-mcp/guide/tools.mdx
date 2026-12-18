@@ -3,7 +3,7 @@ title: Tools
 description: "Every DefeatMCP tool: what it is for, its arguments, the shape of its result and a real request and response."
 ---
 
-DefeatMCP has eleven tools and one prompt. All tools are read-only: none of them changes a file, your bot or Discord. The examples on this page are real responses of DefeatMCP 1.0.0, started in a bot folder with DefeatDB 1.4.0 and DefeatMinecraft 1.0.0 installed.
+DefeatMCP has eleven tools and one prompt. All tools are read-only: none of them changes a file, your bot or Discord. The examples on this page are real responses of DefeatMCP 1.1.0, started in a bot folder with DefeatDB 1.4.2 and DefeatMinecraft 1.1.0 installed.
 
 ## How results look
 
@@ -26,7 +26,7 @@ A client calls a tool with `tools/call`. Every tool except `read_docs` returns i
       "docsUrl": "https://docs.defeat.vn/defeatscript/enums/buttonstyle"
     },
     "resultType": "complete",
-    "_meta": { "io.modelcontextprotocol/serverInfo": { "name": "@bydefeat/defeat.mcp", "title": "DefeatMCP", "version": "1.0.0" } }
+    "_meta": { "io.modelcontextprotocol/serverInfo": { "name": "@bydefeat/defeat.mcp", "title": "DefeatMCP", "version": "1.1.0" } }
   }
 }
 ```
@@ -57,7 +57,7 @@ Searches every function by name or by what it does: DefeatScript's core and Disc
 | `package` | string  | No       | Only one package. `defeatscript` (or `core`) for core and Discord, `defeat.db`, `db`, `DefeatDB` and `@bydefeat/defeat.db` all mean DefeatDB. |
 | `limit`   | integer | No       | 1 to 100, default 20.                                                                                                                         |
 
-Each result has `name`, `signature` (`kind?` is optional, `...kind` is a rest argument, enum values are listed with `|`), `description` (the first sentence of its docs, for the first 20 results, when the docs can be reached), `package`, and `tier` when the function is not `safe`. With no match, `hint` suggests other words.
+Each result has `name`, `signature` (`name: kind` for each argument, `name?` is optional, `...name` is a rest argument, enum values are listed with `|`; argument names come from docs.defeat.vn, without them it is `kind?`), `description` (the first sentence of its docs), `package`, and `tier` when the function is not `safe`. With no match, `hint` suggests other words.
 
 ```json
 { "query": "random number", "limit": 3 }
@@ -69,19 +69,19 @@ Each result has `name`, `signature` (`kind?` is optional, `...kind` is a rest ar
   "results": [
     {
       "name": "$randomNumber",
-      "signature": "$randomNumber[number; number?; bool?]",
+      "signature": "$randomNumber[min: number; max?: number; decimals?: bool]",
       "description": "Generates a random number from `min` (inclusive) to `max` (exclusive).",
       "package": "@bydefeat/defeatscript"
     },
     {
       "name": "$abbreviateNumber",
-      "signature": "$abbreviateNumber[number]",
+      "signature": "$abbreviateNumber[number: number]",
       "description": "Shortens a large number in English style with up to 2 decimal places: K (thousand), M (million), B (billion), T (trillion).",
       "package": "@bydefeat/defeatscript"
     },
     {
       "name": "$isNumber",
-      "signature": "$isNumber[string]",
+      "signature": "$isNumber[value: string]",
       "description": "Checks whether text is a valid number (integer, decimal, negative, `1e3` form, ...).",
       "package": "@bydefeat/defeatscript"
     }
@@ -94,7 +94,7 @@ A function that is not `safe` says so:
 ```json
 {
   "name": "$eval",
-  "signature": "$eval[string; bool?]",
+  "signature": "$eval[code: string; output?: bool]",
   "description": "Compiles and runs text as DefeatScript.",
   "package": "@bydefeat/defeatscript",
   "tier": "unsafe"
@@ -109,7 +109,7 @@ Everything about one function, by exact name. The `$` is optional and case does 
 | -------- | ------ | -------- | ------------------------------------------ |
 | `name`   | string | Yes      | The function name, such as `$sendMessage`. |
 
-The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin` or `unsafe`), `brackets` (`none`, `optional` or `required`), `ignoreArgs: true` when the checker does not check its arguments, and `args`: for each argument its `position`, `kind`, `optional`, `rest` and, for enums, `values`. `docsUrl` and `docsPath` point to its page on docs.defeat.vn, and `documentation` is that page as Markdown (the description, argument names and descriptions, output and examples, up to 12,000 characters). When the docs cannot be reached, `documentation` says so and the rest of the result is unchanged.
+The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin` or `unsafe`), `brackets` (`none`, `optional` or `required`), `ignoreArgs: true` when the checker does not check its arguments, and `args`: for each argument its `position`, `name` (from docs.defeat.vn), `kind`, `optional`, `rest` and, for enums, `values`. `docsUrl` and `docsPath` point to its page on docs.defeat.vn, and `documentation` is that page as Markdown (the description, argument names and descriptions, output and examples, up to 12,000 characters). When the docs cannot be reached, `documentation` says so and the rest of the result is unchanged.
 
 ```json
 { "name": "randomNumber" }
@@ -118,15 +118,15 @@ The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin
 ````json
 {
   "name": "$randomNumber",
-  "signature": "$randomNumber[number; number?; bool?]",
+  "signature": "$randomNumber[min: number; max?: number; decimals?: bool]",
   "package": "@bydefeat/defeatscript",
   "module": "number",
   "tier": "safe",
   "brackets": "required",
   "args": [
-    { "position": 1, "kind": "number", "optional": false, "rest": false },
-    { "position": 2, "kind": "number", "optional": true, "rest": false },
-    { "position": 3, "kind": "bool", "optional": true, "rest": false }
+    { "position": 1, "name": "min", "kind": "number", "optional": false, "rest": false },
+    { "position": 2, "name": "max", "kind": "number", "optional": true, "rest": false },
+    { "position": 3, "name": "decimals", "kind": "bool", "optional": true, "rest": false }
   ],
   "docsUrl": "https://docs.defeat.vn/defeatscript/functions/randomnumber",
   "docsPath": "defeatscript/functions/randomnumber",
@@ -150,11 +150,32 @@ Lists the events a command can listen to (the command's `type`), including the e
 
 ```json
 {
-  "count": 3,
+  "count": 24,
   "events": [
     { "name": "serverOnline", "package": "@bydefeat/defeat.minecraft", "intents": [] },
     { "name": "serverOffline", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "playerCountChange", "package": "@bydefeat/defeat.minecraft", "intents": [] }
+    { "name": "playerCountChange", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "serverStarted", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "serverStopping", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "serverSaving", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "serverSaved", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "serverActivity", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "serverHeartbeat", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "playerJoin", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "playerLeave", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "operatorAdd", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "operatorRemove", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "allowlistAdd", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "allowlistRemove", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "banAdd", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "banRemove", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "ipBanAdd", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "ipBanRemove", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "gameruleChange", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "worldUpgradeStart", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "worldUpgradeProgress", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "worldUpgradeFinish", "package": "@bydefeat/defeat.minecraft", "intents": [] },
+    { "name": "worldUpgradeFail", "package": "@bydefeat/defeat.minecraft", "intents": [] }
   ]
 }
 ```
@@ -230,20 +251,45 @@ Shows what the user's bot can use: the DefeatScript version DefeatMCP knows, the
 
 ```json
 {
-  "defeatscript": "1.2.1",
+  "defeatscript": "1.5.3",
   "root": "/home/me/bot",
   "extensions": [
     {
       "package": "@bydefeat/defeat.db",
-      "version": "1.4.0",
+      "version": "1.4.2",
       "functions": 77,
       "events": ["variableCreate", "variableUpdate", "variableDelete"]
     },
     {
       "package": "@bydefeat/defeat.minecraft",
-      "version": "1.0.0",
-      "functions": 12,
-      "events": ["serverOnline", "serverOffline", "playerCountChange"]
+      "version": "1.1.0",
+      "functions": 31,
+      "events": [
+        "serverOnline",
+        "serverOffline",
+        "playerCountChange",
+        "serverStarted",
+        "serverStopping",
+        "serverSaving",
+        "serverSaved",
+        "serverActivity",
+        "serverHeartbeat",
+        "playerJoin",
+        "playerLeave",
+        "operatorAdd",
+        "operatorRemove",
+        "allowlistAdd",
+        "allowlistRemove",
+        "banAdd",
+        "banRemove",
+        "ipBanAdd",
+        "ipBanRemove",
+        "gameruleChange",
+        "worldUpgradeStart",
+        "worldUpgradeProgress",
+        "worldUpgradeFinish",
+        "worldUpgradeFail"
+      ]
     }
   ],
   "notInstalled": ["@bydefeat/defeat.canvas", "@bydefeat/defeat.music", "@bydefeat/defeat.linked"],
@@ -364,19 +410,19 @@ Searches the guide pages of docs.defeat.vn by words in their title, description,
     }
   ],
   "functions": [
-    { "name": "$applicationCommands", "signature": "$applicationCommands[string]", "package": "@bydefeat/defeatscript" },
-    { "name": "$deleteGlobalApplicationCommands", "signature": "$deleteGlobalApplicationCommands", "package": "@bydefeat/defeatscript" },
     {
       "name": "$deleteGuildApplicationCommands",
-      "signature": "$deleteGuildApplicationCommands[string?]",
+      "signature": "$deleteGuildApplicationCommands[guildID?: string]",
       "package": "@bydefeat/defeatscript"
     },
-    { "name": "$isSlashCommand", "signature": "$isSlashCommand", "package": "@bydefeat/defeatscript" },
     {
       "name": "$registerGuildApplicationCommands",
-      "signature": "$registerGuildApplicationCommands[string?]",
+      "signature": "$registerGuildApplicationCommands[guildID?: string]",
       "package": "@bydefeat/defeatscript"
-    }
+    },
+    { "name": "$updateApplicationCommands", "signature": "$updateApplicationCommands", "package": "@bydefeat/defeatscript" },
+    { "name": "$applicationCommands", "signature": "$applicationCommands[guildID: string]", "package": "@bydefeat/defeatscript" },
+    { "name": "$deleteGlobalApplicationCommands", "signature": "$deleteGlobalApplicationCommands", "package": "@bydefeat/defeatscript" }
   ]
 }
 ```
