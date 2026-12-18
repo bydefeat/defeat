@@ -32,8 +32,11 @@ async function load({ params, request }: Route.LoaderArgs | Route.ClientLoaderAr
   const pkg = params.pkg;
   const known = isGenerated(tab) && NAV[pkg]?.[tab]?.length;
   if (!known || (params.name && !nameOf(pkg, tab, params.name))) throw data(null, { status: 404 });
-  await chunk(chunkOf(pkg, tab, params.name));
-  return { pkg, tab, slug: params.name };
+  const loaded = await chunk<Record<string, Fn> | (Event | Enum)[]>(chunkOf(pkg, tab, params.name));
+  const slug = params.name;
+  const item = !slug || !loaded ? undefined : Array.isArray(loaded) ? loaded.find((x) => pageSlug(x.name) === slug) : loaded[slug];
+  const description = !item ? undefined : "summary" in item ? item.summary : `Values: ${item.values.join(", ")}`;
+  return { pkg, tab, slug, description };
 }
 
 export const loader = load;
@@ -42,7 +45,12 @@ export const clientLoader = load;
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [];
   const title = nameOf(loaderData.pkg, loaderData.tab, loaderData.slug) ?? TAB_TITLES[loaderData.tab];
-  return [{ title: `${title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` }];
+  const path = `/${loaderData.pkg}/${loaderData.tab}${loaderData.slug ? `/${loaderData.slug}` : ""}`;
+  return [
+    { title: `${title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` },
+    ...(loaderData.description ? [{ name: "description", content: loaderData.description }] : []),
+    { tagName: "link", rel: "alternate", type: "text/markdown", href: `/llms.mdx${path}.md` },
+  ];
 }
 
 const THEMES = { themes: { light: "github-light", dark: "github-dark" } };

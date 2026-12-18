@@ -3,7 +3,7 @@ title: Tools
 description: "Every DefeatMCP tool: what it is for, its arguments, the shape of its result and a real request and response."
 ---
 
-DefeatMCP has eleven tools and one prompt. All tools are read-only: none of them changes a file, your bot or Discord. The examples on this page are real responses of DefeatMCP 1.1.0, started in a bot folder with DefeatDB 1.4.2 and DefeatMinecraft 1.1.0 installed.
+DefeatMCP has eleven tools and one prompt. All tools are read-only: none of them changes a file, your bot or Discord. The examples on this page are real responses of DefeatMCP 1.2.0, started in a bot folder with DefeatDB 1.4.2 and DefeatMinecraft 1.1.0 installed.
 
 ## How results look
 
@@ -26,7 +26,7 @@ A client calls a tool with `tools/call`. Every tool except `read_docs` returns i
       "docsUrl": "https://docs.defeat.vn/defeatscript/enums/buttonstyle"
     },
     "resultType": "complete",
-    "_meta": { "io.modelcontextprotocol/serverInfo": { "name": "@bydefeat/defeat.mcp", "title": "DefeatMCP", "version": "1.1.0" } }
+    "_meta": { "io.modelcontextprotocol/serverInfo": { "name": "@bydefeat/defeat.mcp", "title": "DefeatMCP", "version": "1.2.0" } }
   }
 }
 ```
@@ -138,7 +138,7 @@ The result has the full `signature`, `package`, `module`, `tier` (`safe`, `admin
 
 ## list_events
 
-Lists the events a command can listen to (the command's `type`), including the events of installed extensions. Each entry has `name`, `package`, `dispatch` (the Discord gateway dispatch, for Discord events) and `intents` (the gateway intents it needs).
+Lists the events a command can listen to (the command's `type`), including the events of installed extensions. Each entry has `name`, `package`, `dispatch` (the Discord gateway dispatch, for Discord events) and `intents` (the gateway intents it needs) and `description` (one line from docs.defeat.vn, when it can be reached).
 
 | Argument  | Type   | Required | Description                                                 |
 | --------- | ------ | -------- | ----------------------------------------------------------- |
@@ -152,30 +152,150 @@ Lists the events a command can listen to (the command's `type`), including the e
 {
   "count": 24,
   "events": [
-    { "name": "serverOnline", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "serverOffline", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "playerCountChange", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "serverStarted", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "serverStopping", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "serverSaving", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "serverSaved", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "serverActivity", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "serverHeartbeat", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "playerJoin", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "playerLeave", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "operatorAdd", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "operatorRemove", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "allowlistAdd", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "allowlistRemove", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "banAdd", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "banRemove", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "ipBanAdd", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "ipBanRemove", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "gameruleChange", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "worldUpgradeStart", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "worldUpgradeProgress", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "worldUpgradeFinish", "package": "@bydefeat/defeat.minecraft", "intents": [] },
-    { "name": "worldUpgradeFail", "package": "@bydefeat/defeat.minecraft", "intents": [] }
+    {
+      "name": "serverOnline",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a server from the `servers` option answers again after the watcher saw it offline."
+    },
+    {
+      "name": "serverOffline",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a server from the `servers` option stops answering after the watcher saw it online."
+    },
+    {
+      "name": "playerCountChange",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when the number of players on an online server from the `servers` option changed since the watcher's last poll."
+    },
+    {
+      "name": "serverStarted",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a server with `management` finished starting."
+    },
+    {
+      "name": "serverStopping",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a server with `management` begins to shut down."
+    },
+    {
+      "name": "serverSaving",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a server with `management` begins to save its worlds."
+    },
+    {
+      "name": "serverSaved",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a server with `management` finished saving."
+    },
+    {
+      "name": "serverActivity",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs at most every 30 seconds while something happens on a server with `management`."
+    },
+    {
+      "name": "serverHeartbeat",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs every `status_heartbeat_interval` seconds with a server's state."
+    },
+    {
+      "name": "playerJoin",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a player joins a server with `management`."
+    },
+    {
+      "name": "playerLeave",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a player leaves a server with `management`."
+    },
+    {
+      "name": "operatorAdd",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a player is made an operator on a server with `management`."
+    },
+    {
+      "name": "operatorRemove",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a player is no longer an operator on a server with `management`."
+    },
+    {
+      "name": "allowlistAdd",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a player is added to the allowlist of a server with `management`."
+    },
+    {
+      "name": "allowlistRemove",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a player is removed from the allowlist of a server with `management`."
+    },
+    {
+      "name": "banAdd",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a player is banned on a server with `management`."
+    },
+    {
+      "name": "banRemove",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a player's ban is lifted on a server with `management`."
+    },
+    {
+      "name": "ipBanAdd",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when an IP address is banned on a server with `management`."
+    },
+    {
+      "name": "ipBanRemove",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when an IP ban is lifted on a server with `management`."
+    },
+    {
+      "name": "gameruleChange",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a game rule changes on a server with `management`."
+    },
+    {
+      "name": "worldUpgradeStart",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a server with `management` starts upgrading its world to a new version."
+    },
+    {
+      "name": "worldUpgradeProgress",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs at most once a second during a world upgrade."
+    },
+    {
+      "name": "worldUpgradeFinish",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a world upgrade finished."
+    },
+    {
+      "name": "worldUpgradeFail",
+      "package": "@bydefeat/defeat.minecraft",
+      "intents": [],
+      "description": "Runs when a world upgrade failed."
+    }
   ]
 }
 ```
@@ -247,11 +367,12 @@ The example is at the top of this page.
 
 ## list_packages
 
-Shows what the user's bot can use: the DefeatScript version DefeatMCP knows, the project folder (`root`), the extensions found with their version, function count and events, the official extensions that are not installed (`notInstalled`) and those that failed to load (`failed`, with the reason). It takes no arguments.
+Shows what the user's bot can use: the DefeatScript version DefeatMCP knows (`defeatscript`) and the one installed in the project (`projectDefeatscript`), with a `warning` when they differ, the project folder (`root`), the extensions found with their version, function count and events, the official extensions that are not installed (`notInstalled`) and those that failed to load (`failed`, with the reason). It takes no arguments.
 
 ```json
 {
   "defeatscript": "1.5.3",
+  "projectDefeatscript": "1.5.3",
   "root": "/home/me/bot",
   "extensions": [
     {
@@ -301,7 +422,7 @@ See [Extensions](/defeat-mcp/guide/extensions) for how they are found.
 
 ## check_code
 
-Compiles DefeatScript code with the real checker, without running it, and returns every diagnostic. Pass only the DefeatScript code of one command (the `code` string), not the JavaScript around it.
+Compiles DefeatScript code with the real checker, without running it, and returns every diagnostic. Pass only the DefeatScript code of one command (the `code` string), not the JavaScript around it. `warnings`, when present, lists requested extensions that are not installed and says when the project has another DefeatScript version than DefeatMCP checks with.
 
 | Argument      | Type     | Required | Description                                                                                          |
 | ------------- | -------- | -------- | ---------------------------------------------------------------------------------------------------- |

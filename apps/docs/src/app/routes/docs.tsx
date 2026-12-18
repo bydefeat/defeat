@@ -59,11 +59,17 @@ export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
 
 export function meta({ loaderData }: Route.MetaArgs) {
   const t = STRINGS;
-  if (!loaderData || loaderData.home) return [{ title: `${site.name}: ${t.title}` }, { name: "description", content: t.description }];
+  if (!loaderData || loaderData.home)
+    return [
+      { title: `${site.name}: ${t.title}` },
+      { name: "description", content: t.description },
+      { tagName: "link", rel: "alternate", type: "text/markdown", href: "/llms.txt" },
+    ];
   const { page } = loaderData;
   return [
     { title: `${page.title} · ${packageOf(loaderData.pkg)?.title ?? ""} | ${site.name}` },
     { name: "description", content: page.description },
+    { tagName: "link", rel: "alternate", type: "text/markdown", href: `/llms.mdx${page.url}.md` },
   ];
 }
 
