@@ -16,7 +16,7 @@ export const catalog: Package[] = [
     repo: "https://github.com/bydefeat/DefeatScript",
     icon: "/products/defeatscript/icon.svg",
     tagline: "Language and runtime",
-    description: "The low-code language for Discord bots: checked before it runs, over 1100 functions, its own gateway, sandbox mode.",
+    description: "The low-code language for Discord bots: checked before it runs, over 1200 functions, its own gateway, sandbox mode.",
   },
   {
     slug: "defeat-db",

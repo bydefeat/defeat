@@ -5,7 +5,7 @@ export const STRINGS = {
   heroBadge: (pages: number) => `11 packages · ${pages} pages`,
   heroTitle: ["Write Discord bots", "with DefeatScript"],
   heroText:
-    "A low-code language checked before your bot starts, over 1100 functions, a database, image generation, music playback, linked roles, Minecraft servers, editor support, tools for AI assistants and a visual studio. Every function, event and enum has its own page.",
+    "A low-code language checked before your bot starts, over 1200 functions, a database, image generation, music playback, linked roles, Minecraft servers, giveaways, Top.gg votes, editor support, tools for AI assistants and a visual studio. Every function, event and enum has its own page.",
   searchHint: "Search a function or a guide, e.g. $sendMessage, sandbox, slash…",
   goTo: "Go to:",
   catalogEyebrow: "Ecosystem",
