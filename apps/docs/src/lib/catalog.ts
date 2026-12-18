@@ -63,7 +63,7 @@ export const catalog: Package[] = [
     icon: "/products/defeat-minecraft/icon.svg",
     tagline: "Minecraft",
     description:
-      "Minecraft servers and players: Java and Bedrock status, Query, RCON, Mojang profiles and server events, with no dependencies.",
+      "Minecraft servers and players: Java and Bedrock status, Query, RCON, the server management protocol, Mojang profiles and server events, with no dependencies.",
   },
   {
     slug: "defeat-lsp",

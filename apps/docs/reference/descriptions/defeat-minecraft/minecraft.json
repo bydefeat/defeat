@@ -156,5 +156,323 @@
       }
     ],
     "returns": "The command's output without `§` codes. Empty for commands that print nothing."
+  },
+  "$mcServerState": {
+    "description": "Reads a server's state over the management protocol: whether it has started, every online player and its version.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "property",
+        "description": "A value to return instead of the whole state, with dots: `started`, `version.name`, `players.0.name`."
+      }
+    ],
+    "returns": "The state as a JSON object (`started`, `players` with `id` and `name`, `version` with `name` and `protocol`), or the value at `property`."
+  },
+  "$mcList": {
+    "description": "Lists the names on a server's allowlist, ban list or operator list, or every online player, over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "list",
+        "description": "`allowlist`, `bans`, `operators` or `players`."
+      },
+      {
+        "name": "separator",
+        "description": "Joins the names into text with this separator. Leave it out for a JSON array."
+      }
+    ],
+    "returns": "A JSON array of names, or the names joined with `separator`."
+  },
+  "$mcSetting": {
+    "description": "Reads a server setting over the management protocol, such as the MOTD, the difficulty or the player limit.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "name",
+        "description": "The setting: `autosave`, `difficulty`, `enforce_allowlist`, `use_allowlist`, `max_players`, `pause_when_empty_seconds`, `player_idle_timeout`, `allow_flight`, `motd`, `spawn_protection_radius`, `force_game_mode`, `game_mode`, `view_distance`, `simulation_distance`, `accept_transfers`, `status_heartbeat_interval`, `operator_user_permission_level`, `hide_online_players`, `status_replies` or `entity_broadcast_range`."
+      }
+    ],
+    "returns": "The value: `true` or `false`, a number, or text."
+  },
+  "$mcSetSetting": {
+    "description": "Changes a server setting while the server runs, over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "name",
+        "description": "The setting, one of the names `$mcSetting` takes."
+      },
+      {
+        "name": "value",
+        "description": "The new value: `true` or `false` (also `yes`, `no`, `on`, `off`), a whole number, or text for `motd`. `difficulty` is `peaceful`, `easy`, `normal` or `hard`; `game_mode` is `survival`, `creative`, `adventure` or `spectator`."
+      }
+    ],
+    "returns": "The new value, as the server stores it."
+  },
+  "$mcGamerule": {
+    "description": "Reads a game rule over the management protocol, or every rule with its value and type.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "key",
+        "description": "The rule. `keepInventory`, `keep_inventory` and `minecraft:keep_inventory` are the same rule. Leave it out for every rule."
+      }
+    ],
+    "returns": "The rule's value (`true`, `false` or a number), empty for a rule the server does not have, or a JSON array of `key`, `value` and `type` without a key."
+  },
+  "$mcSetGamerule": {
+    "description": "Changes a game rule over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "key",
+        "description": "The rule, spelled like for `$mcGamerule`."
+      },
+      {
+        "name": "value",
+        "description": "`true` or `false` (also `yes`, `no`, `on`, `off`) for a yes/no rule, a whole number for a number rule."
+      }
+    ],
+    "returns": "The rule's new value."
+  },
+  "$mcAllow": {
+    "description": "Adds a player to a server's allowlist over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "player",
+        "description": "A username or a UUID, with or without dashes."
+      }
+    ],
+    "returns": "`true` when the player is on the allowlist afterwards, `false` when the server could not find them.",
+    "output": "bool"
+  },
+  "$mcDisallow": {
+    "description": "Removes a player from a server's allowlist over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "player",
+        "description": "A username or a UUID, with or without dashes."
+      }
+    ],
+    "returns": "`true` when the player is not on the allowlist afterwards.",
+    "output": "bool"
+  },
+  "$mcBan": {
+    "description": "Bans a player from a server over the management protocol, forever or for a while.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "player",
+        "description": "A username or a UUID, with or without dashes."
+      },
+      {
+        "name": "reason",
+        "description": "Shown to the player when they try to join. The server's default reason without it."
+      },
+      {
+        "name": "duration",
+        "description": "How long, like `30m`, `12h`, `7d` or `1y`. Forever without it."
+      }
+    ],
+    "returns": "`true` when the player is on the ban list afterwards, `false` when the server could not find them."
+  },
+  "$mcPardon": {
+    "description": "Lifts a player's ban over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "player",
+        "description": "A username or a UUID, with or without dashes."
+      }
+    ],
+    "returns": "`true` when the player is not banned afterwards.",
+    "output": "bool"
+  },
+  "$mcBanIp": {
+    "description": "Bans an IP address, or the address of an online player, over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "target",
+        "description": "An IPv4 or IPv6 address, or the name or UUID of an online player to ban their current address."
+      },
+      {
+        "name": "reason",
+        "description": "Shown when someone from that address tries to join."
+      },
+      {
+        "name": "duration",
+        "description": "How long, like `30m` or `7d`. Forever without it."
+      }
+    ],
+    "returns": "For an address, `true` when it is banned afterwards. For a player, `true` once the server answered: it bans the address only when the player is online."
+  },
+  "$mcPardonIp": {
+    "description": "Lifts an IP ban over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "ip",
+        "description": "The banned IPv4 or IPv6 address."
+      }
+    ],
+    "returns": "`true` when the address is not banned afterwards."
+  },
+  "$mcOp": {
+    "description": "Makes a player an operator over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "player",
+        "description": "A username or a UUID, with or without dashes."
+      },
+      {
+        "name": "level",
+        "description": "The permission level, 1 to 4. The server's `operator_user_permission_level` (4 by default) without it."
+      },
+      {
+        "name": "bypass",
+        "description": "`true` to let the operator join when the server is full."
+      }
+    ],
+    "returns": "`true` when the player is an operator afterwards, `false` when the server could not find them."
+  },
+  "$mcDeop": {
+    "description": "Takes operator away from a player over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "player",
+        "description": "A username or a UUID, with or without dashes."
+      }
+    ],
+    "returns": "`true` when the player is not an operator afterwards.",
+    "output": "bool"
+  },
+  "$mcKick": {
+    "description": "Kicks an online player over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "player",
+        "description": "A username or a UUID, with or without dashes."
+      },
+      {
+        "name": "message",
+        "description": "The reason shown on the player's screen. The server's default without it."
+      }
+    ],
+    "returns": "`true` when the player was online and is kicked, `false` when they were not online."
+  },
+  "$mcBroadcast": {
+    "description": "Shows a system message on a server, to everyone or to some players, over the management protocol.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "message",
+        "description": "The text, as is: no `§` codes or chat components."
+      },
+      {
+        "name": "overlay",
+        "description": "`true` to show it above the hotbar instead of in the chat."
+      },
+      {
+        "name": "players",
+        "description": "Names or UUIDs of the players who see it, as more arguments or separated by commas. Everyone without them."
+      }
+    ],
+    "returns": "`true` when the server sent the message."
+  },
+  "$mcSave": {
+    "description": "Saves the worlds and the player data over the management protocol, like `/save-all`.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "flush",
+        "description": "`true` to wait until everything is written to disk, as before a backup."
+      }
+    ],
+    "returns": "`true` when the save started."
+  },
+  "$mcStop": {
+    "description": "Stops a server over the management protocol, like `/stop`.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      }
+    ],
+    "returns": "`true` when the server is shutting down."
+  },
+  "$mcManage": {
+    "description": "Calls any method of the management protocol and returns its result as it is.",
+    "args": [
+      {
+        "name": "server",
+        "description": "A name from the `servers` option that has `management`. Empty for the first server with `management`."
+      },
+      {
+        "name": "method",
+        "description": "The method: `allowlist/add`, `minecraft:allowlist/add` or `rpc.discover`. Names without a namespace get `minecraft:`."
+      },
+      {
+        "name": "parameter",
+        "description": "The method's one parameter as JSON, such as `[{\"name\":\"Steve\"}]` for `allowlist/add`. Leave it out for methods without one."
+      }
+    ],
+    "returns": "The method's result: JSON, `true` or `false`, a number or text."
   }
 }

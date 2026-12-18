@@ -22,15 +22,16 @@ defeatMinecraft({
 });
 ```
 
-| Field       | Default                     | Meaning                                                                                                                                                  |
-| ----------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `host`      | required                    | The host name or IP. It may include a port, `play.example.com:25566`, or be an IPv6 address in brackets, `[2001:db8::1]:25565`.                          |
-| `port`      | from `host`, then see below | The game port. Set it to skip the SRV lookup.                                                                                                            |
-| `edition`   | `java`                      | `java` or `bedrock`. It decides which server an empty argument picks and which status the watcher reads. Every function can still be used on any server. |
-| `queryPort` | `port`                      | The UDP port of Query (`query.port` in `server.properties`), for [`$mcQuery`](/defeat-minecraft/functions/mcquery).                                      |
-| `rcon`      |                             | `{ password, port?, host? }` for [`$mcRcon`](/defeat-minecraft/functions/mcrcon). `port` defaults to 25575 and `host` to the server's host.              |
+| Field        | Default                     | Meaning                                                                                                                                                  |
+| ------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host`       | required                    | The host name or IP. It may include a port, `play.example.com:25566`, or be an IPv6 address in brackets, `[2001:db8::1]:25565`.                          |
+| `port`       | from `host`, then see below | The game port. Set it to skip the SRV lookup.                                                                                                            |
+| `edition`    | `java`                      | `java` or `bedrock`. It decides which server an empty argument picks and which status the watcher reads. Every function can still be used on any server. |
+| `queryPort`  | `port`                      | The UDP port of Query (`query.port` in `server.properties`), for [`$mcQuery`](/defeat-minecraft/functions/mcquery).                                      |
+| `rcon`       |                             | `{ password, port?, host? }` for [`$mcRcon`](/defeat-minecraft/functions/mcrcon). `port` defaults to 25575 and `host` to the server's host.              |
+| `management` |                             | `{ port, secret, host?, tls? }` for the [management protocol](/defeat-minecraft/guide/management) of Java Edition 1.21.9 and later, and its events.      |
 
-The server names are yours to choose and appear in the events as `$event.server`. A server without `host`, or with `rcon` but no `password`, makes `defeatMinecraft()` throw when the bot starts.
+The server names are yours to choose and appear in the events as `$event.server`. A server without `host`, with `rcon` but no `password`, or with `management` but no port or a secret that is not 40 letters and digits, makes `defeatMinecraft()` throw when the bot starts.
 
 Servers in the options belong to you, so they may be on your own network: `lobby` above, on `10.0.0.20`, works even though scripts may not reach private addresses themselves. See [Sandbox and security](/defeat-minecraft/guide/sandbox-and-security).
 
@@ -85,13 +86,13 @@ servers: {
 
 ## Other options
 
-| Option       | Default  | Description                                                                                                                                           |
-| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `timeout`    | `5000`   | Milliseconds for each status, Query, RCON or Mojang request, DNS lookups included. A server that does not answer in time is offline with `timed out`. |
-| `statusTTL`  | `10000`  | How long a status is reused, in milliseconds. `0` asks the server every time.                                                                         |
-| `profileTTL` | `600000` | How long Mojang UUIDs and profiles are kept. `0` asks Mojang every time.                                                                              |
-| `head`       | mc-heads | The head image URL template. See [Players and skins](/defeat-minecraft/guide/players-and-skins#head-and-body-images).                                 |
-| `body`       | mc-heads | The body image URL template.                                                                                                                          |
-| `watch`      |          | The polling interval for the events, at least 10000. See [Watching servers](/defeat-minecraft/guide/watching).                                        |
+| Option       | Default  | Description                                                                                                                                                       |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `timeout`    | `5000`   | Milliseconds for each status, Query, RCON, management or Mojang request, DNS lookups included. A server that does not answer in time is offline with `timed out`. |
+| `statusTTL`  | `10000`  | How long a status is reused, in milliseconds. `0` asks the server every time.                                                                                     |
+| `profileTTL` | `600000` | How long Mojang UUIDs and profiles are kept. `0` asks Mojang every time.                                                                                          |
+| `head`       | mc-heads | The head image URL template. See [Players and skins](/defeat-minecraft/guide/players-and-skins#head-and-body-images).                                             |
+| `body`       | mc-heads | The body image URL template.                                                                                                                                      |
+| `watch`      |          | The polling interval for the events, at least 10000. See [Watching servers](/defeat-minecraft/guide/watching).                                                    |
 
 The servers can be changed while the bot runs through `minecraft.options.servers` on the extension: the next call and the next poll use the new list.

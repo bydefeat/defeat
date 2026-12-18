@@ -43,5 +43,299 @@
       ]
     },
     "It runs at most once per server per poll, so with `watch: 60_000` at most once a minute per server. To keep a channel name or a status message up to date, edit it here rather than sending a message each time. Like the other events, it has no channel."
+  ],
+  "serverStarted": [
+    "Runs when the server has loaded its worlds and accepts players. The client has to be connected at that moment: after a restart it reconnects within seconds to a minute, so this event is often missed. Use `serverHeartbeat` or the watcher's `serverOnline` to know a server is up.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(serverStarted)",
+      "code": "$sendMessage[1180000000000000103;:green_circle: **$event.server** has started.]",
+      "reply": [
+        {
+          "content": ":green_circle: **survival** has started.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "serverStopping": [
+    "Runs before the server saves and closes, whether it was `/stop`, `$mcStop` or the console. The connection closes right after, and the client tries again until the server is back.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(serverStopping)",
+      "code": "$sendMessage[1180000000000000103;:red_circle: **$event.server** is shutting down.]",
+      "reply": [
+        {
+          "content": ":red_circle: **survival** is shutting down.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "serverSaving": [
+    "Runs for autosaves, `/save-all` and `$mcSave`.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(serverSaving)",
+      "code": "$sendMessage[1180000000000000103;Saving **$event.server**…]",
+      "reply": [
+        {
+          "content": "Saving **survival**…",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "serverSaved": [
+    "Runs after `serverSaving`, when the save is done.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(serverSaved)",
+      "code": "$sendMessage[1180000000000000103;**$event.server** is saved.]",
+      "reply": [
+        {
+          "content": "**survival** is saved.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "serverActivity": [
+    "The server sends it when there is activity, such as players moving or chatting, and never more than once in 30 seconds. Java Edition 1.21.11 and later.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(serverActivity)",
+      "code": "$sendMessage[1180000000000000103;Someone is playing on **$event.server**.]",
+      "reply": [
+        {
+          "content": "Someone is playing on **survival**.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "serverHeartbeat": [
+    "Turn it on with `status-heartbeat-interval` in `server.properties` or `$mcSetSetting[server;status_heartbeat_interval;60]`; at `0` (the default) no heartbeat is sent. `$event.status` is the same as `$mcServerState`: `started`, `players` and `version`.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(serverHeartbeat)",
+      "code": "$sendMessage[1180000000000000103;**$event.server** runs $event.status.version.name, started: $event.status.started.]",
+      "reply": [
+        {
+          "content": "**survival** runs 1.21.11, started: true.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "playerJoin": [
+    "Runs for every player who joins, right away, unlike the watcher's `playerCountChange`. `$event.player` holds `id` and `name`.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(playerJoin)",
+      "code": "$sendMessage[1180000000000000103;:arrow_right: **$event.player.name** joined **$event.server**.]",
+      "reply": [
+        {
+          "content": ":arrow_right: **Notch** joined **survival**.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "playerLeave": [
+    "Runs when a player quits, is kicked or banned, or times out. `$event.player` holds `id` and `name`.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(playerLeave)",
+      "code": "$sendMessage[1180000000000000103;:arrow_left: **$event.player.name** left **$event.server**.]",
+      "reply": [
+        {
+          "content": ":arrow_left: **Carol** left **survival**.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "operatorAdd": [
+    "Runs for `/op`, `$mcOp` and every other way. `$event.operator` holds `player` (`id`, `name`), `permissionLevel` and `bypassesPlayerLimit`.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(operatorAdd)",
+      "code": "$sendMessage[1180000000000000103;**$event.operator.player.name** is an operator (level $event.operator.permissionLevel).]",
+      "reply": [
+        {
+          "content": "**Alice** is an operator (level 4).",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "operatorRemove": [
+    "`$event.operator` holds `player`, `permissionLevel` and `bypassesPlayerLimit` as they were.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(operatorRemove)",
+      "code": "$sendMessage[1180000000000000103;**$event.operator.player.name** is no longer an operator.]",
+      "reply": [
+        {
+          "content": "**Bob** is no longer an operator.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "allowlistAdd": [
+    "`$event.player` holds `id` and `name`.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(allowlistAdd)",
+      "code": "$sendMessage[1180000000000000103;**$event.player.name** was added to the allowlist.]",
+      "reply": [
+        {
+          "content": "**Notch** was added to the allowlist.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "allowlistRemove": [
+    "`$event.player` holds `id` and `name`.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(allowlistRemove)",
+      "code": "$sendMessage[1180000000000000103;**$event.player.name** was removed from the allowlist.]",
+      "reply": [
+        {
+          "content": "**Carol** was removed from the allowlist.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "banAdd": [
+    "`$event.ban` holds `player` (`id`, `name`), `reason`, `source` (who banned) and `expires` (empty for a ban forever).",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(banAdd)",
+      "code": "$sendMessage[1180000000000000103;:hammer: **$event.ban.player.name** was banned by $event.ban.source: $event.ban.reason]",
+      "reply": [
+        {
+          "content": ":hammer: **jeb_** was banned by Alice: Griefing the spawn",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "banRemove": [
+    "`$event.player` holds `id` and `name`.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(banRemove)",
+      "code": "$sendMessage[1180000000000000103;**$event.player.name** is no longer banned.]",
+      "reply": [
+        {
+          "content": "**jeb_** is no longer banned.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "ipBanAdd": [
+    "`$event.ban` holds `ip`, `reason`, `source` and `expires`. Mind where you post it: an IP address is personal data.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(ipBanAdd)",
+      "code": "$sendMessage[1180000000000000103;An address was banned: $event.ban.reason]",
+      "reply": [
+        {
+          "content": "An address was banned: Spam bots",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "ipBanRemove": [
+    "`$event.ip` is the address.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(ipBanRemove)",
+      "code": "$sendMessage[1180000000000000103;An IP ban was lifted.]",
+      "reply": [
+        {
+          "content": "An IP ban was lifted.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "gameruleChange": [
+    "`$event.gamerule` holds `key` (like `minecraft:keep_inventory`), `value` and `type` (`boolean` or `integer`).",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(gameruleChange)",
+      "code": "$sendMessage[1180000000000000103;`$event.gamerule.key` is now **$event.gamerule.value**.]",
+      "reply": [
+        {
+          "content": "`minecraft:keep_inventory` is now **true**.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "worldUpgradeStart": [
+    "Runs when the server was started with `--forceUpgrade`. Java Edition 26.3 and later.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(worldUpgradeStart)",
+      "code": "$sendMessage[1180000000000000103;**$event.server** is upgrading its world.]",
+      "reply": [
+        {
+          "content": "**survival** is upgrading its world.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "worldUpgradeProgress": [
+    "`$event.progress` goes from 0 to 1. Java Edition 26.3 and later.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(worldUpgradeProgress)",
+      "code": "$sendMessage[1180000000000000103;World upgrade: $round[$math[$event.progress * 100]]%]",
+      "reply": [
+        {
+          "content": "World upgrade: 42%",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "worldUpgradeFinish": [
+    "Java Edition 26.3 and later.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(worldUpgradeFinish)",
+      "code": "$sendMessage[1180000000000000103;**$event.server** finished upgrading its world.]",
+      "reply": [
+        {
+          "content": "**survival** finished upgrading its world.",
+          "channel": "announcements"
+        }
+      ]
+    }
+  ],
+  "worldUpgradeFail": [
+    "`$event.reason` is the server's reason. Java Edition 26.3 and later.",
+    "Needs `management` on the server in the options (see the guide), and a running client: the connection opens at login and comes back after a restart. The event has no channel: send the message with `$sendMessage`.",
+    {
+      "input": "(worldUpgradeFail)",
+      "code": "$sendMessage[1180000000000000103;The world upgrade failed: $event.reason]",
+      "reply": [
+        {
+          "content": "The world upgrade failed: Not enough disk space",
+          "channel": "announcements"
+        }
+      ]
+    }
   ]
 }

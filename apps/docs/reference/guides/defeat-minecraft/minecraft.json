@@ -17,7 +17,7 @@
       "code": "$mcStatus[play.example.com]",
       "reply": [
         {
-          "content": "{\"online\":true,\"host\":\"play.example.com\",\"port\":25565,\"latency\":42,\"version\":{\"name\":\"Paper 1.21.4\",\"protocol\":769},\"players\":{\"online\":3,\"max\":20,\"sample\":[{\"name\":\"Alice\",\"id\":\"4566e69f-c907-48ee-8d71-d7ba5aa00d20\"},{\"name\":\"Bob\",\"id\":\"e7c3d7b2-2b5f-4f6c-9d1a-0e5d8f7c6b42\"},{\"name\":\"Carol\",\"id\":\"1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9\"}]},\"motd\":{\"text\":\"Survival 1.21\",\"raw\":\"§6Survival §a§l1.21\"},\"favicon\":null,\"mods\":[]}"
+          "content": "{\"online\":true,\"host\":\"play.example.com\",\"port\":25565,\"latency\":42,\"version\":{\"name\":\"Paper 1.21.11\",\"protocol\":774},\"players\":{\"online\":3,\"max\":20,\"sample\":[{\"name\":\"Alice\",\"id\":\"4566e69f-c907-48ee-8d71-d7ba5aa00d20\"},{\"name\":\"Bob\",\"id\":\"e7c3d7b2-2b5f-4f6c-9d1a-0e5d8f7c6b42\"},{\"name\":\"Carol\",\"id\":\"1b2c3d4e-5f60-4718-8293-a4b5c6d7e8f9\"}]},\"motd\":{\"text\":\"Survival 1.21\",\"raw\":\"§6Survival §a§l1.21\"},\"favicon\":null,\"mods\":[]}"
         }
       ]
     },
@@ -113,13 +113,13 @@
         }
       ]
     },
-    "The stat has `motd` (`text` and `raw`), `gametype` (`SMP`), `version`, `software`, `plugins`, `map` and `players` (`online`, `max` and `list`). `software` and `plugins` come from the server's plugin string: Paper and Spigot send `Paper on 1.21.4-232: LuckPerms 5.4.145; ...`, a vanilla server sends nothing, so `software` is `Vanilla` and `plugins` an empty array.",
+    "The stat has `motd` (`text` and `raw`), `gametype` (`SMP`), `version`, `software`, `plugins`, `map` and `players` (`online`, `max` and `list`). `software` and `plugins` come from the server's plugin string: Paper and Spigot send `Paper on 1.21.11-69: LuckPerms 5.4.145; ...`, a vanilla server sends nothing, so `software` is `Vanilla` and `plugins` an empty array.",
     {
       "input": "!plugins",
       "code": "$let[pl;$mcQuery[survival;plugins]]\n$mcQuery[survival;software]: $arrayJoin[pl;, ]",
       "reply": [
         {
-          "content": "Paper on 1.21.4-232: LuckPerms 5.4.145, EssentialsX 2.20.1, WorldEdit 7.3.9"
+          "content": "Paper on 1.21.11-69: LuckPerms 5.4.145, EssentialsX 2.20.1, WorldEdit 7.3.9"
         }
       ]
     },
@@ -286,5 +286,305 @@
     },
     "Errors stop the command: `$mcRcon: server lobby has no rcon in the options` (also for an address, which is never accepted), `$mcRcon: no server has rcon`, `$mcRcon: the command is empty`, `$mcRcon: the command is over 1446 bytes`, and for connection problems the server name and the reason, such as `$mcRcon: survival: the RCON password was refused` or `$mcRcon: survival: timed out`. Wrap it in `$try` to answer something else when the server is down.",
     "Anyone who can run the command runs console commands on your server, so guard it with `$onlyIf` and a permission check. It is `admin`: refused at compile time in sandbox mode."
+  ],
+  "$mcServerState": [
+    "Asks the server itself over the management protocol (Java Edition 1.21.9 and later), not the Server List Ping. `players` is every online player with their UUID, while `$mcStatus` only gets the sample the server chooses to show.",
+    {
+      "input": "!version",
+      "code": "Running $mcServerState[survival;version.name] (protocol $mcServerState[survival;version.protocol])",
+      "reply": [
+        {
+          "content": "Running 1.21.11 (protocol 774)"
+        }
+      ]
+    },
+    "`started` is `false` while the server is still loading its worlds. A server that is down is an error, not an empty state: `$mcServerState: survival: could not connect, check the port, the secret and tls`. Wrap it in `$try` to answer something else."
+  ],
+  "$mcList": [
+    "Returns player names only. For the whole entries (the reason and expiry of a ban, an operator's level), call the method with `$mcManage`: `$mcManage[survival;bans]`.",
+    {
+      "input": "!online",
+      "code": "$mcList[survival;players;, ]",
+      "reply": [
+        {
+          "content": "Alice, Bob, Carol"
+        }
+      ]
+    },
+    {
+      "input": "!allowlist",
+      "code": "$let[names;$mcList[survival;allowlist]]\n$arrayLength[names] players may join: $arrayJoin[names;, ]",
+      "reply": [
+        {
+          "content": "3 players may join: Alice, Bob, Carol"
+        }
+      ]
+    },
+    "IP bans are not in `$mcList`, since the addresses are personal data: `$mcManage[survival;ip_bans]` is `admin`."
+  ],
+  "$mcSetting": [
+    "Reads the value the server runs with now, which may differ from `server.properties` after `$mcSetSetting`.",
+    {
+      "input": "!info",
+      "code": "Difficulty: $mcSetting[survival;difficulty], up to $mcSetting[survival;max_players] players, view distance $mcSetting[survival;view_distance] chunks",
+      "reply": [
+        {
+          "content": "Difficulty: normal, up to 20 players, view distance 10 chunks"
+        }
+      ]
+    },
+    "`player_idle_timeout` is in minutes like in `server.properties` (0 is off), `pause_when_empty_seconds` and `status_heartbeat_interval` in seconds, `entity_broadcast_range` a percentage. An unknown name is refused when the script compiles."
+  ],
+  "$mcSetSetting": [
+    "The change applies at once, with no restart, and the server writes it to `server.properties`.",
+    {
+      "input": "!maxplayers 50",
+      "code": "Room for $mcSetSetting[survival;max_players;$message] players now.",
+      "reply": [
+        {
+          "content": "Room for 50 players now."
+        }
+      ]
+    },
+    {
+      "input": "!motd Event tonight at 8pm",
+      "code": "The MOTD is now: $mcSetSetting[survival;motd;$message]",
+      "reply": [
+        {
+          "content": "The MOTD is now: Event tonight at 8pm"
+        }
+      ]
+    },
+    "A value of the wrong kind is an error before anything is sent: `$mcSetSetting: max_players must be a whole number, got \"lots\"`. A value the server refuses, such as an unknown difficulty, is an error with the server's message. It is `admin`: refused at compile time in sandbox mode."
+  ],
+  "$mcGamerule": [
+    "Game rules were renamed in Java Edition 1.21.11 (`keepInventory` became `minecraft:keep_inventory`), so the key is matched without its namespace, underscores and case: both spellings work on every version.",
+    {
+      "input": "!rules",
+      "code": "Keep inventory: $mcGamerule[survival;keepInventory], random tick speed: $mcGamerule[survival;random_tick_speed]",
+      "reply": [
+        {
+          "content": "Keep inventory: false, random tick speed: 3"
+        }
+      ]
+    },
+    {
+      "input": "!allrules",
+      "code": "$let[rules;$mcGamerule[survival]]\n$arrayLength[rules] game rules",
+      "reply": [
+        {
+          "content": "5 game rules"
+        }
+      ]
+    }
+  ],
+  "$mcSetGamerule": [
+    "Reads the rules first to find the server's own key and the rule's type, then sends the value in the form that server version expects: text on 1.21.9 and 1.21.10, a boolean or a number from 1.21.11 on.",
+    {
+      "input": "!keepinv on",
+      "code": "Keep inventory is now $mcSetGamerule[survival;keepInventory;$message].",
+      "reply": [
+        {
+          "content": "Keep inventory is now true."
+        }
+      ]
+    },
+    "An unknown rule is `$mcSetGamerule: the server has no game rule \"…\"`. Every connected client gets the `gameruleChange` event. It is `admin`."
+  ],
+  "$mcAllow": [
+    "The server looks the name up itself, so the player does not need to have joined before. Adding a player who is already listed returns `true` and changes nothing. The allowlist only keeps players out when `use_allowlist` is on.",
+    {
+      "input": "!allow Notch",
+      "code": "$if[$mcAllow[survival;$message];**$message** can join now.;There is no player called **$message**.]",
+      "reply": [
+        {
+          "content": "**Notch** can join now."
+        }
+      ]
+    },
+    "Connected clients get `allowlistAdd`. It is `admin`: guard the command with `$onlyIf` and a permission check."
+  ],
+  "$mcDisallow": [
+    "With `enforce_allowlist` on, a removed player who is online is kicked at once; otherwise they stay until they leave.",
+    {
+      "input": "!disallow Carol",
+      "code": "$if[$mcDisallow[survival;$message];Removed **$message**. Still allowed: $mcList[survival;allowlist;, ];Could not remove **$message**.]",
+      "reply": [
+        {
+          "content": "Removed **Carol**. Still allowed: Alice, Bob"
+        }
+      ]
+    },
+    "Connected clients get `allowlistRemove`. It is `admin`."
+  ],
+  "$mcBan": [
+    "A banned player who is online is disconnected. The ban's `source` is `Management server`, and `expires` is the moment the duration ends.",
+    {
+      "input": "!ban jeb_",
+      "code": "$if[$mcBan[survival;$message;Griefing the spawn;7d];**$message** is banned for 7 days.;There is no player called **$message**.]",
+      "reply": [
+        {
+          "content": "**jeb_** is banned for 7 days."
+        }
+      ]
+    },
+    "Connected clients get `banAdd`, and `playerLeave` when the player was online. It is `admin`."
+  ],
+  "$mcPardon": [
+    {
+      "input": "!pardon jeb_",
+      "code": "$if[$mcPardon[survival;$message];**$message** can join again.;**$message** is still banned.]",
+      "setup": [
+        {
+          "input": "!ban",
+          "code": "$mcBan[survival;jeb_;Griefing]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "**jeb_** can join again."
+        }
+      ]
+    },
+    "Connected clients get `banRemove`. It is `admin`."
+  ],
+  "$mcBanIp": [
+    "Every player on that address is disconnected and can no longer join, also with other accounts.",
+    {
+      "input": "!banip 203.0.113.9",
+      "code": "$if[$mcBanIp[survival;$message;Spam bots;1d];Banned $message for a day.;Could not ban $message.]",
+      "reply": [
+        {
+          "content": "Banned 203.0.113.9 for a day."
+        }
+      ]
+    },
+    "Connected clients get `ipBanAdd`. It is `admin`."
+  ],
+  "$mcPardonIp": [
+    {
+      "input": "!pardonip 203.0.113.9",
+      "code": "$if[$mcPardonIp[survival;$message];Lifted the ban on $message.;$message is still banned.]",
+      "setup": [
+        {
+          "input": "!banip",
+          "code": "$mcBanIp[survival;203.0.113.9]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "Lifted the ban on 203.0.113.9."
+        }
+      ]
+    },
+    "Anything that is not an IP address is an error: `$mcPardonIp: \"Notch\" is not an IP address`. Connected clients get `ipBanRemove`. It is `admin`."
+  ],
+  "$mcOp": [
+    {
+      "input": "!op Alice",
+      "code": "$if[$mcOp[survival;$message;2];**$message** is an operator (level 2).;There is no player called **$message**.]",
+      "reply": [
+        {
+          "content": "**Alice** is an operator (level 2)."
+        }
+      ]
+    },
+    "Level 1 bypasses spawn protection, 2 adds cheat commands and command blocks, 3 adds kicking and banning, 4 adds server commands such as `/stop`. Connected clients get `operatorAdd`. It is `admin`."
+  ],
+  "$mcDeop": [
+    {
+      "input": "!deop Alice",
+      "code": "$if[$mcDeop[survival;$message];**$message** is no longer an operator.;**$message** is still an operator.]",
+      "setup": [
+        {
+          "input": "!op",
+          "code": "$mcOp[survival;Alice]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "**Alice** is no longer an operator."
+        }
+      ]
+    },
+    "Connected clients get `operatorRemove`. It is `admin`."
+  ],
+  "$mcKick": [
+    {
+      "input": "!kick Bob",
+      "code": "$if[$mcKick[survival;$message;AFK for too long];Kicked **$message**.;**$message** is not online.]",
+      "reply": [
+        {
+          "content": "Kicked **Bob**."
+        }
+      ]
+    },
+    "Connected clients get `playerLeave`. It is `admin`."
+  ],
+  "$mcBroadcast": [
+    "A system message has no sender: it looks like a server announcement, not like `/say`.",
+    {
+      "input": "!announce Restart in 5 minutes",
+      "code": "$if[$mcBroadcast[survival;[Discord] $message];Announced in game.;The message was not sent.]",
+      "reply": [
+        {
+          "content": "Announced in game."
+        }
+      ]
+    },
+    {
+      "input": "!whisper Alice",
+      "code": "$if[$mcBroadcast[survival;Your ticket was answered on Discord;true;$message];Sent to **$message**.;The message was not sent.]",
+      "reply": [
+        {
+          "content": "Sent to **Alice**."
+        }
+      ]
+    },
+    "It is `admin`."
+  ],
+  "$mcSave": [
+    {
+      "input": "!save",
+      "code": "$if[$mcSave[survival;true];Saved the world.;The save did not start.]",
+      "reply": [
+        {
+          "content": "Saved the world."
+        }
+      ]
+    },
+    "Connected clients get `serverSaving` and then `serverSaved`. It is `admin`."
+  ],
+  "$mcStop": [
+    "The server saves and shuts down. Connected clients get `serverStopping`; a watcher with `watch` sees it go offline at its next poll. Starting it again is up to your host or service manager.",
+    {
+      "input": "!stop",
+      "code": "$if[$mcStop[survival];The server is stopping.;The server refused to stop.]",
+      "reply": [
+        {
+          "content": "The server is stopping."
+        }
+      ]
+    },
+    "It is `admin`: guard it well."
+  ],
+  "$mcManage": [
+    "Every method of the protocol takes at most one parameter, and this sends the JSON as that parameter. It reaches what the other functions leave out: whole entries with reasons and expiry dates, `/set` and `/clear` for the lists, and methods of later versions.",
+    {
+      "input": "!bans",
+      "code": "$mcManage[survival;bans]",
+      "setup": [
+        {
+          "input": "!ban",
+          "code": "$mcBan[survival;jeb_;Griefing]"
+        }
+      ],
+      "reply": [
+        {
+          "content": "[{\"player\":{\"name\":\"jeb_\",\"id\":\"853c80ef-3c37-49fd-aa49-938b674adae6\"},\"reason\":\"Griefing\",\"source\":\"Management server\"}]"
+        }
+      ]
+    },
+    "An error from the server is an error of the function with its message: `$mcManage: survival: Method not found`, `$mcManage: survival: Invalid params: …`. It is `admin`: it can do anything the protocol can, including stopping the server."
   ]
 }

@@ -1,0 +1,168 @@
+---
+title: Management protocol
+description: "Manage Java Edition 1.21.9+ servers from a bot over the Minecraft Server Management Protocol: the allowlist, bans, operators, kicks, messages, settings, game rules and live events, with no RCON and no plugin."
+---
+
+Since Java Edition **1.21.9**, a vanilla server can be managed over a WebSocket with JSON-RPC 2.0: the **Minecraft Server Management Protocol**. DefeatMinecraft speaks it, so a bot can edit the allowlist, ban, op, kick, send messages, change settings and game rules, and get an event the moment a player joins, without RCON, without parsing console text and without a plugin.
+
+```text
+$if[$mcAllow[survival;$message];**$message** can join now.;There is no player called **$message**.]
+```
+
+```text
+**Notch** can join now.
+```
+
+Unlike [RCON](/defeat-minecraft/guide/rcon), every answer is structured: [`$mcAllow`](/defeat-minecraft/functions/mcallow) returns `true` or `false`, [`$mcList`](/defeat-minecraft/functions/mclist) returns names, and the server **pushes** its events instead of being polled.
+
+## Enabling it on the server
+
+In `server.properties`:
+
+```properties
+management-server-enabled=true
+management-server-host=0.0.0.0
+management-server-port=25585
+management-server-secret=
+management-server-tls-enabled=false
+```
+
+Start the server once. It writes a random **secret** of 40 letters and digits into `management-server-secret`: that is the password of the protocol. Then give the server a `management` entry in the options, with the secret from the environment:
+
+```ts
+defeatMinecraft({
+  servers: {
+    survival: {
+      host: "play.example.com",
+      management: { port: 25585, secret: process.env.MANAGEMENT_SECRET! },
+    },
+  },
+});
+```
+
+| Field    | Default           | Meaning                                                                                               |
+| -------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `port`   | required          | `management-server-port`.                                                                             |
+| `secret` | required          | `management-server-secret`, the 40 letters and digits. Anything else makes `defeatMinecraft()` throw. |
+| `host`   | the server's host | Where the protocol listens, when it differs from the game address.                                    |
+| `tls`    | `false`           | `true` when `management-server-tls-enabled=true`: the bot connects with `wss://` instead of `ws://`.  |
+
+Things the server's defaults get in the way of:
+
+- **`management-server-port` is `0` by default**, which picks a different port at every start. Set a fixed one.
+- **`management-server-host` is `localhost` by default**, so only a bot on the same machine can connect. For a bot elsewhere, use `0.0.0.0` and a firewall that only lets the bot in.
+- **TLS is on by default** and needs a PKCS12 keystore in `management-server-tls-keystore` (its password in `management-server-tls-keystore-password` or the `MINECRAFT_MANAGEMENT_TLS_KEYSTORE_PASSWORD` environment variable). Without a keystore the protocol does not start. Turn TLS off for a bot on the same machine or a private network; with TLS, set `tls: true` and make sure the bot trusts the certificate (`NODE_EXTRA_CA_CERTS` for one you made yourself).
+- `management-server-allowed-origins` is not needed: the secret is sent in the `Authorization` header, and that list is only for browsers.
+
+## Reading
+
+| Function                                                                         | Returns                                                     |
+| -------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`$mcServerState[server?;property?]`](/defeat-minecraft/functions/mcserverstate) | `started`, every online player and the version.             |
+| [`$mcList[server;list;separator?]`](/defeat-minecraft/functions/mclist)          | The names in `allowlist`, `bans`, `operators` or `players`. |
+| [`$mcSetting[server;name]`](/defeat-minecraft/functions/mcsetting)               | A server setting, such as `motd` or `max_players`.          |
+| [`$mcGamerule[server;key?]`](/defeat-minecraft/functions/mcgamerule)             | A game rule's value, or every rule.                         |
+
+```text
+$mcList[survival;players;, ]
+```
+
+```text
+Alice, Bob, Carol
+```
+
+`players` is every online player, not the sample of up to 12 that [`$mcPlayers`](/defeat-minecraft/functions/mcplayers) gets. The reads are not `admin`, so they work in sandbox mode, except the IP ban list, which is only in [`$mcManage`](/defeat-minecraft/functions/mcmanage).
+
+## Changing
+
+Every function that changes the server is **`admin`**: refused when the script compiles in sandbox mode. Guard the commands with `$onlyIf` and a permission check, like for RCON.
+
+| Function                                                                                                   | Does                                                        |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`$mcAllow`](/defeat-minecraft/functions/mcallow), [`$mcDisallow`](/defeat-minecraft/functions/mcdisallow) | Adds to or removes from the allowlist.                      |
+| [`$mcBan`](/defeat-minecraft/functions/mcban), [`$mcPardon`](/defeat-minecraft/functions/mcpardon)         | Bans a player, with a reason and a duration, or lifts it.   |
+| [`$mcBanIp`](/defeat-minecraft/functions/mcbanip), [`$mcPardonIp`](/defeat-minecraft/functions/mcpardonip) | Bans an address or an online player's address, or lifts it. |
+| [`$mcOp`](/defeat-minecraft/functions/mcop), [`$mcDeop`](/defeat-minecraft/functions/mcdeop)               | Gives operator, with a level, or takes it away.             |
+| [`$mcKick`](/defeat-minecraft/functions/mckick)                                                            | Kicks an online player with a message.                      |
+| [`$mcBroadcast`](/defeat-minecraft/functions/mcbroadcast)                                                  | Shows a system message to everyone or to some players.      |
+| [`$mcSave`](/defeat-minecraft/functions/mcsave), [`$mcStop`](/defeat-minecraft/functions/mcstop)           | Saves the worlds, stops the server.                         |
+| [`$mcSetSetting`](/defeat-minecraft/functions/mcsetsetting)                                                | Changes a setting while the server runs.                    |
+| [`$mcSetGamerule`](/defeat-minecraft/functions/mcsetgamerule)                                              | Changes a game rule.                                        |
+| [`$mcManage`](/defeat-minecraft/functions/mcmanage)                                                        | Calls any method of the protocol.                           |
+
+A **player** is a username or a UUID, with or without dashes. The server looks names up itself, so a player does not have to have joined before. A name it cannot find is not added, and the functions that add a player return `false`:
+
+```text
+$if[$mcBan[survival;$message;Griefing the spawn;7d];**$message** is banned for 7 days.;There is no player called **$message**.]
+```
+
+```text
+**jeb_** is banned for 7 days.
+```
+
+The duration of a ban is like `30m`, `12h`, `7d` or `1y`; without one the ban is forever.
+
+### Game rules across versions
+
+Java Edition 1.21.11 renamed the game rules (`keepInventory` became `minecraft:keep_inventory`) and made their values booleans and numbers instead of text. [`$mcGamerule`](/defeat-minecraft/functions/mcgamerule) and [`$mcSetGamerule`](/defeat-minecraft/functions/mcsetgamerule) match a rule without its namespace, underscores and case, and send the value the way the server expects, so one script works on 1.21.9 and on 26.4 alike:
+
+```text
+Keep inventory is now $mcSetGamerule[survival;keepInventory;$message].
+```
+
+```text
+Keep inventory is now true.
+```
+
+### Anything else
+
+[`$mcManage`](/defeat-minecraft/functions/mcmanage) calls any method and returns its result as it is: whole ban entries with their reason and expiry, `/set` and `/clear` for the lists, `rpc.discover` for the server's own description of every method, and methods added by later versions. Its third argument is the method's one parameter as JSON:
+
+```text
+$mcManage[survival;allowlist/add;[{"name":"Steve"},{"name":"Alex"}]]
+```
+
+## Events
+
+While the client runs, DefeatMinecraft keeps one connection open to every server with `management`, and the server's notifications become events. They arrive at once, with no `watch` and no polling. `$event.server` is the server's name in the options, and the events have no channel, so send the message with `$sendMessage`:
+
+```ts
+commands: [
+  { type: "playerJoin", code: "$sendMessage[123456789012345678;:arrow_right: **$event.player.name** joined.]" },
+  { type: "banAdd", code: "$sendMessage[123456789012345678;:hammer: **$event.ban.player.name**: $event.ban.reason]" },
+],
+```
+
+| Event                                                                                                                                                                                                                                                                            | When                                                    | `$event`                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------- |
+| [`playerJoin`](/defeat-minecraft/events/playerjoin), [`playerLeave`](/defeat-minecraft/events/playerleave)                                                                                                                                                                       | a player joined, left                                   | `player` (`id`, `name`)                                         |
+| [`serverStarted`](/defeat-minecraft/events/serverstarted), [`serverStopping`](/defeat-minecraft/events/serverstopping)                                                                                                                                                           | the server started, is shutting down                    |                                                                 |
+| [`serverSaving`](/defeat-minecraft/events/serversaving), [`serverSaved`](/defeat-minecraft/events/serversaved)                                                                                                                                                                   | a save started, finished                                |                                                                 |
+| [`serverActivity`](/defeat-minecraft/events/serveractivity)                                                                                                                                                                                                                      | something happened, at most every 30 seconds (1.21.11+) |                                                                 |
+| [`serverHeartbeat`](/defeat-minecraft/events/serverheartbeat)                                                                                                                                                                                                                    | every `status_heartbeat_interval` seconds               | `status` (`started`, `players`, `version`)                      |
+| [`operatorAdd`](/defeat-minecraft/events/operatoradd), [`operatorRemove`](/defeat-minecraft/events/operatorremove)                                                                                                                                                               | a player was opped, deopped                             | `operator` (`player`, `permissionLevel`, `bypassesPlayerLimit`) |
+| [`allowlistAdd`](/defeat-minecraft/events/allowlistadd), [`allowlistRemove`](/defeat-minecraft/events/allowlistremove)                                                                                                                                                           | the allowlist changed                                   | `player`                                                        |
+| [`banAdd`](/defeat-minecraft/events/banadd), [`banRemove`](/defeat-minecraft/events/banremove)                                                                                                                                                                                   | a player was banned, pardoned                           | `ban` (`player`, `reason`, `source`, `expires`), or `player`    |
+| [`ipBanAdd`](/defeat-minecraft/events/ipbanadd), [`ipBanRemove`](/defeat-minecraft/events/ipbanremove)                                                                                                                                                                           | an address was banned, pardoned                         | `ban` (`ip`, `reason`, `source`, `expires`), or `ip`            |
+| [`gameruleChange`](/defeat-minecraft/events/gamerulechange)                                                                                                                                                                                                                      | a game rule changed                                     | `gamerule` (`key`, `value`, `type`)                             |
+| [`worldUpgradeStart`](/defeat-minecraft/events/worldupgradestart), [`worldUpgradeProgress`](/defeat-minecraft/events/worldupgradeprogress), [`worldUpgradeFinish`](/defeat-minecraft/events/worldupgradefinish), [`worldUpgradeFail`](/defeat-minecraft/events/worldupgradefail) | a `--forceUpgrade` world upgrade (26.3+)                | `progress` from 0 to 1, `reason`                                |
+
+The events run for every change, whoever made it: a command in the game, the console, another tool, or your own bot. A bot that bans with [`$mcBan`](/defeat-minecraft/functions/mcban) also gets `banAdd`.
+
+`serverHeartbeat` only runs when `status_heartbeat_interval` is above 0, in `server.properties` (`status-heartbeat-interval`) or with `$mcSetSetting[survival;status_heartbeat_interval;60]`.
+
+## Connection and errors
+
+- One WebSocket per server is shared by every call, and opened on the first one, or at login for the events.
+- When the server restarts, the connection comes back by itself: after 1 second, then twice as long each time, up to a minute. Notifications sent while the bot was not connected are lost, so `serverStarted` is often missed: use [`serverHeartbeat`](/defeat-minecraft/events/serverheartbeat) or the watcher's [`serverOnline`](/defeat-minecraft/events/serveronline) to know a server is up.
+- Each call waits at most `timeout` (5 seconds by default) for its answer.
+- A wrong port, a wrong secret or a TLS mismatch is `$mcList: survival: could not connect, check the port, the secret and tls`. An error from the server carries its message: `$mcManage: survival: Method not found`. Wrap a call in `$try` to answer something else.
+- A server name without `management` is `$mcList: server lobby has no management in the options`; an empty name with none at all is `$mcList: no server has management`. Like RCON, the protocol is only reached through the servers in your options, never an address typed in a script.
+
+## Security
+
+The secret gives full control of the server, like an operator of level 4 on the console. Keep it in the environment, never in a script or a repository.
+
+- Without TLS, the secret and every answer cross the network in clear text. Keep the protocol on `localhost` or a private network, or turn TLS on.
+- Open the port in the firewall for the bot's address only.
+- Guard every command that changes the server with `$onlyIf` and a permission check: the functions are `admin` so that sandboxed scripts cannot use them, but anyone who can run your command runs them.
