@@ -16,7 +16,7 @@ Create a flow with **New** above the Flows list: pick a trigger, give the flow a
 
 <Shot
   name="flows-new"
-  alt="The New menu of the Flows list, under Start when: Prefix command, Slash command, Context menu, Button, menu or modal, Discord event, Extension event, and From a template"
+  alt="The New menu of the Flows list, under Start when: Prefix command, Slash command, Context menu, Component, Discord event, Extension event, and From a template"
   width={320}
   height={481}
 />
@@ -25,14 +25,14 @@ Create a flow with **New** above the Flows list: pick a trigger, give the flow a
 
 Each flow has exactly one trigger. It decides the kind of command the flow becomes and where its file is written.
 
-| Trigger                   | Runs when                                                              | Generated file             |
-| ------------------------- | ---------------------------------------------------------------------- | -------------------------- |
-| **Prefix command**        | someone types `!name` (with any of your prefixes); optional aliases    | `commands/flows/<flow>.js` |
-| **Slash command**         | someone uses `/name`, with typed options                               | `slash/flows/<flow>.js`    |
-| **Context menu**          | someone picks the command in the Apps menu of a user or a message      | `slash/flows/<flow>.js`    |
-| **Button, menu or modal** | a component or modal with this custom ID is used                       | `commands/flows/<flow>.js` |
-| **Discord event**         | an event fires: `guildMemberAdd`, `messageReactionAdd`, `clientReady`… | `commands/flows/<flow>.js` |
-| **Extension event**       | a custom event of an installed extension fires                         | `commands/flows/<flow>.js` |
+| Trigger             | Runs when                                                              | Generated file             |
+| ------------------- | ---------------------------------------------------------------------- | -------------------------- |
+| **Prefix command**  | someone types `!name` (with any of your prefixes); optional aliases    | `commands/flows/<flow>.js` |
+| **Slash command**   | someone uses `/name`, with typed options                               | `slash/flows/<flow>.js`    |
+| **Context menu**    | someone picks the command in the Apps menu of a user or a message      | `slash/flows/<flow>.js`    |
+| **Component**       | a button, select menu or modal with this custom ID is used             | `commands/flows/<flow>.js` |
+| **Discord event**   | an event fires: `guildMemberAdd`, `messageReactionAdd`, `clientReady`… | `commands/flows/<flow>.js` |
+| **Extension event** | a custom event of an installed extension fires                         | `commands/flows/<flow>.js` |
 
 Slash commands and context menus also choose where they are registered: globally (the default), in each server, or both. See [Per-server commands](/defeatscript/guide/slash-commands#per-server-commands).
 
@@ -97,6 +97,8 @@ The rules keep every flow a plain tree of blocks, so it always turns into readab
 - every node is reachable from the trigger;
 - an If needs its conditions, a Switch a value and cases (`default` is reserved), a Loop a count, a Function node a known function, a message must pass the [Designer's limits](/defeat-studio/guide/designer#limits).
 
+Two flows with the same command (a prefix name or alias, a slash command, a context menu or a component custom ID) are a problem on both trigger nodes, because both would run.
+
 A broken rule marks the node at once and is listed under **Problems** in the inspector, with the reason. Click a problem to select its node.
 
 <Shot
@@ -124,7 +126,6 @@ The **Generated code** panel shows the DefeatScript of the flow as you edit it, 
   width={860}
   height={259}
 />
-
 
 ```text
 $let[n1;$getUserVar[xp]]
@@ -183,6 +184,8 @@ The bot loads these files through its usual options, `commands: "./commands"` an
 
 The flow gallery adds ready-to-run bots to your project, each made of one or more flows: Welcome, Support ticket, Leveling, Shop, Poll, Verification, Moderation, Reaction roles, Giveaway and Suggestions. Each card lists the triggers of its flows. Open one, change it, and press **Run in Playground** to try it.
 
+A template that is already in the project asks before it adds copies. The copies get free command names, `!rank` becomes `!rank-2`, so the two never answer the same message; **Duplicate** in the Flows list renames the command the same way.
+
 <Shot
   name="flows-templates"
   alt="The Flow templates gallery: cards for Welcome, Support ticket, Leveling, Shop, Poll, Verification, Moderation, Reaction roles, Giveaway and Suggestions, each with a description and the triggers of its flows, such as !ticket, ticket-open and ticket-form"
@@ -207,8 +210,8 @@ Right-click a node to show it in the generated code, duplicate, copy, disconnect
 <Shot
   name="flows-node-menu"
   alt="The right-click menu of a Send message node with Show in code, Duplicate (Ctrl+D), Copy (Ctrl+C), Disconnect and Delete"
-  width={456}
-  height={222}
+  width={410}
+  height={221}
 />
 
 The toolbar also tidies up the layout, fits the view to the graph, and shows or hides the generated code. **Run in Playground** saves the flow and opens the [Playground](/defeat-studio/guide/playground) to try it.
