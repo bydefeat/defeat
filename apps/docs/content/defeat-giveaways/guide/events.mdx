@@ -1,0 +1,69 @@
+---
+title: Events
+description: "React to DefeatGiveaways' events: giveawayEnd when the winners are drawn, giveawayReroll when they are drawn again."
+---
+
+DefeatGiveaways adds two events. Like any DefeatScript event, you handle them with a command whose `type` is the event name:
+
+```ts
+commands: [
+  { type: "giveawayEnd", code: "$log[$event.prize: $event.winners]" },
+  { type: "giveawayReroll", code: "$log[New winners for $event.prize: $event.winners]" },
+];
+```
+
+| Event                                                       | Runs when                                                 |
+| ----------------------------------------------------------- | --------------------------------------------------------- |
+| [`giveawayEnd`](/defeat-giveaways/events/giveawayend)       | A giveaway ended, at its end time or with `$endGiveaway`. |
+| [`giveawayReroll`](/defeat-giveaways/events/giveawayreroll) | `$rerollGiveaway` drew new winners.                       |
+
+They need no gateway intent: they come from DefeatGiveaways' timers and function calls. A cancelled giveaway runs no event.
+
+## Event data
+
+[`$event`](/defeatscript/functions/event) holds the event's data, the same fields as [`$giveawayData`](/defeat-giveaways/functions/giveawaydata). Read a field with property access (`$event.prize`) or [`$jsonGet`](/defeatscript/functions/jsonget)`[$event;prize]`.
+
+| Field          | Content                                                   |
+| -------------- | --------------------------------------------------------- |
+| `message_id`   | The giveaway message's ID.                                |
+| `guild_id`     | The server. `$guildID` returns it too.                    |
+| `channel_id`   | The giveaway's channel. `$channelID` returns it too.      |
+| `prize`        | The prize.                                                |
+| `winners`      | The winners' IDs, as an array. Empty when nobody entered. |
+| `winner_count` | The number of winners the giveaway was started with.      |
+| `entries`      | How many members entered.                                 |
+| `host_id`      | The host, or `null`.                                      |
+| `role_id`      | The required role, or `null`.                             |
+| `min_age`      | The minimum account age in milliseconds, or `null`.       |
+| `started_at`   | When it started, in milliseconds since 1970.              |
+| `ends_at`      | When it ended.                                            |
+| `ended`        | `true`.                                                   |
+| `new_winners`  | The winners just drawn (only the new ones on a reroll).   |
+
+## Where the output goes
+
+Both events run in the giveaway's channel, so a command's plain output is sent there. With `announce: false`, write the announcement yourself:
+
+```ts
+defeatGiveaways({ announce: false });
+
+commands: [
+  {
+    type: "giveawayEnd",
+    code: "$if[$event.entries == 0;Nobody entered for **$event.prize**.;🎉 **$event.prize** goes to <@$giveawayWinners[$event.message_id;>, <@]>!]",
+  },
+];
+```
+
+## Rewards
+
+Give the winners something directly, such as a role, by loading them into an array and looping over it:
+
+```ts
+{
+  type: "giveawayEnd",
+  code: "$if[$event.entries > 0;$arrayLoad[winners;,;$giveawayWinners[$event.message_id;,]]$arrayForEach[winners;id;$memberAddRoles[$guildID;$get[id];123456789012345678]]]",
+}
+```
+
+Errors in the events go to `onError` and the `error` commands like in any command. The winners are already drawn and saved when the event runs, so a failing event does not change them.

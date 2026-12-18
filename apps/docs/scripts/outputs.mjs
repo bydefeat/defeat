@@ -14,6 +14,8 @@ const REPOS = {
   "defeat-music": "DefeatMusic",
   "defeat-linked": "DefeatLinked",
   "defeat-minecraft": "DefeatMinecraft",
+  "defeat-giveaways": "DefeatGiveaways",
+  "defeat-topgg": "DefeatTopgg",
 };
 
 function kindOf(checker, type) {

@@ -3,7 +3,7 @@ title: Lyrics, autoplay and 24/7
 description: "Show lyrics and synced lines with the LavaLyrics plugin, keep the music going with autoplay, and choose when the bot leaves: 24/7 mode and the idle timeout."
 ---
 
-These features need DefeatMusic 1.4 or later. Lyrics also need plugins on the Lavalink server; autoplay and 24/7 work with a plain Lavalink.
+These features need DefeatMusic 1.4 or later; saving the settings and rejoining after a restart need 1.5. Lyrics also need plugins on the Lavalink server; autoplay and 24/7 work with a plain Lavalink.
 
 ## Lyrics
 
@@ -46,7 +46,7 @@ Without `query`, they read the playing track; with one, the first search result 
 ```text
 $onlyIf[$hasPlayer;Nothing is playing.]
 $let[text;$lyrics]
-$onlyIf[$get[text]!=;No lyrics found for **$trackInfo[title]**.]
+$onlyIf[$get[text]!="";No lyrics found for **$trackInfo[title]**.]
 $title[$trackInfo[title]]
 $description[$cropText[$get[text];4000]]
 $footer[Now: $lyricsLine]
@@ -85,4 +85,16 @@ A listener joining again, or a new track, cancels the countdown.
 | [`$set247`](/defeat-music/functions/set247)`[on\|off]` [`$is247`](/defeat-music/functions/is247)                              | 24/7 mode: the bot never leaves for being idle in this server.                               |
 | [`$setIdleTimeout`](/defeat-music/functions/setidletimeout)`[duration]` [`$idleTimeout`](/defeat-music/functions/idletimeout) | This server's idle timeout, such as `5m` or `30000`; `0` never leaves. Overrides the option. |
 
-Autoplay, 24/7 and the idle timeout are kept per server for as long as the bot runs, also after the bot left the channel. They are not saved across restarts: keep them in a database and set them again, for example in your play command before `$playTrack`.
+Autoplay, 24/7 and the idle timeout are saved per server in the client's `store` under `music:<guild id>`, also after the bot left the channel. Each server's settings are read once, the first time they are needed. With a lasting store they survive restarts:
+
+```ts
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  store: await sqliteStore("bot.sqlite"),
+  extensions: [defeatMusic({ url: "http://localhost:2333", password: "youshallnotpass" })],
+});
+```
+
+With the default `memoryStore()` they last only while the bot runs (see [Client options](/defeatscript/guide/client-options)).
+
+With 24/7 on, the voice channel of the player is saved too. After a restart the bot joins that channel again once Lavalink is ready and the server is available, without playing anything until the next `$playTrack`. `$leaveMusic`, `$set247[off]`, being disconnected or a disconnect forget the channel; a join that fails after a restart keeps it for the next one.

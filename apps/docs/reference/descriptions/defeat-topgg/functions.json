@@ -1,0 +1,77 @@
+{
+  "$hasVoted": {
+    "description": "Checks whether a user voted for the bot on Top.gg in the last 12 hours. An upvote seen by the webhook in that time answers at once; otherwise Top.gg is asked and the answer kept for a minute.",
+    "args": [
+      {
+        "name": "user",
+        "description": "User ID. Leave empty for the user of the command or event."
+      }
+    ],
+    "returns": "`true` or `false`.",
+    "example": "$onlyIf[$hasVoted;Vote first: https://top.gg/bot/$clientID/vote]Here is your daily reward."
+  },
+  "$lastVote": {
+    "description": "Returns when the webhook last saw an upvote from a user. Test votes are not stored.",
+    "args": [
+      {
+        "name": "user",
+        "description": "User ID. Leave empty for the user of the command or event."
+      }
+    ],
+    "returns": "The time in milliseconds since 1970, or nothing when the webhook never saw a vote from the user.",
+    "example": "$onlyIf[$lastVote;You never voted.]You voted <t:$round[$math[$lastVote/1000]]:R>."
+  },
+  "$voteCount": {
+    "description": "Returns how many votes the bot has on Top.gg. The bot is read once a minute at most.",
+    "args": [
+      {
+        "name": "monthly",
+        "description": "`true` for this month's votes. Leave empty for all time."
+      }
+    ],
+    "returns": "A number.",
+    "example": "$voteCount votes in total, $voteCount[true] this month."
+  },
+  "$topggBot": {
+    "description": "Returns the bot's page on Top.gg, or one field of it. The bot is read once a minute at most.",
+    "args": [
+      {
+        "name": "property",
+        "description": "A field, such as `username`, `points`, `monthlyPoints`, `server_count`, `shard_count`, `tags`, `prefix`, `shortdesc`, `invite` or `vanity`. Leave empty for all of them."
+      }
+    ],
+    "returns": "The field, nothing when the bot has no such field, or the whole bot as JSON.",
+    "example": "$topggBot[username] is on Top.gg with $topggBot[server_count] servers."
+  },
+  "$postBotStats": {
+    "description": "Posts the bot's server and shard count to Top.gg. The `autopost` option does this every 30 minutes.",
+    "args": [
+      {
+        "name": "server count",
+        "description": "The number of servers. Leave empty for the servers in the cache."
+      },
+      {
+        "name": "shard count",
+        "description": "The number of shards. Leave empty for the shards of the client."
+      }
+    ],
+    "returns": "Nothing.",
+    "example": "$postBotStats[$guildCount]"
+  },
+  "$isWeekend": {
+    "description": "Checks whether Top.gg votes count double right now: from Friday to Sunday, UTC. In the vote event, it returns what Top.gg sent with the vote.",
+    "returns": "`true` or `false`.",
+    "example": "$incrementVar[user;coins;$if[$isWeekend;200;100]]"
+  },
+  "$voteData": {
+    "description": "Returns the vote in the `vote` event, or one field of it. Fails outside that event.",
+    "args": [
+      {
+        "name": "property",
+        "description": "`user`, `bot`, `type` (`upvote` or `test`), `isWeekend` or `query`. Leave empty for all of them."
+      }
+    ],
+    "returns": "The field, or the whole vote as JSON. `query` is an object of the vote page's query string.",
+    "example": "$onlyIf[$voteData[type]==upvote;]$sendMessage[123456789012345678;<@$voteData[user]> voted!]"
+  }
+}

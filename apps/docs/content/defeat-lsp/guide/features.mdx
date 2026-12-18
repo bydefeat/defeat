@@ -102,9 +102,32 @@ Names come from the function's own parameters. Empty arguments, arguments that a
 - `$fn` and `$localFunction` definitions.
 - In TS/JS, each `code:` is named after the `name:` (or `type:`) of the object containing it, so you can jump quickly between commands in a large file.
 
+## Workspace symbols
+
+Go to Symbol in Workspace (<kbd>Ctrl</kbd>+<kbd>T</kbd>) lists the commands of the workspace: every `.ds` file in a [command folder](/defeat-lsp/guide/settings#commandfolders), named after the file, and every `code:` object of a TS/JS file that uses DefeatScript, named after its `name:` (or `type:`). Open files count as they are in the editor; the rest is read from disk (the same files as [workspace-wide diagnostics](#workspace-wide-diagnostics), at most 2000).
+
+## References and highlights
+
+Find All References and the highlight of the name under the cursor work for:
+
+- a variable (`$let`/`$get`, `$fn` parameters) or a local function: within its code region;
+- a stored variable (`$setGlobalVar`, `$getUserVar`, `$deleteGuildVar`, ...): across the workspace, each scope (Global, User, Guild) on its own;
+- a command name: the `name:` of a `code:` object, the name argument of `$commandInfo`, and a `.ds` command file with that name, across the workspace.
+
 ## Rename
 
 Renames a variable (`$let`/`$get`) or a local function within **one code region** (a `.ds` file, or a `code:` string). The server refuses when the name might be used in ways it cannot see, so nothing is missed. In TS/JS, if there is nothing to rename, the editor passes the request on to the TypeScript language server.
+
+Stored variables and command names are renamed in every file where references find them. The server refuses when one of them is written with an escape in a string, or when the command is a `.ds` file (rename the file instead).
+
+## Formatting
+
+Format Document and Format Selection only change whitespace that never reaches the output. In DefeatScript, line breaks and indentation are text, so a line inside `$if[...;here;...]` stays as it is. What gets formatted:
+
+- lines inside a condition (`$if`, `$elseIf`, `$while`, any `expr` argument) outside `"quoted"` text, and lines inside `$c[...]` comments: indented by how many calls they are nested in, a leading `]` one level less;
+- the trailing spaces of those lines; blank lines there become empty.
+
+The editor's tab size and spaces or tabs are used. In a TS/JS `code:` template literal, indentation starts from the line of `code:`; quoted strings with escapes such as `\n` are not touched. Formatting twice changes nothing. Turn it off with [`defeatscript.features.formatting`](/defeat-lsp/guide/settings).
 
 ## Folding
 

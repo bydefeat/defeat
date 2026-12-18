@@ -1,0 +1,93 @@
+---
+title: Usage
+description: "Start a giveaway with requirements, let members enter with the button, then end, reroll or cancel it and read its entries, winners and data."
+---
+
+## Starting a giveaway
+
+[`$startGiveaway`](/defeat-giveaways/functions/startgiveaway)`[channelID;duration;winners;prize;...options]` posts the giveaway and returns its message ID, which every other function takes.
+
+```text
+$startGiveaway[;2d12h;3;Discord Nitro]
+```
+
+| Argument    | Content                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `channelID` | The channel to post in. Empty for the current channel. It must be a server channel.                                      |
+| `duration`  | How long it runs, like [`$duration`](/defeatscript/functions/duration): `30m`, `1d12h`, `1w`. From 1 second to 366 days. |
+| `winners`   | How many winners to draw, from 1 to 50.                                                                                  |
+| `prize`     | The prize, shown as the title, up to 256 characters.                                                                     |
+| `options`   | Any number of `name=value` options, listed below.                                                                        |
+
+The message shows the prize, the end time as a Discord timestamp, the number of winners, the host and the requirements, with a 🎉 button that counts the entries.
+
+| Option     | Example                   | Effect                                                                               |
+| ---------- | ------------------------- | ------------------------------------------------------------------------------------ |
+| `role=ID`  | `role=123456789012345678` | Only members with the role can enter. A role mention `<@&ID>` works too.             |
+| `age=time` | `age=30d`                 | Only accounts older than this can enter, from the creation date in the user's ID.    |
+| `host=ID`  | `host=$authorID`          | The member shown as the host. By default the user of the command, when there is one. |
+
+An unknown option is an error, so a typo never starts a giveaway without its requirement.
+
+To keep the ID for later, store it:
+
+```text
+$let[id;$startGiveaway[;1d;1;Nitro]]$setGuildVar[lastGiveaway;$get[id]]Giveaway started!
+```
+
+## Entering and leaving
+
+Members enter by clicking 🎉 and leave by clicking it again. Each click updates the count on the button and answers with a message only the member sees: "You entered the giveaway for **Nitro**.", "You left the giveaway.", or why they cannot enter.
+
+### Requirements
+
+Requirements are checked when a member enters, not when the giveaway ends. A member without the role is told which role they need; a member whose account is too new is told the minimum age. A member who already entered can always leave.
+
+Clicks on a giveaway that ended or was cancelled answer "This giveaway has ended." The `restrictions` option of the client applies to the button like to any interaction.
+
+## Ending
+
+A giveaway ends at its end time: DefeatGiveaways draws the winners, edits the message to show them and disables the button, replies to it with the winners (unless `announce` is `false`) and runs [`giveawayEnd`](/defeat-giveaways/guide/events).
+
+[`$endGiveaway`](/defeat-giveaways/functions/endgiveaway)`[messageID]` ends it now, the same way. Ending a giveaway that already ended is an error.
+
+The draw uses `crypto.randomInt`, so every entry has the same chance. When fewer members entered than there are winners, every entrant wins; when nobody entered, the message says "no valid entries" and the event runs with no winners.
+
+## Rerolling
+
+[`$rerollGiveaway`](/defeat-giveaways/functions/rerollgiveaway)`[messageID;count?]` draws new winners for a giveaway that ended, among the entries that never won it: a member drawn once, in the end or any reroll, is not drawn again. `count` is how many winners to replace, all of them by default; the last `count` winners are replaced and the others stay. The message, `$giveawayWinners` and the announcement show the change, and [`giveawayReroll`](/defeat-giveaways/guide/events) runs.
+
+```text
+$rerollGiveaway[$message[0];1]
+```
+
+When nobody else entered, it fails and the winners stay as they were. Ended giveaways are kept 30 days, so they can be rerolled until then.
+
+## Cancelling
+
+[`$cancelGiveaway`](/defeat-giveaways/functions/cancelgiveaway)`[messageID]` stops a running giveaway without drawing: the message says it was cancelled, the button is disabled, and the giveaway is deleted. No event runs. A giveaway that already ended cannot be cancelled.
+
+## Reading giveaways
+
+| Function                                                                            | Returns                                                       |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [`$giveaways`](/defeat-giveaways/functions/giveaways)`[sep?]`                       | The message IDs of the giveaways still running in the server. |
+| [`$giveawayEntries`](/defeat-giveaways/functions/giveawayentries)`[messageID;sep?]` | The IDs of the members who entered.                           |
+| [`$giveawayWinners`](/defeat-giveaways/functions/giveawaywinners)`[messageID;sep?]` | The IDs of the winners of the last draw.                      |
+| [`$giveawayData`](/defeat-giveaways/functions/giveawaydata)`[messageID;property?]`  | One property, or every property as JSON.                      |
+
+Without `sep`, the lists are JSON arrays; with it, the IDs joined by `sep`.
+
+```text
+$giveawayEntries[$message[0];, ]
+```
+
+`$giveawayData` properties: `message_id`, `guild_id`, `channel_id`, `prize`, `winners` (the winners' IDs), `winner_count`, `entries` (how many), `host_id`, `role_id`, `min_age` (milliseconds), `started_at`, `ends_at` (milliseconds since 1970), `ended`.
+
+## Restarts and the store
+
+Each giveaway is kept in the client's store under `giveaway:<guild>:<message>`, and its end time under `giveaways:<guild>:<message>`. When the bot is ready, DefeatGiveaways reads the end times and schedules each giveaway again; one that should have ended while the bot was down ends at once. With a persistent store such as [DefeatDB](/defeat-db/guide), nothing is lost on restart.
+
+## Sandbox mode
+
+With `sandbox: true`, every function works on the server the script runs in: giveaways are kept in that server's part of the store, `$giveaways` lists only its own, and a message ID from another server is "not found". `$startGiveaway` refuses a channel of another server.

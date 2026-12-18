@@ -1,0 +1,74 @@
+---
+title: Votes and stats
+description: "Vote-locked commands with $hasVoted, rewards, the server count posted by autopost, your bot's votes, and Top.gg's rate limits."
+---
+
+## Vote-locked commands
+
+[`$hasVoted`](/defeat-topgg/functions/hasvoted) tells whether a user voted in the last 12 hours, the time a Top.gg vote lasts:
+
+```ts
+{ name: "daily", code: "$onlyIf[$hasVoted;Vote first: https://top.gg/bot/$clientID/vote]Here is your reward." }
+```
+
+It answers from the store when the webhook saw an upvote from the user in the last 12 hours, without asking Top.gg. Otherwise it asks Top.gg and keeps the answer for a minute, so a user who spams the command costs one request a minute. A vote that comes in through the webhook replaces the kept answer at once.
+
+[`$lastVote`](/defeat-topgg/functions/lastvote) returns when the webhook last saw the user's upvote, in milliseconds, or nothing. Use it for cooldowns tied to the vote:
+
+```text
+$onlyIf[$lastVote;You never voted.]You voted <t:$round[$math[$lastVote/1000]]:R>.
+```
+
+`test` votes run the event but are not stored, so pressing **Test** on Top.gg does not count as a vote for `$hasVoted`.
+
+## Rewards
+
+Give the reward in the [`vote`](/defeat-topgg/guide/events) event, where `$authorID` is the voter. Votes count double on weekends, from Friday to Sunday (UTC), and [`$isWeekend`](/defeat-topgg/functions/isweekend) tells when:
+
+```ts
+{ type: "vote", code: "$incrementVar[user;coins;$if[$isWeekend;200;100]]" }
+```
+
+In the vote event, `$isWeekend` returns what Top.gg sent with the vote.
+
+## The server count
+
+`autopost: true` posts the number of servers in the cache and the number of shards, 1 minute after the bot starts and then every 30 minutes. The timers do not keep the process alive, and errors go to `onError` without stopping the next post. With a number, the interval is that many milliseconds, at least `60000`.
+
+[`$postBotStats`](/defeat-topgg/functions/postbotstats) posts it from a script, with the cached counts or your own:
+
+```text
+$postBotStats
+$postBotStats[$guildCount;2]
+```
+
+It is `admin`, so it is off in sandbox mode. With sharding across several processes, post from one process with the total count.
+
+## Your bot's page
+
+[`$voteCount`](/defeat-topgg/functions/votecount) returns the bot's votes, all time or this month with `true`. [`$topggBot`](/defeat-topgg/functions/topggbot) returns any field of the bot on Top.gg, such as `username`, `server_count`, `tags` or `vanity`, or all of them as JSON. Both read the bot once a minute at most.
+
+```text
+$voteCount votes in total, $voteCount[true] this month.
+```
+
+## Rate limits
+
+Top.gg allows 60 requests a minute on the bot API, and blocks the token for an hour when it gets more. DefeatTopgg:
+
+- sends at most 55 requests a minute and fails the rest with `over 55 Top.gg requests a minute, try again in Ns`;
+- after a `429`, fails every call with `Top.gg rate limited this token, try again in Ns` until Top.gg's wait is over, without asking again;
+- caches vote checks and the bot for a minute.
+
+## Errors
+
+Every error is a DefeatError with the function's name, and never contains the token:
+
+| Error                                    | Why                                                               |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| `DefeatTopgg needs token`                | The `token` option is missing.                                    |
+| `Top.gg refused the token (401)`         | The token is wrong or was reset on Top.gg.                        |
+| `Top.gg is unreachable`                  | The request failed or took over 15 seconds.                       |
+| `Top.gg API 404`                         | The bot is not on Top.gg, or `botId` is wrong.                    |
+| `does not know the bot ID, pass botId`   | The Discord token is not a bot token, and `botId` is not set.     |
+| `can only be used in the vote event`     | `$voteData` was used outside the `vote` event.                    |

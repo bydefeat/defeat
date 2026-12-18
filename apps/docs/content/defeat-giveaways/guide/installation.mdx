@@ -1,0 +1,106 @@
+---
+title: Installation
+description: "Install DefeatGiveaways alongside DefeatScript, add a persistent store and add it to the client."
+---
+
+## Requirements
+
+| Runtime                               | Version        |
+| ------------------------------------- | -------------- |
+| <Tech icon="bun">Bun</Tech>           | latest stable  |
+| <Tech icon="nodedotjs">Node.js</Tech> | 22.13 or later |
+| <Tech icon="deno">Deno</Tech>         | 2 or later     |
+
+- `@bydefeat/defeatscript` **1.6.0** or later. This is a **peer dependency**: you install it in your project, DefeatGiveaways does not install it for you.
+- A persistent store, such as [DefeatDB](/defeat-db/guide), for the giveaways. Without one they are kept in memory: a restart forgets them, and their buttons stop working.
+
+## Install the package
+
+<Tabs items={["bun", "npm", "pnpm", "deno"]}>
+<Tab value="bun">
+
+```sh
+bun add @bydefeat/defeatscript @bydefeat/defeat.giveaways
+```
+
+</Tab>
+<Tab value="npm">
+
+```sh
+npm install @bydefeat/defeatscript @bydefeat/defeat.giveaways
+```
+
+</Tab>
+<Tab value="pnpm">
+
+```sh
+pnpm add @bydefeat/defeatscript @bydefeat/defeat.giveaways
+```
+
+</Tab>
+<Tab value="deno">
+
+```sh
+deno add npm:@bydefeat/defeatscript npm:@bydefeat/defeat.giveaways
+```
+
+</Tab>
+</Tabs>
+
+## Add it to the client
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+import { defeatGiveaways } from "@bydefeat/defeat.giveaways";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [defeatDB({ path: "data/bot.sqlite" }), defeatGiveaways()],
+  commands: [
+    {
+      name: "giveaway",
+      code: "$onlyIf[$hasPerms[$guildID;$authorID;ManageGuild];You need Manage Server.]$let[id;$startGiveaway[;$message[0];$message[1];$messageSlice[2]]]",
+    },
+  ],
+});
+await client.login();
+```
+
+`!giveaway 1d 2 Discord Nitro` posts a giveaway for 2 winners in the current channel, ending in a day. `$startGiveaway` returns the giveaway's message ID; `$let` keeps it so the command sends nothing else.
+
+The button needs no intent and no setup: DefeatGiveaways answers its clicks from the gateway's interactions. When the bot is ready, it schedules again every giveaway still running.
+
+## Options
+
+| Option     | Default | Description                                                                                                                                                                                                                                               |
+| ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `announce` | `true`  | When a giveaway ends or is rerolled, reply to it in its channel with the winners. Set `false` to announce from the [`giveawayEnd`](/defeat-giveaways/events/giveawayend) and [`giveawayReroll`](/defeat-giveaways/events/giveawayreroll) events yourself. |
+
+## The extension from JavaScript
+
+`defeatGiveaways()` returns the extension with one more property, `giveaways`, the object behind the functions. `giveaways.read(guildID, messageID)` returns a stored giveaway and `giveaways.end(guildID, messageID)` ends one, for code outside DefeatScript such as a dashboard.
+
+To shut down, call `client.destroy()`: the extension's `destroy` hook clears its timers. The giveaways stay in the store and are scheduled again at the next login.
+
+## Editor support
+
+DefeatGiveaways exports a `definitions()` function that lists its functions without contacting Discord, so [DefeatLSP](/defeat-lsp/guide/extensions) can check and complete them. Add the package to your editor's settings:
+
+```json
+{
+  "defeatscript.extensions": ["@bydefeat/defeat.giveaways"]
+}
+```
+
+## Verify
+
+Run `$startGiveaway[;1m;1;Test]` in a server channel. A giveaway message with a 🎉 button appears; click it and the count on the button goes to 1, with a private "You entered" message. A minute later the message shows you as the winner.
+
+## Next steps
+
+<Cards>
+  <Card title="Usage" href="/defeat-giveaways/guide/usage" />
+  <Card title="Events" href="/defeat-giveaways/guide/events" />
+</Cards>

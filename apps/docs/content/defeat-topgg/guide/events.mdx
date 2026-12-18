@@ -1,0 +1,53 @@
+---
+title: Events
+description: "React to DefeatTopgg's vote event: thank the voter, give a reward or log the vote."
+---
+
+DefeatTopgg adds one event. Like any DefeatScript event, you handle it with a command whose `type` is the event name:
+
+```ts
+commands: [{ type: "vote", code: "$incrementVar[user;coins;100]" }];
+```
+
+| Event                                   | Runs when                                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| [`vote`](/defeat-topgg/events/vote)     | Top.gg sent a vote to the [webhook](/defeat-topgg/guide/webhook) and the secret was right. |
+
+It needs no gateway intent: it comes from DefeatTopgg's webhook, not from Discord's gateway.
+
+## Event data
+
+[`$voteData`](/defeat-topgg/functions/votedata)`[field]` reads the vote, and [`$event`](/defeatscript/functions/event) holds the same data (`$event.query.ref`).
+
+| Field       | Content                                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------- |
+| `user`      | The voter's ID. `$authorID` and `$event.user_id` return it too.                                             |
+| `bot`       | The bot's ID.                                                                                               |
+| `type`      | `upvote`, or `test` when the **Test** button sent it.                                                       |
+| `isWeekend` | `true` when the vote counts double. `$isWeekend` returns it in this event.                                  |
+| `query`     | The query string of the vote page, as an object: `https://top.gg/bot/ID/vote?ref=shop` gives `{"ref":"shop"}`. |
+
+Functions that take an optional user, such as [`$hasVoted`](/defeat-topgg/functions/hasvoted) and [`$lastVote`](/defeat-topgg/functions/lastvote), use the voter when it is left empty. By the time the event runs, an upvote is already stored: `$hasVoted` is `true` and `$lastVote` is the time of this vote.
+
+## Where the output goes
+
+The event has no channel or server, so a command's plain output is **not sent anywhere**. To tell someone, send the message yourself:
+
+```ts
+{
+  type: "vote",
+  code: `$incrementVar[user;coins;$if[$isWeekend;200;100]]
+$sendMessage[123456789012345678;<@$authorID> voted, thank you!]
+$try[$sendDM[$authorID;Thanks for voting! You got $if[$isWeekend;200;100] coins.];]`,
+}
+```
+
+The `$try` keeps a user with closed DMs from turning the event into an error. Errors in the event go to `onError` and the `error` commands like in any command; the vote is already stored and Top.gg already got its answer.
+
+## Test votes
+
+The **Test** button on Top.gg sends a vote with `type` set to `test`. It runs the event but is not stored. Skip rewards for it:
+
+```text
+$onlyIf[$voteData[type]==upvote;]$incrementVar[user;coins;100]
+```

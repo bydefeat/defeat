@@ -1,0 +1,71 @@
+{
+  "$startGiveaway": {
+    "description": "Posts a giveaway with a 🎉 Enter button that counts the entries, stores it and schedules its end. It ends on time even if the bot restarts in between. Members click to enter and click again to leave.",
+    "args": [
+      { "name": "channelID", "description": "Channel to post in. Leave empty for the current channel. It must be a server channel." },
+      { "name": "duration", "description": "How long it runs, like `30m`, `1d12h` or `1w`. From 1 second to 366 days." },
+      { "name": "winners", "description": "How many winners to draw, from 1 to 50." },
+      { "name": "prize", "description": "The prize, shown as the message title, up to 256 characters." },
+      {
+        "name": "options",
+        "description": "Any number of `name=value` options: `role=ID` (only members with the role can enter), `age=7d` (only accounts older than this), `host=ID` (shown as the host, the user of the command by default)."
+      }
+    ],
+    "returns": "The giveaway's message ID, which the other functions take.",
+    "example": "$let[id;$startGiveaway[;1d;2;Discord Nitro;role=123456789012345678;age=30d]]"
+  },
+  "$endGiveaway": {
+    "description": "Ends a running giveaway now: draws the winners, edits the message, announces them (unless `announce` is `false`) and runs `giveawayEnd`.",
+    "args": [{ "name": "messageID", "description": "The giveaway's message ID." }],
+    "example": "$endGiveaway[$message[0]]"
+  },
+  "$rerollGiveaway": {
+    "description": "Draws new winners for a giveaway that ended, among the entries that never won it, in the end or any reroll. They replace the last `count` winners, the others stay, and `giveawayReroll` runs. Fails when nobody else entered.",
+    "args": [
+      { "name": "messageID", "description": "The giveaway's message ID." },
+      { "name": "count", "description": "How many winners to replace, from 1 to 50. Defaults to all of them." }
+    ],
+    "example": "$rerollGiveaway[$message[0];1]"
+  },
+  "$cancelGiveaway": {
+    "description": "Stops a running giveaway without drawing: the message says it was cancelled, the button is disabled and the giveaway is deleted. No event runs.",
+    "args": [{ "name": "messageID", "description": "The giveaway's message ID." }],
+    "example": "$cancelGiveaway[$message[0]]"
+  },
+  "$giveawayEntries": {
+    "description": "Returns the IDs of the members who entered a giveaway.",
+    "args": [
+      { "name": "messageID", "description": "The giveaway's message ID." },
+      { "name": "sep", "description": "Separator. Leave it out for a JSON array." }
+    ],
+    "returns": "The user IDs, as a JSON array or joined by `sep`.",
+    "example": "$giveawayEntries[$message[0];, ]"
+  },
+  "$giveawayWinners": {
+    "description": "Returns the IDs of the winners of a giveaway's last draw. Empty while it runs.",
+    "args": [
+      { "name": "messageID", "description": "The giveaway's message ID." },
+      { "name": "sep", "description": "Separator. Leave it out for a JSON array." }
+    ],
+    "returns": "The user IDs, as a JSON array or joined by `sep`.",
+    "example": "Winners: <@$giveawayWinners[$message[0];>, <@]>"
+  },
+  "$giveaways": {
+    "description": "Returns the message IDs of the giveaways still running in the server, soonest to end first.",
+    "args": [{ "name": "sep", "description": "Separator. Leave it out for a JSON array." }],
+    "returns": "The message IDs, as a JSON array or joined by `sep`.",
+    "example": "$giveaways[, ]"
+  },
+  "$giveawayData": {
+    "description": "Returns a property of a giveaway, or all of them as JSON.",
+    "args": [
+      { "name": "messageID", "description": "The giveaway's message ID." },
+      {
+        "name": "property",
+        "description": "One of `message_id`, `guild_id`, `channel_id`, `prize`, `winners` (the winners' IDs), `winner_count`, `entries` (how many entered), `host_id`, `role_id`, `min_age` (ms), `started_at`, `ends_at` (ms since 1970), `ended`. Leave empty for everything."
+      }
+    ],
+    "returns": "The property's value, or a JSON object.",
+    "example": "$giveawayData[$message[0];prize]"
+  }
+}

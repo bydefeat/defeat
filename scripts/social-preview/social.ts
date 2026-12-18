@@ -29,6 +29,7 @@ const file = (path: string) => uri(readFileSync(path));
 const LOGO = file(path("../../packages/ui/public/defeat-logo.svg"));
 const WORDMARK = file(path("../../packages/ui/public/defeat-text.svg"));
 const icon = (repo: string) => file(`${DEFEAT}/${repo}/.github/icon.svg`);
+const PARTY = file(path("party.svg"));
 
 const highlighter = await createHighlighter({ themes: ["github-dark"], langs: [defeatscript as never] });
 
@@ -106,7 +107,7 @@ const embed = (color: string, ...body: Child[]) =>
     ...body,
   );
 
-const page = (repo: string, title: string, tagline: string, visual: Node) =>
+const page = (repo: string, title: string, tagline: string, visual: Node, titleSize = 68) =>
   h(
     "div",
     {
@@ -132,7 +133,7 @@ const page = (repo: string, title: string, tagline: string, visual: Node) =>
         "div",
         { display: "flex", flexDirection: "column" },
         img(icon(repo), { width: 112, height: 112, marginLeft: -6 }),
-        h("div", { fontSize: 68, fontWeight: 600, letterSpacing: -2.5, marginTop: 22, lineHeight: 1 }, title),
+        h("div", { fontSize: titleSize, fontWeight: 600, letterSpacing: -2.5, marginTop: 22, lineHeight: 1 }, title),
         h("div", { fontSize: 27, color: "#a1a1aa", marginTop: 20, lineHeight: 1.4 }, tagline),
       ),
       h("div", { display: "flex", fontSize: 20, color: "#71717a" }, `github.com/bydefeat/${repo}`),
@@ -573,6 +574,105 @@ const pages: Record<string, Node> = {
         ),
       ),
     ),
+  ),
+  DefeatTopgg: page(
+    "DefeatTopgg",
+    "DefeatTopgg",
+    "Top.gg votes, rewards and server stats for DefeatScript.",
+    h(
+      "div",
+      { display: "flex", flexDirection: "column", gap: 16 },
+      panel("events/vote.ds", code("$incrementVar[user;coins;$if[$isWeekend;200;100]]\n$sendMessage[$getGlobalVar[logs];<@$authorID> voted!]")),
+      h(
+        "div",
+        {
+          display: "flex",
+          flexDirection: "column",
+          background: "#111113",
+          border: "1px solid #27272a",
+          borderRadius: 14,
+          padding: "20px 22px",
+          gap: 14,
+        },
+        h(
+          "div",
+          { display: "flex", alignItems: "center", gap: 18 },
+          img(icon("DefeatTopgg"), { width: 72, height: 72, borderRadius: 12 }),
+          h(
+            "div",
+            { display: "flex", flexDirection: "column", flexGrow: 1, gap: 4 },
+            h("div", { display: "flex", color: "#ff3366", fontSize: 13, fontWeight: 600, letterSpacing: 1 }, "NEW VOTE"),
+            h("div", { display: "flex", fontSize: 22, fontWeight: 600, color: "#fafafa" }, "alex voted for Defeat"),
+            h("div", { display: "flex", fontSize: 16, color: "#a1a1aa" }, "top.gg · weekend, counts double"),
+          ),
+        ),
+        h(
+          "div",
+          { display: "flex", flexDirection: "column", borderTop: "1px solid #27272a", paddingTop: 8 },
+          ...[
+            ["Reward given", "+200 coins"],
+            ["Votes this month", "312"],
+            ["Server count posted", "1,284"],
+          ].map(([rule, value]) =>
+            h(
+              "div",
+              { display: "flex", alignItems: "center", gap: 12, padding: "6px 0", fontSize: 15 },
+              img(
+                uri(
+                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ff3366" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+                ),
+                { width: 16, height: 16 },
+              ),
+              h("span", { color: "#e4e4e7", flexGrow: 1 }, rule as string),
+              h("span", { color: "#71717a" }, value as string),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+  DefeatGiveaways: page(
+    "DefeatGiveaways",
+    "DefeatGiveaways",
+    "Giveaways with an Enter button for DefeatScript.",
+    h(
+      "div",
+      { display: "flex", flexDirection: "column", gap: 16 },
+      panel(
+        "commands/giveaway.ds",
+        code("$onlyIf[$hasPerms[$guildID;$authorID;ManageGuild];Staff only]\n$let[id;$startGiveaway[;1d;2;Discord Nitro;age=7d]]"),
+      ),
+      message(
+        embed(
+          "#ff1f7a",
+          h("div", { color: "#f2f3f5", fontSize: 16, fontWeight: 600 }, "Discord Nitro"),
+          h("div", { display: "flex" }, "Ends in a day"),
+          h("div", { display: "flex" }, "Winners: 2"),
+          h("div", { display: "flex", whiteSpace: "pre-wrap" }, "Hosted by ", mention("alex")),
+          h("div", { display: "flex" }, "Accounts older than 7d"),
+        ),
+        h(
+          "div",
+          {
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            alignSelf: "flex-start",
+            marginTop: 4,
+            padding: "0 16px",
+            height: 32,
+            background: "#5865f2",
+            borderRadius: 8,
+            color: "#fff",
+            fontSize: 14,
+            fontWeight: 500,
+          },
+          img(PARTY, { width: 18, height: 18 }),
+          "148",
+        ),
+      ),
+    ),
+    64,
   ),
 };
 

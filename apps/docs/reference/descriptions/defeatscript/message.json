@@ -622,6 +622,52 @@
     ],
     "returns": "The user IDs as a JSON array, or joined by the separator."
   },
+  "$searchMessages": {
+    "description": "Searches a server's messages with Discord's message search, the same search as the Discord app. The bot needs Read Message History in the channels it searches, and without the Message Content intent Discord limits what it finds. While Discord is still indexing the server, it waits as Discord asks and tries up to 3 times before failing. Under `sandbox` a script searches only its own server.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "content",
+        "description": "Text to search for (up to 1024 characters). Leave empty to search by filters only."
+      },
+      {
+        "name": "property",
+        "description": "Property of each message, like in `$getMessage`: `id` (default), `content`, `authorID`, `channelID`..."
+      },
+      {
+        "name": "separator",
+        "description": "Separator between items. Leave empty to return a JSON array."
+      },
+      {
+        "name": "filters",
+        "description": "Filters as `name=value` with Discord's names, one per argument: `author_id`, `author_type` (`user`, `bot`, `webhook`), `channel_id`, `mentions`, `mentions_role_id`, `mention_everyone`, `replied_to_user_id`, `replied_to_message_id`, `has` (`image`, `video`, `file`, `link`, `embed`, `poll`...; `-link` excludes), `pinned`, `embed_type`, `embed_provider`, `link_hostname`, `attachment_filename`, `attachment_extension`, `min_id`, `max_id`, `limit` (1 to 25, default 25), `offset` (up to 9975), `slop`, `sort_by` (`timestamp` or `relevance`), `sort_order` (`desc` or `asc`), `include_nsfw`. Repeat a filter for several values. An unknown filter is an error."
+      }
+    ],
+    "returns": "The values as a JSON array, or joined by the separator.",
+    "example": "$searchMessages[$guildID;giveaway;;, ;author_id=$authorID;limit=5]"
+  },
+  "$searchMessagesCount": {
+    "description": "Counts the messages in a server that match a search, with the same content and filters as `$searchMessages`. Discord's count can be off while messages are being sent or deleted.",
+    "args": [
+      {
+        "name": "guildID",
+        "description": "Server ID. Leave empty to use the current event's server."
+      },
+      {
+        "name": "content",
+        "description": "Text to search for. Leave empty to count by filters only."
+      },
+      {
+        "name": "filters",
+        "description": "Filters as `name=value`, the same as in `$searchMessages`."
+      }
+    ],
+    "returns": "The total number of matching messages.",
+    "example": "You sent $searchMessagesCount[$guildID;;author_id=$authorID] messages here."
+  },
   "$reply": {
     "description": "Turns the command's response into a reply to a message.",
     "args": [

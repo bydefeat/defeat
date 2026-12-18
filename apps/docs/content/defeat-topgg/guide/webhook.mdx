@@ -1,0 +1,63 @@
+---
+title: Webhook
+description: "Receive Top.gg votes: the webhook URL and secret, signed v1 webhooks, HTTPS, and mounting the webhook in your own server."
+---
+
+Top.gg sends a `POST` request to your webhook every time someone votes. DefeatTopgg checks that it came from Top.gg, stores the time of the vote and runs the [`vote`](/defeat-topgg/guide/events) event.
+
+## Top.gg settings
+
+1. On [Top.gg](https://top.gg), open your bot's page, then **Edit → Webhooks & API**.
+2. Set **Webhook URL** to the public address of the webhook, such as `https://bot.example.com/topgg`.
+3. Set **Authorization** to a long random secret, and pass the same value as `webhook.authorization`.
+4. Save, then press **Test**. The `vote` event runs with `type` set to `test`.
+
+```ts
+defeatTopgg({
+  token: process.env.TOPGG_TOKEN!,
+  webhook: { port: 3000, path: "/topgg", authorization: process.env.TOPGG_WEBHOOK_SECRET! },
+});
+```
+
+Keep the secret in an environment variable, not in your code: anyone who has it can send fake votes.
+
+## How a request is checked
+
+| Request                                            | Answer | What happens                                         |
+| -------------------------------------------------- | ------ | ---------------------------------------------------- |
+| `POST` with the right secret and a vote            | `200`  | The vote is stored and the `vote` event runs.        |
+| Wrong or missing secret                            | `401`  | Nothing. The secret is compared in constant time.    |
+| A body that is not JSON or not a vote              | `400`  | Nothing.                                             |
+| A body over 64 KB                                  | `413`  | Nothing, whichever way the webhook is mounted.       |
+| Another method                                     | `405`  | Nothing.                                             |
+| Another path, on the server opened by `port`       | `404`  | Nothing.                                             |
+| Before the extension is set up                     | `503`  | Nothing. Top.gg sends the vote again later.          |
+
+The `200` is sent once the vote is stored, so a vote is never lost: when the store fails, the webhook answers `500` and Top.gg tries again.
+
+## Signed v1 webhooks
+
+Top.gg's newer webhooks sign each request instead of sending the secret. Their secret starts with `whs_`. Pass it as `webhook.authorization` and DefeatTopgg checks the `x-topgg-signature` header instead: an HMAC SHA-256 of the timestamp and the raw body, refused when the timestamp is more than 5 minutes away. A `vote.create` event becomes an `upvote`, `webhook.test` becomes a `test`, a `weight` above 1 sets `isWeekend`, and other event types are answered `200` and ignored.
+
+Each v1 delivery runs once. A retry of the same vote ID, or the same signed request sent again within its 5 minutes, is answered `200` without running the `vote` event. Deliveries are remembered for 10 minutes.
+
+## HTTPS
+
+Top.gg only calls public addresses. The webhook speaks plain HTTP, so put something in front of it that serves HTTPS:
+
+- A reverse proxy such as [Caddy](https://caddyserver.com) or nginx, on a server with a domain: `reverse_proxy /topgg localhost:3000`.
+- [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) or [ngrok](https://ngrok.com) on a home machine or a host with no open ports.
+
+## Mounting it yourself
+
+Leave out `webhook.port` and DefeatTopgg opens no server. Mount `listener` or `handle` in yours instead; they take the webhook on whatever path you mount them. Mount them before a body parser such as `express.json()`: the signature of v1 webhooks needs the raw body.
+
+```ts
+const topgg = defeatTopgg({ token, webhook: { authorization: secret } });
+
+app.post("/topgg", topgg.listener);
+Bun.serve({ port: 3000, fetch: topgg.handle });
+Deno.serve({ port: 3000 }, topgg.handle);
+```
+
+Only one process needs to serve the webhook. Other processes sharing the same store see the votes in `$hasVoted` and `$lastVote`, but only the serving one runs the `vote` event.

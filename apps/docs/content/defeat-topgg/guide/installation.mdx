@@ -1,0 +1,125 @@
+---
+title: Installation
+description: "Install DefeatTopgg alongside DefeatScript, give it your Top.gg token and webhook secret and add it to the client."
+---
+
+## Requirements
+
+| Runtime                               | Version        |
+| ------------------------------------- | -------------- |
+| <Tech icon="bun">Bun</Tech>           | latest stable  |
+| <Tech icon="nodedotjs">Node.js</Tech> | 22.13 or later |
+| <Tech icon="deno">Deno</Tech>         | 2 or later     |
+
+- `@bydefeat/defeatscript` **1.6.0** or later. This is a **peer dependency**: you install it in your project, DefeatTopgg does not install it for you.
+- Your bot listed on [Top.gg](https://top.gg), and its **API token**, from the bot's page under **Edit → Webhooks & API**.
+- For the webhook, a public **HTTPS** address that reaches the bot. See [Webhook](/defeat-topgg/guide/webhook).
+- A persistent store, such as [DefeatDB](/defeat-db/guide), for the vote times. Without one they are kept in memory and lost on restart; `$hasVoted` then asks Top.gg instead.
+
+## Install the package
+
+<Tabs items={["bun", "npm", "pnpm", "deno"]}>
+<Tab value="bun">
+
+```sh
+bun add @bydefeat/defeatscript @bydefeat/defeat.topgg
+```
+
+</Tab>
+<Tab value="npm">
+
+```sh
+npm install @bydefeat/defeatscript @bydefeat/defeat.topgg
+```
+
+</Tab>
+<Tab value="pnpm">
+
+```sh
+pnpm add @bydefeat/defeatscript @bydefeat/defeat.topgg
+```
+
+</Tab>
+<Tab value="deno">
+
+```sh
+deno add npm:@bydefeat/defeatscript npm:@bydefeat/defeat.topgg
+```
+
+</Tab>
+</Tabs>
+
+## Add it to the client
+
+```ts
+import { DefeatClient } from "@bydefeat/defeatscript";
+import { defeatDB } from "@bydefeat/defeat.db";
+import { defeatTopgg } from "@bydefeat/defeat.topgg";
+
+const client = new DefeatClient({
+  token: process.env.TOKEN!,
+  prefixes: ["!"],
+  extensions: [
+    defeatDB({ path: "data/bot.sqlite" }),
+    defeatTopgg({
+      token: process.env.TOPGG_TOKEN!,
+      webhook: { port: 3000, authorization: process.env.TOPGG_WEBHOOK_SECRET! },
+      autopost: true,
+    }),
+  ],
+  commands: [
+    { type: "vote", code: "$sendMessage[123456789012345678;<@$authorID> voted, thank you!]" },
+    { name: "daily", code: "$onlyIf[$hasVoted;Vote first: https://top.gg/bot/$clientID/vote]Here is your reward." },
+  ],
+});
+await client.login();
+```
+
+When the bot logs in, DefeatTopgg starts the webhook on port 3000 at `/topgg`. A minute later, and then every 30 minutes, it posts the server count. A port already in use makes `login()` fail with the error.
+
+## Options
+
+| Option                  | Default                 | Description                                                                                                                                                                                                 |
+| ----------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `token`                 |                         | The Top.gg API token. Every function but `$lastVote`, `$isWeekend` and `$voteData` needs it. It is never logged or put in an error message.                                                                  |
+| `botId`                 | the bot                 | The bot's ID on Top.gg. By default it is read from the Discord token, so you only set it to read another bot.                                                                                             |
+| `webhook.port`          |                         | Serves the webhook on this port with `node:http`. Leave it out to mount it in your own server, see [Webhook](/defeat-topgg/guide/webhook#mounting-it-yourself).                                              |
+| `webhook.path`          | `/topgg`                | The webhook's path on that port.                                                                                                                                                                            |
+| `webhook.authorization` | required with `webhook` | The secret you set on Top.gg. A secret that starts with `whs_` uses Top.gg's signed v1 webhooks.                                                                                                             |
+| `autopost`              | `false`                 | `true` posts the server and shard count 1 minute after the bot starts and then every 30 minutes. A number sets the interval in milliseconds, at least `60000`. Nothing is posted before the bot is ready. |
+| `api`                   | `https://top.gg/api`    | The API address, for tests.                                                                                                                                                                                 |
+
+`defeatTopgg()` throws right away when `webhook` has no `authorization`, when `webhook.port` is not a whole number from 0 to 65535, when `webhook.path` does not start with `/`, or when `autopost` is not `true`, `false` or a positive number.
+
+## The extension from JavaScript
+
+`defeatTopgg()` returns the extension with three more properties:
+
+| Property   | What it is                                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `handle`   | A Fetch handler, `(req: Request) => Promise<Response>`, for the webhook in Bun, Deno, Hono and other Fetch servers.       |
+| `listener` | A `node:http` handler, `(req, res) => void`, for the webhook in Express and `http.createServer`.                          |
+| `topgg`    | The object behind the functions: `topgg.hasVoted(user)`, `topgg.lastVote(user)`, `topgg.bot()` and `topgg.postStats()`. |
+
+To shut down, call `client.destroy()`: the extension's `destroy` hook closes the webhook server and stops `autopost`.
+
+## Editor support
+
+DefeatTopgg exports a `definitions()` function that lists its functions without contacting Top.gg, so [DefeatLSP](/defeat-lsp/guide/extensions) can check and complete them. Add the package to your editor's settings:
+
+```json
+{
+  "defeatscript.extensions": ["@bydefeat/defeat.topgg"]
+}
+```
+
+## Verify
+
+Send `$voteCount` from a command: it should answer with your bot's votes. When it fails with `Top.gg refused the token (401)`, check `token`. Then press **Test** on Top.gg's webhook settings: the `vote` event should run with `$voteData[type]` set to `test`.
+
+## Next steps
+
+<Cards>
+  <Card title="Webhook" href="/defeat-topgg/guide/webhook" />
+  <Card title="Votes and stats" href="/defeat-topgg/guide/votes" />
+</Cards>

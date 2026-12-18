@@ -16,7 +16,7 @@ export function index() {
   const lines = [
     "# DefeatScript documentation",
     "",
-    "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft, DefeatLSP, DefeatMCP and DefeatStudio.",
+    "> Guides and reference for DefeatScript, DefeatDB, DefeatCanvas, DefeatMusic, DefeatLinked, DefeatMinecraft, DefeatGiveaways, DefeatTopgg, DefeatLSP, DefeatMCP and DefeatStudio.",
     "",
     `Every link below is a Markdown page of ${site.url}. ${site.url}/llms-full.txt has all of it in one file: every guide page, then every function, event and enum.`,
     "",

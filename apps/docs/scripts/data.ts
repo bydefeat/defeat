@@ -23,6 +23,8 @@ const { defeatCanvas } = await import(join(defeat, "DefeatCanvas/src/index.ts"))
 const music = (await import(join(defeat, "DefeatMusic/src/index.ts"))).definitions();
 const linked = (await import(join(defeat, "DefeatLinked/src/index.ts"))).definitions();
 const minecraft = (await import(join(defeat, "DefeatMinecraft/src/index.ts"))).definitions();
+const giveaways = (await import(join(defeat, "DefeatGiveaways/src/index.ts"))).definitions();
+const topgg = (await import(join(defeat, "DefeatTopgg/src/index.ts"))).definitions();
 const { functions, events, enums } = docs();
 
 const lists = {
@@ -35,11 +37,16 @@ const lists = {
     functions: minecraft.functions.map(shape),
     events: minecraft.events.map((name: string) => ({ name, intents: 0 })),
   },
+  "defeat-giveaways": {
+    functions: giveaways.functions.map(shape),
+    events: giveaways.events.map((name: string) => ({ name, intents: 0 })),
+  },
+  "defeat-topgg": { functions: topgg.functions.map(shape), events: topgg.events.map((name: string) => ({ name, intents: 0 })) },
 };
 
 for (const [pkg, data] of Object.entries(lists)) {
   const path = join(root, "reference/data", `${pkg}.json`);
-  const old = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : { package: "@bydefeat/defeat.music", version: "1.0.0" };
+  const old = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : { package: `@bydefeat/${pkg.replace("-", ".")}`, version: "1.0.0" };
   writeFileSync(path, `${JSON.stringify({ package: old.package, version: old.version, ...JSON.parse(JSON.stringify(data)) }, null, 2)}\n`);
   console.log(`${pkg}: ${data.functions.length} functions`);
 }

@@ -1,0 +1,44 @@
+---
+title: Overview
+description: "Top.gg for DefeatScript: vote webhooks, vote checks and server count posting, with no dependencies."
+kind: product
+---
+
+DefeatTopgg (`@bydefeat/defeat.topgg`) is the official [Top.gg](https://top.gg) extension for [DefeatScript](/defeatscript/guide). Top.gg lists Discord bots, and users vote for the ones they like every 12 hours. DefeatTopgg tells your bot when someone votes, lets commands check whether a user voted, and keeps the server count on your bot's page up to date.
+
+```text
+$onlyIf[$hasVoted;Vote first: https://top.gg/bot/$clientID/vote]Here is your daily reward.
+```
+
+This command only gives the reward to users who voted in the last 12 hours, and tells the others where to vote.
+
+## What DefeatTopgg does
+
+- **A vote webhook**: Top.gg calls your bot on every vote. DefeatTopgg checks the secret, stores the time of the vote and runs the [`vote`](/defeat-topgg/events/vote) event, where your script thanks the user or gives a reward.
+- **Vote checks**: [`$hasVoted`](/defeat-topgg/functions/hasvoted) answers from the last webhook vote when it can, and asks Top.gg otherwise. [`$lastVote`](/defeat-topgg/functions/lastvote) returns when the user last voted.
+- **Server count posting**: the `autopost` option posts the server and shard count every 30 minutes; [`$postBotStats`](/defeat-topgg/functions/postbotstats) posts it from a script.
+- **Your bot's page**: [`$voteCount`](/defeat-topgg/functions/votecount) and [`$topggBot`](/defeat-topgg/functions/topggbot) read the votes and the other fields of your bot on Top.gg.
+- **Weekend votes**: [`$isWeekend`](/defeat-topgg/functions/isweekend) tells when votes count double, for bigger rewards.
+- **Rate limits handled**: Top.gg blocks a token for an hour after 60 requests a minute. DefeatTopgg stays under it and caches what it reads.
+- **No dependencies**: it uses the runtime's own `fetch`, `node:http` and `node:crypto`.
+
+## Where to start
+
+<Cards>
+  <Card title="Installation" href="/defeat-topgg/guide/installation" description="Install the package, get the token and add it to the client." />
+  <Card title="Webhook" href="/defeat-topgg/guide/webhook" description="Receive votes: Top.gg settings, the secret, HTTPS and mounting." />
+  <Card title="Votes and stats" href="/defeat-topgg/guide/votes" description="Vote-locked commands, rewards, the server count and rate limits." />
+  <Card title="Events" href="/defeat-topgg/guide/events" description="The vote event and its data." />
+  <Card title="Function reference" href="/defeat-topgg/functions" description="Every function DefeatTopgg adds to DefeatScript." />
+</Cards>
+
+## Requirements
+
+| Component                | Version                                                 |
+| ------------------------ | ------------------------------------------------------- |
+| `@bydefeat/defeatscript` | 1.6.0 or later (peer dependency)                        |
+| Runtime                  | Bun, Node.js 22.13 or later, or Deno 2                  |
+| A bot listed on Top.gg   | For the API token                                       |
+| A public HTTPS address   | For the webhook, through a reverse proxy, tunnel or host |
+
+DefeatTopgg is released under the LGPL-3.0-or-later license. The source code is at [github.com/bydefeat/DefeatTopgg](https://github.com/bydefeat/DefeatTopgg).
