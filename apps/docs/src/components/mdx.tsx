@@ -63,6 +63,27 @@ function FaqItem({ q, children }: { q: string; children: ReactNode }) {
   );
 }
 
+function Shot({ name, alt, width, height, caption }: { name: string; alt: string; width: number; height: number; caption?: string }) {
+  const image = (theme: "light" | "dark") => (
+    <ImageZoom
+      src={`/docs/defeat-studio/${name}-${theme}.webp`}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+      className="m-0 h-auto max-w-full rounded-xl border"
+    />
+  );
+  return (
+    <figure className="not-prose my-6 flex flex-col items-center">
+      <span className="block max-w-full dark:hidden">{image("light")}</span>
+      <span className="hidden max-w-full dark:block">{image("dark")}</span>
+      {caption && <figcaption className="mt-2 text-center text-sm text-fd-muted-foreground">{caption}</figcaption>}
+    </figure>
+  );
+}
+
 export function useMDXComponents(components?: MDXComponents) {
   return {
     ...defaultMdxComponents,
@@ -71,6 +92,7 @@ export function useMDXComponents(components?: MDXComponents) {
     Accordions,
     Faq,
     FaqItem,
+    Shot,
     Step,
     Steps,
     Tab,
