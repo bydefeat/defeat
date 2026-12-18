@@ -20,8 +20,14 @@ export default {
       const { nav } = JSON.parse(await readFile("src/generated/nav.json", "utf8")) as { nav: Record<string, Record<string, string[]>> };
       for (const [pkg, tabs] of Object.entries(nav))
         for (const [tab, names] of Object.entries(tabs)) {
+          paths.add(`/${pkg}/${tab}`);
           paths.add(`/llms.mdx/${pkg}/${tab}.md`);
-          for (const n of names) if (!n.startsWith("---")) paths.add(`/llms.mdx/${pkg}/${tab}/${n.replace(/^\$/, "").toLowerCase()}.md`);
+          for (const n of names)
+            if (!n.startsWith("---")) {
+              const slug = n.replace(/^\$/, "").toLowerCase();
+              paths.add(`/${pkg}/${tab}/${slug}`);
+              paths.add(`/llms.mdx/${pkg}/${tab}/${slug}.md`);
+            }
         }
       return [...paths];
     },

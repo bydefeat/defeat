@@ -20,14 +20,14 @@ import { dsHighlighter } from "~/lib/highlighter";
 import { chunk, T, type Enum, type Event, type Fn, type FnGroup, type GuideBlock } from "~/lib/reference";
 import type { Route } from "./+types/reference";
 
-const tabOf = (pathname: string) => pathname.split("/")[2] as Generated;
+const tabOf = (pathname: string) => pathname.split("/")[2]?.replace(/\.data$/, "") as Generated;
 const nameOf = (pkg: string, tab: Generated, slug?: string) =>
   slug ? NAV[pkg]?.[tab]?.find((n) => !n.startsWith("---") && pageSlug(n) === slug) : undefined;
 
 const chunkOf = (pkg: string, tab: Generated, slug?: string) =>
   tab === "functions" ? `${pkg}/functions/${slug ? functionChunk(pkg, slug) : "index"}` : `${pkg}/${tab}`;
 
-export async function clientLoader({ params, request }: Route.ClientLoaderArgs) {
+async function load({ params, request }: Route.LoaderArgs | Route.ClientLoaderArgs) {
   const tab = tabOf(new URL(request.url).pathname);
   const pkg = params.pkg;
   const known = isGenerated(tab) && NAV[pkg]?.[tab]?.length;
@@ -36,9 +36,8 @@ export async function clientLoader({ params, request }: Route.ClientLoaderArgs) 
   return { pkg, tab, slug: params.name };
 }
 
-export function HydrateFallback() {
-  return null;
-}
+export const loader = load;
+export const clientLoader = load;
 
 export function meta({ loaderData }: Route.MetaArgs) {
   if (!loaderData) return [];
