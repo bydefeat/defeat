@@ -888,6 +888,56 @@
       }
     ]
   },
+  "$addCollapsible": {
+    "description": "Adds a Collapsible (Components V2): a list of items users expand or collapse on their own screen, without sending an interaction. It can sit at the top level or inside `$addContainer`, not inside another collapsible. Add items with `$addCollapsibleItem`.",
+    "args": [
+      {
+        "name": "code",
+        "description": "Code that adds 1 to 10 items with `$addCollapsibleItem`."
+      }
+    ],
+    "example": "$addCollapsible[\n  $addCollapsibleItem[Patch 1.2;Released today;true;$addTextDisplay[- Faster loading]]\n  $addCollapsibleItem[Patch 1.1;;;$addTextDisplay[- Bug fixes]]\n]"
+  },
+  "$addCollapsibleItem": {
+    "description": "Adds an item to the current `$addCollapsible`. The components built in `code` are shown when the item is expanded. Using it outside `$addCollapsible` is an error.",
+    "args": [
+      {
+        "name": "label",
+        "description": "Text of the item, 1 to 100 characters, no markdown."
+      },
+      {
+        "name": "description",
+        "description": "Text under the label, up to 100 characters. Optional."
+      },
+      {
+        "name": "expanded",
+        "description": "Expanded when the message is first shown. Defaults to `false`."
+      },
+      {
+        "name": "code",
+        "description": "Code that adds at least one component: `$addTextDisplay`, `$addSection`, `$addActionRow`, `$addMediaGallery`, `$addFile` or `$addSeparator`."
+      }
+    ],
+    "example": "$addCollapsible[$addCollapsibleItem[Rules;Read before posting;;$addTextDisplay[1. Be kind]]]"
+  },
+  "$addColorPicker": {
+    "description": "Adds a Color Picker to the current `$addLabel` of a modal. Read the chosen color with `$input`, which returns it as `#rrggbb`.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the picker; read the result with `$input`."
+      },
+      {
+        "name": "required",
+        "description": "A color is required to submit. Defaults to `false`."
+      },
+      {
+        "name": "default",
+        "description": "Color selected when the modal opens, as a hex color like `#5865F2`. Optional."
+      }
+    ],
+    "example": "$modal[theme;Your theme]\n$addLabel[Profile color;;$addColorPicker[color;true;#5865F2]]\n$showModal"
+  },
   "$addRadioGroup": {
     "description": "Adds a single-choice (radio) group to the current `$addLabel` of a modal. Add choices with `$addRadioOption`.",
     "args": [
@@ -921,6 +971,51 @@
         "description": "Selected by default. Defaults to `false`."
       }
     ]
+  },
+  "$addOverflowMenu": {
+    "description": "Adds an Overflow Menu (Components V2): a button that opens a menu of up to 8 actions. It goes into the current `$addActionRow` next to buttons (not next to a select menu) or becomes the accessory of the current `$addSection`. Add actions with `$addMenuItem`, grouped with `$addMenuGroup`. Does nothing outside a row or section.",
+    "args": [],
+    "example": "$addTextDisplay[Choose an action]\n$addActionRow\n$addButton[mute;Mute;Primary]\n$addOverflowMenu\n$addMenuItem[kick;Kick]\n$addMenuItem[ban;Ban;Danger]"
+  },
+  "$addMenuGroup": {
+    "description": "Starts a new group in the current `$addOverflowMenu`; the next `$addMenuItem` calls go into it. Items added before any group go into a group without a header.",
+    "args": [
+      {
+        "name": "label",
+        "description": "Header shown above the group, up to 80 characters. Optional."
+      }
+    ],
+    "example": "$addOverflowMenu\n$addMenuGroup[Moderation]\n$addMenuItem[kick;Kick]\n$addMenuGroup\n$addMenuItem[https://example.com/logs;View logs;Link]"
+  },
+  "$addMenuItem": {
+    "description": "Adds a Menu Action Item to the last group of the current `$addOverflowMenu`. A click arrives like a button click, with the item's custom ID; `$isMenuItem` tells it apart. An overflow menu holds at most 8 items across all groups.",
+    "args": [
+      {
+        "name": "customID",
+        "description": "Custom ID of the item, or the URL for a `Link` item."
+      },
+      {
+        "name": "label",
+        "description": "Text of the item, up to 80 characters."
+      },
+      {
+        "name": "style",
+        "description": "`Default`, `Danger` or `Link`. Defaults to `Default`."
+      },
+      {
+        "name": "description",
+        "description": "Text under the label, up to 100 characters. Optional."
+      },
+      {
+        "name": "emoji",
+        "description": "Emoji shown before the label. Optional."
+      },
+      {
+        "name": "disabled",
+        "description": "Show the item disabled. Defaults to `false`."
+      }
+    ],
+    "example": "$addMenuItem[ban;Ban;Danger;Bans the member;🔨]"
   },
   "$addFileUpload": {
     "description": "Adds a file upload field to the current `$addLabel` of a modal. On submit, `$input` returns the file URLs.",
@@ -1001,7 +1096,7 @@
       },
       {
         "name": "code",
-        "description": "Code that adds exactly one component: `$addTextInput`, a select menu, `$addCheckbox`, `$addRadioGroup`, `$addFileUpload`..."
+        "description": "Code that adds exactly one component: `$addTextInput`, a select menu, `$addCheckbox`, `$addRadioGroup`, `$addFileUpload`, `$addColorPicker`..."
       }
     ],
     "example": "$modal[feedback;Feedback]\n$addLabel[What do you choose?;;$addStringSelectMenu[choice]$addOption[Yes;;yes]$addOption[No;;no]]\n$showModal"
@@ -1144,6 +1239,10 @@
       {
         "name": "spoiler",
         "description": "Blur it. Defaults to `false`."
+      },
+      {
+        "name": "size",
+        "description": "`LargeResponsive` (Discord's default, smaller on narrow screens), `Large`, `MediumResponsive`, `Medium` or `Small`. Optional."
       }
     ]
   },

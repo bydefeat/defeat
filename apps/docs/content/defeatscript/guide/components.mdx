@@ -91,11 +91,12 @@ $modal[signup;Event signup]
 $addLabel[Your team;Pick a team;$addStringSelectMenu[team]$addOption[Red;;red]$addOption[Blue;;blue]]
 $addLabel[Team avatar;;$addFileUpload[avatar;1;1;false]]
 $addLabel[Accept the terms;;$addCheckbox[agree]]
+$addLabel[Team color;;$addColorPicker[color;true;#5865F2]]
 $addTextDisplay[Results will be announced in #announcements.]
 $showModal
 ```
 
-There are also [`$addRadioGroup`](/defeatscript/functions/addradiogroup)/[`$addRadioOption`](/defeatscript/functions/addradiooption), [`$addCheckboxGroup`](/defeatscript/functions/addcheckboxgroup)/[`$addCheckboxOption`](/defeatscript/functions/addcheckboxoption) and [`$addUserSelectMenu`](/defeatscript/functions/adduserselectmenu)… Read the submitted values with [`$input`](/defeatscript/functions/input) (see [Interactions](/defeatscript/guide/interactions#modals)). A `$addTextDisplay` inside a modal is part of the modal only: it does not turn the other messages the command sends into Components V2.
+[`$addColorPicker`](/defeatscript/functions/addcolorpicker)`[id;required?;default?]` lets the user pick a color; `$input[color]` returns it as `#rrggbb`. There are also [`$addRadioGroup`](/defeatscript/functions/addradiogroup)/[`$addRadioOption`](/defeatscript/functions/addradiooption), [`$addCheckboxGroup`](/defeatscript/functions/addcheckboxgroup)/[`$addCheckboxOption`](/defeatscript/functions/addcheckboxoption) and [`$addUserSelectMenu`](/defeatscript/functions/adduserselectmenu)… Read the submitted values with [`$input`](/defeatscript/functions/input) (see [Interactions](/defeatscript/guide/interactions#modals)). A `$addTextDisplay` inside a modal is part of the modal only: it does not turn the other messages the command sends into Components V2.
 
 ## Components V2
 
@@ -130,10 +131,59 @@ $5/month]
 | [`$addMediaGallery`](/defeatscript/functions/addmediagallery)`[code]` with [`$addMediaItem`](/defeatscript/functions/addmediaitem)`[url;description?;spoiler?]` | An image grid.                                                                                                                                                                |
 | [`$addFile`](/defeatscript/functions/addfile)`[url;spoiler?]`                                                                                                   | Shows an attached file, for example `attachment://data.json`.                                                                                                                 |
 | [`$addActionRow`](/defeatscript/functions/addactionrow)                                                                                                         | A row of buttons or a select menu; can be placed inside a container.                                                                                                          |
+| [`$addCollapsible`](/defeatscript/functions/addcollapsible)`[code]` with [`$addCollapsibleItem`](/defeatscript/functions/addcollapsibleitem)`[label;description?;expanded?;code]` | Items users expand or collapse to show the components inside.                                                                                                                 |
+| [`$addOverflowMenu`](/defeatscript/functions/addoverflowmenu) with [`$addMenuGroup`](/defeatscript/functions/addmenugroup) and [`$addMenuItem`](/defeatscript/functions/addmenuitem)`[id;label;style?;description?;emoji?;disabled?]` | A "more" button that opens a menu of up to 8 actions, in an action row or as a section accessory.                                                                             |
 
 To break a line in `$addTextDisplay`, put a real line break in the code. Note that `\n` is not a line break: `\` escapes the next character, so `\n` is just the letter `n`.
 
-In V2, a message has at most 40 components (nested components included), and the text of all text displays totals at most 4000 characters.
+In V2, a message has at most 40 components (nested components included, as are the components inside collapsible items and the items of an overflow menu), and the text of all text displays totals at most 4000 characters.
+
+### Collapsibles
+
+A collapsible groups components into items with a label. Each user expands or collapses an item on their own screen; it does not send an interaction to the bot.
+
+```
+$addCollapsible[
+  $addCollapsibleItem[Patch 1.2;Released today;true;
+    $addTextDisplay[- Faster loading
+- New shop items]
+  ]
+  $addCollapsibleItem[Patch 1.1;;;
+    $addTextDisplay[- Bug fixes]
+    $addActionRow
+    $addButton[full-notes;Full notes;Secondary]
+  ]
+]
+```
+
+A collapsible holds 1 to 10 items. It can be at the top level or inside `$addContainer`, but not inside another collapsible. An item holds text displays, sections, action rows, media galleries, files and separators, at least one of them.
+
+### Overflow menus
+
+An overflow menu is a button that opens a menu of actions. Put it in an action row next to buttons, or as the accessory of a section:
+
+```
+$addTextDisplay[A member broke the rules. Choose an action.]
+$addActionRow
+$addButton[mute;Mute;Primary]
+$addButton[warn;Warn;Secondary]
+$addOverflowMenu
+$addMenuGroup[More actions]
+$addMenuItem[kick;Kick]
+$addMenuItem[ban;Ban;Danger;Bans the member]
+$addMenuGroup
+$addMenuItem[https://example.com/logs;View history;Link]
+```
+
+A click on an item reaches the bot like a button click: a command with `type: "interactionCreate"` and the item's custom ID as its name runs, and [`$isMenuItem`](/defeatscript/functions/ismenuitem) is `true`. `Link` items open the URL and send nothing. A menu holds at most 8 items across all its groups; it cannot share a row with a select menu.
+
+### Thumbnail sizes
+
+The fourth argument of [`$addThumbnail`](/defeatscript/functions/addthumbnail) sets the size: `LargeResponsive` (the default, smaller on narrow screens such as phones), `Large`, `MediumResponsive`, `Medium` or `Small`.
+
+```
+$addSection[$addTextDisplay[**VIP plan**]$addThumbnail[https://example.com/vip.png;VIP badge;;Small]]
+```
 
 ## Editing the components of a sent message
 
@@ -178,6 +228,8 @@ $modal: the title is 52 long, the limit is 45
 | Placeholder                       | 150 characters                                       |
 | V2 components / V2 text           | 40 components / 4000 characters                      |
 | Modal title / label               | 45 / 45 characters                                   |
+| Collapsible items                 | 1 to 10, each label and description 100 characters   |
+| Overflow menu items               | 8 across all groups, label 80, description 100       |
 | Autocomplete suggestions          | 25, each name and value 100 characters               |
 
-An empty row (calling `$addActionRow` without adding anything) is reported as an error too.
+An empty row (calling `$addActionRow` without adding anything), an empty collapsible item and an overflow menu without items are reported as errors too.
