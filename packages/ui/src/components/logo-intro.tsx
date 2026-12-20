@@ -108,8 +108,14 @@ export function LogoIntro({ target, onReveal = () => {}, onDone, size = defaultS
       );
       await new Promise((r) => setTimeout(r, 250));
 
+      const goal = target.current;
+      if (!goal) {
+        onReveal();
+        await run(overlay.current!, [{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: "ease-out" });
+        return finish();
+      }
       const from = svg.getBoundingClientRect();
-      const to = target.current!.getBoundingClientRect();
+      const to = goal.getBoundingClientRect();
       const dx = to.left + to.width / 2 - (from.left + from.width / 2);
       const dy = to.top + to.height / 2 - (from.top + from.height / 2);
       onReveal();

@@ -16,6 +16,7 @@ export default {
         const url = getUrl(getSlugs(entry.replaceAll("\\", "/"))).replace(/\/$/, "") || "/";
         paths.add(url);
         paths.add(`/llms.mdx${url}.md`);
+        if (url !== "/") paths.add(`/${url.split("/")[1]}`);
       }
       const { nav } = JSON.parse(await readFile("src/generated/nav.json", "utf8")) as { nav: Record<string, Record<string, string[]>> };
       for (const [pkg, tabs] of Object.entries(nav))
