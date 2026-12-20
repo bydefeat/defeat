@@ -25,13 +25,13 @@ DefeatStudio 1.3.0 (studio 1.3.0, sim 1.3.0, preview 1.1.0) hỗ trợ các comp
   - `packages.mdx`: preview hỗ trợ `colorPicker`.
 - Đã kiểm tra: trang Enums có `ThumbnailSize` và `MenuActionItemStyle`.
 
+## Đã xong sau đó (2026-12-20)
+
+- DefeatStudio 1.3.0 và DefeatLSP 1.3.2 đã phát hành; trang VS Code dùng `defeatscript-1.3.2.vsix`.
+- Đã deploy docs.defeat.vn với các trang mới.
+- Ảnh `designer-collapsible`, `designer-overflow`, `designer-color-picker` (sáng và tối) trong `designer.mdx`, chụp bằng `bun e2e/shots.ts` của Studio.
+
 ## Chưa làm
 
-- [ ] Deploy: chạy `npm run deploy` trong `apps/docs`, rồi kiểm tra trên docs.defeat.vn:
-  - `/defeatscript/functions/addcollapsible`, `addoverflowmenu`, `addmenuitem`, `addcolorpicker`, `ismenuitem`
-  - `/defeatscript/guide/components#collapsibles`
-  - `/defeat-studio/guide/designer`
-  - `llms.txt`
-- [ ] Ảnh chụp Studio (component `<Shot>`) cho collapsible, overflow menu đang mở, modal có color picker và các size thumbnail, cả sáng lẫn tối, mỗi trạng thái một ảnh riêng. Làm sau khi Studio 1.3.0 được phát hành.
+- [ ] Deploy lần nữa để đưa ảnh mới và trang VS Code lên docs.defeat.vn.
 - [ ] Ví dụ `$symlink` bị bỏ qua khi chạy `scripts/examples.ts` trên Windows: cần bật Developer Mode hoặc chạy trên Linux. Không phải lỗi.
-- [ ] DefeatLSP: chưa phát hành bản mang DefeatScript 1.8.0. Khi phát hành thì thêm vào lịch sử phiên bản trong docs LSP.
