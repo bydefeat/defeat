@@ -1,4 +1,4 @@
-# Docs: còn thiếu so với DefeatScript 1.8.0
+# Docs: còn thiếu so với DefeatScript 1.8.0 và DefeatStudio 1.3.0
 
 DefeatScript 1.8.0 (đã có trên npm) thêm các component mới của Discord (changelog ngày 17/12/2026):
 
@@ -6,31 +6,32 @@ DefeatScript 1.8.0 (đã có trên npm) thêm các component mới của Discord
 - `$addOverflowMenu`, `$addMenuGroup` và `$addMenuItem`, cùng `$isMenuItem`
 - `$addColorPicker`
 - tham số `size` của `$addThumbnail`
-- enum `ThumbnailSize` và `MenuActionItemStyle`
 
-## Đã cập nhật trong repo (đã push, CHƯA deploy)
+DefeatStudio 1.3.0 (studio 1.3.0, sim 1.3.0, preview 1.1.0) hỗ trợ các component này trong designer, preview và sim. Bản này đã commit ở máy nhưng chưa push, nên chưa phát hành.
 
-- `reference/descriptions/defeatscript/component.json`: mô tả 6 hàm mới, `size` của `$addThumbnail`, `$addColorPicker` trong `$addLabel`.
-- `reference/descriptions/defeatscript/interaction.json`: `$isMenuItem`, `$input` trả màu dạng `#rrggbb`.
-- `content/defeatscript/guide/components.mdx`:
+## Đã cập nhật trong repo
+
+- Mô tả 7 hàm mới, cùng `$addThumbnail`, `$input` và `$addLabel`.
+- `guide/components.mdx`:
   - các mục Collapsibles, Overflow menus, Thumbnail sizes;
   - Color Picker trong phần Modals;
-  - bảng hàm V2;
   - bảng giới hạn.
-- `content/defeatscript/guide/upgrading.mdx`: lịch sử phiên bản 1.6.0, 1.7.0, 1.7.1, 1.8.0 (trước đó chỉ ghi đến 1.5.1).
-- `reference/data/defeatscript.json` và `reference/outputs.json`: đã sinh lại (1227 hàm).
+- `guide/interactions.mdx`: bấm item của overflow menu chạy lệnh `interactionCreate`, và có `$isMenuItem` trong bảng các hàm `$is...`.
+- `guide/upgrading.mdx`: lịch sử phiên bản từ 1.6.0 đến 1.8.0.
+- Ví dụ `$version` đã sửa kết quả thành 1.8.0. Đây là ví dụ lệch duy nhất, không liên quan đến các hàm mới.
+- Docs Studio:
+  - `designer.mdx`: collapsible, overflow menu, size thumbnail, color picker;
+  - `file-formats.mdx`: type 24, 25, 26 và 28, trường `size`;
+  - `packages.mdx`: preview hỗ trợ `colorPicker`.
+- Đã kiểm tra: trang Enums có `ThumbnailSize` và `MenuActionItemStyle`.
 
 ## Chưa làm
 
-- [ ] Xem ví dụ đang cho kết quả lệch: `bun scripts/examples.ts B:/Development/Defeat` ra 1 mismatch và 1 skipped ở defeatscript. Chưa rõ là ví dụ nào, có liên quan đến các hàm mới không.
 - [ ] Deploy: chạy `npm run deploy` trong `apps/docs`, rồi kiểm tra trên docs.defeat.vn:
-  - `/defeatscript/functions/addcollapsible`, `addcollapsibleitem`, `addoverflowmenu`, `addmenugroup`, `addmenuitem`, `addcolorpicker`, `ismenuitem`
+  - `/defeatscript/functions/addcollapsible`, `addoverflowmenu`, `addmenuitem`, `addcolorpicker`, `ismenuitem`
   - `/defeatscript/guide/components#collapsibles`
-  - `/llms.txt` và `llms-full.txt` có tên các hàm mới
-  - số hàm trên trang chủ
-- [ ] Trang enum: kiểm tra `ThumbnailSize` và `MenuActionItemStyle` hiện đúng trên trang Enums.
-- [ ] `guide/interactions.mdx`: chưa nhắc rằng bấm item của overflow menu chạy lệnh `interactionCreate` giống nút, và chưa liệt kê `$isMenuItem` trong bảng các hàm `$is...`.
-- [ ] `guide/components.mdx`, mục "Editing the components of a sent message": chưa có bản `...To` / `...Of` cho collapsible và overflow menu. DefeatScript cũng chưa có các hàm này, chỉ `$disableComponentsOf` và `$deleteComponentFrom` là tác động được vào chúng.
-- [ ] DefeatStudio: chưa hỗ trợ các component mới (đang làm dở, chưa push). Khi Studio phát hành thì cập nhật các trang `content/defeat-studio/guide` (designer, preview, playground) và chụp lại ảnh. Không ghép nhiều ảnh vào một.
+  - `/defeat-studio/guide/designer`
+  - `llms.txt`
+- [ ] Ảnh chụp Studio (component `<Shot>`) cho collapsible, overflow menu đang mở, modal có color picker và các size thumbnail, cả sáng lẫn tối, mỗi trạng thái một ảnh riêng. Làm sau khi Studio 1.3.0 được phát hành.
+- [ ] Ví dụ `$symlink` bị bỏ qua khi chạy `scripts/examples.ts` trên Windows: cần bật Developer Mode hoặc chạy trên Linux. Không phải lỗi.
 - [ ] DefeatLSP: chưa phát hành bản mang DefeatScript 1.8.0. Khi phát hành thì thêm vào lịch sử phiên bản trong docs LSP.
-- [ ] DefeatMCP: khi sim mới ra, kiểm tra `simulate` với các component mới và ghi chú trong docs MCP nếu cần.
