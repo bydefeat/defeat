@@ -33,5 +33,5 @@ DefeatStudio 1.3.0 (studio 1.3.0, sim 1.3.0, preview 1.1.0) hỗ trợ các comp
 
 ## Chưa làm
 
-- [ ] Deploy lần nữa để đưa ảnh mới và trang VS Code lên docs.defeat.vn.
+- [x] Đã deploy ảnh mới và trang VS Code (2026-12-20).
 - [ ] Ví dụ `$symlink` bị bỏ qua khi chạy `scripts/examples.ts` trên Windows: cần bật Developer Mode hoặc chạy trên Linux. Không phải lỗi.
